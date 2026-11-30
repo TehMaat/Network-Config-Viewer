@@ -17,12 +17,14 @@ import { useDebouncedValue } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
 import {
   isIpv4,
+  lookupFirewall,
   policyMatchesIp,
   resolveAddress,
   resolveService,
   serviceText,
   type DeviceModel,
   type FirewallPolicy,
+  type Flow,
   type IpMatch,
   type LogicalContext,
   type ModelWarningCode,
@@ -31,7 +33,8 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DataTable } from './DataTable';
-import { SourceButton, Value } from './source';
+import { FirewallResult, FlowPanel, ResultBadge } from './FlowLookup';
+import { SourceButton, useDeviceView, Value } from './source';
 import { addressText } from './values';
 
 type Match = { source: IpMatch | null; destination: IpMatch | null };
@@ -47,6 +50,23 @@ export function PoliciesView({ model, context }: { model: DeviceModel; context: 
   const [mode, setMode] = useState<'list' | 'pairs'>('list');
   const [onlyWarnings, setOnlyWarnings] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const { state } = useDeviceView();
+  const [flowOpen, setFlowOpen] = useState(false);
+  const [flow, setFlow] = useState<Flow | null>(null);
+  // The lookup follows the VDOM shown: changing VDOM looks the same flow up again.
+  const lookup = useMemo(
+    () => (flow ? lookupFirewall(model, context.name, flow, state) : null),
+    [flow, model, context, state],
+  );
+  const steps = useMemo(() => new Map((lookup?.steps ?? []).map((s) => [s.policy, s])), [lookup]);
+  const decided = lookup?.decision.kind === 'policy' ? lookup.decision.policy : null;
+  const interfaces = useMemo(
+    () =>
+      model.interfaces
+        .filter((i) => model.contexts.length === 1 || !i.context || i.context === context.name)
+        .map((i) => i.name),
+    [model, context],
+  );
 
   // Warnings of the policies of this VDOM, by the first line of the policy.
   const warnings = useMemo(() => {
@@ -88,6 +108,26 @@ export function PoliciesView({ model, context }: { model: DeviceModel; context: 
               FirewallPolicy,
               unknown
             >,
+          ]
+        : []),
+      ...(lookup
+        ? [
+            {
+              id: 'flow',
+              header: t('lookup.col.flow'),
+              accessorFn: (p: FirewallPolicy) =>
+                p === decided
+                  ? t('lookup.result.decides')
+                  : steps.has(p)
+                    ? t(`lookup.result.${steps.get(p)!.result}`)
+                    : '',
+              cell: (c) => {
+                const step = steps.get(c.row.original);
+                return step ? (
+                  <ResultBadge result={step.result} decides={c.row.original === decided} />
+                ) : null;
+              },
+            } as ColumnDef<FirewallPolicy, unknown>,
           ]
         : []),
       { id: 'order', header: t('policies.col.order'), accessorFn: (p) => p.order },
@@ -199,13 +239,25 @@ export function PoliciesView({ model, context }: { model: DeviceModel; context: 
     ],
     // warningsOf reads warnings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, mode, matches, warnings],
+    [t, mode, matches, warnings, lookup, steps, decided],
   );
 
   const policy = context.policies.find((p) => p.id === selected) ?? null;
 
   return (
     <Stack gap="md" p="md" data-testid="view-policies">
+      <FlowPanel
+        interfaces={interfaces}
+        open={flowOpen}
+        onOpen={() => setFlowOpen(true)}
+        onLookup={setFlow}
+        onClose={() => {
+          setFlowOpen(false);
+          setFlow(null);
+        }}
+      >
+        {lookup && <FirewallResult lookup={lookup} onShowPolicy={(id) => setSelected(id)} />}
+      </FlowPanel>
       <Group gap="md" align="flex-end" wrap="wrap">
         <TextInput
           w={300}
@@ -257,6 +309,7 @@ export function PoliciesView({ model, context }: { model: DeviceModel; context: 
         selectedId={selected === null ? null : String(selected)}
         onRowClick={(p) => setSelected(p.id)}
         rowState={(p) => {
+          if (lookup) return p === decided ? 'match' : steps.has(p) ? null : 'dim';
           if (!ip) return null;
           const m = matches.get(p);
           if (!m) return 'dim';

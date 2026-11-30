@@ -61,7 +61,19 @@ Per ogni controllo di coerenza (#15, parte 2) gli esempi hanno almeno un problem
 | LLDP e CDP | SW-BR2-ACC Gi1/0/28 | LLDP e CDP spenti (`no lldp run`, `no cdp run`): il cavo verso FGT-BR2 resta dedotto dalla descrizione |
 | ADVPN | FGT-CAMPUS | la policy verso l'overlay permette solo le reti della sede e del datacenter: le scorciatoie verso le filiali non possono partire |
 
-Dopo una modifica voluta a un driver, alla correlazione o a un esempio, i risultati attesi si rigenerano con `NCV_UPDATE_EXPECTED=1 npx vitest run packages/core/test/samples-model.test.ts packages/core/test/correlate.test.ts` e le differenze si controllano a mano prima del commit.
+## Flussi di prova
+
+Per il policy lookup (#20) i flussi di prova sugli esempi, con le risposte attese, sono in [`expected-analysis.json`](expected-analysis.json), verificato dai test. Tra questi:
+
+| Flusso | Dove | Risposta |
+|---|---|---|
+| Ospiti della sede verso Internet, `10.10.50.20` → `93.184.216.34` TCP 443 | FGT-HQ, VDOM OFFICE | bloccato: la policy route "Ospiti su wan2" li manda su wan2, ma la policy 2 li fa uscire solo da wan1. È un problema voluto, che si vede solo seguendo il flusso |
+| Posta da Internet, `198.51.100.200` → `203.0.113.3` TCP 25 | FGT-HQ, VDOM OFFICE | passa: il VIP VIP-MAIL-SMTP porta a `10.10.100.25`, la policy 6 decide |
+| Stampa dalla filiale 1, `10.21.10.5` → `10.10.10.9` TCP 9100 | FGT-HQ, VDOM OFFICE | passa con la policy 4, che permette tutto: la policy 8, fatta apposta per la stampa, non viene mai raggiunta |
+| Campus verso la filiale 1, `10.30.10.5` → `10.21.10.9` TCP 443 | FGT-CAMPUS | da verificare: senza la tabella di routing degli show l'uscita viene dalla rotta di default, ma la rotta verso la filiale arriva dal BGP |
+| Ospiti del centro stella verso la sede, `10.10.70.20` → `10.10.10.5` TCP 443 | SW-HQ-CORE | bloccato dalla voce 20 di ACL-OSPITI-IN su Vlan70, dopo il policy routing verso il FortiGate |
+
+Dopo una modifica voluta a un driver, alla correlazione, al lookup o a un esempio, i risultati attesi si rigenerano con `NCV_UPDATE_EXPECTED=1 npx vitest run packages/core/test/samples-model.test.ts packages/core/test/correlate.test.ts packages/core/test/samples-analysis.test.ts` e le differenze si controllano a mano prima del commit.
 
 ## Come sono fatti i dati
 

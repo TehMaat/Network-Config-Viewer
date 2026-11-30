@@ -1512,5 +1512,187 @@
       "ssids": "SSIDs",
       "enabled": "Enabled"
     }
+  },
+  "lookup": {
+    "open": "Try a flow",
+    "title": "Try a flow",
+    "help": "Which rule handles a flow, and why the ones before it do not. The flow is a new connection from the source to the destination; the interfaces, unless you give them, come from the routes.",
+    "source": "Source IP",
+    "destination": "Destination IP",
+    "protocol": "Protocol",
+    "protocolNumber": "Protocol number",
+    "port": "Destination port",
+    "icmpType": "ICMP type",
+    "sourcePort": "Source port",
+    "ingress": "Incoming interface",
+    "egress": "Outgoing interface",
+    "deduced": "from the routes",
+    "optional": "optional",
+    "protocols": {
+      "6": "TCP",
+      "17": "UDP",
+      "1": "ICMP",
+      "0": "Any (IP)",
+      "other": "Other"
+    },
+    "run": "Look up",
+    "close": "Close",
+    "error": {
+      "source": "Not an IPv4 address",
+      "destination": "Not an IPv4 address",
+      "protocol": "A number from 0 to 255",
+      "port": "A number from 0 to 65535 (ICMP type: from 0 to 255)",
+      "sourcePort": "A number from 0 to 65535"
+    },
+    "verdict": {
+      "accept": "Allowed",
+      "deny": "Blocked",
+      "unknown": "Not decided here"
+    },
+    "toVerify": "to be checked",
+    "toVerifyHelp": "The answer depends on something that cannot be known offline: read the notes and the rules marked \"maybe\".",
+    "decision": {
+      "policy": "Policy {{policy}} decides.",
+      "implicit-deny": "No policy matches: the implicit policy blocks it.",
+      "intrazone": "The incoming and outgoing interfaces are in zone {{zone}}, which allows traffic inside it (intrazone allow): no policy is needed.",
+      "local-in": "The destination is an address of the FortiGate ({{interface}}): local-in policies and administrative access decide, which this lookup does not follow.",
+      "local-out": "The source is an address of the FortiGate ({{interface}}): traffic from the FortiGate itself does not go through the policies.",
+      "no-route": "No route to the destination: the traffic is dropped.",
+      "blackhole": "The route to the destination is a blackhole: the traffic is dropped."
+    },
+    "switchDecision": {
+      "acl": "ACL {{name}} {{direction}} on {{interface}} blocks it.",
+      "no-acl": "No ACL on the way: the switch does not filter this flow.",
+      "passed": "It passes every ACL on the way.",
+      "local-in": "The destination is an address of the switch ({{interface}}): the incoming ACL counts and, for administrative access, the VTY, SNMP and management ones (try them one by one below).",
+      "no-route": "No route to the destination: the traffic is dropped.",
+      "blackhole": "The route to the destination goes to Null0: the traffic is dropped."
+    },
+    "aclDecision": {
+      "entry": "With this flow, entry {{entry}} decides.",
+      "implicit-deny": "With this flow no entry matches: the implicit deny at the end of the ACL blocks it.",
+      "not-ipv4": "MAC or IPv6 ACL: it does not apply to an IPv4 flow."
+    },
+    "path": {
+      "ingress": "In",
+      "egress": "Out",
+      "vip": "VIP",
+      "acls": "ACLs on the way"
+    },
+    "how": {
+      "given": "given by you",
+      "route": "from route {{route}}",
+      "ingressRoute": "from the route to the source, {{route}}",
+      "policy-route": "from policy route {{id}}",
+      "sdwan-rule": "from SD-WAN rule {{rule}}",
+      "pbr": "from policy routing: route-map {{routeMap}}, next hop {{nextHop}}",
+      "none": "not known"
+    },
+    "routeVia": "{{prefix}} via {{gateway}}",
+    "origin": {
+      "show": "from the shows",
+      "config": "from the config"
+    },
+    "vip": "{{name}}: the destination becomes {{ip}}",
+    "vipPort": "{{name}}: the destination becomes {{ip}}, port {{port}}",
+    "point": "{{name}} {{direction}} on {{interface}}",
+    "pointMissing": "not defined",
+    "showPolicy": "Show in the table",
+    "uncertain": "Before this one, some rules could match: it depends on what cannot be known offline. If they matched, they would decide: {{list}}.",
+    "steps": "Policies evaluated up to the decision",
+    "entries": "Entries evaluated up to the decision",
+    "noSteps": "No rule evaluated.",
+    "col": {
+      "order": "Order",
+      "id": "ID",
+      "name": "Name",
+      "result": "Result",
+      "why": "Why",
+      "seq": "No.",
+      "entry": "Entry",
+      "flow": "Flow"
+    },
+    "result": {
+      "yes": "matches",
+      "no": "no",
+      "maybe": "maybe",
+      "decides": "decides",
+      "after": "after"
+    },
+    "field": {
+      "status": "status",
+      "srcintf": "incoming interface",
+      "dstintf": "outgoing interface",
+      "srcaddr": "source",
+      "dstaddr": "destination",
+      "service": "service",
+      "schedule": "schedule",
+      "users": "users",
+      "protocol": "protocol",
+      "source": "source",
+      "destination": "destination",
+      "sourcePort": "source port",
+      "destinationPort": "destination port",
+      "icmpType": "ICMP type",
+      "option": "option"
+    },
+    "no": {
+      "status": "disabled",
+      "srcintf": "comes in from {{flow}}, not from {{rule}}",
+      "dstintf": "goes out of {{flow}}, not of {{rule}}",
+      "srcaddr": "{{flow}} is not in {{rule}}",
+      "dstaddr": "{{flow}} is not in {{rule}}",
+      "service": "{{flow}} is not in {{rule}}"
+    },
+    "aclNo": {
+      "protocol": "other protocol",
+      "source": "source outside",
+      "destination": "destination outside",
+      "sourcePort": "other source port",
+      "destinationPort": "other destination port",
+      "icmpType": "other ICMP type",
+      "service": "other service",
+      "option": "{{why}}"
+    },
+    "maybe": "{{field}} to be checked: {{why}}",
+    "why": {
+      "fqdn": "FQDN address",
+      "geography": "country address",
+      "dynamic": "dynamic address",
+      "other-type": "object that cannot be evaluated offline",
+      "unknown-object": "object not defined in the config",
+      "unknown-name": "name the tool does not know",
+      "empty": "empty or unread field",
+      "vip-mapped": "holds the IP behind the VIP but not the VIP: it depends on the version and on match-vip",
+      "internet-service": "Internet Service",
+      "several": "true for some of the possible interfaces only",
+      "unknown-interface": "interface not known",
+      "port-missing": "the port is missing",
+      "source-port-missing": "the source port is missing",
+      "icmp-type-missing": "the ICMP type is missing",
+      "schedule": "depends on the time",
+      "users": "only for some users",
+      "time-range": "depends on the time (time-range)",
+      "established": "established: only connections already open",
+      "fragments": "fragments: only the fragments after the first",
+      "other": "condition that cannot be evaluated offline"
+    },
+    "notes": {
+      "central-nat": "The VDOM uses central NAT: NAT is in its own tables, which this lookup does not follow; check the VIPs there too.",
+      "dynamic-routing": "Without the routing table of the shows, the outgoing interface comes from the routes of the config, but BGP and OSPF may give a better one. Load get router info routing-table all (FortiGate) for the real table, or give the outgoing interface yourself.",
+      "ingress-several": "The source is reached through more than one interface ({{names}}): the flow can come in from any of them.",
+      "ingress-unknown": "No route to the source: the incoming interface is not known. Give it yourself.",
+      "ingress-other-context": "Interface {{names}} is not in this VDOM.",
+      "egress-several": "The destination is reached through more than one interface ({{names}}).",
+      "egress-unknown": "The outgoing interface is not known: give it yourself.",
+      "policy-route-maybe": "Policy route {{names}} may apply to this flow: the outgoing interface may be another one.",
+      "sdwan-rule-maybe": "SD-WAN rule {{names}} may apply to this flow (Internet Service or applications).",
+      "sdwan-choice": "SD-WAN: the flow goes out of one of {{names}}, chosen from the quality of the links at that moment.",
+      "vip-port": "The VIP changes the port too ({{names}}): the service of the policies is compared with the new port.",
+      "no-routing": "The switch does not route: the flow only goes through its ports. Give the incoming interface to see the ACLs it meets.",
+      "pbr-maybe": "Policy routing route-map {{names}} may apply to this flow: the outgoing interface may be another one.",
+      "missing-acl": "ACL {{names}} is applied but not defined in the config: on IOS it filters nothing."
+    },
+    "help2": "FQDNs, users, Internet Services and schedules cannot be known offline: the rules that use them are \"maybe\" and never decide the answer."
   }
 }

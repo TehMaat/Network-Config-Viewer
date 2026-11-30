@@ -11,6 +11,8 @@ export interface ConfigRoute {
   name?: string;
   /** FortiOS: the route goes to the members of these SD-WAN zones. */
   sdwanZones?: string[];
+  /** The traffic is dropped: blackhole (FortiOS) or Null0 (Cisco). */
+  blackhole?: boolean;
   /** The interface is shut down, or the route is disabled. */
   inactive: boolean;
   src: Src;
@@ -48,6 +50,7 @@ export function configRoutes(model: DeviceModel, contextName?: string): ConfigRo
       ...(route.vrf ? { vrf: route.vrf } : {}),
       ...(route.name ? { name: route.name } : {}),
       ...(route.sdwanZones ? { sdwanZones: route.sdwanZones } : {}),
+      ...(route.blackhole ? { blackhole: true } : {}),
       inactive: !route.enabled,
       src: route.src,
     });
