@@ -137,6 +137,9 @@ object-group service OG-SERVIZI-WEB
  tcp eq 443
  udp eq 443
 !
+object-group network OG-VECCHI-SERVER
+ description Server dismessi, gruppo rimasto vuoto
+!
 interface Port-channel1
  description FGT-HQ-LAG-CORE
  switchport trunk allowed vlan 10,20,50,60,99,100,900
@@ -1263,6 +1266,9 @@ SW-HQ-CORE - centro stella sede (stack di 3 C9300-48P)
 ip ssh version 2
 ip ssh source-interface Vlan99
 !
+ip access-list extended ACL-VECCHIA-DMZ
+ 10 permit tcp any host 10.10.200.10 eq 443
+ 20 deny   ip any any log
 ip access-list standard MGMT-ACCESS
  10 permit 10.10.99.0 0.0.0.255
  20 permit 10.10.99.0 0.0.0.255
