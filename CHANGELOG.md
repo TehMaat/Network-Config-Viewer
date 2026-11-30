@@ -1,10 +1,11 @@
-# Registro delle modifiche
+# Changelog
 
-Tutte le modifiche rilevanti del progetto sono annotate qui, dalla più recente.
+Every notable change of Network Config Viewer, newest first. Versions follow [semver](https://semver.org); entries up to 0.6.0 are in Italian.
 
-Il formato segue [Keep a Changelog](https://keepachangelog.com/) e le versioni seguono il [Semantic Versioning](https://semver.org/lang/it/).
+## [Unreleased]
 
-## [Non rilasciato]
+### New
+- **License**: Network Config Viewer is released under the [AGPL-3.0](LICENSE); versions up to 0.6.0 stay under MIT (#22).
 
 ## [0.6.0] - 2026-11-30
 

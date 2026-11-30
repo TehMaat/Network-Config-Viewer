@@ -1,0 +1,39 @@
+# File comune di TehMaat/unified-docs: non modificare qui.
+name: Problema
+description: Qualcosa che non funziona come dovrebbe
+labels: [correzione, da-approvare]
+body:
+  - type: markdown
+    attributes:
+      value: "Niente dati reali: indirizzi, nomi, chiavi e host vanno cambiati a mano prima di incollare."
+  - type: textarea
+    id: cosa
+    attributes:
+      label: Cosa succede
+    validations:
+      required: true
+  - type: textarea
+    id: atteso
+    attributes:
+      label: Cosa ci si aspetta
+  - type: textarea
+    id: riprodurre
+    attributes:
+      label: Come riprodurlo
+      value: |
+        1.
+  - type: input
+    id: versione
+    attributes:
+      label: Versione e ambiente
+      placeholder: 1.4.2, Docker su Raspberry Pi 5, Firefox
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      render: text
+  - type: textarea
+    id: analisi
+    attributes:
+      label: Analisi
+      description: La scrive Claude.

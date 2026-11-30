@@ -1,0 +1,6 @@
+# File comune di TehMaat/unified-docs: non modificare qui.
+blank_issues_enabled: true
+contact_links:
+  - name: Vulnerabilità di sicurezza / Security vulnerability
+    url: https://github.com/TehMaat/unified-docs/blob/main/file/SECURITY.md
+    about: Non aprire una issue pubblica / Don't open a public issue.

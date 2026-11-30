@@ -13,6 +13,8 @@ export default defineConfig(
       '**/node_modules/**',
       '**/playwright-report/**',
       '**/test-results/**',
+      // Common files of the shared standard (TehMaat/unified-docs): not linted here.
+      '.github/standard/**',
       'docs/**',
       'samples/**',
     ],
