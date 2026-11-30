@@ -2,7 +2,7 @@
   "name": "@ncv/web",
   "private": true,
   "description": "Interfaccia web di Network Config Viewer.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "vite",

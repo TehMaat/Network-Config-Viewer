@@ -3,7 +3,7 @@
   "version": "0.6.0",
   "private": true,
   "description": "Visualizzazione grafica dei backup di configurazione degli apparati di rete, tutta in locale.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "workspaces": [
     "packages/core",

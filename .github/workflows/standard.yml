@@ -1,0 +1,49 @@
+# File comune di TehMaat/unified-docs: non modificare qui.
+# Richiama i workflow dello standard comune: dettagli in .github/standard/README.md.
+name: Standard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  schedule:
+    - cron: "23 4 * * 1" # ogni lunedì notte (UTC)
+  workflow_dispatch:
+    inputs:
+      prova:
+        description: "Pulizia dei branch: solo prova, elenca cosa cancellerebbe"
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  controllo:
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    uses: TehMaat/unified-docs/.github/workflows/controllo.yml@v1
+    permissions:
+      contents: read
+
+  etichette:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    uses: TehMaat/unified-docs/.github/workflows/etichette.yml@v1
+    permissions:
+      contents: read
+      issues: write
+
+  aggiorna:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    uses: TehMaat/unified-docs/.github/workflows/aggiorna.yml@v1
+    permissions:
+      contents: write
+      pull-requests: write
+
+  pulizia-branch:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.action == 'closed')
+    uses: TehMaat/unified-docs/.github/workflows/pulizia-branch.yml@v1
+    with:
+      prova: ${{ github.event_name == 'workflow_dispatch' && inputs.prova }}
+    permissions:
+      contents: write
+      pull-requests: read
