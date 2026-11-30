@@ -1512,5 +1512,187 @@
       "ssids": "SSID",
       "enabled": "Attivo"
     }
+  },
+  "lookup": {
+    "open": "Prova un flusso",
+    "title": "Prova un flusso",
+    "help": "Quale regola gestisce un flusso e perché le precedenti no. Il flusso è una nuova connessione dalla sorgente alla destinazione; le interfacce, se non le indichi, si deducono dalle rotte.",
+    "source": "IP sorgente",
+    "destination": "IP destinazione",
+    "protocol": "Protocollo",
+    "protocolNumber": "Numero del protocollo",
+    "port": "Porta di destinazione",
+    "icmpType": "Tipo ICMP",
+    "sourcePort": "Porta sorgente",
+    "ingress": "Interfaccia d'ingresso",
+    "egress": "Interfaccia d'uscita",
+    "deduced": "dedotta dalle rotte",
+    "optional": "facoltativa",
+    "protocols": {
+      "6": "TCP",
+      "17": "UDP",
+      "1": "ICMP",
+      "0": "Qualsiasi (IP)",
+      "other": "Altro"
+    },
+    "run": "Cerca",
+    "close": "Chiudi",
+    "error": {
+      "source": "Non è un indirizzo IPv4",
+      "destination": "Non è un indirizzo IPv4",
+      "protocol": "Un numero tra 0 e 255",
+      "port": "Un numero tra 0 e 65535 (tipo ICMP: tra 0 e 255)",
+      "sourcePort": "Un numero tra 0 e 65535"
+    },
+    "verdict": {
+      "accept": "Passa",
+      "deny": "Bloccato",
+      "unknown": "Non si decide qui"
+    },
+    "toVerify": "da verificare",
+    "toVerifyHelp": "La risposta dipende da qualcosa che offline non si conosce: leggi le note e le regole segnate con \"forse\".",
+    "decision": {
+      "policy": "Decide la policy {{policy}}.",
+      "implicit-deny": "Nessuna policy corrisponde: lo blocca la policy implicita.",
+      "intrazone": "Ingresso e uscita sono nella zona {{zone}}, che permette il traffico al suo interno (intrazone allow): non serve una policy.",
+      "local-in": "La destinazione è un indirizzo del FortiGate ({{interface}}): decidono le local-in policy e l'accesso di gestione, che questo lookup non segue.",
+      "local-out": "La sorgente è un indirizzo del FortiGate ({{interface}}): il traffico che parte dal FortiGate non passa dalle policy.",
+      "no-route": "Nessuna rotta verso la destinazione: il traffico viene scartato.",
+      "blackhole": "La rotta verso la destinazione è un blackhole: il traffico viene scartato."
+    },
+    "switchDecision": {
+      "acl": "Lo blocca l'ACL {{name}} {{direction}} su {{interface}}.",
+      "no-acl": "Nessuna ACL sul percorso: lo switch non filtra questo flusso.",
+      "passed": "Passa tutte le ACL che incontra.",
+      "local-in": "La destinazione è un indirizzo dello switch ({{interface}}): conta l'ACL d'ingresso e, per l'accesso di gestione, quelle di VTY, SNMP e gestione (provale una per una qui sotto).",
+      "no-route": "Nessuna rotta verso la destinazione: il traffico viene scartato.",
+      "blackhole": "La rotta verso la destinazione va su Null0: il traffico viene scartato."
+    },
+    "aclDecision": {
+      "entry": "Con questo flusso decide la voce {{entry}}.",
+      "implicit-deny": "Con questo flusso nessuna voce corrisponde: lo blocca il deny implicito alla fine dell'ACL.",
+      "not-ipv4": "ACL MAC o IPv6: non vale per un flusso IPv4."
+    },
+    "path": {
+      "ingress": "Ingresso",
+      "egress": "Uscita",
+      "vip": "VIP",
+      "acls": "ACL sul percorso"
+    },
+    "how": {
+      "given": "indicata da te",
+      "route": "dalla rotta {{route}}",
+      "ingressRoute": "dalla rotta verso la sorgente, {{route}}",
+      "policy-route": "dalla policy route {{id}}",
+      "sdwan-rule": "dalla regola SD-WAN {{rule}}",
+      "pbr": "dal policy routing: route-map {{routeMap}}, next hop {{nextHop}}",
+      "none": "non nota"
+    },
+    "routeVia": "{{prefix}} via {{gateway}}",
+    "origin": {
+      "show": "dagli show",
+      "config": "dalla config"
+    },
+    "vip": "{{name}}: la destinazione diventa {{ip}}",
+    "vipPort": "{{name}}: la destinazione diventa {{ip}}, porta {{port}}",
+    "point": "{{name}} {{direction}} su {{interface}}",
+    "pointMissing": "non definita",
+    "showPolicy": "Mostra nella tabella",
+    "uncertain": "Prima di questa, alcune regole potrebbero corrispondere: dipende da quello che offline non si conosce. Se corrispondessero, deciderebbero loro: {{list}}.",
+    "steps": "Policy valutate fino alla decisione",
+    "entries": "Voci valutate fino alla decisione",
+    "noSteps": "Nessuna regola valutata.",
+    "col": {
+      "order": "Ordine",
+      "id": "ID",
+      "name": "Nome",
+      "result": "Esito",
+      "why": "Perché",
+      "seq": "N.",
+      "entry": "Voce",
+      "flow": "Flusso"
+    },
+    "result": {
+      "yes": "corrisponde",
+      "no": "no",
+      "maybe": "forse",
+      "decides": "decide",
+      "after": "dopo"
+    },
+    "field": {
+      "status": "stato",
+      "srcintf": "ingresso",
+      "dstintf": "uscita",
+      "srcaddr": "sorgente",
+      "dstaddr": "destinazione",
+      "service": "servizio",
+      "schedule": "pianificazione",
+      "users": "utenti",
+      "protocol": "protocollo",
+      "source": "sorgente",
+      "destination": "destinazione",
+      "sourcePort": "porta sorgente",
+      "destinationPort": "porta di destinazione",
+      "icmpType": "tipo ICMP",
+      "option": "opzione"
+    },
+    "no": {
+      "status": "disattivata",
+      "srcintf": "entra da {{flow}}, non da {{rule}}",
+      "dstintf": "esce da {{flow}}, non da {{rule}}",
+      "srcaddr": "{{flow}} non è in {{rule}}",
+      "dstaddr": "{{flow}} non è in {{rule}}",
+      "service": "{{flow}} non è in {{rule}}"
+    },
+    "aclNo": {
+      "protocol": "protocollo diverso",
+      "source": "sorgente fuori",
+      "destination": "destinazione fuori",
+      "sourcePort": "porta sorgente diversa",
+      "destinationPort": "porta di destinazione diversa",
+      "icmpType": "tipo ICMP diverso",
+      "service": "servizio diverso",
+      "option": "{{why}}"
+    },
+    "maybe": "{{field}} da verificare: {{why}}",
+    "why": {
+      "fqdn": "indirizzo FQDN",
+      "geography": "indirizzo per paese",
+      "dynamic": "indirizzo dinamico",
+      "other-type": "oggetto che offline non si valuta",
+      "unknown-object": "oggetto non definito nella config",
+      "unknown-name": "nome che lo strumento non conosce",
+      "empty": "campo vuoto o non letto",
+      "vip-mapped": "contiene l'IP dietro il VIP ma non il VIP: dipende dalla versione e da match-vip",
+      "internet-service": "Internet Service",
+      "several": "vale solo per alcune delle interfacce possibili",
+      "unknown-interface": "interfaccia non nota",
+      "port-missing": "manca la porta",
+      "source-port-missing": "manca la porta sorgente",
+      "icmp-type-missing": "manca il tipo ICMP",
+      "schedule": "dipende dall'orario",
+      "users": "vale solo per alcuni utenti",
+      "time-range": "dipende dall'orario (time-range)",
+      "established": "established: solo connessioni già aperte",
+      "fragments": "fragments: solo i frammenti successivi al primo",
+      "other": "condizione che offline non si valuta"
+    },
+    "notes": {
+      "central-nat": "La VDOM usa il central NAT: il NAT è nelle sue tabelle, che questo lookup non segue; anche i VIP vanno verificati lì.",
+      "dynamic-routing": "Senza la tabella di routing degli show l'uscita viene dalle rotte della config, ma BGP e OSPF possono darne una migliore. Carica get router info routing-table all (FortiGate) per la tabella reale, oppure indica l'uscita a mano.",
+      "ingress-several": "La sorgente si raggiunge da più interfacce ({{names}}): il flusso può entrare da una qualsiasi.",
+      "ingress-unknown": "Nessuna rotta verso la sorgente: l'interfaccia d'ingresso non è nota. Indicala a mano.",
+      "ingress-other-context": "L'interfaccia {{names}} non è di questa VDOM.",
+      "egress-several": "La destinazione si raggiunge da più interfacce ({{names}}).",
+      "egress-unknown": "L'interfaccia d'uscita non è nota: indicala a mano.",
+      "policy-route-maybe": "La policy route {{names}} potrebbe valere per questo flusso: l'uscita potrebbe essere diversa.",
+      "sdwan-rule-maybe": "La regola SD-WAN {{names}} potrebbe valere per questo flusso (Internet Service o applicazioni).",
+      "sdwan-choice": "SD-WAN: l'uscita è una tra {{names}}, scelta in base alla qualità dei collegamenti in quel momento.",
+      "vip-port": "Il VIP cambia anche la porta ({{names}}): il servizio delle policy si confronta con la porta nuova.",
+      "no-routing": "Lo switch non fa routing: il flusso passa solo dalle sue porte. Indica l'interfaccia d'ingresso per vedere le ACL che incontra.",
+      "pbr-maybe": "La route-map di policy routing {{names}} potrebbe valere per questo flusso: l'uscita potrebbe essere diversa.",
+      "missing-acl": "L'ACL {{names}} è applicata ma non definita nella config: su IOS non filtra niente."
+    },
+    "help2": "Offline non si conoscono FQDN, utenti, Internet Service e orari: le regole che li usano sono \"forse\" e non decidono mai il risultato."
   }
 }

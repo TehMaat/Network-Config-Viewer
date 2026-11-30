@@ -6,6 +6,24 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/) e le versioni s
 
 ## [Non rilasciato]
 
+## [0.6.0] - 2026-11-30
+
+### Aggiunto
+
+- Policy lookup sul singolo apparato, prima parte della fase 3 ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)):
+  - "Prova un flusso" nella vista delle policy dei FortiGate e in quella delle ACL degli switch: IP sorgente e destinazione, protocollo, porta e, se si conoscono, porta sorgente e interfacce;
+  - FortiGate: interfaccia d'ingresso dalla rotta verso la sorgente, VIP con la nuova destinazione e la nuova porta, interfaccia d'uscita da policy route, regole SD-WAN e rotte (dalla tabella degli show, se c'è, altrimenti dalla config), policy nell'ordine reale fino a quella che decide, con il motivo per ogni policy prima; anche zone con intrazone allow, policy implicita, indirizzi del FortiGate, blackhole e destinazioni senza rotta;
+  - switch Cisco IOS/IOS-XE e Small Business: le ACL in ingresso e in uscita sul percorso, dopo il policy routing, voce per voce con object-group, porte per nome, ICMP ed `established`, fino al deny implicito; lo stesso flusso su una sola ACL, anche di VTY, SNMP e accesso di gestione;
+  - quello che offline non si conosce (FQDN, indirizzi per paese, utenti, Internet Service, orari, rotte dinamiche senza la tabella degli show) non decide mai: la regola è "forse" e la risposta "da verificare", con le note che spiegano perché;
+  - nella tabella delle policy e delle voci il flusso segna la regola che decide e lascia in secondo piano quelle dopo.
+- Il driver FortiOS legge `central-nat` delle VDOM e `match-vip` delle policy ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
+- Flussi di prova sugli esempi con le risposte attese in `samples/expected-analysis.json`, tra cui gli ospiti della sede verso Internet, bloccati perché la policy route li manda su wan2 e la policy permette solo wan1 ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
+- Test del lookup nel core e nel browser; screenshot del lookup in chiaro e scuro ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
+
+### Modificato
+
+- Studio e README con la fase 3 divisa in sei parti, le decisioni prese e il policy lookup; screenshot delle policy rifatto ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
+
 ## [0.5.0] - 2026-11-22
 
 ### Aggiunto

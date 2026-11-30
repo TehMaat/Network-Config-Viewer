@@ -309,7 +309,6 @@ export type SwitchNoteCode =
   | 'egress-unknown'
   | 'ingress-several'
   | 'egress-several'
-  | 'pbr'
   | 'pbr-maybe'
   | 'missing-acl';
 
@@ -322,6 +321,8 @@ export interface SwitchSide {
   interfaces: string[];
   how: 'given' | 'route' | 'pbr' | 'none';
   route?: RouteResult;
+  /** Policy routing on the incoming interface: the route-map and the next hop it sets. */
+  pbr?: { routeMap: string; nextHop: string };
 }
 
 export type SwitchDecision =
@@ -449,8 +450,12 @@ export function lookupSwitch(
       if (pbr.result === 'maybe') notes.push({ code: 'pbr-maybe', names: [pbr.routeMap ?? ''] });
       if (pbr.result === 'yes' && pbr.nextHop) {
         const r = routeLookup(model, name, pbr.nextHop, state);
-        egress = { interfaces: r.interfaces, how: 'pbr', route: r };
-        notes.push({ code: 'pbr', names: [pbr.routeMap ?? '', pbr.nextHop] });
+        egress = {
+          interfaces: r.interfaces,
+          how: 'pbr',
+          route: r,
+          pbr: { routeMap: pbr.routeMap ?? '', nextHop: pbr.nextHop },
+        };
         break;
       }
     }

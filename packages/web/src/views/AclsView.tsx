@@ -14,9 +14,12 @@ import {
   aclEntryMatchesIp,
   expandObjectGroup,
   isIpv4,
+  lookupAcl,
+  lookupSwitch,
   type Acl,
   type AclEntry,
   type DeviceModel,
+  type Flow,
   type IpMatch,
   type ObjectGroup,
 } from '@ncv/core';
@@ -24,6 +27,14 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DataTable } from './DataTable';
+import {
+  aclDecisionText,
+  aclReasons,
+  FlowPanel,
+  ResultBadge,
+  SwitchResult,
+  VerdictLine,
+} from './FlowLookup';
 import { SourceButton, useDeviceView } from './source';
 import { bindingText, formatAddress, formatGroupEntry, formatPorts } from './values';
 
@@ -39,6 +50,14 @@ export function AclsView({ model }: { model: DeviceModel }) {
   const [query, setQuery] = useState('');
   const ip = isIpv4(query.trim()) ? query.trim() : null;
   const [selected, setSelected] = useState<string | null>(ctx.acls[0]?.name ?? null);
+  const { state } = useDeviceView();
+  const [flowOpen, setFlowOpen] = useState(false);
+  const [flow, setFlow] = useState<Flow | null>(null);
+  const lookup = useMemo(
+    () => (flow ? lookupSwitch(model, flow, state) : null),
+    [flow, model, state],
+  );
+  const interfaces = useMemo(() => model.interfaces.map((i) => i.name), [model]);
 
   // Matches of the searched IP, entry by entry.
   const matches = useMemo(() => {
@@ -113,6 +132,18 @@ export function AclsView({ model }: { model: DeviceModel }) {
 
   return (
     <Stack gap="md" p="md" data-testid="view-acls">
+      <FlowPanel
+        interfaces={interfaces}
+        open={flowOpen}
+        onOpen={() => setFlowOpen(true)}
+        onLookup={setFlow}
+        onClose={() => {
+          setFlowOpen(false);
+          setFlow(null);
+        }}
+      >
+        {lookup && <SwitchResult lookup={lookup} onShowAcl={(name) => setSelected(name)} />}
+      </FlowPanel>
       <TextInput
         w={320}
         size="sm"
@@ -150,7 +181,15 @@ export function AclsView({ model }: { model: DeviceModel }) {
           height={260}
         />
       )}
-      {acl && <AclDetail acl={acl} matches={matches} searching={ip !== null} />}
+      {acl && (
+        <AclDetail
+          acl={acl}
+          matches={matches}
+          searching={ip !== null}
+          flow={flow}
+          groups={ctx.objectGroups}
+        />
+      )}
       {ctx.objectGroups.length > 0 && <ObjectGroups groups={ctx.objectGroups} acls={ctx.acls} />}
     </Stack>
   );
@@ -177,15 +216,52 @@ function AclDetail({
   acl,
   matches,
   searching,
+  flow,
+  groups,
 }: {
   acl: Acl;
   matches: Map<AclEntry, EntryMatch>;
   searching: boolean;
+  flow: Flow | null;
+  groups: ObjectGroup[];
 }) {
   const { t } = useTranslation();
   const { showSource } = useDeviceView();
+  // The flow on this ACL alone: also the ACLs of VTY, SNMP and management access.
+  const lookup = useMemo(() => (flow ? lookupAcl(acl, flow, groups) : null), [acl, flow, groups]);
+  const steps = useMemo(() => new Map((lookup?.steps ?? []).map((s) => [s.entry, s])), [lookup]);
+  const decided = lookup?.decision.kind === 'entry' ? lookup.decision.entry : null;
   const columns = useMemo<ColumnDef<AclEntry, unknown>[]>(
     () => [
+      ...(lookup
+        ? [
+            {
+              id: 'flow',
+              header: t('lookup.col.flow'),
+              accessorFn: (e: AclEntry) => {
+                const step = steps.get(e);
+                if (!step) return '';
+                const reasons = aclReasons(step.checks, t).join(' · ');
+                return e === decided ? t('lookup.result.decides') : reasons;
+              },
+              cell: (c) => {
+                const step = steps.get(c.row.original);
+                if (!step) return null;
+                const reasons = aclReasons(step.checks, t).join(' · ');
+                return (
+                  <Group gap={4} wrap="nowrap">
+                    <ResultBadge result={step.result} decides={c.row.original === decided} />
+                    {reasons && (
+                      <Text span size="xs" c="dimmed" truncate maw={260} title={reasons}>
+                        {reasons}
+                      </Text>
+                    )}
+                  </Group>
+                );
+              },
+            } as ColumnDef<AclEntry, unknown>,
+          ]
+        : []),
       { id: 'seq', header: t('acls.col.seq'), accessorFn: (e) => e.seq ?? '' },
       {
         id: 'action',
@@ -261,7 +337,7 @@ function AclDetail({
         cell: (c) => <SourceButton src={c.row.original.src} />,
       },
     ],
-    [t, matches],
+    [t, matches, lookup, steps, decided],
   );
   return (
     <Paper withBorder p="sm" data-testid="acl-detail" data-acl={acl.name}>
@@ -284,12 +360,27 @@ function AclDetail({
           ))}
         </Group>
       </Group>
+      {lookup && (
+        <Box mb="xs" data-testid="acl-flow" data-decision={lookup.decision.kind}>
+          <VerdictLine
+            verdict={lookup.verdict}
+            certain={lookup.uncertain.length === 0}
+            testId="acl-flow-verdict"
+          >
+            {aclDecisionText(lookup, t)}
+          </VerdictLine>
+        </Box>
+      )}
       <DataTable
         name="acl-entries"
         data={acl.entries}
         columns={columns}
         getRowId={(e) => String(e.src[0]?.[0] ?? e.text)}
         rowState={(e) => {
+          if (lookup) {
+            if (e === decided) return 'match';
+            return steps.has(e) ? null : 'dim';
+          }
           if (!searching) return null;
           const m = matches.get(e);
           if (!m) return 'dim';

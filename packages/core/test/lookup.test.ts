@@ -444,7 +444,11 @@ describe('Policy lookup on the samples', () => {
     const core = device('SW-HQ-CORE');
     const dns = lookupSwitch(core.model, flow('10.10.70.20', '10.40.100.53', 17, 53), core.state);
     expect(dns.ingress.interfaces).toEqual(['Vlan70']);
-    expect(dns.egress).toMatchObject({ how: 'pbr', interfaces: ['Vlan900'] });
+    expect(dns.egress).toMatchObject({
+      how: 'pbr',
+      interfaces: ['Vlan900'],
+      pbr: { routeMap: 'PBR-OSPITI', nextHop: '10.10.254.1' },
+    });
     expect(dns.verdict).toBe('accept');
     const internal = lookupSwitch(
       core.model,

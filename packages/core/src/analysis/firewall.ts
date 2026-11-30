@@ -70,8 +70,7 @@ export type LookupNoteCode =
   | 'policy-route-maybe'
   | 'sdwan-rule-maybe'
   | 'sdwan-choice'
-  | 'vip-port'
-  | 'ipv4-only';
+  | 'vip-port';
 
 export interface LookupNote {
   code: LookupNoteCode;

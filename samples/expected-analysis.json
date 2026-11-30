@@ -1,0 +1,273 @@
+{
+  "Ospiti della sede verso Internet: la policy route li manda su wan2": {
+    "device": "FGT-HQ",
+    "context": "OFFICE",
+    "flow": {
+      "source": "10.10.50.20",
+      "destination": "93.184.216.34",
+      "protocol": 6,
+      "port": 443
+    },
+    "result": {
+      "verdict": "deny",
+      "certain": true,
+      "decision": "implicit-deny",
+      "ingress": "VL50-GUEST (route)",
+      "egress": "wan2 (policy-route)",
+      "steps": [
+        "1 no",
+        "2 no",
+        "3 no",
+        "4 no",
+        "5 no",
+        "6 no",
+        "7 no",
+        "8 no",
+        "9 no",
+        "10 no",
+        "11 no"
+      ],
+      "notes": []
+    }
+  },
+  "Posta da Internet al server della sede, tramite il VIP": {
+    "device": "FGT-HQ",
+    "context": "OFFICE",
+    "flow": {
+      "source": "198.51.100.200",
+      "destination": "203.0.113.3",
+      "protocol": 6,
+      "port": 25
+    },
+    "result": {
+      "verdict": "accept",
+      "certain": true,
+      "decision": "policy 6",
+      "ingress": "wan1 (route)",
+      "vip": "VIP-MAIL-SMTP → 10.10.100.25",
+      "egress": "VL100-SRV (route)",
+      "steps": [
+        "1 no",
+        "2 no",
+        "3 no",
+        "4 no",
+        "5 no",
+        "6 yes"
+      ],
+      "notes": []
+    }
+  },
+  "Sede verso la filiale 1, con la tabella di routing degli show": {
+    "device": "FGT-HQ",
+    "context": "OFFICE",
+    "flow": {
+      "source": "10.10.10.5",
+      "destination": "10.21.10.9",
+      "protocol": 6,
+      "port": 445
+    },
+    "result": {
+      "verdict": "accept",
+      "certain": true,
+      "decision": "policy 5",
+      "ingress": "VL10-DATA (route)",
+      "egress": "ADVPN-WAN1, ADVPN-WAN2 (route)",
+      "steps": [
+        "1 no",
+        "2 no",
+        "3 no",
+        "4 no",
+        "5 yes"
+      ],
+      "notes": [
+        "egress-several"
+      ]
+    }
+  },
+  "Stampa dalla filiale 1 verso la sede": {
+    "device": "FGT-HQ",
+    "context": "OFFICE",
+    "flow": {
+      "source": "10.21.10.5",
+      "destination": "10.10.10.9",
+      "protocol": 6,
+      "port": 9100
+    },
+    "result": {
+      "verdict": "accept",
+      "certain": true,
+      "decision": "policy 4",
+      "ingress": "ADVPN-WAN1, ADVPN-WAN2 (route)",
+      "egress": "VL10-DATA (route)",
+      "steps": [
+        "1 no",
+        "2 no",
+        "3 no",
+        "4 yes"
+      ],
+      "notes": [
+        "ingress-several"
+      ]
+    }
+  },
+  "Assistenza remota da Internet verso la rete di gestione": {
+    "device": "FGT-HQ",
+    "context": "OFFICE",
+    "flow": {
+      "source": "198.51.100.50",
+      "destination": "10.10.99.10",
+      "protocol": 6,
+      "port": 22
+    },
+    "result": {
+      "verdict": "accept",
+      "certain": true,
+      "decision": "policy 10",
+      "ingress": "wan1 (route)",
+      "egress": "VL99-MGMT (route)",
+      "steps": [
+        "1 no",
+        "2 no",
+        "3 no",
+        "4 no",
+        "5 no",
+        "6 no",
+        "7 no",
+        "8 no",
+        "9 no",
+        "10 yes"
+      ],
+      "notes": []
+    }
+  },
+  "Sede verso il server web della DMZ, nella VDOM DMZ": {
+    "device": "FGT-HQ",
+    "context": "DMZ",
+    "flow": {
+      "source": "10.10.10.5",
+      "destination": "172.16.10.10",
+      "protocol": 6,
+      "port": 443
+    },
+    "result": {
+      "verdict": "accept",
+      "certain": true,
+      "decision": "policy 1",
+      "ingress": "vlod1 (route)",
+      "egress": "port10 (route)",
+      "steps": [
+        "1 yes"
+      ],
+      "notes": []
+    }
+  },
+  "Filiale 1 verso il server di posta della sede, sull’overlay SD-WAN": {
+    "device": "FGT-BR1",
+    "flow": {
+      "source": "10.21.10.5",
+      "destination": "10.10.100.25",
+      "protocol": 6,
+      "port": 443
+    },
+    "result": {
+      "verdict": "accept",
+      "certain": true,
+      "decision": "policy 2",
+      "ingress": "internal (route)",
+      "egress": "HUB-WAN1, HUB-WAN2 (sdwan-rule)",
+      "steps": [
+        "1 no",
+        "2 yes"
+      ],
+      "notes": [
+        "sdwan-choice"
+      ]
+    }
+  },
+  "Campus verso la filiale 1, senza la tabella di routing": {
+    "device": "FGT-CAMPUS",
+    "flow": {
+      "source": "10.30.10.5",
+      "destination": "10.21.10.9",
+      "protocol": 6,
+      "port": 443
+    },
+    "result": {
+      "verdict": "accept",
+      "certain": false,
+      "decision": "policy 1",
+      "ingress": "VL10-DATA (route)",
+      "egress": "wan1 (route)",
+      "steps": [
+        "1 yes"
+      ],
+      "notes": [
+        "dynamic-routing"
+      ]
+    }
+  },
+  "Ospiti del centro stella verso il DNS del datacenter": {
+    "device": "SW-HQ-CORE",
+    "flow": {
+      "source": "10.10.70.20",
+      "destination": "10.40.100.53",
+      "protocol": 17,
+      "port": 53
+    },
+    "result": {
+      "verdict": "accept",
+      "certain": true,
+      "decision": "passed",
+      "ingress": "Vlan70 (route)",
+      "egress": "Vlan900 (pbr)",
+      "acls": [
+        "Vlan70 in ACL-OSPITI-IN: accept (entry 10)"
+      ],
+      "notes": []
+    }
+  },
+  "Ospiti del centro stella verso una rete interna": {
+    "device": "SW-HQ-CORE",
+    "flow": {
+      "source": "10.10.70.20",
+      "destination": "10.10.10.5",
+      "protocol": 6,
+      "port": 443
+    },
+    "result": {
+      "verdict": "deny",
+      "certain": true,
+      "decision": "acl",
+      "ingress": "Vlan70 (route)",
+      "egress": "Vlan900 (pbr)",
+      "acls": [
+        "Vlan70 in ACL-OSPITI-IN: deny (entry 20)"
+      ],
+      "notes": []
+    }
+  },
+  "Server della sede verso un PC, dalla porta del server": {
+    "device": "SW-HQ-CORE",
+    "flow": {
+      "source": "10.10.100.20",
+      "destination": "10.10.10.5",
+      "protocol": 6,
+      "port": 3389,
+      "sourcePort": 51000,
+      "ingress": "GigabitEthernet1/0/1"
+    },
+    "result": {
+      "verdict": "deny",
+      "certain": false,
+      "decision": "acl",
+      "ingress": "GigabitEthernet1/0/1 (given)",
+      "egress": "Vlan900 (route)",
+      "acls": [
+        "GigabitEthernet1/0/1 in ACL-SERVER-IN: deny (entry 40)"
+      ],
+      "notes": [
+        "dynamic-routing"
+      ]
+    }
+  }
+}
