@@ -1,4 +1,4 @@
-import type { DeviceModel, Outline, ShowFile } from '@ncv/core';
+import type { CleanupReport, DeviceModel, Outline, ShowFile } from '@ncv/core';
 
 /** The heavy data of a file, kept outside React state to avoid copying it around. */
 export interface FileContent {
@@ -10,6 +10,8 @@ export interface FileContent {
   model: DeviceModel | null;
   /** Commands and real state of a file of show outputs. */
   show: ShowFile | null;
+  /** Cleanup report of the rules and objects of the device (#20, part 2). */
+  cleanup: CleanupReport | null;
 }
 
 const contents = new Map<string, FileContent>();

@@ -2,16 +2,18 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  cleanupReport,
   isCertain,
   lookupFirewall,
   lookupSwitch,
   type Flow,
   type FirewallLookup,
   type SwitchLookup,
+  type CleanupReport,
 } from '../src';
-import { SAMPLES_DIR, sampleClient } from './helpers';
+import { SAMPLES_DIR, readSampleText, sampleClient, sampleFiles, sampleModel } from './helpers';
 
-// The flows to try on the samples (#20), with the answers expected in a compact form that can
+// The flows to try on the samples and their cleanup reports (#20), with the answers expected in a compact form that can
 // be read and checked by hand. After a deliberate change of the lookup or of a sample, rewrite
 // it with NCV_UPDATE_EXPECTED=1 npx vitest run test/samples-analysis.test.ts and review the diff.
 const EXPECTED = join(SAMPLES_DIR, 'expected-analysis.json');
@@ -129,10 +131,38 @@ function switchSummary(r: SwitchLookup) {
   };
 }
 
-describe('Flows on the samples', () => {
+function cleanupSummary(r: CleanupReport) {
+  return {
+    notJudged: r.notJudged,
+    findings: r.findings.map((f) => {
+      const s = f.subject;
+      const subject =
+        s.kind === 'policy'
+          ? `policy ${s.id}`
+          : s.kind === 'acl-entry'
+            ? `${s.acl} ${s.text}`
+            : `${s.kind} ${s.name}`;
+      const related = f.related.map((x) =>
+        x.kind === 'policy' ? x.id : x.kind === 'acl-entry' ? (x.id ?? x.text) : x.name,
+      );
+      return [
+        f.severity,
+        f.code,
+        f.context ? `(${f.context})` : '',
+        subject,
+        related.length > 0 ? `← ${related.join(', ')}` : '',
+        f.names ? `[${f.names.join(', ')}]` : '',
+      ]
+        .filter((x) => x)
+        .join(' ');
+    }),
+  };
+}
+
+describe('Analyses of the samples', () => {
   it('gives the expected answers', () => {
     const client = sampleClient();
-    const summary: Record<string, unknown> = {};
+    const lookups: Record<string, unknown> = {};
     for (const c of CASES) {
       const device = client.find((d) => d.hostname === c.device);
       if (!device) throw new Error(`no device ${c.device}`);
@@ -140,13 +170,20 @@ describe('Flows on the samples', () => {
         device.model.vendor === 'fortinet'
           ? firewallSummary(lookupFirewall(device.model, c.context ?? 'root', c.flow, device.state))
           : switchSummary(lookupSwitch(device.model, c.flow, device.state));
-      summary[c.name] = {
+      lookups[c.name] = {
         device: c.device,
         ...(c.context ? { context: c.context } : {}),
         flow: c.flow,
         result,
       };
     }
+    const cleanup: Record<string, unknown> = {};
+    for (const rel of sampleFiles()) {
+      if (!/^(fortigate|cisco-ios|cisco-sb)\//.test(rel)) continue;
+      const model = sampleModel(rel);
+      cleanup[rel] = cleanupSummary(cleanupReport(model, readSampleText(rel).split(/\r?\n/)));
+    }
+    const summary = { lookups, cleanup };
     if (update) writeFileSync(EXPECTED, `${JSON.stringify(summary, null, 2)}\n`);
     const expected = JSON.parse(readFileSync(EXPECTED, 'utf8')) as unknown;
     expect(summary).toEqual(expected);

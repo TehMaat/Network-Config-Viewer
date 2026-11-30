@@ -117,6 +117,7 @@ export function App() {
             outline: message.structure.outline,
             model: message.structure.model,
             show: message.structure.show,
+            cleanup: message.structure.cleanup,
           });
           // A file of the archive comes back with its corrections.
           const record = take(message.archiveId);
@@ -170,6 +171,7 @@ export function App() {
             outline: message.structure.outline,
             model: message.structure.model,
             show: message.structure.show,
+            cleanup: message.structure.cleanup,
           });
           dispatch({
             type: 'structure',

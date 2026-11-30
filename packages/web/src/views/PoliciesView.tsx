@@ -16,6 +16,7 @@ import {
 import { useDebouncedValue } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
 import {
+  findingsByPolicy,
   isIpv4,
   lookupFirewall,
   policyMatchesIp,
@@ -23,6 +24,8 @@ import {
   resolveService,
   serviceText,
   type DeviceModel,
+  type CleanupFinding,
+  type CleanupReport,
   type FirewallPolicy,
   type Flow,
   type IpMatch,
@@ -32,7 +35,9 @@ import {
 import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CleanupMark, findingText, RULE_MARKS } from './CleanupView';
 import { DataTable } from './DataTable';
+import { SEVERITY_COLOR } from './problems';
 import { FirewallResult, FlowPanel, ResultBadge } from './FlowLookup';
 import { SourceButton, useDeviceView, Value } from './source';
 import { addressText } from './values';
@@ -42,15 +47,35 @@ const specific = (m: Match) =>
   (m.source !== null && m.source !== 'any') || (m.destination !== null && m.destination !== 'any');
 const pairOf = (p: FirewallPolicy) => `${p.srcintf.join(', ')} → ${p.dstintf.join(', ')}`;
 
-export function PoliciesView({ model, context }: { model: DeviceModel; context: LogicalContext }) {
+export function PoliciesView({
+  model,
+  context,
+  cleanup,
+  initialPolicy = null,
+}: {
+  model: DeviceModel;
+  context: LogicalContext;
+  cleanup?: CleanupReport | null;
+  initialPolicy?: number | null;
+}) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [debounced] = useDebouncedValue(query.trim(), 250);
   const ip = isIpv4(debounced) ? debounced : null;
   const [mode, setMode] = useState<'list' | 'pairs'>('list');
   const [onlyWarnings, setOnlyWarnings] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(initialPolicy);
   const { state } = useDeviceView();
+  // What the cleanup says of each policy: shadowed, redundant, partly covered (#20, part 2).
+  const marks = useMemo(() => {
+    const out = new Map<string, CleanupFinding[]>();
+    for (const [id, list] of findingsByPolicy(cleanup, context.name)) {
+      const kept = list.filter((f) => RULE_MARKS.includes(f.code));
+      if (kept.length > 0) out.set(id, kept);
+    }
+    return out;
+  }, [cleanup, context]);
+  const marksOf = (p: FirewallPolicy) => marks.get(String(p.id)) ?? [];
   const [flowOpen, setFlowOpen] = useState(false);
   const [flow, setFlow] = useState<Flow | null>(null);
   // The lookup follows the VDOM shown: changing VDOM looks the same flow up again.
@@ -91,14 +116,14 @@ export function PoliciesView({ model, context }: { model: DeviceModel; context: 
 
   const data = useMemo(() => {
     let rows = context.policies;
-    if (onlyWarnings) rows = rows.filter((p) => warningsOf(p).length > 0);
+    if (onlyWarnings) rows = rows.filter((p) => warningsOf(p).length > 0 || marksOf(p).length > 0);
     if (mode === 'pairs') {
       rows = [...rows].sort((a, b) => pairOf(a).localeCompare(pairOf(b)) || a.order - b.order);
     }
     return rows;
     // warningsOf reads warnings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [context, onlyWarnings, mode, warnings]);
+  }, [context, onlyWarnings, mode, warnings, marks]);
 
   const columns = useMemo<ColumnDef<FirewallPolicy, unknown>[]>(
     () => [
@@ -217,11 +242,15 @@ export function PoliciesView({ model, context }: { model: DeviceModel; context: 
         id: 'warnings',
         header: t('policies.col.warnings'),
         accessorFn: (p) =>
-          warningsOf(p)
-            .map((w) => t(`policies.warning.${w}`))
-            .join(', '),
+          [
+            ...warningsOf(p).map((w) => t(`policies.warning.${w}`)),
+            ...marksOf(p).map((f) => t(`cleanup.mark.${f.code}`)),
+          ].join(', '),
         cell: (c) => (
           <Group gap={4} wrap="nowrap">
+            {marksOf(c.row.original).map((f) => (
+              <CleanupMark key={f.code} finding={f} />
+            ))}
             {warningsOf(c.row.original).map((w) => (
               <Badge key={w} size="xs" color="orange" variant="light" tt="none" data-warning={w}>
                 {t(`policies.warning.${w}`)}
@@ -239,7 +268,7 @@ export function PoliciesView({ model, context }: { model: DeviceModel; context: 
     ],
     // warningsOf reads warnings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, mode, matches, warnings, lookup, steps, decided],
+    [t, mode, matches, warnings, marks, lookup, steps, decided],
   );
 
   const policy = context.policies.find((p) => p.id === selected) ?? null;
@@ -323,7 +352,14 @@ export function PoliciesView({ model, context }: { model: DeviceModel; context: 
         height={520}
         empty={t('policies.none')}
       />
-      {policy && <PolicyDetail policy={policy} context={context} warnings={warningsOf(policy)} />}
+      {policy && (
+        <PolicyDetail
+          policy={policy}
+          context={context}
+          warnings={warningsOf(policy)}
+          marks={marksOf(policy)}
+        />
+      )}
     </Stack>
   );
 }
@@ -392,10 +428,12 @@ function PolicyDetail({
   policy,
   context,
   warnings,
+  marks,
 }: {
   policy: FirewallPolicy;
   context: LogicalContext;
   warnings: ModelWarningCode[];
+  marks: CleanupFinding[];
 }) {
   const { t } = useTranslation();
   const rows: [string, ReactNode][] = [];
@@ -485,6 +523,17 @@ function PolicyDetail({
         </Title>
         <SourceButton src={policy.src} testId="policy-source" />
       </Group>
+      {marks.map((f) => (
+        <Text
+          key={f.code}
+          size="sm"
+          c={SEVERITY_COLOR[f.severity]}
+          mb={4}
+          data-testid="policy-cleanup"
+        >
+          {findingText(f, t).why}
+        </Text>
+      ))}
       {warnings.length > 0 && (
         <Group gap={4} mb="xs">
           {warnings.map((w) => (

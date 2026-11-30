@@ -14,7 +14,7 @@ Le config descrivono una rete immaginaria: una sede, tre filiali, un campus e un
 | | `fgt-hq-100f-fortios-7.2-vdom.conf` | FortiGate 100F, sede, hub ADVPN, **VDOM multiple**, HA, OSPF verso il centro stella, policy route, servizi personalizzati, policy da controllare (disattivata, senza log, gestione aperta a tutti), tunnel statico VPN-DC verso il datacenter | FortiOS 7.2 |
 | | `fgt-br2-60f-fortios-7.4.conf` | FortiGate 60F, filiale 2, con la porta dmz ancora all'indirizzo di fabbrica e il tunnel WAN2 senza proposte in comune con l'hub | FortiOS 7.4 |
 | | `fgt-campus-200f-fortios-7.6.conf` | FortiGate 200F con **due FortiSwitch 248E-POE gestiti in coppia MCLAG** (ICL sulle porte 47 e 48, FortiLink sulla 49, trunk MCLAG verso gli switch delle aule sulla 45, porte 50–52 di riserva spente) e **quattro FortiAP 231F** con due SSID (aziendale con RADIUS e ospiti), certificato e messaggio su più righe, VPN verso la sede con la versione IKE di default e BGP sull'overlay | FortiOS 7.6 |
-| | `fgt-dc-120g-fortios-8.0-vdom.conf` | FortiGate 120G, datacenter, **VDOM multiple**, eBGP verso due provider, tunnel statico VPN-HQ verso la sede | FortiOS 8.0 |
+| | `fgt-dc-120g-fortios-8.0-vdom.conf` | FortiGate 120G, datacenter, **VDOM multiple**, eBGP verso due provider, tunnel statico VPN-HQ verso la sede, policy e oggetti da pulire | FortiOS 8.0 |
 | `cisco-ios/` | `sw-br1-acc-c2960x-ios-15.2-stack.txt` | Catalyst 2960-X, **stack di 2**, fine riga Windows (CRLF), **VTP server**: le VLAN non sono nella config ma solo nello show | IOS 15.2 |
 | | `sw-hq-acc1-c3850-iosxe-16.12-stack.txt` | Catalyst 3850, **stack di 2**, port security con MAC sticky, PoE statico sugli AP | IOS-XE 16.12 |
 | | `sw-hq-acc2-c9200-iosxe-17.9.txt` | Catalyst 9200, singolo, **802.1X e MAB** | IOS-XE 17.9 |
@@ -61,6 +61,23 @@ Per ogni controllo di coerenza (#15, parte 2) gli esempi hanno almeno un problem
 | LLDP e CDP | SW-BR2-ACC Gi1/0/28 | LLDP e CDP spenti (`no lldp run`, `no cdp run`): il cavo verso FGT-BR2 resta dedotto dalla descrizione |
 | ADVPN | FGT-CAMPUS | la policy verso l'overlay permette solo le reti della sede e del datacenter: le scorciatoie verso le filiali non possono partire |
 
+## Da pulire
+
+Per la pulizia delle regole (#20, parte 2) gli esempi hanno almeno un caso per ogni controllo; i report attesi di ogni config sono in [`expected-analysis.json`](expected-analysis.json).
+
+| Controllo | Dove | Causa |
+|---|---|---|
+| Policy oscurata, azione diversa | FGT-DC, VDOM CORE, policy 3 | "Blocca-web-dei-server" nega HTTP ai server, ma la policy 2 prima lo permette già: la 3 non viene mai usata |
+| Policy oscurata, stessa azione | FGT-HQ, VDOM OFFICE, policy 8 | "Stampa-dalle-filiali" è contenuta nella policy 4, che permette già tutto dalle filiali alla sede |
+| Policy ridondante | FGT-DC, VDOM CORE, policy 4 | "Filiale1-verso-Server" fa la stessa cosa della policy 1 che viene dopo, per tutte le sedi |
+| Policy coperta in parte | FGT-DC, VDOM CORE, policy 5 | "Backup-non-verso-sede" nega tutto dal server dei backup alla sede, ma per HTTP, HTTPS e DNS vale prima la policy 2 |
+| Oggetto duplicato | FGT-DC, VDOM CORE | SRV-DNS-PRIMARIO ha lo stesso indirizzo di SRV-DNS01 |
+| Oggetto non usato | quasi tutti i FortiGate, SW-HQ-CORE | per esempio SRV-SYSLOG: il syslog usa l'indirizzo, non l'oggetto |
+| Voce ACL oscurata | MGMT-ACCESS di SW-HQ-CORE, SW-HQ-ACC1 e SW-HQ-ACC2; MGMT di SW-HQ-ACC3 | una voce ripetuta uguale |
+| Voce ACL coperta in parte | ACL-OSPITI-IN di SW-HQ-CORE, voce 30 | il web degli ospiti verso le reti interne è già negato dalla voce 20 |
+| ACL non usata | ACL-VECCHIA-DMZ di SW-HQ-CORE | non è applicata da nessuna parte |
+| Gruppo vuoto | OG-VECCHI-SERVER di SW-HQ-CORE | object-group rimasto senza indirizzi |
+
 ## Flussi di prova
 
 Per il policy lookup (#20) i flussi di prova sugli esempi, con le risposte attese, sono in [`expected-analysis.json`](expected-analysis.json), verificato dai test. Tra questi:
@@ -73,7 +90,7 @@ Per il policy lookup (#20) i flussi di prova sugli esempi, con le risposte attes
 | Campus verso la filiale 1, `10.30.10.5` → `10.21.10.9` TCP 443 | FGT-CAMPUS | da verificare: senza la tabella di routing degli show l'uscita viene dalla rotta di default, ma la rotta verso la filiale arriva dal BGP |
 | Ospiti del centro stella verso la sede, `10.10.70.20` → `10.10.10.5` TCP 443 | SW-HQ-CORE | bloccato dalla voce 20 di ACL-OSPITI-IN su Vlan70, dopo il policy routing verso il FortiGate |
 
-Dopo una modifica voluta a un driver, alla correlazione, al lookup o a un esempio, i risultati attesi si rigenerano con `NCV_UPDATE_EXPECTED=1 npx vitest run packages/core/test/samples-model.test.ts packages/core/test/correlate.test.ts packages/core/test/samples-analysis.test.ts` e le differenze si controllano a mano prima del commit.
+Dopo una modifica voluta a un driver, alla correlazione, al lookup, alla pulizia o a un esempio, i risultati attesi si rigenerano con `NCV_UPDATE_EXPECTED=1 npx vitest run packages/core/test/samples-model.test.ts packages/core/test/correlate.test.ts packages/core/test/samples-analysis.test.ts` e le differenze si controllano a mano prima del commit.
 
 ## Come sono fatti i dati
 

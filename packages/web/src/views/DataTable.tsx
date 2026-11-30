@@ -24,7 +24,7 @@ import {
   type VisibilityState,
 } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveBlob } from '../export/download';
 import type { Cell } from '../export/xlsx';
@@ -126,6 +126,15 @@ export function DataTable<T>({
     estimateSize: () => ROW_HEIGHT,
     overscan: 12,
   });
+  // A view opened on a row (from the cleanup report, for example) shows it: only when the
+  // table appears, so that a selection made while looking at it never moves it.
+  useEffect(() => {
+    if (!selectedId) return;
+    const index = rows.findIndex((r) => r.id === selectedId);
+    if (index >= 0) virtualizer.scrollToIndex(index, { align: 'auto' });
+    // Only once, on the first rows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const items = virtualizer.getVirtualItems();
   const paddingTop = items.length > 0 ? items[0]!.start : 0;
   const paddingBottom = items.length > 0 ? virtualizer.getTotalSize() - items.at(-1)!.end : 0;

@@ -373,12 +373,14 @@
       "ACL-OSPITI-IN extended 4: Vlan70 in",
       "ACL-PBR-OSPITI extended 1: route-map PBR-OSPITI",
       "ACL-SERVER-IN extended 4: GigabitEthernet1/0/1 in, GigabitEthernet1/0/2 in, GigabitEthernet1/0/3 in, GigabitEthernet1/0/4 in",
+      "ACL-VECCHIA-DMZ extended 2: ",
       "MGMT-ACCESS standard 3: line vty 0 4, line vty 5 15, snmp"
     ],
     "objectGroups": [
       "OG-DC network 2",
       "OG-RETI-INTERNE network 3",
-      "OG-SERVIZI-WEB service 3"
+      "OG-SERVIZI-WEB service 3",
+      "OG-VECCHI-SERVER network 0"
     ],
     "routing": {
       "statics": [
@@ -402,9 +404,9 @@
     },
     "references": 167,
     "coverage": {
-      "total": 1308,
-      "understood": 977,
-      "ignored": 266,
+      "total": 1314,
+      "understood": 982,
+      "ignored": 267,
       "unknown": 65
     }
   },
@@ -1040,7 +1042,7 @@
       {
         "name": "CORE",
         "zones": [],
-        "addresses": "10 + 1 built in",
+        "addresses": "12 + 1 built in",
         "addressGroups": [
           "GRP-CORPORATE 6",
           "GRP-DNS 2"
@@ -1048,8 +1050,11 @@
         "services": "0 + 4 built in",
         "serviceGroups": [],
         "policies": [
-          "1. #1 Corporate-verso-Server vlce0>x1 GRP-CORPORATE>NET-DC-SRV ALL accept log all",
-          "2. #2 Server-verso-Internet x1>vlce0 NET-DC-SRV>all HTTP,HTTPS,DNS accept log all"
+          "1. #4 Filiale1-verso-Server vlce0>x1 LAN-BR1>NET-DC-SRV ALL accept log all",
+          "2. #1 Corporate-verso-Server vlce0>x1 GRP-CORPORATE>NET-DC-SRV ALL accept log all",
+          "3. #2 Server-verso-Internet x1>vlce0 NET-DC-SRV>all HTTP,HTTPS,DNS accept log all",
+          "4. #3 Blocca-web-dei-server x1>vlce0 NET-DC-SRV>all HTTP deny log all",
+          "5. #5 Backup-non-verso-sede x1>vlce0 SRV-BACKUP>LAN-HQ ALL deny log all"
         ],
         "vips": [],
         "ippools": [],
@@ -1097,11 +1102,11 @@
         "sdwan": null
       }
     ],
-    "references": 33,
+    "references": 44,
     "coverage": {
-      "total": 363,
-      "understood": 273,
-      "ignored": 37,
+      "total": 408,
+      "understood": 316,
+      "ignored": 39,
       "unknown": 53
     }
   },

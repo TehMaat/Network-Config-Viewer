@@ -4,8 +4,15 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
 ### New
 - **License**: Network Config Viewer is released under the [AGPL-3.0](LICENSE); versions up to 0.6.0 stay under MIT (#22).
+- **Cleanup tab** (#20): every FortiGate, and every switch with ACLs or object groups, has a Cleanup tab listing what can be tidied up, with severity, the reason, what to do and the lines of the config, filters by severity and problem, and Excel export. Each item opens the policy or ACL in its own view.
+- **Shadowed, redundant and partly covered rules** (#20): policies and ACL entries that earlier rules cover completely, also several rules together (an error when the action differs); policies that a later rule with the same effect makes useless; rules crossed by an earlier rule with another action. A rule with FQDNs, users, Internet Services, schedules or options such as `established` is never said to cover another one, and the report says how many rules it could not judge.
+- **Unused and duplicated objects** (#20): objects nothing uses (searched in the whole config, also in sections the app does not read), objects with the same value under different names, empty groups or groups with undefined members, unused ACLs, undefined names used by policies.
+- **Marks on the rules** (#20): shadowed, redundant and partly covered policies and ACL entries are marked in their views, with the rule that covers them; "Only with warnings" keeps these policies too.
+- **Examples** (#20): the sample datacenter and core switch have a case for each cleanup check, and the example client was rebuilt.
 
 ## [0.6.0] - 2026-11-30
 

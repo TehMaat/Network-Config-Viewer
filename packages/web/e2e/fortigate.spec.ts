@@ -41,8 +41,10 @@ test('finds an IP in the policies through subnets, groups, VIPs and all', async 
 
   await page.getByTestId('policy-ip-search').fill('');
   await page.getByTestId('policy-only-warnings').click();
-  await expect(page.getByTestId('table-policies')).toHaveAttribute('data-rows', '2');
+  // The two policies with warnings, and the one the cleanup finds shadowed (#20, part 2).
+  await expect(page.getByTestId('table-policies')).toHaveAttribute('data-rows', '3');
   await expect(policyRow(page, 9).locator('[data-warning="policy-disabled"]')).toBeVisible();
+  await expect(policyRow(page, 8).locator('[data-cleanup="policy-shadowed"]')).toBeVisible();
 });
 
 test('shows a policy with its objects expanded and opens its lines', async ({ page }) => {
