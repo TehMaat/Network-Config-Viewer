@@ -7,3 +7,8 @@ docs/
 samples/
 *.md
 LICENSE
+# File comuni dello standard (TehMaat/unified-docs): non si riformattano qui.
+.github/standard/
+.github/ISSUE_TEMPLATE/
+.github/workflows/standard.yml
+.editorconfig

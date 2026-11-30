@@ -1,50 +1,39 @@
-# Regole di lavoro per Claude
+# Network Config Viewer
 
-Queste regole valgono in ogni sessione su questo progetto. Lo studio di riferimento, con requisiti, architettura e roadmap, è [`docs/STUDIO.md`](docs/STUDIO.md): va letto prima di iniziare qualsiasi lavoro.
+<!-- standard:inizio · TehMaat/unified-docs v1.1.1 · non modificare qui: si cambia in TehMaat/unified-docs -->
+## Standard comune
 
-## Lingua
+Queste regole valgono in tutti i repo di TehMaat e arrivano da `TehMaat/unified-docs`. Non si cambiano qui: per cambiarne una si apre una issue su `TehMaat/unified-docs`. Se in questo repo una regola non va bene, l'eccezione si scrive, con il motivo, nella parte locale di questo file (sezione «Eccezioni allo standard»). I file comuni sono elencati in `.github/standard/file.txt` e non si modificano qui; la CI lo controlla. I dettagli stanno in `.github/standard/`: aprili solo quando servono.
 
-- Con l'utente si parla sempre in italiano: messaggi, issue, pull request, commenti e messaggi di commit.
-- L'interfaccia del software è in italiano e in inglese. Ogni testo visibile all'utente va nei file di traduzione, in entrambe le lingue, mai scritto direttamente nel codice.
-- Codice, nomi e commenti tecnici nel codice sono in inglese.
+- **Lingua**: con il maintainer, nelle issue, nelle PR e nei commit si scrive in italiano. README e docs in due lingue: `README.md` e `docs/en/` in inglese, `README.it.md` e `docs/it/` in italiano. L'interfaccia è in italiano e in inglese, con i testi nei file di traduzione e mai scritti nel codice. Il CHANGELOG è solo in inglese. Dettagli in `lingue.md`.
+- **Proposte → issue**: ogni proposta del maintainer (funzione, modifica, problema, idea) diventa una issue con le sezioni dei moduli in `.github/ISSUE_TEMPLATE/` e l'etichetta `da-approvare`. Prima si cerca una issue aperta sullo stesso tema. Dai il link e **fermati**: si scrive codice solo dopo l'okay (etichetta `approvata` o un commento), oppure subito se la proposta dice esplicitamente «vai». Le idee nate durante il lavoro diventano issue nuove. Dettagli in `processo.md`.
+- **PR**: un branch per issue. La PR segue `.github/pull_request_template.md`, scrive `Closes #N` e la versione. Codice, test, docs nelle due lingue, screenshot e CHANGELOG cambiano nella stessa PR.
+- **Versione**: sta in `VERSION`. Ogni PR che cambia l'app la alza con `python3 .github/standard/bump.py patch|minor` (patch per sole correzioni, minor per novità o cambi di comportamento, major solo se lo chiede il maintainer). Le PR di sole docs, test, CI o Dependabot non la cambiano. Al merge la CI crea tag e release. Dettagli in `versioni.md`.
+- **CHANGELOG**: `CHANGELOG.md` nella radice, in inglese, per chi usa l'app. Le voci vanno in `## [Unreleased]`, sotto `### New`, `### Fixed` e `### Upgrade notes`, con il numero della issue o della PR.
+- **Commit**: una riga breve in italiano; il corpo solo se serve spiegare un perché.
+- **Dati inventati**: negli esempi, nei test, nelle docs e negli screenshot mai nomi, indirizzi, email, host, chiavi o titoli veri. Domini `example.org`, IP `192.0.2.x`, `198.51.100.x`, `203.0.113.x`. Dettagli in `dati.md`.
+- **README e docs**: in cima al README ci sono il banner, i badge (con Full Vibe Coded) e l'avviso Full Vibe Coded, seguiti da sezioni fisse; le pagine sono uguali in `docs/en/` e `docs/it/`; le immagini stanno in `docs/img/`. Dettagli in `readme.md`.
+- **Branch**: si cancellano da soli dopo il merge e, se abbandonati, dopo 30 giorni. Mai quelli con una PR aperta o un commit negli ultimi 7 giorni; mai quelli `keep/…`.
+- **Altri repo**: le loro issue si citano come `TehMaat/<repo>#N`.
+<!-- standard:fine -->
 
-## Prima analisi e issue, poi l'okay, poi il lavoro
+## Questo progetto
 
-1. Ogni proposta dell'utente (nuova funzione, modifica, correzione) va prima **analizzata**: cosa chiede, impatto su architettura e roadmap, alternative, rischi.
-2. L'analisi diventa un'**issue su GitHub**, in italiano, con: richiesta, analisi, cosa cambia, criteri di accettazione, domande aperte.
-3. **Non si scrive codice e non si modifica la repo finché l'utente non dà l'okay esplicito** su quell'issue, in chat o con un commento nell'issue.
-4. Dopo l'okay si lavora su un ramo dedicato e si apre una pull request che chiude l'issue (`Closes #N`). Nella stessa pull request si aggiornano test, documentazione e registro delle modifiche.
-5. Le idee che nascono durante il lavoro, anche quelle di Claude, non si realizzano di propria iniziativa: diventano nuove issue da approvare.
-6. Fanno parte del lavoro già approvato solo le correzioni necessarie a completare l'issue, per esempio test che falliscono od osservazioni della revisione.
+Network Config Viewer mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazione degli apparati. È un monorepo TypeScript: `packages/core` (driver e correlazione), `packages/server`, `packages/web`; gira in un container sul PC dell'utente.
 
-## Registro delle modifiche
-
-- [`CHANGELOG.md`](CHANGELOG.md) è la pagina di log del progetto e deve esistere sempre.
-- Ogni pull request aggiunge le sue voci nella sezione "Non rilasciato", con il riferimento all'issue o alla pull request.
-- Formato [Keep a Changelog](https://keepachangelog.com/), in italiano, con le sezioni Aggiunto, Modificato, Corretto, Rimosso, Sicurezza.
-
-## Documentazione sempre aggiornata
-
-- La documentazione in `docs/` e il README descrivono sempre lo stato attuale del progetto.
-- Ogni pull request che cambia funzioni, comportamento o decisioni aggiorna la documentazione nella stessa pull request: le decisioni nella tabella "Decisioni prese" di `docs/STUDIO.md`, i cambi di piano nella roadmap.
-- Screenshot e mockup in `docs/` si rifanno quando cambia quello che mostrano.
-
-## Versioning
-
-- Le versioni seguono il [Semantic Versioning](https://semver.org/lang/it/): MAGGIORE.MINORE.CORREZIONE. Durante lo sviluppo si resta su 0.y.z.
-- Ogni pull request è una versione, e la sceglie Claude:
-  - MINORE se aggiunge o cambia funzioni che si vedono nell'app;
-  - CORREZIONE se porta solo correzioni, documentazione, test o CI;
-  - MAGGIORE mai da sola: l'uscita dalla 0.y.z la decide l'utente.
-- Nella pull request le voci vanno sotto `## [X.Y.Z] - data` in `CHANGELOG.md`, con la data dell'ultimo aggiornamento prima dell'unione, e la stessa versione va nel `package.json` alla radice (un test lo verifica). La sezione "Non rilasciato" resta in cima al registro.
-- Unire la pull request su `main` è l'okay al rilascio: quando i test sono verdi, la CI crea da sola il tag `vX.Y.Z` e la release su GitHub con le note di quella versione. Se il tag esiste già, non fa niente.
-- Se l'utente scrive "non rilasciare" su una pull request, le sue voci vanno in "Non rilasciato" e la versione non cambia: entrano nella versione della pull request successiva.
-- Con due pull request aperte insieme, quella unita per seconda prende la versione successiva.
+- **Lo studio prima di tutto**: [`docs/STUDIO.md`](docs/STUDIO.md), con requisiti, architettura e roadmap, va letto prima di iniziare qualsiasi lavoro. Le decisioni vanno nella tabella «Decisioni prese», i cambi di piano nella roadmap, nella stessa PR.
+- **Codice**: nomi e commenti tecnici in inglese.
+- **Comandi**: `npm run check` (lint, tipi, formattazione, test, build); test nel browser sul container con `docker compose up -d --build --wait` e `npm run test:e2e`; screenshot con `NCV_SCREENSHOTS=1 npm run test:e2e -- screenshots` (in `docs/img/app-*.png`, `-scuro` per il tema scuro), solo con il cliente di esempio di `samples/`.
+- **Rilascio**: al merge su `main` la CI crea il tag `vX.Y.Z` e la release con le note del CHANGELOG (`scripts/release-notes.mjs`), una volta per versione. Nessuna immagine pubblicata.
 
 ## Riservatezza dei dati
 
-- La repo è pubblica: mai configurazioni reali dei clienti, nemmeno nei test o negli esempi. Solo dati sintetici.
+- La repo è pubblica: mai configurazioni reali dei clienti, nemmeno nei test o negli esempi. Solo dati sintetici, come le config di esempio in `samples/`.
 - Nessuna repo con config dei clienti, nemmeno privata. Quando un parser sbaglia su una config reale, l'utente passa in chat solo le righe che danno problemi, con i valori sensibili cambiati a mano.
-- Documentazione e screenshot solo con dati sintetici, generati dalle config di esempio in `samples/`.
 - Lo strumento non modifica mai le config caricate: ciò che si vede, si copia o si scarica è identico all'originale.
-- Mai password, chiavi o altri segreti nel codice, nei commit o nelle issue.
+
+## Eccezioni allo standard
+
+- **Una lingua sola per README e docs**: sono in italiano finché non si chiude #23. L'interfaccia è già in italiano e in inglese.
+- **CHANGELOG**: le voci fino alla 0.6.0 restano in italiano; dalla versione successiva si scrivono in inglese.
+- **Formattazione e lint**: i file comuni dello standard sono esclusi da Prettier (`.prettierignore`) ed ESLint (`eslint.config.js`), perché arrivano da `unified-docs` così come sono.

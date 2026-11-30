@@ -1,0 +1,19 @@
+# File comune di TehMaat/unified-docs: non modificare qui.
+name: Idea per dopo
+description: Da valutare più avanti, senza lavorarci ora
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+    validations:
+      required: true
+  - type: textarea
+    id: perche
+    attributes:
+      label: Perché
+  - type: textarea
+    id: note
+    attributes:
+      label: Note

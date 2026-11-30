@@ -1,0 +1,40 @@
+# File comune di TehMaat/unified-docs: non modificare qui.
+name: Proposta
+description: Una funzione nuova o una modifica
+labels: [novità, da-approvare]
+body:
+  - type: textarea
+    id: richiesta
+    attributes:
+      label: Cosa si chiede
+      description: Cosa vuoi che cambi, visto da chi usa l'app.
+    validations:
+      required: true
+  - type: textarea
+    id: perche
+    attributes:
+      label: Perché
+      description: Il problema che risolve o il vantaggio.
+  - type: textarea
+    id: analisi
+    attributes:
+      label: Analisi
+      description: Cosa tocca (codice, docs, screenshot, diagrammi, versione) e come si potrebbe fare. La scrive Claude.
+  - type: textarea
+    id: alternative
+    attributes:
+      label: Alternative e rischi
+  - type: textarea
+    id: criteri
+    attributes:
+      label: Criteri di accettazione
+      value: |
+        - [ ]
+  - type: textarea
+    id: domande
+    attributes:
+      label: Domande aperte
+  - type: textarea
+    id: decisioni
+    attributes:
+      label: Decisioni prese

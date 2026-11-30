@@ -1,28 +1,18 @@
-# Registro delle modifiche
+# Changelog
 
-Tutte le modifiche rilevanti del progetto sono annotate qui, dalla più recente.
+Every notable change of Network Config Viewer, newest first. Versions follow [semver](https://semver.org); entries up to 0.6.0 are in Italian.
 
-Il formato segue [Keep a Changelog](https://keepachangelog.com/) e le versioni seguono il [Semantic Versioning](https://semver.org/lang/it/).
-
-## [Non rilasciato]
+## [Unreleased]
 
 ## [0.7.0] - 2026-11-30
 
-### Aggiunto
-
-- Pulizia delle policy e delle ACL, seconda parte della fase 3 ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)):
-  - la scheda Pulizia per ogni FortiGate e per ogni switch con ACL od object-group, con gravità, VDOM, elemento e quello che riguarda, filtri per gravità e per problema, il dettaglio con il perché, cosa fare e le righe di tutti gli elementi, e l'export Excel;
-  - policy e voci ACL oscurate, anche da più regole insieme, con l'errore quando l'azione è diversa; policy ridondanti, che una policy dopo con lo stesso effetto rende inutili; regole coperte in parte da una regola precedente con un'azione diversa;
-  - oggetti non usati, cercati in tutta la config, anche nelle sezioni che lo strumento non legge; oggetti duplicati; gruppi vuoti o con membri non definiti; ACL non usate; nomi non definiti usati dalle policy; gli avvisi delle policy della fase 1;
-  - una regola con FQDN, utenti, Internet Service, orari od opzioni come `established` non copre mai un'altra regola, e il report dice quante regole non ha potuto giudicare;
-  - nelle policy e nelle voci ACL il segno "oscurata", "ridondante" o "coperta in parte", con la regola che la copre; "Solo con avvisi" tiene anche queste policy. Dal report, la policy o l'ACL si apre nella sua vista.
-- Negli esempi, un caso voluto per ogni controllo della pulizia: nel datacenter una policy di deny oscurata, una ridondante, una coperta in parte e un oggetto duplicato; nel centro stella un'ACL non usata e un object-group vuoto. I report attesi sono in `samples/expected-analysis.json` ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
-- Test della pulizia nel core e nel browser; screenshot della scheda Pulizia in chiaro e scuro ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
-
-### Modificato
-
-- Una vista aperta su una riga, dalla Pulizia, la porta in vista nella tabella ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
-- Cliente di esempio, studio, README e screenshot rifatti con la pulizia ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
+### New
+- **License**: Network Config Viewer is released under the [AGPL-3.0](LICENSE); versions up to 0.6.0 stay under MIT (#22).
+- **Cleanup tab** (#20): every FortiGate, and every switch with ACLs or object groups, has a Cleanup tab listing what can be tidied up, with severity, the reason, what to do and the lines of the config, filters by severity and problem, and Excel export. Each item opens the policy or ACL in its own view.
+- **Shadowed, redundant and partly covered rules** (#20): policies and ACL entries that earlier rules cover completely, also several rules together (an error when the action differs); policies that a later rule with the same effect makes useless; rules crossed by an earlier rule with another action. A rule with FQDNs, users, Internet Services, schedules or options such as `established` is never said to cover another one, and the report says how many rules it could not judge.
+- **Unused and duplicated objects** (#20): objects nothing uses (searched in the whole config, also in sections the app does not read), objects with the same value under different names, empty groups or groups with undefined members, unused ACLs, undefined names used by policies.
+- **Marks on the rules** (#20): shadowed, redundant and partly covered policies and ACL entries are marked in their views, with the rule that covers them; "Only with warnings" keeps these policies too.
+- **Examples** (#20): the sample datacenter and core switch have a case for each cleanup check, and the example client was rebuilt.
 
 ## [0.6.0] - 2026-11-30
 

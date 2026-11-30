@@ -13,7 +13,7 @@
 - **Come**: un'app web che si avvia **sul PC con Docker** e si usa nel browser. I file vengono elaborati nel browser e conservati dal container, sul PC, nell'archivio dei clienti: non vengono mai inviati altrove. Più avanti la stessa immagine Docker potrà girare su un server per il lavoro in team e per leggere gli apparati in diretta via SSH/API.
 - **Primo traguardo (MVP)**: FortiGate, Cisco IOS/IOS-XE e Cisco Small Business, prima apparato per apparato, poi messi insieme nella mappa dell'infrastruttura.
 - **Migrazioni**: arrivano dopo la parte di visualizzazione, su cui si appoggiano. Si parte da ASA, Check Point, Sophos e Juniper verso FortiGate (poi pfSense e OPNsense), in config diretta o tramite FortiManager, con verifica automatica del risultato. Poi le migrazioni switch, pianificate sul rack con la patch list per i tecnici in sede.
-- **Licenza**: open source, MIT.
+- **Licenza**: open source, AGPL-3.0 (fino alla 0.6.0 MIT).
 - **Lingua**: interfaccia in italiano e in inglese, a scelta di chi la usa.
 - **Chi scrive il codice**: Claude. Tu definisci le priorità, fornisci config di esempio e provi le versioni. Ogni modifica passa da un'issue e parte solo con il tuo okay.
 
@@ -79,7 +79,8 @@
 | Tema dell'interfaccia | Chiaro, scuro o come il sistema, a scelta di chi la usa; si parte da "sistema" e la scelta resta salvata nel browser. Il tema salvato si applica prima dell'avvio dell'app con un piccolo script separato, senza allentare la Content Security Policy |
 | Config reali per lo sviluppo | Nessuna repo con config dei clienti, nemmeno privata. Si sviluppa su config sintetiche; quando un parser sbaglia su una config reale, l'utente passa in chat solo le righe che danno problemi, con i valori sensibili cambiati a mano |
 | Documentazione e screenshot | Solo con dati sintetici, generati dalle config di esempio in `samples/` |
-| Licenza | Open source, MIT |
+| Licenza | Open source, AGPL-3.0 dalla versione dopo la 0.6.0, come tutti i progetti del maintainer; le versioni fino alla 0.6.0 restano MIT |
+| Regole di lavoro | Lo standard comune di [TehMaat/unified-docs](https://github.com/TehMaat/unified-docs), copiato nel repo e aggiornato da solo: issue, versioni, CHANGELOG in inglese, Dependabot, pulizia dei branch (#22) |
 | Codice | Scritto da Claude: lo stack si sceglie per semplicità d'uso, non per familiarità |
 | Strumenti | TypeScript, npm workspaces, React + Vite, Mantine, i18next, CodeMirror 6, TanStack Table e TanStack Virtual, React Flow e dagre, html-to-image, fflate, ExcelJS, Fastify, Vitest, Playwright (vedi [capitolo 8](#8-scelte-tecniche)) |
 | Test automatici | Su GitHub Actions a ogni pull request: lint, tipi, test, build, immagine Docker e test nel browser sul container, su Chromium, Firefox e WebKit, anche dopo il riavvio del container. Su `main`, con tutto verde, la CI crea il tag e la release della versione con le note del registro; non si pubblicano pacchetti, immagini o pagine |

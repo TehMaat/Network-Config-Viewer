@@ -1,0 +1,11 @@
+[
+  { "name": "novità", "color": "1f883d", "description": "Una funzione nuova o un comportamento diverso" },
+  { "name": "correzione", "color": "d1242f", "description": "Qualcosa che non funziona come dovrebbe" },
+  { "name": "docs", "color": "0969da", "description": "Solo documentazione" },
+  { "name": "manutenzione", "color": "8c959f", "description": "Dipendenze, CI, pulizia del codice" },
+  { "name": "idea", "color": "8250df", "description": "Da valutare più avanti" },
+  { "name": "da-approvare", "color": "fbca04", "description": "Aspetta l'okay del maintainer" },
+  { "name": "approvata", "color": "0e8a16", "description": "Okay dato: si può lavorare" },
+  { "name": "in-corso", "color": "1d76db", "description": "C'è un branch al lavoro" },
+  { "name": "in-revisione", "color": "c5def5", "description": "C'è una PR da rivedere" }
+]

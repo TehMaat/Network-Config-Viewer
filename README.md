@@ -144,10 +144,11 @@ Gli screenshot in `docs/img/app-*.png`, in tema chiaro e in tema scuro (`-scuro`
 
 ## Come si lavora
 
-- Ogni proposta viene analizzata e diventa un'issue; il lavoro parte solo dopo l'okay. Le regole complete sono in [CLAUDE.md](CLAUDE.md).
-- Tutte le modifiche sono annotate nel [registro delle modifiche](CHANGELOG.md), con le versioni secondo il Semantic Versioning. Ogni pull request unita è una versione: la CI crea da sola il tag e la [release](https://github.com/TehMaat/Network-Config-Viewer/releases) con le note del registro.
+- Ogni proposta viene analizzata e diventa un'issue; il lavoro parte solo dopo l'okay. Le regole sono in [CLAUDE.md](CLAUDE.md): in cima quelle comuni a tutti i progetti, dallo [standard comune](https://github.com/TehMaat/unified-docs), sotto quelle di Network Config Viewer.
+- Tutte le modifiche sono annotate nel [registro delle modifiche](CHANGELOG.md), con le versioni secondo il Semantic Versioning. Ogni pull request che cambia l'app è una versione: al merge la CI crea da sola il tag e la [release](https://github.com/TehMaat/Network-Config-Viewer/releases) con le note del registro.
+- Dependabot apre una pull request al mese per aggiornare le dipendenze; i branch delle pull request unite si cancellano da soli.
 - A ogni pull request GitHub Actions esegue lint, controllo dei tipi, test, build, immagine Docker e test nel browser sul container, con Chromium, Firefox e WebKit, compreso l'archivio che resta dopo il riavvio e l'aggiornamento del container. Non si pubblica niente.
 
 ## Licenza
 
-[MIT](LICENSE)
+[AGPL-3.0](LICENSE): puoi usare, studiare, modificare e condividere Network Config Viewer; se distribuisci una versione modificata, o la offri come servizio in rete, ne condividi il codice con la stessa licenza. Le versioni fino alla 0.6.0 restano sotto licenza MIT.

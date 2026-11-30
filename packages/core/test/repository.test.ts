@@ -15,6 +15,6 @@ describe('repository conventions', () => {
   it('keeps an "unreleased" section at the top of CHANGELOG.md', () => {
     const changelog = readFileSync(root('CHANGELOG.md'), 'utf8');
     const headings = [...changelog.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
-    expect(headings[0]).toBe('[Non rilasciato]');
+    expect(headings[0]).toBe('[Unreleased]');
   });
 });
