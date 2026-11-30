@@ -6,6 +6,24 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/) e le versioni s
 
 ## [Non rilasciato]
 
+## [0.7.0] - 2026-11-30
+
+### Aggiunto
+
+- Pulizia delle policy e delle ACL, seconda parte della fase 3 ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)):
+  - la scheda Pulizia per ogni FortiGate e per ogni switch con ACL od object-group, con gravità, VDOM, elemento e quello che riguarda, filtri per gravità e per problema, il dettaglio con il perché, cosa fare e le righe di tutti gli elementi, e l'export Excel;
+  - policy e voci ACL oscurate, anche da più regole insieme, con l'errore quando l'azione è diversa; policy ridondanti, che una policy dopo con lo stesso effetto rende inutili; regole coperte in parte da una regola precedente con un'azione diversa;
+  - oggetti non usati, cercati in tutta la config, anche nelle sezioni che lo strumento non legge; oggetti duplicati; gruppi vuoti o con membri non definiti; ACL non usate; nomi non definiti usati dalle policy; gli avvisi delle policy della fase 1;
+  - una regola con FQDN, utenti, Internet Service, orari od opzioni come `established` non copre mai un'altra regola, e il report dice quante regole non ha potuto giudicare;
+  - nelle policy e nelle voci ACL il segno "oscurata", "ridondante" o "coperta in parte", con la regola che la copre; "Solo con avvisi" tiene anche queste policy. Dal report, la policy o l'ACL si apre nella sua vista.
+- Negli esempi, un caso voluto per ogni controllo della pulizia: nel datacenter una policy di deny oscurata, una ridondante, una coperta in parte e un oggetto duplicato; nel centro stella un'ACL non usata e un object-group vuoto. I report attesi sono in `samples/expected-analysis.json` ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
+- Test della pulizia nel core e nel browser; screenshot della scheda Pulizia in chiaro e scuro ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
+
+### Modificato
+
+- Una vista aperta su una riga, dalla Pulizia, la porta in vista nella tabella ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
+- Cliente di esempio, studio, README e screenshot rifatti con la pulizia ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)).
+
 ## [0.6.0] - 2026-11-30
 
 ### Aggiunto

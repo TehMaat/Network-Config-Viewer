@@ -212,7 +212,8 @@
     "vpn": "VPN",
     "sdwan": "SD-WAN",
     "fortiswitch": "FortiSwitch",
-    "wifi": "Wi-Fi"
+    "wifi": "Wi-Fi",
+    "cleanup": "Pulizia"
   },
   "table": {
     "filter": "Filtra la tabella",
@@ -1694,5 +1695,130 @@
       "missing-acl": "L'ACL {{names}} è applicata ma non definita nella config: su IOS non filtra niente."
     },
     "help2": "Offline non si conoscono FQDN, utenti, Internet Service e orari: le regole che li usano sono \"forse\" e non decidono mai il risultato."
+  },
+  "cleanup": {
+    "intro": "Regole che non vengono mai usate o che si possono togliere senza cambiare niente, oggetti inutili o duplicati, gruppi rotti. Serve soprattutto prima di una migrazione, per non portarsi dietro quello che non serve.",
+    "notJudged_one": "{{count}} regola contiene FQDN, utenti, Internet Service, orari o condizioni che offline non si conoscono: per lei il report non dice se copre o è coperta.",
+    "notJudged_other": "{{count}} regole contengono FQDN, utenti, Internet Service, orari o condizioni che offline non si conoscono: per loro il report non dice se coprono o sono coperte.",
+    "hitCount": "Offline non ci sono i contatori di utilizzo: il report non può dire quali regole non vedono traffico.",
+    "none": "Niente da segnalare.",
+    "all": "Tutte",
+    "count_one": "{{count}} voce",
+    "count_other": "{{count}} voci",
+    "col": {
+      "severity": "Gravità",
+      "context": "VDOM",
+      "problem": "Problema",
+      "subject": "Elemento",
+      "related": "Riguarda anche"
+    },
+    "kind": {
+      "policy": "Policy",
+      "acl": "ACL",
+      "acl-entry": "Voce ACL",
+      "address": "Indirizzo",
+      "address-group": "Gruppo di indirizzi",
+      "service": "Servizio",
+      "service-group": "Gruppo di servizi",
+      "vip": "VIP",
+      "ippool": "IP pool",
+      "object-group": "Object-group"
+    },
+    "why": "Perché",
+    "fix": "Cosa fare",
+    "related": "Riguarda anche",
+    "names": "Nomi",
+    "openPolicy": "Apri nelle policy",
+    "openAcl": "Apri nelle ACL",
+    "mark": {
+      "policy-shadowed": "oscurata",
+      "policy-redundant": "ridondante",
+      "policy-partly-covered": "coperta in parte",
+      "policy-unknown-object": "oggetti non definiti",
+      "acl-entry-shadowed": "oscurata",
+      "acl-entry-partly-covered": "coperta in parte"
+    },
+    "markBy": "{{mark}} dalla {{related}}",
+    "code": {
+      "policy-shadowed": {
+        "title": "Policy oscurata",
+        "why": "Tutti i flussi della policy {{subject}} corrispondono prima a {{related}}, che ha un'azione diversa: la policy non viene mai usata, e quello che doveva fare non succede.",
+        "whySame": "Tutti i flussi della policy {{subject}} corrispondono prima a {{related}}, con la stessa azione: la policy non viene mai usata.",
+        "fix": "Se la policy serve, spostala sopra {{related}}; se non serve, eliminala.",
+        "fixSame": "Si può eliminare senza cambiare chi passa; NAT, profili e log restano quelli di {{related}}."
+      },
+      "policy-redundant": {
+        "title": "Policy ridondante",
+        "why": "La policy {{subject}} fa la stessa cosa di {{related}}, che viene dopo e copre tutti i suoi flussi; in mezzo nessuna policy con un'azione diversa li tocca.",
+        "fix": "Si può eliminare senza cambiare niente."
+      },
+      "policy-partly-covered": {
+        "title": "Policy coperta in parte",
+        "why": "Una parte dei flussi della policy {{subject}} corrisponde prima a {{related}}, che ha un'azione diversa: per quella parte la policy non vale.",
+        "fix": "Controlla che sia voluto; se non lo è, cambia l'ordine o restringi le policy."
+      },
+      "policy-unknown-object": {
+        "title": "Oggetti non definiti",
+        "why": "La policy {{subject}} usa {{names}}, che nella VDOM non sono definiti.",
+        "fix": "Controlla la config: forse sono oggetti di una sezione che lo strumento non legge."
+      },
+      "policy-disabled": {
+        "title": "Policy disattivata",
+        "why": "La policy {{subject}} è disattivata.",
+        "fix": "Se non serve più, eliminala prima della migrazione."
+      },
+      "policy-no-log": {
+        "title": "Policy senza log",
+        "why": "La policy {{subject}} non registra il traffico.",
+        "fix": "Attiva il log, almeno per le policy verso Internet e per quelle che bloccano."
+      },
+      "policy-any-any": {
+        "title": "Policy che permette tutto",
+        "why": "La policy {{subject}} permette qualsiasi sorgente verso qualsiasi destinazione, con qualsiasi servizio.",
+        "fix": "Restringi sorgente, destinazione e servizi a quello che serve."
+      },
+      "policy-all-management": {
+        "title": "Gestione aperta a tutti",
+        "why": "La policy {{subject}} permette servizi di gestione (SSH, HTTPS, RDP…) da qualsiasi sorgente.",
+        "fix": "Limita la sorgente alle reti di chi gestisce."
+      },
+      "acl-entry-shadowed": {
+        "title": "Voce ACL oscurata",
+        "why": "Tutti i pacchetti della voce {{subject}} corrispondono prima a {{related}}, che ha un'azione diversa: la voce non viene mai usata.",
+        "whySame": "Tutti i pacchetti della voce {{subject}} corrispondono prima a {{related}}, con la stessa azione: la voce non viene mai usata.",
+        "fix": "Se la voce serve, spostala sopra {{related}}; se non serve, eliminala.",
+        "fixSame": "Si può eliminare senza cambiare niente."
+      },
+      "acl-entry-partly-covered": {
+        "title": "Voce ACL coperta in parte",
+        "why": "Una parte dei pacchetti della voce {{subject}} corrisponde prima a {{related}}, che ha un'azione diversa: per quella parte la voce non vale.",
+        "fix": "Controlla che sia voluto; se non lo è, cambia l'ordine delle voci."
+      },
+      "acl-unused": {
+        "title": "ACL non usata",
+        "why": "L'ACL {{subject}} non è applicata da nessuna parte e il suo nome non compare nel resto della config.",
+        "fix": "Se non serve più, eliminala."
+      },
+      "object-unused": {
+        "title": "Oggetto non usato",
+        "why": "{{kind}} {{subject}} non è usato da nessuna regola, gruppo o altra sezione della config.",
+        "fix": "Se non serve più, eliminalo: la migrazione sarà più leggera."
+      },
+      "object-duplicate": {
+        "title": "Oggetto duplicato",
+        "why": "{{kind}} {{subject}} ha lo stesso valore di {{related}}.",
+        "fix": "Tieni un solo oggetto e usa quello nelle regole e nei gruppi."
+      },
+      "group-empty": {
+        "title": "Gruppo vuoto",
+        "why": "Il gruppo {{subject}} non contiene niente.",
+        "fix": "Eliminalo, oppure aggiungi i membri giusti."
+      },
+      "group-missing-member": {
+        "title": "Membri non definiti",
+        "why": "Il gruppo {{subject}} contiene {{names}}, che non sono definiti.",
+        "fix": "Controlla la config: forse sono stati eliminati."
+      }
+    }
   }
 }

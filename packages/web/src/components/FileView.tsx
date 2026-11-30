@@ -45,6 +45,7 @@ import type { LinkedShow } from '../state/devices';
 import { managedViewId, peersOf, type MapFocus } from '../state/infra';
 import type { FileEntry, Overrides, TextEntry } from '../state/files';
 import { AclsView } from '../views/AclsView';
+import { CleanupView } from '../views/CleanupView';
 import { FortiSwitchView, WifiView } from '../views/ManagedViews';
 import { FirewallVlansView, InterfacesView } from '../views/InterfacesView';
 import { ObjectsView } from '../views/ObjectsView';
@@ -123,6 +124,7 @@ type Tab =
   | 'policies'
   | 'objects'
   | 'acls'
+  | 'cleanup'
   | 'routing'
   | 'vpn'
   | 'sdwan'
@@ -144,7 +146,15 @@ const PER_CONTEXT: Tab[] = [
 /** The views of a device, after the summary; the config is always the last one. */
 function tabsFor(model: DeviceModel): Tab[] {
   if (model.vendor === 'fortinet') {
-    const tabs: Tab[] = ['summary', 'interfaces', 'vlans', 'policies', 'objects', 'routing'];
+    const tabs: Tab[] = [
+      'summary',
+      'interfaces',
+      'vlans',
+      'policies',
+      'objects',
+      'cleanup',
+      'routing',
+    ];
     if (model.contexts.some((c) => c.ipsec.length > 0)) tabs.push('vpn');
     if (model.contexts.some((c) => c.sdwan)) tabs.push('sdwan');
     // What the FortiGate manages (#15, part 4).
@@ -155,6 +165,8 @@ function tabsFor(model: DeviceModel): Tab[] {
   }
   const tabs: Tab[] = ['summary', 'ports', 'vlans'];
   if (model.contexts.some((c) => c.acls.length > 0)) tabs.push('acls');
+  if (model.contexts.some((c) => c.acls.length > 0 || c.objectGroups.length > 0))
+    tabs.push('cleanup');
   tabs.push('routing', 'config');
   return tabs;
 }
@@ -192,6 +204,8 @@ function TextView({
   const model = content?.model ?? null;
   const [tab, setTab] = useState<Tab>('summary');
   const [contextName, setContextName] = useState<string | null>(null);
+  // A rule to show when its view opens, from the cleanup report (#20, part 2).
+  const [focus, setFocus] = useState<{ policy?: number; acl?: string } | null>(null);
   // Lines to show once the config tab is visible: the editor cannot scroll while hidden.
   const [pending, setPending] = useState<[number, number] | null>(null);
 
@@ -424,11 +438,34 @@ function TextView({
           <VlansView model={model} />
         );
       case 'policies':
-        return <PoliciesView model={model} context={context} />;
+        return (
+          <PoliciesView
+            model={model}
+            context={context}
+            cleanup={content.cleanup}
+            initialPolicy={focus?.policy ?? null}
+          />
+        );
       case 'objects':
         return <ObjectsView context={context} />;
       case 'acls':
-        return <AclsView model={model} />;
+        return <AclsView model={model} cleanup={content.cleanup} initialAcl={focus?.acl ?? null} />;
+      case 'cleanup':
+        return (
+          <CleanupView
+            model={model}
+            report={content.cleanup}
+            onOpenPolicy={(name, id) => {
+              setContextName(name);
+              setFocus({ policy: Number(id) });
+              setTab('policies');
+            }}
+            onOpenAcl={(name) => {
+              setFocus({ acl: name });
+              setTab('acls');
+            }}
+          />
+        );
       case 'routing':
         return <RoutingView model={model} context={context} />;
       case 'vpn':
@@ -472,7 +509,11 @@ function TextView({
         {header}
         <Tabs
           value={tab}
-          onChange={(value) => value && setTab(value as Tab)}
+          onChange={(value) => {
+            if (!value) return;
+            setFocus(null);
+            setTab(value as Tab);
+          }}
           keepMounted={false}
           className={tab === 'config' ? 'ncv-tabs' : 'ncv-tabs ncv-tabs-grow'}
         >

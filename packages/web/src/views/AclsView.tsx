@@ -18,6 +18,8 @@ import {
   lookupSwitch,
   type Acl,
   type AclEntry,
+  type CleanupFinding,
+  type CleanupReport,
   type DeviceModel,
   type Flow,
   type IpMatch,
@@ -26,6 +28,7 @@ import {
 import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CleanupMark } from './CleanupView';
 import { DataTable } from './DataTable';
 import {
   aclDecisionText,
@@ -44,12 +47,30 @@ type EntryMatch = { source: IpMatch | null; destination: IpMatch | null };
 const isSpecific = (m: EntryMatch) =>
   (m.source !== null && m.source !== 'any') || (m.destination !== null && m.destination !== 'any');
 
-export function AclsView({ model }: { model: DeviceModel }) {
+export function AclsView({
+  model,
+  cleanup,
+  initialAcl = null,
+}: {
+  model: DeviceModel;
+  cleanup?: CleanupReport | null;
+  initialAcl?: string | null;
+}) {
   const { t } = useTranslation();
   const ctx = model.contexts[0]!;
   const [query, setQuery] = useState('');
   const ip = isIpv4(query.trim()) ? query.trim() : null;
-  const [selected, setSelected] = useState<string | null>(ctx.acls[0]?.name ?? null);
+  const [selected, setSelected] = useState<string | null>(initialAcl ?? ctx.acls[0]?.name ?? null);
+  // What the cleanup says of each entry, by its first line (#20, part 2).
+  const marks = useMemo(() => {
+    const out = new Map<number, CleanupFinding[]>();
+    for (const f of cleanup?.findings ?? []) {
+      const line = f.subject.src[0]?.[0];
+      if (f.subject.kind !== 'acl-entry' || line === undefined) continue;
+      out.set(line, [...(out.get(line) ?? []), f]);
+    }
+    return out;
+  }, [cleanup]);
   const { state } = useDeviceView();
   const [flowOpen, setFlowOpen] = useState(false);
   const [flow, setFlow] = useState<Flow | null>(null);
@@ -188,6 +209,7 @@ export function AclsView({ model }: { model: DeviceModel }) {
           searching={ip !== null}
           flow={flow}
           groups={ctx.objectGroups}
+          marks={marks}
         />
       )}
       {ctx.objectGroups.length > 0 && <ObjectGroups groups={ctx.objectGroups} acls={ctx.acls} />}
@@ -218,12 +240,14 @@ function AclDetail({
   searching,
   flow,
   groups,
+  marks,
 }: {
   acl: Acl;
   matches: Map<AclEntry, EntryMatch>;
   searching: boolean;
   flow: Flow | null;
   groups: ObjectGroup[];
+  marks: Map<number, CleanupFinding[]>;
 }) {
   const { t } = useTranslation();
   const { showSource } = useDeviceView();
@@ -231,6 +255,8 @@ function AclDetail({
   const lookup = useMemo(() => (flow ? lookupAcl(acl, flow, groups) : null), [acl, flow, groups]);
   const steps = useMemo(() => new Map((lookup?.steps ?? []).map((s) => [s.entry, s])), [lookup]);
   const decided = lookup?.decision.kind === 'entry' ? lookup.decision.entry : null;
+  const marksOf = (e: AclEntry) => marks.get(e.src[0]?.[0] ?? -1) ?? [];
+  const marked = acl.entries.some((e) => marksOf(e).length > 0);
   const columns = useMemo<ColumnDef<AclEntry, unknown>[]>(
     () => [
       ...(lookup
@@ -330,6 +356,25 @@ function AclDetail({
         header: t('acls.col.options'),
         accessorFn: (e) => [...(e.services ?? []), ...e.options].join(' '),
       },
+      ...(marked
+        ? [
+            {
+              id: 'cleanup',
+              header: t('tabs.cleanup'),
+              accessorFn: (e: AclEntry) =>
+                marksOf(e)
+                  .map((f) => t(`cleanup.mark.${f.code}`))
+                  .join(', '),
+              cell: (c) => (
+                <Group gap={4} wrap="nowrap">
+                  {marksOf(c.row.original).map((f) => (
+                    <CleanupMark key={f.code} finding={f} />
+                  ))}
+                </Group>
+              ),
+            } as ColumnDef<AclEntry, unknown>,
+          ]
+        : []),
       {
         id: 'src',
         header: '',
@@ -337,7 +382,9 @@ function AclDetail({
         cell: (c) => <SourceButton src={c.row.original.src} />,
       },
     ],
-    [t, matches, lookup, steps, decided],
+    // marksOf reads marks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, matches, lookup, steps, decided, marks, marked],
   );
   return (
     <Paper withBorder p="sm" data-testid="acl-detail" data-acl={acl.name}>

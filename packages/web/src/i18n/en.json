@@ -212,7 +212,8 @@
     "vpn": "VPN",
     "sdwan": "SD-WAN",
     "fortiswitch": "FortiSwitch",
-    "wifi": "Wi-Fi"
+    "wifi": "Wi-Fi",
+    "cleanup": "Cleanup"
   },
   "table": {
     "filter": "Filter the table",
@@ -1694,5 +1695,130 @@
       "missing-acl": "ACL {{names}} is applied but not defined in the config: on IOS it filters nothing."
     },
     "help2": "FQDNs, users, Internet Services and schedules cannot be known offline: the rules that use them are \"maybe\" and never decide the answer."
+  },
+  "cleanup": {
+    "intro": "Rules that are never used or that can go without changing anything, useless or duplicated objects, broken groups. It serves above all before a migration, so as not to carry over what is not needed.",
+    "notJudged_one": "{{count}} rule holds FQDNs, users, Internet Services, schedules or conditions that cannot be known offline: for it the report does not say whether it covers or is covered.",
+    "notJudged_other": "{{count}} rules hold FQDNs, users, Internet Services, schedules or conditions that cannot be known offline: for them the report does not say whether they cover or are covered.",
+    "hitCount": "Offline there are no hit counters: the report cannot say which rules see no traffic.",
+    "none": "Nothing to report.",
+    "all": "All",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "col": {
+      "severity": "Severity",
+      "context": "VDOM",
+      "problem": "Problem",
+      "subject": "Item",
+      "related": "Also about"
+    },
+    "kind": {
+      "policy": "Policy",
+      "acl": "ACL",
+      "acl-entry": "ACL entry",
+      "address": "Address",
+      "address-group": "Address group",
+      "service": "Service",
+      "service-group": "Service group",
+      "vip": "VIP",
+      "ippool": "IP pool",
+      "object-group": "Object group"
+    },
+    "why": "Why",
+    "fix": "What to do",
+    "related": "Also about",
+    "names": "Names",
+    "openPolicy": "Open in the policies",
+    "openAcl": "Open in the ACLs",
+    "mark": {
+      "policy-shadowed": "shadowed",
+      "policy-redundant": "redundant",
+      "policy-partly-covered": "partly covered",
+      "policy-unknown-object": "undefined objects",
+      "acl-entry-shadowed": "shadowed",
+      "acl-entry-partly-covered": "partly covered"
+    },
+    "markBy": "{{mark}} by {{related}}",
+    "code": {
+      "policy-shadowed": {
+        "title": "Shadowed policy",
+        "why": "Every flow of policy {{subject}} matches {{related}} first, which has another action: the policy is never used, and what it was meant to do does not happen.",
+        "whySame": "Every flow of policy {{subject}} matches {{related}} first, with the same action: the policy is never used.",
+        "fix": "If the policy is needed, move it above {{related}}; if not, delete it.",
+        "fixSame": "It can go without changing who passes; NAT, profiles and log stay those of {{related}}."
+      },
+      "policy-redundant": {
+        "title": "Redundant policy",
+        "why": "Policy {{subject}} does the same as {{related}}, which comes later and covers all its flows; in between, no policy with another action touches them.",
+        "fix": "It can go without changing anything."
+      },
+      "policy-partly-covered": {
+        "title": "Partly covered policy",
+        "why": "Part of the flows of policy {{subject}} matches {{related}} first, which has another action: for that part the policy does not apply.",
+        "fix": "Check that it is meant; if not, change the order or narrow the policies."
+      },
+      "policy-unknown-object": {
+        "title": "Undefined objects",
+        "why": "Policy {{subject}} uses {{names}}, which the VDOM does not define.",
+        "fix": "Check the config: they may be objects of a section the tool does not read."
+      },
+      "policy-disabled": {
+        "title": "Disabled policy",
+        "why": "Policy {{subject}} is disabled.",
+        "fix": "If it is no longer needed, delete it before the migration."
+      },
+      "policy-no-log": {
+        "title": "Policy without log",
+        "why": "Policy {{subject}} does not log the traffic.",
+        "fix": "Enable the log, at least for the policies to the Internet and for those that block."
+      },
+      "policy-any-any": {
+        "title": "Policy that allows everything",
+        "why": "Policy {{subject}} allows any source to any destination, with any service.",
+        "fix": "Narrow source, destination and services to what is needed."
+      },
+      "policy-all-management": {
+        "title": "Management open to everybody",
+        "why": "Policy {{subject}} allows management services (SSH, HTTPS, RDP…) from any source.",
+        "fix": "Limit the source to the networks of the administrators."
+      },
+      "acl-entry-shadowed": {
+        "title": "Shadowed ACL entry",
+        "why": "Every packet of entry {{subject}} matches {{related}} first, which has another action: the entry is never used.",
+        "whySame": "Every packet of entry {{subject}} matches {{related}} first, with the same action: the entry is never used.",
+        "fix": "If the entry is needed, move it above {{related}}; if not, delete it.",
+        "fixSame": "It can go without changing anything."
+      },
+      "acl-entry-partly-covered": {
+        "title": "Partly covered ACL entry",
+        "why": "Part of the packets of entry {{subject}} matches {{related}} first, which has another action: for that part the entry does not apply.",
+        "fix": "Check that it is meant; if not, change the order of the entries."
+      },
+      "acl-unused": {
+        "title": "Unused ACL",
+        "why": "ACL {{subject}} is applied nowhere and its name does not appear in the rest of the config.",
+        "fix": "If it is no longer needed, delete it."
+      },
+      "object-unused": {
+        "title": "Unused object",
+        "why": "{{kind}} {{subject}} is used by no rule, group or other section of the config.",
+        "fix": "If it is no longer needed, delete it: the migration will be lighter."
+      },
+      "object-duplicate": {
+        "title": "Duplicated object",
+        "why": "{{kind}} {{subject}} has the same value as {{related}}.",
+        "fix": "Keep one object and use it in the rules and groups."
+      },
+      "group-empty": {
+        "title": "Empty group",
+        "why": "Group {{subject}} holds nothing.",
+        "fix": "Delete it, or add the right members."
+      },
+      "group-missing-member": {
+        "title": "Undefined members",
+        "why": "Group {{subject}} holds {{names}}, which are not defined.",
+        "fix": "Check the config: they may have been deleted."
+      }
+    }
   }
 }

@@ -1,4 +1,5 @@
 import type {
+  CleanupReport,
   Detection,
   DeviceModel,
   Eol,
@@ -40,6 +41,8 @@ export interface StructureData {
   model: DeviceModel | null;
   /** Commands and real state, when the file holds the output of show commands. */
   show: ShowFile | null;
+  /** The cleanup report of the rules and objects of the device (#20, part 2). */
+  cleanup: CleanupReport | null;
 }
 
 export interface TextFileMessage {

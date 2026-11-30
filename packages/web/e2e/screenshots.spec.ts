@@ -62,6 +62,15 @@ for (const [colorScheme, suffix] of [
       await page.screenshot({ path: `${DOCS_IMG}app-lookup${suffix}.png`, style });
     });
 
+    test('Cleanup report', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await selectFile(page, 'fgt-dc-120g-fortios-8.0-vdom.conf');
+      await page.getByTestId('tab-cleanup').click();
+      await page.locator('[data-testid="row-cleanup"]').first().click();
+      await expect(page.getByTestId('cleanup-detail')).toBeVisible();
+      await page.screenshot({ path: `${DOCS_IMG}app-pulizia${suffix}.png`, style });
+    });
+
     test('Cisco stack', async ({ page, request }) => {
       await exampleClient(page, request);
       await selectFile(page, 'sw-hq-core-c9300-iosxe-17.12-stack.txt');

@@ -3,6 +3,7 @@
 import {
   analyzeLines,
   buildModel,
+  cleanupReport,
   configDate,
   loadFile,
   modelHints,
@@ -43,13 +44,16 @@ scope.onmessage = (event) => {
 };
 
 function structureData(lines: string[], structure: Structure, hints: ModelHints): StructureData {
+  const model = buildModel(lines, structure.tree, hints);
   return {
     family: structure.tree.family,
     folds: structure.folds,
     outline: structure.outline,
     diagnostics: structure.tree.diagnostics,
-    model: buildModel(lines, structure.tree, hints),
+    model,
     show: hints.kind === 'show' ? readShowFile(lines) : null,
+    // Comparing every rule with the ones before it can take a while: here, not in the page.
+    cleanup: model ? cleanupReport(model, lines) : null,
   };
 }
 
