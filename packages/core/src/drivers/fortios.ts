@@ -315,6 +315,7 @@ class FortiosReader {
       'system interface': () => this.readInterfaces(node),
       'system virtual-switch': () => this.readVirtualSwitch(node),
       'system zone': () => this.readZones(node, vdom),
+      'system settings': () => this.readSystemSettings(node, vdom),
       'system ha': () => this.readHa(node),
       'system vdom-link': () => this.ctx.understoodAll(node),
       'system sdwan': () => this.readSdwan(node, vdom),
@@ -384,6 +385,12 @@ class FortiosReader {
       if (!domain) continue;
       this.ddns.push({ domain, ...(monitor ? { interface: monitor } : {}), src: nodeSrc(e.node) });
     }
+  }
+
+  /** VDOM settings: only central NAT matters to the policy lookup (#20). */
+  private readSystemSettings(node: SyntaxNode, vdom: string) {
+    const s = this.settings(node);
+    if (this.one(s, 'central-nat') === 'enable') this.context(vdom).centralNat = true;
   }
 
   private readHa(node: SyntaxNode) {
@@ -1027,6 +1034,7 @@ class FortiosReader {
       if (schedule) policy.schedule = schedule;
       const comments = this.one(e, 'comments');
       if (comments) policy.comments = comments;
+      if (this.flag(e, 'match-vip')) policy.matchVip = true;
       for (const key of PROFILE_KEYS) {
         const v = this.one(e, key);
         if (v !== undefined) policy.profiles[key] = v;

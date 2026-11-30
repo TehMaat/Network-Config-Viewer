@@ -1,3 +1,4 @@
+export * from './analysis';
 export * from './analyze';
 export * from './correlate';
 export * from './detect';

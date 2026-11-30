@@ -398,6 +398,8 @@ export interface FirewallPolicy extends Element {
   users: string[];
   groups: string[];
   internetService: string[];
+  /** A deny policy that also matches the flows a VIP has translated ("match-vip"). */
+  matchVip?: boolean;
   comments?: string;
 }
 
@@ -532,6 +534,8 @@ export interface LogicalContext {
   sdwan?: Sdwan;
   acls: Acl[];
   objectGroups: ObjectGroup[];
+  /** FortiOS central NAT: NAT is in its own tables, not in the policies (#20). */
+  centralNat?: boolean;
 }
 
 export interface StackMember extends Element {
