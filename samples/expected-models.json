@@ -1353,8 +1353,9 @@
         "policies": [
           "1. #1 LAN-verso-Internet LAN>virtual-wan-link LAN-BR1>all ALL accept nat log all",
           "2. #2 LAN-verso-Corporate LAN>overlay LAN-BR1>GRP-CORPORATE ALL accept log all",
-          "3. #3 Corporate-verso-LAN overlay>LAN GRP-CORPORATE>LAN-BR1 ALL accept log all",
-          "4. #4 Gestione-verso-DNS VL99-MGMT>overlay LAN-BR1>GRP-DNS DNS accept log all"
+          "3. #4 Gestione-verso-DNS VL99-MGMT>overlay LAN-BR1>GRP-DNS DNS accept log all",
+          "4. #3 Corporate-verso-LAN overlay>LAN GRP-CORPORATE>LAN-BR1 ALL accept log all",
+          "5. #5 Test-stampante overlay>LAN LAN-HQ>LAN-BR1 ALL accept log all"
         ],
         "vips": [],
         "ippools": [],
@@ -1395,10 +1396,10 @@
         }
       }
     ],
-    "references": 46,
+    "references": 50,
     "coverage": {
-      "total": 443,
-      "understood": 320,
+      "total": 456,
+      "understood": 333,
       "ignored": 26,
       "unknown": 97
     }
@@ -1508,12 +1509,14 @@
       "ACL-OSPITI-IN extended 4: Vlan70 in",
       "ACL-PBR-OSPITI extended 1: route-map PBR-OSPITI",
       "ACL-SERVER-IN extended 4: GigabitEthernet1/0/1 in, GigabitEthernet1/0/2 in, GigabitEthernet1/0/3 in, GigabitEthernet1/0/4 in",
+      "ACL-VECCHIA-DMZ extended 2: ",
       "MGMT-ACCESS standard 3: line vty 0 4, line vty 5 15, snmp"
     ],
     "objectGroups": [
       "OG-DC network 2",
       "OG-RETI-INTERNE network 3",
-      "OG-SERVIZI-WEB service 3"
+      "OG-SERVIZI-WEB service 3",
+      "OG-VECCHI-SERVER network 0"
     ],
     "routing": {
       "statics": [
@@ -1537,9 +1540,9 @@
     },
     "references": 167,
     "coverage": {
-      "total": 1306,
-      "understood": 976,
-      "ignored": 265,
+      "total": 1312,
+      "understood": 981,
+      "ignored": 266,
       "unknown": 65
     }
   }
