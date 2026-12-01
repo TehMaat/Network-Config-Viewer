@@ -86,6 +86,7 @@
 | Strumenti | TypeScript, npm workspaces, React + Vite, Mantine, i18next, CodeMirror 6, TanStack Table e TanStack Virtual, React Flow e dagre, html-to-image, fflate, ExcelJS, Fastify, Vitest, Playwright (vedi [capitolo 8](#8-scelte-tecniche)) |
 | Test automatici | Su GitHub Actions a ogni pull request: lint, tipi, test, build, immagine Docker e test nel browser sul container, su Chromium, Firefox e WebKit, anche dopo il riavvio del container. Su `main`, con tutto verde, la CI crea il tag e la release della versione con le note del registro; non si pubblicano pacchetti, immagini o pagine |
 | Metodo di lavoro | Ogni proposta viene analizzata e diventa un'issue; si lavora solo dopo l'okay. Registro delle modifiche in `CHANGELOG.md`, documentazione sempre aggiornata, Semantic Versioning: ogni pull request unita è una versione, rilasciata dalla CI con tag e note del registro. Regole complete in [`CLAUDE.md`](../CLAUDE.md) |
+| Lingue delle docs | README e docs per chi usa l'app in inglese e in italiano (`docs/en/`, `docs/it/`), con gli screenshot nelle due lingue; questo studio resta in italiano, come documento di lavoro (#23) |
 
 ## 3. Architettura
 
@@ -368,9 +369,9 @@ Il [mockup](mockup/index.html) contiene le viste 5.1–5.7, 5.9 e 5.11, con un c
 - i **FortiAP** sono un gruppo sotto il FortiGate, con il numero e i nomi degli access point;
 - il clic su uno switch apre la sua pagina, con porte e VLAN.
 
-![La mappa del cliente di esempio con i nodi e i collegamenti aggiunti a mano: il cavo verso lo switch del vecchio magazzino, che non è più nel cliente, resta ed è segnalato](img/app-mappa-mano.png)
+![La mappa del cliente di esempio con i nodi e i collegamenti aggiunti a mano: il cavo verso lo switch del vecchio magazzino, che non è più nel cliente, resta ed è segnalato](img/screenshot/it/map-manual-light.png)
 
-![La mappa del cliente di esempio: sede, filiali, campus e datacenter con i problemi segnati, e il dettaglio del LAG tra SW-HQ-ACC3 e il centro stella, dove i protocolli dei due lati non si accordano](img/app-mappa.png)
+![La mappa del cliente di esempio: sede, filiali, campus e datacenter con i problemi segnati, e il dettaglio del LAG tra SW-HQ-ACC3 e il centro stella, dove i protocolli dei due lati non si accordano](img/screenshot/it/map-light.png)
 
 ### 5.2 VPN
 
@@ -401,7 +402,7 @@ Le topologie hub & spoke sono riconosciute. I tunnel verso peer che non fanno pa
 - il clic su un tunnel mostra lo stesso dettaglio della mappa, con le righe dei valori che non tornano colorate; i parametri confrontati sono versione IKE, modalità, autenticazione, proposte e gruppi DH di fase 1, selettori, proposte, PFS e gruppi DH di fase 2, ruoli ADVPN; nel dettaglio ci sono anche local-id e peer-id, network-id, NAT traversal e durata della chiave, con i default indicati;
 - per ADVPN i ruoli (hub sender, filiali receiver), i controlli (policy dell'hub tra gli overlay e delle filiali verso le altre filiali, next hop e route reflector del BGP dell'hub) e, per ogni coppia di filiali, la scorciatoia attiva, possibile o non possibile, con i problemi che la bloccano.
 
-![La vista VPN del cliente di esempio: i tunnel con l'esito del confronto, e il dettaglio del tunnel WAN2 della filiale 2, senza proposte e gruppi DH in comune con l'hub](img/app-vpn.png)
+![La vista VPN del cliente di esempio: i tunnel con l'esito del confronto, e il dettaglio del tunnel WAN2 della filiale 2, senza proposte e gruppi DH in comune con l'hub](img/screenshot/it/vpn-light.png)
 
 ### 5.3 SD-WAN
 
@@ -461,7 +462,7 @@ Con gli show, sempre nella fase 1:
 - il segno per le porte configurate senza MAC vale per tutte le porte configurate e non spente, collegate o no. Riguarda solo porte fisiche e port-channel: SVI, loopback e porte L3 non imparano MAC e non hanno il segno;
 - senza `show mac address-table` ogni porta configurata dice "tabella MAC non caricata", e il riepilogo ha un solo avviso per tutto lo switch.
 
-![Lo stack Catalyst 9300 degli esempi con gli show caricati: barra dello stato reale sulle porte, segno sulle porte configurate senza MAC e dettaglio di una porta con telefono e PC](img/app-stato.png)
+![Lo stack Catalyst 9300 degli esempi con gli show caricati: barra dello stato reale sulle porte, segno sulle porte configurate senza MAC e dettaglio di una porta con telefono e PC](img/screenshot/it/status-light.png)
 
 **Nella fase 2, parte 4** il pannello vale anche per i FortiSwitch gestiti dal FortiGate, nella pagina di ogni switch (vedi [5.12](#512-fortiswitch-e-fortiap-gestiti-dal-fortigate)):
 
@@ -500,7 +501,7 @@ Tabella in stile GUI FortiGate:
 
 **Nella fase 3, parte 1** sopra la tabella c'è **Prova un flusso**: IP sorgente e destinazione, protocollo, porta e, se si conoscono, porta sorgente e interfacce d'ingresso e d'uscita. Il risultato dice se il flusso passa, quale policy lo decide (o la zona con intrazone allow, o la policy implicita) e da dove vengono ingresso, VIP e uscita, con le righe della config o degli show; per ogni policy prima di quella che decide c'è il motivo per cui non corrisponde ("entra da wan1, non da VL10-DATA"). Le policy che potrebbero corrispondere ma dipendono da quello che offline non si conosce sono "forse", e la risposta è "da verificare". Nella tabella la policy che decide è evidenziata e quelle dopo restano in secondo piano. Il flusso segue la VDOM scelta.
 
-![Un flusso provato sulle policy del FortiGate di sede: la posta da Internet passa dal VIP VIP-MAIL-SMTP al server interno e la decide la policy 6; per le policy prima, il motivo per cui non corrispondono](img/app-lookup.png)
+![Un flusso provato sulle policy del FortiGate di sede: la posta da Internet passa dal VIP VIP-MAIL-SMTP al server interno e la decide la policy 6; per le policy prima, il motivo per cui non corrispondono](img/screenshot/it/flow-lookup-light.png)
 
 ### 5.8 ACL degli switch
 
@@ -520,7 +521,7 @@ Nella fase 0 ci sono evidenziazione, blocchi piegabili, numeri di riga, ricerca 
 
 Nella fase 1, per gli apparati letti da un driver, la config è l'ultima scheda delle viste: i nomi sono cliccabili verso la definizione, con "Torna indietro"; le righe non interpretate sono evidenziate (si possono nascondere); ogni elemento delle viste apre la config sulle sue righe.
 
-![La config collegata di uno stack Catalyst: righe non interpretate evidenziate e nomi cliccabili verso la loro definizione](img/app-config.png)
+![La config collegata di uno stack Catalyst: righe non interpretate evidenziate e nomi cliccabili verso la loro definizione](img/screenshot/it/config-light.png)
 
 ### 5.10 Riepilogo dell'apparato
 
@@ -557,7 +558,7 @@ Con FortiLink e il wireless controller, la configurazione di switch e access poi
 - la scheda **Wi-Fi** elenca gli SSID, con sicurezza, server RADIUS, VLAN e traffico (sulla LAN dell'access point o nel tunnel verso il FortiGate), gli access point, con modello, profilo e SSID, e i profili, con le radio. La chiave degli SSID non è in nessuna vista: resta nella config originale;
 - ogni elemento apre le sue righe nella config del FortiGate.
 
-![La pagina di FSW-CAMPUS-01, uno switch gestito dal FortiGate del campus degli esempi: porte con i colori delle VLAN del FortiGate, trunk a strisce, PoE, porte configurate senza MAC e il dettaglio di una porta con il MAC preso dagli show del FortiGate](img/app-fortiswitch.png)
+![La pagina di FSW-CAMPUS-01, uno switch gestito dal FortiGate del campus degli esempi: porte con i colori delle VLAN del FortiGate, trunk a strisce, PoE, porte configurate senza MAC e il dettaglio di una porta con il MAC preso dagli show del FortiGate](img/screenshot/it/fortiswitch-light.png)
 
 ## 6. Analisi
 
@@ -614,7 +615,7 @@ Con FortiLink e il wireless controller, la configurazione di switch e access poi
 | Oggetto duplicato | Lo stesso valore con nomi diversi | informazione |
 | Gruppo vuoto, membri non definiti | Gruppi senza membri, o con membri che non esistono | avviso |
 
-![Il report di pulizia del FortiGate del datacenter degli esempi: una policy di deny oscurata da quella prima, una policy ridondante, oggetti duplicati e non usati, e il dettaglio della policy oscurata](img/app-pulizia.png)
+![Il report di pulizia del FortiGate del datacenter degli esempi: una policy di deny oscurata da quella prima, una policy ridondante, oggetti duplicati e non usati, e il dettaglio della policy oscurata](img/screenshot/it/cleanup-light.png)
 
 **Nella fase 3, parte 3** un apparato con due versioni o più nel cliente (o tra i file della scheda) ha la scheda **Confronto**. Si sceglie l'altra versione (di default, per l'attuale la precedente più recente e per una precedente l'attuale); le due si mettono in ordine di data, la più vecchia a sinistra.
 
@@ -623,7 +624,7 @@ Con FortiLink e il wireless controller, la configurazione di switch e access poi
 
 Le config non cambiano: il confronto le legge e basta. I confronti attesi tra le versioni degli esempi sono in `samples/expected-analysis.json`.
 
-![Il confronto tra la versione di giugno e quella attuale del centro stella degli esempi: porte di riserva diventate prese, il nuovo LAG verso SW-HQ-ACC3 e il cambio di rack, con il dettaglio di una porta](img/app-confronto.png)
+![Il confronto tra la versione di giugno e quella attuale del centro stella degli esempi: porte di riserva diventate prese, il nuovo LAG verso SW-HQ-ACC3 e il cambio di rack, con il dettaglio di una porta](img/screenshot/it/compare-light.png)
 
 ## 7. Migrazioni
 

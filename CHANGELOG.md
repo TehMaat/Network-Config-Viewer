@@ -4,6 +4,9 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+### New
+- **Documentation in English**: README and docs in English and Italian, with a banner, a new logo and the screenshots in both languages (#23).
+
 ## [0.8.0] - 2026-12-01
 
 ### New

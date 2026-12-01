@@ -1,0 +1,13 @@
+# Documentation
+
+[Italiano](../it/README.md)
+
+| Page | What's in it |
+|---|---|
+| [Installation](installation.md) | Docker, start, update and the customer archive |
+| [Usage](usage.md) | Project status and what it does, view by view, with screenshots |
+| [Privacy](privacy.md) | Where the configs go and how they are protected |
+| [Development](development.md) | Commands, code structure, tests and screenshots |
+| [How it's made](how-its-made.md) | Full Vibe Coded and how the work is done |
+| [Study](../STUDIO.md) | Requirements, architecture and roadmap (in Italian) |
+| [CHANGELOG](../../CHANGELOG.md) | What's new in each version |
