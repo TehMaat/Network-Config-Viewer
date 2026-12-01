@@ -71,6 +71,18 @@ for (const [colorScheme, suffix] of [
       await page.screenshot({ path: `${DOCS_IMG}app-pulizia${suffix}.png`, style });
     });
 
+    test('Version comparison', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await selectFile(page, 'sw-hq-core-c9300-iosxe-17.12-stack.txt');
+      await page.getByTestId('tab-compare').click();
+      await page
+        .locator('[data-testid="row-compare"]')
+        .filter({ hasText: 'GigabitEthernet3/0/45' })
+        .click();
+      await expect(page.getByTestId('compare-detail')).toBeVisible();
+      await page.screenshot({ path: `${DOCS_IMG}app-confronto${suffix}.png`, style });
+    });
+
     test('Cisco stack', async ({ page, request }) => {
       await exampleClient(page, request);
       await selectFile(page, 'sw-hq-core-c9300-iosxe-17.12-stack.txt');

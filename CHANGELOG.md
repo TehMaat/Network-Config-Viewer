@@ -4,6 +4,11 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
+### New
+- **Version comparison** (#29): a device with two versions or more has a Compare tab. In meaning, it lists the elements added, removed and changed (policies, also moved in the order, objects, ports, VLANs, routes, tunnels, ACLs entry by entry…), field by field with the value before and after, the lines of both versions and Excel export; in text, the two configurations side by side, with only the parts that change and buttons to go from one difference to the next. The configurations are only read, never changed.
+
 ## [0.7.0] - 2026-11-30
 
 ### New

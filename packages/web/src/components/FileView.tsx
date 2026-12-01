@@ -46,6 +46,7 @@ import { managedViewId, peersOf, type MapFocus } from '../state/infra';
 import type { FileEntry, Overrides, TextEntry } from '../state/files';
 import { AclsView } from '../views/AclsView';
 import { CleanupView } from '../views/CleanupView';
+import { CompareView } from '../views/CompareView';
 import { FortiSwitchView, WifiView } from '../views/ManagedViews';
 import { FirewallVlansView, InterfacesView } from '../views/InterfacesView';
 import { ObjectsView } from '../views/ObjectsView';
@@ -79,6 +80,8 @@ interface Props {
   device: { device: TextEntry; reason: AssignReason } | null;
   onOpenFile(id: string, line?: number): void;
   fileName(id: string): string;
+  /** Every configuration of the same device, the current one first (#29). */
+  versions: TextEntry[];
   /** A line to show as soon as the file is open. */
   goTo: number | null;
   onGoToDone(): void;
@@ -125,6 +128,7 @@ type Tab =
   | 'objects'
   | 'acls'
   | 'cleanup'
+  | 'compare'
   | 'routing'
   | 'vpn'
   | 'sdwan'
@@ -189,6 +193,7 @@ function TextView({
   device,
   onOpenFile,
   fileName,
+  versions,
   goTo,
   onGoToDone,
 }: Props & { entry: TextEntry }) {
@@ -419,6 +424,8 @@ function TextView({
   }
 
   const tabs = tabsFor(model);
+  // Two versions of the device or more: they can be compared (#29).
+  if (versions.length > 1) tabs.splice(tabs.indexOf('config'), 0, 'compare');
   const context =
     model.contexts.find((c) => c.name === (contextName ?? mainContext(model))) ??
     model.contexts[0]!;
@@ -450,6 +457,8 @@ function TextView({
         return <ObjectsView context={context} />;
       case 'acls':
         return <AclsView model={model} cleanup={content.cleanup} initialAcl={focus?.acl ?? null} />;
+      case 'compare':
+        return <CompareView entry={entry} model={model} versions={versions} />;
       case 'cleanup':
         return (
           <CleanupView
