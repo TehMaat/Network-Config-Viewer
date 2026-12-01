@@ -39,7 +39,7 @@ import {
   type Overrides,
   type TextEntry,
 } from './state/files';
-import { deviceGroups } from './state/groups';
+import { deviceGroups, type DeviceGroup } from './state/groups';
 import {
   buildInfrastructure,
   MAP_ID,
@@ -478,6 +478,7 @@ export function App() {
               shows={linkedShows ?? []}
               state={selectedState}
               device={links.deviceOf.get(selected.id) ?? null}
+              versions={versionsOf(groups, selected.id)}
               onOpenFile={openFile}
               fileName={fileName}
               goTo={goTo?.id === selected.id ? goTo.line : null}
@@ -553,4 +554,10 @@ export function App() {
       </Dropzone.FullScreen>
     </>
   );
+}
+
+/** Every configuration of the device of a file, the current one first (#29). */
+function versionsOf(groups: readonly DeviceGroup[], id: string): TextEntry[] {
+  const group = groups.find((g) => g.current.id === id || g.versions.some((v) => v.id === id));
+  return group ? [group.current, ...group.versions] : [];
 }

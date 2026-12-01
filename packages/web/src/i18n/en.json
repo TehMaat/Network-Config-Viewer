@@ -213,7 +213,8 @@
     "sdwan": "SD-WAN",
     "fortiswitch": "FortiSwitch",
     "wifi": "Wi-Fi",
-    "cleanup": "Cleanup"
+    "cleanup": "Cleanup",
+    "compare": "Compare"
   },
   "table": {
     "filter": "Filter the table",
@@ -1820,5 +1821,74 @@
         "fix": "Check the config: they may have been deleted."
       }
     }
+  },
+  "compare": {
+    "with": "Compare with",
+    "from": "From",
+    "to": "To",
+    "current": "current",
+    "previous": "previous",
+    "noDate": "no date",
+    "help": "The two versions are ordered by date: the older on the left, the newer on the right. The configurations stay identical to the originals: the comparison only reads them.",
+    "modeMeaning": "In meaning",
+    "modeText": "In text",
+    "summary": "Added: {{added}} · removed: {{removed}} · changed: {{changed}}",
+    "none": "No difference in meaning between the two versions.",
+    "renamed": "A renamed element shows as removed and added.",
+    "kind": {
+      "added": "added",
+      "removed": "removed",
+      "changed": "changed"
+    },
+    "col": {
+      "kind": "Change",
+      "context": "VDOM",
+      "section": "Section",
+      "key": "Item",
+      "fields": "What changes",
+      "before": "Before",
+      "after": "After",
+      "field": "Field"
+    },
+    "section": {
+      "device": "Device",
+      "context": "VDOM",
+      "interface": "Interface",
+      "vlan": "VLAN",
+      "zone": "Zone",
+      "address": "Address",
+      "address-group": "Address group",
+      "service": "Service",
+      "service-group": "Service group",
+      "policy": "Policy",
+      "vip": "VIP",
+      "ippool": "IP pool",
+      "static-route": "Static route",
+      "policy-route": "Policy route",
+      "bgp": "BGP",
+      "bgp-neighbor": "BGP neighbor",
+      "ospf": "OSPF",
+      "ipsec": "IPsec tunnel",
+      "sdwan": "SD-WAN",
+      "sdwan-member": "SD-WAN member",
+      "sdwan-rule": "SD-WAN rule",
+      "acl": "ACL",
+      "object-group": "Object group",
+      "managed-switch": "FortiSwitch",
+      "ssid": "SSID",
+      "access-point": "FortiAP"
+    },
+    "position": "position in the order",
+    "openA": "Open in the older version",
+    "openB": "Open in the newer version",
+    "textSummary": "{{added}} lines added · {{removed}} lines removed",
+    "textSame": "The two files are identical line by line.",
+    "truncated": "Too many differences to find the shortest comparison: the different lines in the middle show as all removed, then all added.",
+    "previousChange": "Previous difference",
+    "nextChange": "Next difference",
+    "counter": "{{current}} of {{total}}",
+    "same_one": "{{count}} line unchanged",
+    "same_other": "{{count}} lines unchanged",
+    "hunk": "Lines {{a}} → {{b}}"
   }
 }

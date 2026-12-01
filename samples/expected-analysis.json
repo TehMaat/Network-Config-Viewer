@@ -361,5 +361,25 @@
         "info policy-disabled (OFFICE) policy 9"
       ]
     }
+  },
+  "compare": {
+    "versioni/fgt-br1-60f-fortios-7.0_2025-05-12.conf → fortigate/fgt-br1-60f-fortios-7.0.conf": [
+      "changed policy 1 · LAN-verso-Internet · profiles.application-list: — → default · profiles.av-profile: — → default · profiles.ssl-ssh-profile: — → certificate-inspection · profiles.utm-status: — → enable · profiles.webfilter-profile: — → default",
+      "changed policy 4 · Gestione-verso-DNS · position: 3 → 4",
+      "removed policy 5 · Test-stampante",
+      "changed address SRV-SYSLOG · subnet: 10.40.100.31/32 → 10.40.100.30/32"
+    ],
+    "versioni/sw-hq-core-c9300-iosxe-17.12-stack_2025-06-30.txt → cisco-ios/sw-hq-core-c9300-iosxe-17.12-stack.txt": [
+      "changed device SW-HQ-CORE · location: Sede - CED piano terra - rack R1 → Sede - CED piano terra - rack R2",
+      "changed interface GigabitEthernet1/0/33 · description: RISERVA → PDL-033",
+      "changed interface GigabitEthernet1/0/34 · description: RISERVA → PDL-034",
+      "changed interface GigabitEthernet1/0/35 · description: RISERVA → PDL-035",
+      "changed interface GigabitEthernet1/0/36 · description: RISERVA → PDL-036",
+      "changed interface GigabitEthernet3/0/45 · description: LIBERA → SW-HQ-ACC3-Gi1/0/48 · lag.group: — → Port-channel12 · lag.mode: — → active · shutdown: true → false · stp.bpduguard: true → — · stp.portfast: true → — · switchport.accessVlan: 999 → — · switchport.allowed.all: — → false · switchport.allowed.ranges: — → 10-10, 20-20, 60-60, 70-70, 99-99 · switchport.mode: access → trunk · switchport.nativeVlan: — → 1",
+      "changed interface GigabitEthernet3/0/46 · description: LIBERA → SW-HQ-ACC3-Gi2/0/48 · lag.group: — → Port-channel12 · lag.mode: — → active · shutdown: true → false · stp.bpduguard: true → — · stp.portfast: true → — · switchport.accessVlan: 999 → — · switchport.allowed.all: — → false · switchport.allowed.ranges: — → 10-10, 20-20, 60-60, 70-70, 99-99 · switchport.mode: access → trunk · switchport.nativeVlan: — → 1",
+      "changed interface GigabitEthernet3/0/48 · description: SW-HQ-ACC2-Gi1/1/2 → SW-HQ-ACC1-Gi1/1/2",
+      "added interface Port-channel12",
+      "changed ospf 1 · interfaces: name=Loopback0 area=0 passive=true, name=Vlan60 area=0 passive=true, name=Vlan70 area=0 passive=true, name=Vlan900 area=0 passive=false cost=10 → name=Loopback0 area=0 passive=true, name=Vlan60 area=0 passive=true, name=Vlan70 area=0 passive=true, name=Vlan99 area=0 passive=true, name=Vlan900 area=0 passive=false cost=10 · networks: prefix=10.10.60.0/24 area=0, prefix=10.10.70.0/24 area=0, prefix=10.10.254.0/29 area=0 → prefix=10.10.60.0/24 area=0, prefix=10.10.70.0/24 area=0, prefix=10.10.99.0/24 area=0, prefix=10.10.254.0/29 area=0"
+    ]
   }
 }

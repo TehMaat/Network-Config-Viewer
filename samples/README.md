@@ -32,8 +32,8 @@ Le config descrivono una rete immaginaria: una sede, tre filiali, un campus e un
 | | `fgt-hq_sessione.txt` | log di sessione del FortiGate di sede, con i prompt delle VDOM (`config vdom`, `edit OFFICE`): interfacce, tunnel con i peer dial-up e il tunnel verso il datacenter, gateway IKE, routing e BGP | FortiOS 7.2 |
 | | `fgt-br1_sessione.txt` | log di sessione della filiale 1: stato, health check e regole SD-WAN, tunnel con la scorciatoia ADVPN aperta verso la filiale 2, routing e BGP | FortiOS 7.0 |
 | | `fgt-campus_sessione.txt` | log di sessione del FortiGate del campus: stato, stato dei due FortiSwitch gestiti e MAC sulle loro porte, con porte configurate senza MAC | FortiOS 7.6 |
-| `versioni/` | `sw-hq-core-c9300-iosxe-17.12-stack_2025-06-30.txt` | versione precedente del 9300 di sede: data dell'ultima modifica scritta nella config, porte di riserva, altro rack | IOS-XE 17.12 |
-| | `fgt-br1-60f-fortios-7.0_2025-05-12.conf` | versione precedente del FortiGate della filiale 1, senza i profili di sicurezza sulla policy verso Internet: la data è nel nome del file, perché FortiOS non la scrive nella config | FortiOS 7.0 |
+| `versioni/` | `sw-hq-core-c9300-iosxe-17.12-stack_2025-06-30.txt` | versione precedente del 9300 di sede: data dell'ultima modifica scritta nella config, porte di riserva poi diventate prese, il LAG verso SW-HQ-ACC3 che ancora non c'era, altro rack | IOS-XE 17.12 |
+| | `fgt-br1-60f-fortios-7.0_2025-05-12.conf` | versione precedente del FortiGate della filiale 1, senza i profili di sicurezza sulla policy verso Internet, con una policy di prova poi tolta, due policy in un altro ordine e l'indirizzo del syslog sbagliato: la data è nel nome del file, perché FortiOS non la scrive nella config | FortiOS 7.0 |
 
 [`mappa-esempio.json`](mappa-esempio.json) è la mappa del cliente di esempio modificata a mano (#15, parte 3), come l'app la salva in `map.json`: lo switch del datacenter e i server della DMZ aggiunti come nodi, con i loro cavi; un cavo verso lo switch del vecchio magazzino, che non è più tra gli apparati, ed è segnalato; il LAG di SW-HQ-ACC3, dedotto dalle descrizioni, confermato a mano. I test del core e del server la leggono entrambi.
 
@@ -90,7 +90,7 @@ Per il policy lookup (#20) i flussi di prova sugli esempi, con le risposte attes
 | Campus verso la filiale 1, `10.30.10.5` → `10.21.10.9` TCP 443 | FGT-CAMPUS | da verificare: senza la tabella di routing degli show l'uscita viene dalla rotta di default, ma la rotta verso la filiale arriva dal BGP |
 | Ospiti del centro stella verso la sede, `10.10.70.20` → `10.10.10.5` TCP 443 | SW-HQ-CORE | bloccato dalla voce 20 di ACL-OSPITI-IN su Vlan70, dopo il policy routing verso il FortiGate |
 
-Dopo una modifica voluta a un driver, alla correlazione, al lookup, alla pulizia o a un esempio, i risultati attesi si rigenerano con `NCV_UPDATE_EXPECTED=1 npx vitest run packages/core/test/samples-model.test.ts packages/core/test/correlate.test.ts packages/core/test/samples-analysis.test.ts` e le differenze si controllano a mano prima del commit.
+Dopo una modifica voluta a un driver, alla correlazione, al lookup, alla pulizia, al confronto o a un esempio, i risultati attesi si rigenerano con `NCV_UPDATE_EXPECTED=1 npx vitest run packages/core/test/samples-model.test.ts packages/core/test/correlate.test.ts packages/core/test/samples-analysis.test.ts` e le differenze si controllano a mano prima del commit.
 
 ## Come sono fatti i dati
 

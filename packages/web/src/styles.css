@@ -657,3 +657,38 @@ body {
 .react-flow__node-external.dragging {
   cursor: grabbing;
 }
+
+/* ---- Comparison of two versions (#29) ------------------------------------------------ */
+
+.ncv-diff {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.ncv-diff td {
+  padding: 0 6px;
+  vertical-align: top;
+}
+
+.ncv-diff-num {
+  width: 52px;
+  text-align: right;
+  color: var(--mantine-color-dimmed);
+  user-select: none;
+}
+
+.ncv-diff-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ncv-diff-gap td,
+.ncv-diff-hunk td {
+  padding: 2px 6px;
+  color: var(--mantine-color-dimmed);
+  background: var(--mantine-color-default-hover);
+  font-family: var(--mantine-font-family);
+}

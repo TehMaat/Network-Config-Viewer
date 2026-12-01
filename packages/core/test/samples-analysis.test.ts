@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   cleanupReport,
+  compareModels,
   isCertain,
   lookupFirewall,
   lookupSwitch,
@@ -33,6 +34,14 @@ const tcp = (source: string, destination: string, port: number, extra: Partial<F
   port,
   ...extra,
 });
+
+const VERSIONS: [string, string][] = [
+  ['versioni/fgt-br1-60f-fortios-7.0_2025-05-12.conf', 'fortigate/fgt-br1-60f-fortios-7.0.conf'],
+  [
+    'versioni/sw-hq-core-c9300-iosxe-17.12-stack_2025-06-30.txt',
+    'cisco-ios/sw-hq-core-c9300-iosxe-17.12-stack.txt',
+  ],
+];
 
 const CASES: Case[] = [
   {
@@ -183,7 +192,16 @@ describe('Analyses of the samples', () => {
       const model = sampleModel(rel);
       cleanup[rel] = cleanupSummary(cleanupReport(model, readSampleText(rel).split(/\r?\n/)));
     }
-    const summary = { lookups, cleanup };
+    // The previous versions of the samples against the current ones (#29).
+    const compare: Record<string, string[]> = {};
+    for (const [before, after] of VERSIONS) {
+      const r = compareModels(sampleModel(before), sampleModel(after));
+      compare[`${before} → ${after}`] = r.changes.map(
+        (c) =>
+          `${c.kind} ${c.section}${c.context && c.context !== 'root' && c.context !== 'default' ? ` (${c.context})` : ''} ${c.key}${c.fields.map((f) => ` · ${f.field}: ${f.before || '—'} → ${f.after || '—'}`).join('')}`,
+      );
+    }
+    const summary = { lookups, cleanup, compare };
     if (update) writeFileSync(EXPECTED, `${JSON.stringify(summary, null, 2)}\n`);
     const expected = JSON.parse(readFileSync(EXPECTED, 'utf8')) as unknown;
     expect(summary).toEqual(expected);

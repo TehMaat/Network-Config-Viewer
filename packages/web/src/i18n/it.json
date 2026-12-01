@@ -213,7 +213,8 @@
     "sdwan": "SD-WAN",
     "fortiswitch": "FortiSwitch",
     "wifi": "Wi-Fi",
-    "cleanup": "Pulizia"
+    "cleanup": "Pulizia",
+    "compare": "Confronto"
   },
   "table": {
     "filter": "Filtra la tabella",
@@ -1820,5 +1821,74 @@
         "fix": "Controlla la config: forse sono stati eliminati."
       }
     }
+  },
+  "compare": {
+    "with": "Confronta con",
+    "from": "Da",
+    "to": "A",
+    "current": "attuale",
+    "previous": "precedente",
+    "noDate": "senza data",
+    "help": "Le due versioni sono messe in ordine di data: a sinistra la più vecchia, a destra la più recente. Le config restano identiche agli originali: il confronto le legge e basta.",
+    "modeMeaning": "Nel significato",
+    "modeText": "Nel testo",
+    "summary": "Aggiunti: {{added}} · tolti: {{removed}} · cambiati: {{changed}}",
+    "none": "Nessuna differenza nel significato tra le due versioni.",
+    "renamed": "Un elemento rinominato compare come tolto e aggiunto.",
+    "kind": {
+      "added": "aggiunto",
+      "removed": "tolto",
+      "changed": "cambiato"
+    },
+    "col": {
+      "kind": "Cambiamento",
+      "context": "VDOM",
+      "section": "Sezione",
+      "key": "Elemento",
+      "fields": "Cosa cambia",
+      "before": "Prima",
+      "after": "Dopo",
+      "field": "Campo"
+    },
+    "section": {
+      "device": "Apparato",
+      "context": "VDOM",
+      "interface": "Interfaccia",
+      "vlan": "VLAN",
+      "zone": "Zona",
+      "address": "Indirizzo",
+      "address-group": "Gruppo di indirizzi",
+      "service": "Servizio",
+      "service-group": "Gruppo di servizi",
+      "policy": "Policy",
+      "vip": "VIP",
+      "ippool": "IP pool",
+      "static-route": "Rotta statica",
+      "policy-route": "Policy route",
+      "bgp": "BGP",
+      "bgp-neighbor": "Neighbor BGP",
+      "ospf": "OSPF",
+      "ipsec": "Tunnel IPsec",
+      "sdwan": "SD-WAN",
+      "sdwan-member": "Membro SD-WAN",
+      "sdwan-rule": "Regola SD-WAN",
+      "acl": "ACL",
+      "object-group": "Object-group",
+      "managed-switch": "FortiSwitch",
+      "ssid": "SSID",
+      "access-point": "FortiAP"
+    },
+    "position": "posizione nell'ordine",
+    "openA": "Apri nella versione più vecchia",
+    "openB": "Apri nella versione più recente",
+    "textSummary": "{{added}} righe aggiunte · {{removed}} righe tolte",
+    "textSame": "I due file sono identici riga per riga.",
+    "truncated": "Troppe differenze per trovare il confronto più corto: le righe diverse in mezzo sono mostrate come tutte tolte e poi tutte aggiunte.",
+    "previousChange": "Differenza precedente",
+    "nextChange": "Differenza successiva",
+    "counter": "{{current}} di {{total}}",
+    "same_one": "{{count}} riga uguale",
+    "same_other": "{{count}} righe uguali",
+    "hunk": "Righe {{a}} → {{b}}"
   }
 }
