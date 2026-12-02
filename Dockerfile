@@ -3,7 +3,7 @@
 # Network Config Viewer, local use: see compose.yaml and the README.
 
 # 1. Build the app and the server with Node.js (only inside Docker: no Node.js needed on the PC).
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
@@ -17,7 +17,7 @@ COPY packages/server packages/server
 RUN npm run build
 
 # 2. Only what the server needs to run: no development tools in the image.
-FROM node:24-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
@@ -27,7 +27,7 @@ RUN npm ci --omit=dev --workspace=@ncv/server --no-audit --no-fund
 
 # 3. The server: it serves the app and keeps the archive of the clients in /data,
 #    the volume of compose.yaml. It runs without root privileges.
-FROM node:24-alpine
+FROM node:25-alpine
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8080 \
