@@ -1,0 +1,66 @@
+<p align="right"><a href="README.md">English</a> · <b>Italiano</b></p>
+
+<p align="center"><img src="docs/img/banner.it.jpg" alt="Network Config Viewer: l'infrastruttura di rete di un cliente partendo dai backup di configurazione degli apparati: viste, mappa, VPN e analisi, tutto sul tuo PC"></p>
+
+<p align="center">
+  <a href="https://github.com/TehMaat/Network-Config-Viewer/releases"><img src="https://img.shields.io/github/v/release/TehMaat/Network-Config-Viewer?label=versione&color=b45309" alt="Versione"></a>
+  <a href="https://github.com/TehMaat/Network-Config-Viewer/actions/workflows/ci.yml"><img src="https://github.com/TehMaat/Network-Config-Viewer/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-AGPL--3.0-blue" alt="Licenza AGPL-3.0"></a>
+  <a href="docs/it/how-its-made.md"><img src="https://img.shields.io/badge/Full-Vibe%20Coded-8a2be2" alt="Full Vibe Coded"></a>
+</p>
+
+> [!NOTE]
+> **Full Vibe Coded.** Network Config Viewer è scritto interamente con un assistente AI, guidato e controllato dal maintainer. [Come è fatto](docs/it/how-its-made.md).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshot/it/fortigate-dark.png">
+    <img src="docs/img/screenshot/it/fortigate-light.png" width="760" alt="Le policy di un FortiGate con VDOM multiple: ricerca di un IP, che trova le regole tramite subnet, gruppi e VIP">
+  </picture>
+</p>
+
+<sub>Screenshot con dati inventati: clienti, apparati e indirizzi non esistono.</sub>
+
+## Cosa fa
+
+Mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazione degli apparati. Gira tutto sul tuo PC: le config vengono lette nel browser, conservate nell'archivio dell'app sul PC e non vengono mai inviate altrove.
+
+- **Legge** config e show di FortiGate (FortiOS 7.0–8.0, anche con VDOM), FortiSwitch e FortiAP gestiti, Cisco IOS e IOS-XE e Cisco Small Business, anche da archivi zip e tar.
+- **Viste per apparato**: porte, VLAN, ACL, policy nell'ordine reale con la ricerca per IP, oggetti, routing, VPN IPsec, SD-WAN, sempre collegate alla riga della config originale.
+- **Analisi**: prova un flusso sulle policy e sulle ACL, report di pulizia, confronto tra due versioni dello stesso apparato.
+- **Il cliente intero**: mappa dell'infrastruttura con i problemi trovati confrontando gli apparati, vista VPN con ADVPN, correzioni a mano, export in draw.io, PNG, SVG ed Excel.
+- **Non modifica mai le config**: si copiano o si scaricano identiche al file.
+- Interfaccia in italiano e in inglese, tema chiaro o scuro.
+
+Tutte le funzioni, vista per vista, sono in [Uso](docs/it/usage.md).
+
+## Avvio rapido
+
+Serve Docker (Docker Desktop su Windows e macOS).
+
+1. Scarica il codice: `git clone https://github.com/TehMaat/Network-Config-Viewer.git`.
+2. Nella cartella lancia `docker compose up -d`.
+3. Apri http://localhost:8080 e, per provare, importa il cliente di esempio [`samples/cliente-esempio.zip`](samples/cliente-esempio.zip).
+
+Aggiornamento, porta e archivio dei clienti sono in [Installazione](docs/it/installation.md).
+
+## Documentazione
+
+| Cerchi | Pagina |
+|---|---|
+| Docker, avvio, aggiornamento, archivio dei clienti | [Installazione](docs/it/installation.md) |
+| Tutte le funzioni, con le schermate | [Uso](docs/it/usage.md) |
+| Dove finiscono le config | [Riservatezza](docs/it/privacy.md) |
+| Comandi, struttura del codice, test | [Sviluppo](docs/it/development.md) |
+| Requisiti, architettura, roadmap | [Studio](docs/STUDIO.md) (in italiano) |
+| Le novità di ogni versione | [CHANGELOG.md](CHANGELOG.md) |
+
+L'indice completo è in [docs/it/README.md](docs/it/README.md).
+
+## Come è fatto
+
+Network Config Viewer è **Full Vibe Coded**: codice, test e documentazione li scrive un assistente AI (Claude Code), mentre una persona decide cosa fare, prova e approva. Ogni modifica parte da una issue e arriva come pull request, con test automatici, versione e note nel CHANGELOG; le regole per l'AI sono in [`CLAUDE.md`](CLAUDE.md). I dettagli sono in [Come è fatto](docs/it/how-its-made.md).
+
+## Licenza
+
+[AGPL-3.0](LICENSE): puoi usare, studiare, modificare e condividere Network Config Viewer; se distribuisci una versione modificata, o la offri come servizio in rete, ne condividi il codice con la stessa licenza. Le versioni fino alla 0.6.0 restano sotto licenza MIT.

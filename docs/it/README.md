@@ -1,0 +1,13 @@
+# Documentazione
+
+[English](../en/README.md)
+
+| Pagina | Cosa c'è |
+|---|---|
+| [Installazione](installation.md) | Docker, avvio, aggiornamento e l'archivio dei clienti |
+| [Uso](usage.md) | Stato del progetto e cosa fa, vista per vista, con le schermate |
+| [Riservatezza](privacy.md) | Dove finiscono le config e come sono protette |
+| [Sviluppo](development.md) | Comandi, struttura del codice, test e screenshot |
+| [Come è fatto](how-its-made.md) | Full Vibe Coded e come si lavora |
+| [Studio](../STUDIO.md) | Requisiti, architettura e roadmap (in italiano) |
+| [CHANGELOG](../../CHANGELOG.md) | Le novità di ogni versione |

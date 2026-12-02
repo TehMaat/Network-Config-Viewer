@@ -1,0 +1,10 @@
+{
+  "nome": "Network Config Viewer",
+  "repo": "TehMaat/Network-Config-Viewer",
+  "logo": "docs/img/logo.svg",
+  "colori": ["#b45309", "#2a1405", "#fbbf24"],
+  "descrizione": {
+    "en": "A customer's network infrastructure from the configuration backups of its devices: views, map, VPN and analysis, all on your PC.",
+    "it": "L'infrastruttura di rete di un cliente partendo dai backup di configurazione degli apparati: viste, mappa, VPN e analisi, tutto sul tuo PC."
+  }
+}

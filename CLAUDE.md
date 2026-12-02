@@ -23,7 +23,7 @@ Network Config Viewer mostra l'infrastruttura di rete di un cliente partendo dai
 
 - **Lo studio prima di tutto**: [`docs/STUDIO.md`](docs/STUDIO.md), con requisiti, architettura e roadmap, va letto prima di iniziare qualsiasi lavoro. Le decisioni vanno nella tabella «Decisioni prese», i cambi di piano nella roadmap, nella stessa PR.
 - **Codice**: nomi e commenti tecnici in inglese.
-- **Comandi**: `npm run check` (lint, tipi, formattazione, test, build); test nel browser sul container con `docker compose up -d --build --wait` e `npm run test:e2e`; screenshot con `NCV_SCREENSHOTS=1 npm run test:e2e -- screenshots` (in `docs/img/app-*.png`, `-scuro` per il tema scuro), solo con il cliente di esempio di `samples/`.
+- **Comandi**: `npm run check` (lint, tipi, formattazione, test, build); test nel browser sul container con `docker compose up -d --build --wait` e `npm run test:e2e`; screenshot con `NCV_SCREENSHOTS=1 npm run test:e2e -- screenshots` (in `docs/img/screenshot/it/` e `en/`, `<nome>-light|dark.png`), solo con il cliente di esempio di `samples/`.
 - **Rilascio**: al merge su `main` la CI crea il tag `vX.Y.Z` e la release con le note del CHANGELOG (`scripts/release-notes.mjs`), una volta per versione. Nessuna immagine pubblicata.
 
 ## Riservatezza dei dati
@@ -34,6 +34,6 @@ Network Config Viewer mostra l'infrastruttura di rete di un cliente partendo dai
 
 ## Eccezioni allo standard
 
-- **Una lingua sola per README e docs**: sono in italiano finché non si chiude #23. L'interfaccia è già in italiano e in inglese.
+- **Lo studio resta in italiano**: `docs/STUDIO.md` è il documento di lavoro (requisiti, decisioni, roadmap) e si legge prima di ogni lavoro; tradurlo e tenerlo allineato in due lingue costerebbe più di quanto serve. Le docs per chi usa l'app sono in `docs/en/` e `docs/it/`.
 - **CHANGELOG**: le voci fino alla 0.6.0 restano in italiano; dalla versione successiva si scrivono in inglese.
 - **Formattazione e lint**: i file comuni dello standard sono esclusi da Prettier (`.prettierignore`) ed ESLint (`eslint.config.js`), perché arrivano da `unified-docs` così come sono.

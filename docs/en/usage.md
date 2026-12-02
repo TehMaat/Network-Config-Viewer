@@ -1,0 +1,144 @@
+# Usage
+
+[Italiano](../it/usage.md)
+
+What Network Config Viewer does, view by view. The pictures show the example customer of [`samples/`](../../samples/README.md): made-up data.
+
+- [Project status](#project-status)
+- [Features](#features)
+- [Screenshots](#screenshots)
+
+## Project status
+
+Phases 0 and 1 of the roadmap are done: you drop in a FortiGate or Cisco backup and the app reads it and shows it graphically, device by device, always linked to the original config, identical to the file. If you add the outputs of the show commands, the views also show the real state. Each customer's files stay in the app's archive, on your PC, grouped by device, and every device exports to Excel.
+
+Phase 2 is done too: a customer's devices are seen together in the **infrastructure map**, with the **problems** found by comparing them, and in the customer's **VPN view**, with ADVPN. The map can be **corrected by hand** and **exported** to draw.io, PNG and SVG. The **FortiSwitches and FortiAPs managed by the FortiGate** are devices of the customer, with their views and on the map. Phase 3, analysis and racks ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)), is in progress: with the first part you **try a flow** on a FortiGate's policies and on a switch's ACLs, with the second every device has its **cleanup report**, with the third you **compare two versions** of the same device. The next parts (lookup across sites, racks) and the later phases (migrations) are described in the [study](../STUDIO.md). The [mockup](../mockup/index.html) shows with example data how future views could look: download it and open it in the browser.
+
+## Features
+
+- **Loads several files together**, also inside zip, tar, tar.gz and gz archives, even one inside another. You can also drop a whole folder.
+- **Keeps each customer's files** in the app's archive, on your PC: you create a customer and load configs, shows and previous versions into it, even in several goes. The app always finds them, from any browser, even after clearing it or updating the app, and keeps them identical to the original.
+  - It groups the files by device: the current config, the previous versions and the shows. The current one is the most recent, by the date written in the config, in the file name or of the file itself; if needed, you choose it by hand.
+  - Manual corrections stay saved with the customer.
+  - A customer exports to a zip file, as a backup or to hand it to a colleague, and imports again. To try the app there is an example customer to import: [`samples/cliente-esempio.zip`](../../samples/cliente-esempio.zip).
+  - Without an open customer the files stay only in the browser tab: fine for a quick look.
+- **Recognizes** brand, operating system, version, model, hostname, stack and VDOMs, and for each piece of data shows the line it comes from. If it's wrong, you correct it by hand.
+  - FortiGate (FortiOS) and FortiSwitch, Cisco IOS and IOS-XE, Cisco Small Business. Cisco NX-OS and ASA are recognized, but not read yet. Standalone FortiSwitches are recognized; those managed by the FortiGate are read from its config.
+  - Outputs of show commands, with or without the prompt.
+- **Reads the configs** of FortiGate (FortiOS 7.0–8.0, also with multiple VDOMs), Cisco IOS and IOS-XE and Cisco Small Business, and for each device shows its views:
+  - **summary**: management IP, stack or VDOMs, counts, features in use, warnings and reading coverage, with the sections not interpreted;
+  - **switch**: port panel of each stack member (colors by VLAN, striped trunks, ports off, L3, PoE, 802.1X/MAB, voice VLAN, port-channel), VLANs with ports and gateway, ACLs with IP search, routing;
+  - **FortiGate**: interfaces and zones, VLANs, policies in their real order (single list or by interface pair) with IP search also through subnets, groups, VIPs and "all", objects with "where used", routing, IPsec VPN, SD-WAN;
+  - **FortiSwitches managed by the FortiGate**: the list of switches with the MCLAG pair (the ICL and the trunks on both switches), and for each switch its page, under the FortiGate in the list on the left: summary, port panel and VLANs, with the colors of the FortiGate's VLANs and the lines of the FortiGate's config;
+  - **FortiAPs managed by the FortiGate**: SSIDs with security, RADIUS servers, VLAN and traffic, access points with model, profile and SSIDs, profiles with the radios.
+- **Tries a flow** (source and destination IP, protocol, port and, if you know them, the interfaces) and tells which rule handles it, and why the ones before don't:
+  - **FortiGate**, in the policy view: incoming interface from the route to the source, VIP that changes the destination (and the port), outgoing interface from policy routes, SD-WAN rules and routes (the real ones from the shows, if there are any), then the policies in their real order up to the one that decides, the zone with intrazone allow or the implicit policy;
+  - **Cisco switch**, in the ACL view: the ACLs the flow meets inbound and outbound, after policy routing, entry by entry down to the implicit deny; the same flow can also be tried on a single ACL, like those of VTY, SNMP and management access;
+  - what can't be known offline (FQDNs, users, Internet Services, schedules, dynamic routing without the table from the shows) never decides: the rule is "maybe" and the answer is "to check", with the reason.
+- **Prepares the cleanup** of every FortiGate and every switch with ACLs, in the Cleanup tab: policies and ACL entries **shadowed** (fully covered by the rules before, even several together), **redundant** (made useless by a later rule with the same effect) or **partly covered** by a rule with a different action; **unused** or **duplicate objects**, empty groups or groups with members that don't exist, unused ACLs; disabled policies, without logging or too open. Each entry says why and what to do, opens the rule in its view and exports to Excel; shadowed rules are also marked in the policies and ACLs. Rules that use FQDNs, users, Internet Services or schedules are never declared able to cover another rule.
+- **Compares two versions** of the same device, in the Compare tab: by meaning, with the elements added, removed and changed field by field (policies also moved in the order, objects, ports, VLANs, routes, tunnels, ACLs entry by entry…), the lines of the two versions and Excel export; and by text, with the two configs side by side and buttons to move from one difference to the next.
+- **Reads the outputs of show commands** of Cisco IOS and IOS-XE, Cisco Small Business and FortiGate, from single files or session logs, and matches them to their device by itself: by hostname, serial number or file name, with manual correction. The views show the real state next to the config, and every piece of data leads to its line in the show:
+  - **switch**: port state, CDP and LLDP neighbors, PoE, names of the VLANs kept by VTP and the **MACs of the devices connected** to every configured port (with the IP, if the switch has the ARP table), with a mark on configured ports without MACs: maybe they're not used;
+  - **FortiGate**: state of the interfaces and IPsec tunnels (dial-up too), real routing table, BGP sessions, SD-WAN health checks and the member used by each rule;
+  - **managed FortiSwitches**: from the FortiGate's show, the state of each switch, and the MACs on its ports, with the same mark on configured ports without MACs. The formats of these two commands still have to be checked against a real output.
+- **Puts a customer's devices together in the infrastructure map**, which opens from the list on the left, above the devices grouped by site:
+  - sites come from the SNMP location, from the code in the hostname (FGT-BR1, SW-BR1-ACC) or from the cables;
+  - the links: cables and LAGs from LLDP and CDP neighbors or from port descriptions, shared subnets, Internet exits, IPsec tunnels (also towards dial-up hubs), BGP sessions (also in the hub's `neighbor-range`), OSPF adjacencies and ADVPN shortcuts seen in the shows; each says whether it's **verified** by a show or **inferred** from the config;
+  - managed FortiSwitches, linked to their FortiGate by FortiLink, the two switches of an MCLAG pair joined by the ICL, and the FortiAPs as a group under the FortiGate;
+  - layers that turn on and off; a click on a link shows the two sides side by side, parameter by parameter, with buttons that open the config or the show at the line, and a click on a device opens its views;
+  - with the shows, the real state of both sides: ports, tunnels, BGP sessions, SD-WAN health checks;
+  - under the map, the list of links with filter and Excel export; in each device's views, the other end of ports, tunnels and BGP sessions leads to the other device.
+- **Checks a customer's devices against each other** and reports what doesn't add up, with the severity (error, warning, information), the reason, how to fix it and the lines of both sides:
+  - IPsec tunnels (IKE version, authentication, proposals and DH groups, selectors, PFS, ADVPN roles), BGP sessions (AS, neighbor, session down), trunks (mode, native and allowed VLANs), LAGs, MTU, OSPF, duplicate IPs and overlapping subnets between sites, announced routes missing from the routing table, descriptions conflicting with LLDP and CDP, ports with LLDP and CDP off, ADVPN;
+  - a value that comes from a default not confirmed yet never gives an error, only a "to check" warning;
+  - problems are marked on the map, on devices and links, listed under the map (with Excel export), in the detail of each link with the values that don't match colored, and in each device's summary.
+- **Shows the customer's VPN**: all the tunnels with both ends, the type, the state and the result of the comparison ("9 consistent parameters", "2 do not agree", "one side only"); for ADVPN roles, checks and, for each pair of branches, whether the shortcut is active, possible or not, and why.
+- **Finds the gateway of a VLAN** even on another device, following the trunks: in the VLAN view of an access switch appears the FortiGate or the core switch acting as gateway, with the path.
+- **Can be corrected by hand**, and the changes stay in the customer, in `map.json`, without ever touching the configs:
+  - devices and nodes move by dragging them; sites are renamed and merged, and a device moves to another site;
+  - you add nodes without a config (a provider's router, a NAS) and port-to-port links: cables, LAGs, private WANs;
+  - inferred links are confirmed, discarded (and restored) or corrected;
+  - a manual link to a device that isn't there any more stays, and is reported;
+  - without an open customer the changes stay in the tab, and go into the customer with the files.
+- **Exports the map** to draw.io, to retouch, and as a PNG or SVG image, with the layers turned on.
+- **Exports to Excel**, with the file created in the browser:
+  - every device, with a sheet for each view: ports, VLANs, ACLs, routing and MACs of the switches; interfaces and VLANs of the FortiGate, and policies, objects, routing, VPN and SD-WAN of each VDOM. With the shows there's also the real state;
+  - every table, as it is filtered and sorted, with the button next to the filter.
+- **Shows the default values**: what the config doesn't write but the device uses is in italics, and defaults still to be confirmed on real devices are marked "to check".
+- **Shows the original config** with highlighting, foldable blocks, line numbers, search and a navigable structure: `config` blocks, VDOMs, interfaces, banners… For the devices that are read, names lead to their definition, lines not interpreted are highlighted and from every element of the views you jump to its lines.
+- **Never changes the configs**: the text is copied or downloaded identical to the file, byte by byte, even with Windows line endings.
+- **Reports the files that can't be read**: binaries, empty files, damaged or password-protected archives, encrypted FortiGate backups.
+- Interface in **Italian and English**, as you choose.
+- **Light, dark or system** theme, as you choose. The choice stays saved in the browser.
+
+## Screenshots
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/flow-lookup-dark.png">
+    <img src="../img/screenshot/en/flow-lookup-light.png" width="720" alt="A flow tried on the policies of the headquarters FortiGate: mail from the Internet goes through the VIP to the internal server, and for every policy before the one that decides there is the reason it doesn't match">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/cleanup-dark.png">
+    <img src="../img/screenshot/en/cleanup-light.png" width="720" alt="The cleanup report of the datacenter FortiGate: a deny policy shadowed by the one before, a redundant policy, duplicate and unused objects">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/compare-dark.png">
+    <img src="../img/screenshot/en/compare-light.png" width="720" alt="The comparison of two versions of the core switch: spare ports turned into sockets, a new LAG and the rack change, with the detail of a port">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/map-dark.png">
+    <img src="../img/screenshot/en/map-light.png" width="720" alt="The map of the example customer with the problems marked, and the detail of the LAG between SW-HQ-ACC3 and the core switch, where the protocols of the two sides don't agree">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/map-manual-dark.png">
+    <img src="../img/screenshot/en/map-manual-light.png" width="720" alt="The map of the example customer with links added by hand: the one towards the switch of the old warehouse, which isn't there any more, is reported">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/vpn-dark.png">
+    <img src="../img/screenshot/en/vpn-light.png" width="720" alt="The VPN view of the example customer: the tunnels with the result of the comparison, and the detail of the WAN2 tunnel of branch 2, with no proposals and DH groups in common with the hub">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/cisco-dark.png">
+    <img src="../img/screenshot/en/cisco-light.png" width="720" alt="The port panel of a Catalyst 9300 stack, with the detail of an uplink in a port-channel">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/status-dark.png">
+    <img src="../img/screenshot/en/status-light.png" width="720" alt="The same stack with the shows loaded: real state on the ports, a mark on configured ports without MACs and the detail of a port with a phone and a PC">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/fortiswitch-dark.png">
+    <img src="../img/screenshot/en/fortiswitch-light.png" width="720" alt="A FortiSwitch managed by the campus FortiGate: ports with the colors of the FortiGate's VLANs and the detail of a port with the MAC taken from the FortiGate's shows">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/config-dark.png">
+    <img src="../img/screenshot/en/config-light.png" width="720" alt="The original config with highlighting, navigable structure and lines not interpreted">
+  </picture>
+</p>
