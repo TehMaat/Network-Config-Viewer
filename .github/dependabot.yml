@@ -1,18 +1,19 @@
 # Regole in .github/standard/versioni.md: un controllo al mese, aggiornamenti raggruppati.
+# I gruppi portano solo minor e patch: le major arrivano una per PR, da provare a parte (TehMaat/unified-docs#10).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: monthly }
-    groups: { npm: { patterns: ['*'] } }
+    groups: { npm: { patterns: ['*'], update-types: [minor, patch] } }
     labels: [manutenzione]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
-    groups: { actions: { patterns: ['*'] } }
+    groups: { actions: { patterns: ['*'], update-types: [minor, patch] } }
     labels: [manutenzione]
   - package-ecosystem: docker
     directory: /
     schedule: { interval: monthly }
-    groups: { docker: { patterns: ['*'] } }
+    groups: { docker: { patterns: ['*'], update-types: [minor, patch] } }
     labels: [manutenzione]
