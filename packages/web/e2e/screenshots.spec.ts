@@ -50,7 +50,10 @@ for (const [lang, locale, colorScheme] of [
       ).toBeVisible();
       await page.locator('[data-testid="row-policies"][data-id="6"]').click();
       await expect(page.getByTestId('policy-detail')).toBeVisible();
-      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/fortigate-${theme}.png`, style });
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/fortigate-${theme}.png`,
+        style,
+      });
     });
 
     test('Flow lookup', async ({ page, request }) => {
@@ -63,7 +66,10 @@ for (const [lang, locale, colorScheme] of [
       await page.getByTestId('flow-port').fill('25');
       await page.getByTestId('flow-run').click();
       await expect(page.getByTestId('flow-result')).toHaveAttribute('data-decision', 'policy');
-      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/flow-lookup-${theme}.png`, style });
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/flow-lookup-${theme}.png`,
+        style,
+      });
     });
 
     test('Cleanup report', async ({ page, request }) => {
@@ -114,7 +120,10 @@ for (const [lang, locale, colorScheme] of [
       await expect(page.getByTestId('managed-switch-view')).toBeVisible();
       await page.locator('[data-testid="port"][data-name="port1"]').click();
       await expect(page.getByTestId('port-macs')).toBeVisible();
-      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/fortiswitch-${theme}.png`, style });
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/fortiswitch-${theme}.png`,
+        style,
+      });
     });
 
     test('linked config', async ({ page, request }) => {
@@ -152,7 +161,10 @@ for (const [lang, locale, colorScheme] of [
       await page.locator('[data-testid="row-problems"]').filter({ hasText: 'SW-HQ-MAG' }).click();
       await expect(page.getByTestId('map-link-manual')).toBeVisible();
       await page.waitForTimeout(500);
-      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/map-manual-${theme}.png`, style });
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/map-manual-${theme}.png`,
+        style,
+      });
     });
 
     test('VPN of the client', async ({ page, request }) => {
@@ -164,7 +176,9 @@ for (const [lang, locale, colorScheme] of [
         .filter({ hasText: 'FGT-BR2' })
         .filter({ hasText: 'HUB-WAN2' })
         .click();
-      await expect(page.getByTestId('map-link-comparison')).toHaveText(lang === 'it' ? '2 incoerenze' : '2 do not agree');
+      await expect(page.getByTestId('map-link-comparison')).toHaveText(
+        lang === 'it' ? '2 incoerenze' : '2 do not agree',
+      );
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/vpn-${theme}.png`, style });
     });
 
