@@ -24,10 +24,10 @@ export function sampleFiles(): string[] {
       const full = join(dir, name);
       if (statSync(full).isDirectory()) walk(full);
       // The exported example client is an archive of the app, and its map is a file of the
-      // app too: not samples to read.
+      // app too, like its racks: not samples to read.
       else if (
         name !== 'README.md' &&
-        !/^(expected|mappa).*\.json$/.test(name) &&
+        !/^(expected|mappa|rack).*\.json$/.test(name) &&
         !name.endsWith('.zip')
       ) {
         out.push(relative(SAMPLES_DIR, full).split(sep).join('/'));

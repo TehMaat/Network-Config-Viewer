@@ -12,12 +12,15 @@ import { FULL_LABEL } from './values';
 export function InterfacesView({
   model,
   context,
+  initialInterface = null,
 }: {
   model: DeviceModel;
   context: LogicalContext | null;
+  /** The interface to show when the view opens: a port of the front in a rack (#31). */
+  initialInterface?: string | null;
 }) {
   const { t } = useTranslation();
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initialInterface);
   const zoneOf = useMemo(() => {
     const out = new Map<string, string>();
     for (const c of model.contexts)

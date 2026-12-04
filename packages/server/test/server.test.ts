@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp, MODIFIED_HEADER, PATH_HEADER, type AppOptions } from '../src/app.js';
 import type { ClientIndex, ClientSummary, FileRecord } from '../src/archive.js';
 import { cleanMap, MAX_MAP_BYTES, type MapFile } from '../src/map.js';
+import { cleanRacks, MAX_RACK_BYTES, type RackFile } from '../src/rack.js';
 import { hostName, isLocalHost, SECURITY_HEADERS } from '../src/security.js';
 
 // Synthetic content only. Bytes that must survive unchanged: BOM, CRLF, a byte that is not
@@ -547,7 +548,7 @@ describe('the map changed by hand', () => {
     expect(refused.json()).toEqual({ error: 'corrupt-file' });
   });
 
-  it('imports the clients exported before the map, without one', async () => {
+  it('imports the clients exported before the map and the racks, without them', async () => {
     const { app } = await start();
     // As 0.1.0 exported a client: an index and the files, no map.
     const manifest = {
@@ -581,6 +582,171 @@ describe('the map changed by hand', () => {
     const copy = res.json<ClientSummary>();
     expect(copy).toMatchObject({ name: 'Esportato con la 0.1.0', files: 1 });
     expect((await getMap(app, copy.id)).json()).toEqual({ format: 'ncv-map', version: 1 });
+    const racks = await app.inject({ method: 'GET', url: `/api/clients/${copy.id}/racks` });
+    expect(racks.json()).toEqual({ format: 'ncv-rack', version: 1 });
+  });
+});
+
+describe('the racks of a client', () => {
+  // The racks of the example client: the same file is checked by the tests of the core.
+  const EXAMPLE = JSON.parse(
+    readFileSync(new URL('../../../samples/rack-esempio.json', import.meta.url), 'utf8'),
+  ) as RackFile;
+
+  const putRacks = (
+    app: FastifyInstance,
+    client: string,
+    racks: unknown,
+    headers: Record<string, string> = CHANGE,
+  ) =>
+    app.inject({
+      method: 'PUT',
+      url: `/api/clients/${client}/racks`,
+      headers: { ...headers, 'content-type': 'application/json' },
+      payload: typeof racks === 'string' ? racks : JSON.stringify(racks),
+    });
+  const getRacks = (app: FastifyInstance, client: string) =>
+    app.inject({ url: `/api/clients/${client}/racks`, headers: { host: HOST } });
+
+  it('accepts the racks of the example client as they are', () => {
+    const { updatedAt: _updatedAt, ...rest } = EXAMPLE;
+    expect(cleanRacks(EXAMPLE)).toEqual(rest);
+  });
+
+  it('keeps the racks next to the index, readable by hand, also after a restart', async () => {
+    const { app, dataDir } = await start();
+    const client = await createClient(app);
+    expect((await getRacks(app, client.id)).json()).toEqual({ format: 'ncv-rack', version: 1 });
+
+    const saved = await putRacks(app, client.id, EXAMPLE);
+    expect(saved.statusCode).toBe(200);
+    const racks = saved.json<RackFile>();
+    expect(racks.racks).toEqual(EXAMPLE.racks);
+    const file = readFileSync(join(dataDir, 'clients', client.id, 'rack.json'), 'utf8');
+    expect(file).toBe(`${JSON.stringify(racks, null, 2)}\n`);
+    const again = await start({}, dataDir);
+    expect((await getRacks(again.app, client.id)).json()).toEqual(racks);
+  });
+
+  it('accepts changes only from the app, and only for a client that exists', async () => {
+    const { app } = await start();
+    const client = await createClient(app);
+    expect((await putRacks(app, client.id, EXAMPLE, { host: HOST })).statusCode).toBe(403);
+    expect((await putRacks(app, '00000000-0000-4000-8000-000000000000', EXAMPLE)).statusCode).toBe(
+      404,
+    );
+  });
+
+  it('refuses racks that are not valid, with items outside or on top of each other', async () => {
+    const { app, dataDir } = await start();
+    const client = await createClient(app);
+    const base = { format: 'ncv-rack', version: 1 };
+    const item = { id: 'i1', kind: 'device', unit: 1, height: 1, device: 'SW-A' };
+    const rack = { id: 'r1', site: 'Sede', name: 'CED', units: 12, items: [item] };
+    const withItem = (extra: Record<string, unknown>) => ({
+      ...base,
+      racks: [{ ...rack, items: [{ ...item, ...extra }] }],
+    });
+    for (const bad of [
+      null,
+      { ...base, version: 2 },
+      { ...base, extra: true },
+      { ...base, racks: [{ ...rack, units: 0 }] },
+      { ...base, racks: [{ ...rack, units: 61 }] },
+      { ...base, racks: [{ ...rack, name: '' }] },
+      { ...base, racks: [{ ...rack, site: 'riga\nnuova' }] },
+      { ...base, racks: [rack, rack] },
+      { ...base, racks: [{ ...rack, items: [item, item] }] },
+      { ...base, racks: [{ ...rack, items: [item, { ...item, id: 'i2' }] }] },
+      {
+        ...base,
+        racks: [
+          {
+            ...rack,
+            items: [
+              { ...item, unit: 2 },
+              { ...item, id: 'i2', unit: 1, height: 3 },
+            ],
+          },
+        ],
+      },
+      withItem({ unit: 12, height: 2 }),
+      withItem({ unit: 1.5 }),
+      withItem({ kind: 'server' }),
+      withItem({ device: undefined }),
+      withItem({ kind: 'ups', device: 'SW-A' }),
+      withItem({ kind: 'patch-panel', device: undefined, ports: 12 }),
+      withItem({ ports: 24 }),
+      withItem({ member: 0 }),
+      withItem({ id: '../x' }),
+      withItem({ note: 'n'.repeat(501) }),
+    ]) {
+      const res = await putRacks(app, client.id, bad);
+      expect(res.statusCode, JSON.stringify(bad)).toBe(400);
+      expect(res.json()).toEqual({ error: 'invalid-rack' });
+    }
+    const big = { ...base, note: 'x'.repeat(MAX_RACK_BYTES) };
+    expect((await putRacks(app, client.id, big)).statusCode).toBe(413);
+    expect(readdirSync(join(dataDir, 'clients', client.id)).sort()).toEqual([
+      'client.json',
+      'files',
+    ]);
+  });
+
+  it('goes in the exported client and comes back with it, checked', async () => {
+    const { app } = await start();
+    const client = await createClient(app, 'Con rack');
+    await upload(app, client.id, CONFIG, ['sw.txt']);
+    const racks = (await putRacks(app, client.id, EXAMPLE)).json<RackFile>();
+    const zip = new Uint8Array(
+      (await app.inject({ url: `/api/clients/${client.id}/export`, headers: { host: HOST } }))
+        .rawPayload,
+    );
+    const entries = unzipSync(zip);
+    expect(Object.keys(entries).sort()).toEqual(['client.json', 'files/0001-sw.txt', 'rack.json']);
+    const manifest = JSON.parse(strFromU8(entries['client.json']!)) as {
+      rack: { entry: string; size: number; sha256: string };
+    };
+    expect(manifest.rack).toMatchObject({
+      entry: 'rack.json',
+      size: entries['rack.json']!.length,
+    });
+    const imported = await app.inject({
+      method: 'POST',
+      url: '/api/import',
+      headers: { ...CHANGE, 'content-type': 'application/zip' },
+      payload: Buffer.from(zip),
+    });
+    expect(imported.statusCode).toBe(201);
+    expect((await getRacks(app, imported.json<ClientSummary>().id)).json()).toEqual(racks);
+
+    // Racks changed inside the zip file: nothing is imported.
+    const changed = zipSync({
+      ...entries,
+      'rack.json': strToU8('{"format":"ncv-rack","version":1}'),
+    });
+    const refused = await app.inject({
+      method: 'POST',
+      url: '/api/import',
+      headers: { ...CHANGE, 'content-type': 'application/zip' },
+      payload: Buffer.from(changed),
+    });
+    expect(refused.json()).toEqual({ error: 'corrupt-file' });
+  });
+
+  it('imports the example client with its map and its racks', async () => {
+    const { app } = await start();
+    const zip = readFileSync(new URL('../../../samples/cliente-esempio.zip', import.meta.url));
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/import',
+      headers: { ...CHANGE, 'content-type': 'application/zip' },
+      payload: zip,
+    });
+    expect(res.statusCode).toBe(201);
+    const racks = (await getRacks(app, res.json<ClientSummary>().id)).json<RackFile>();
+    expect(racks.racks).toEqual(EXAMPLE.racks);
+    expect(racks.updatedAt).toBe(EXAMPLE.updatedAt);
   });
 });
 

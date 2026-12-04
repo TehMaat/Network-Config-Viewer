@@ -7,7 +7,7 @@
 // The same shape is described for the app by MapEdits in packages/core/src/correlate/edits.ts:
 // the map of the example client (samples/mappa-esempio.json) is checked by the tests of both.
 
-import { ArchiveError } from './archive.js';
+import { checker } from './validate.js';
 
 export const MAP_FORMAT = 'ncv-map';
 /** Largest map.json accepted: far more than the map of a large client. */
@@ -54,61 +54,7 @@ const LIMITS = {
   coordinate: 1_000_000,
 };
 
-const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
-// eslint-disable-next-line no-control-regex
-const CONTROL = /[\u0000-\u001f\u007f]/;
-/** Names that would change an object instead of being a key of it. */
-const RESERVED = new Set(['__proto__', 'constructor', 'prototype']);
-
-const fail = (): never => {
-  throw new ArchiveError(400, 'invalid-map');
-};
-
-type Plain = Record<string, unknown>;
-
-function object(value: unknown, keys: readonly string[]): Plain {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return fail();
-  for (const key of Object.keys(value)) if (!keys.includes(key)) fail();
-  return value as Plain;
-}
-
-function text(value: unknown, max: number): string {
-  if (typeof value !== 'string') return fail();
-  const clean = value.trim();
-  if (clean.length === 0 || clean.length > max || CONTROL.test(clean)) fail();
-  return clean;
-}
-
-const optional = <T>(value: unknown, read: (v: unknown) => T): T | undefined =>
-  value === undefined ? undefined : read(value);
-
-function id(value: unknown): string {
-  if (typeof value !== 'string' || !ID.test(value)) return fail();
-  return value;
-}
-
-/** An object used as a map from a name to a value, with a limit on how many. */
-function record<T>(
-  value: unknown,
-  limit: number,
-  readKey: (k: string) => string,
-  readValue: (v: unknown) => T,
-): Record<string, T> {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return fail();
-  const entries = Object.entries(value);
-  if (entries.length > limit) fail();
-  return Object.fromEntries(
-    entries.map(([k, v]) => {
-      if (RESERVED.has(k)) fail();
-      return [readKey(k), readValue(v)];
-    }),
-  );
-}
-
-function list<T>(value: unknown, limit: number, read: (v: unknown) => T): T[] {
-  if (!Array.isArray(value) || value.length > limit) return fail();
-  return value.map(read);
-}
+const { fail, object, text, optional, id, record, list, unique } = checker('invalid-map');
 
 function coordinate(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fail();
@@ -129,11 +75,6 @@ function end(value: unknown): MapEnd {
   }
   const iface = optional(e.interface, (v) => text(v, 100));
   return { device: text(e.device, 100), ...(iface ? { interface: iface } : {}) };
-}
-
-function unique<T extends { id: string }>(items: T[]): T[] {
-  if (new Set(items.map((i) => i.id)).size !== items.length) fail();
-  return items;
 }
 
 /** A map as the app sends it, checked and cleaned; anything else is refused. */

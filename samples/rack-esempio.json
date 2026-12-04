@@ -1,0 +1,59 @@
+{
+  "format": "ncv-rack",
+  "version": 1,
+  "updatedAt": "2026-12-04T09:00:00.000Z",
+  "racks": [
+    {
+      "id": "r1",
+      "site": "Sede",
+      "name": "CED",
+      "units": 24,
+      "items": [
+        { "id": "i1", "kind": "patch-panel", "unit": 24, "height": 1, "ports": 24, "label": "PP-A", "note": "Dorsali verso i piani e server" },
+        { "id": "i2", "kind": "cable-manager", "unit": 23, "height": 1 },
+        { "id": "i3", "kind": "device", "unit": 22, "height": 1, "device": "SW-HQ-CORE", "member": 1 },
+        { "id": "i4", "kind": "device", "unit": 21, "height": 1, "device": "SW-HQ-CORE", "member": 2 },
+        { "id": "i5", "kind": "device", "unit": 20, "height": 1, "device": "SW-HQ-CORE", "member": 3 },
+        { "id": "i6", "kind": "cable-manager", "unit": 19, "height": 1 },
+        { "id": "i7", "kind": "device", "unit": 18, "height": 1, "device": "FGT-HQ" },
+        { "id": "i8", "kind": "shelf", "unit": 16, "height": 2, "label": "Mensola", "note": "Router del provider A e ONT del provider B" },
+        { "id": "i9", "kind": "blank", "unit": 15, "height": 1 },
+        { "id": "i10", "kind": "pdu", "unit": 3, "height": 1, "label": "PDU 16 A" },
+        { "id": "i11", "kind": "ups", "unit": 1, "height": 2, "label": "UPS 1500 VA" }
+      ]
+    },
+    {
+      "id": "r2",
+      "site": "Sede",
+      "name": "Piano 1",
+      "units": 15,
+      "items": [
+        { "id": "i12", "kind": "patch-panel", "unit": 15, "height": 1, "ports": 24, "label": "PP-1A" },
+        { "id": "i13", "kind": "patch-panel", "unit": 14, "height": 1, "ports": 24, "label": "PP-1B" },
+        { "id": "i14", "kind": "cable-manager", "unit": 13, "height": 1 },
+        { "id": "i15", "kind": "device", "unit": 12, "height": 1, "device": "SW-HQ-ACC1", "member": 1 },
+        { "id": "i16", "kind": "device", "unit": 11, "height": 1, "device": "SW-HQ-ACC1", "member": 2 },
+        { "id": "i17", "kind": "device", "unit": 10, "height": 1, "device": "SW-HQ-ACC2" },
+        { "id": "i18", "kind": "device", "unit": 9, "height": 1, "device": "SW-HQ-ACC3", "member": 1 },
+        { "id": "i19", "kind": "device", "unit": 8, "height": 1, "device": "SW-HQ-ACC3", "member": 2 },
+        { "id": "i20", "kind": "device", "unit": 6, "height": 1, "device": "SW-HQ-MAG", "note": "Switch del vecchio magazzino, spostato qui in attesa di essere dismesso" },
+        { "id": "i21", "kind": "ups", "unit": 1, "height": 2, "label": "UPS 1000 VA" }
+      ]
+    },
+    {
+      "id": "r3",
+      "site": "Filiale 1",
+      "name": "Rack filiale",
+      "units": 9,
+      "items": [
+        { "id": "i22", "kind": "patch-panel", "unit": 9, "height": 1, "ports": 24, "label": "PP-F1" },
+        { "id": "i23", "kind": "device", "unit": 8, "height": 1, "device": "SW-BR1-ACC", "member": 1 },
+        { "id": "i24", "kind": "device", "unit": 7, "height": 1, "device": "SW-BR1-ACC", "member": 2 },
+        { "id": "i25", "kind": "cable-manager", "unit": 6, "height": 1 },
+        { "id": "i26", "kind": "device", "unit": 5, "height": 1, "device": "FGT-BR1", "note": "FortiGate da tavolo, sul suo vassoio da rack" },
+        { "id": "i27", "kind": "shelf", "unit": 3, "height": 2, "label": "Mensola", "note": "Router del provider" },
+        { "id": "i28", "kind": "ups", "unit": 1, "height": 2, "label": "UPS 750 VA" }
+      ]
+    }
+  ]
+}

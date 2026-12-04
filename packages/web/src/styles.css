@@ -144,6 +144,10 @@ body {
   --ncv-unknown-line: rgba(250, 176, 5, 0.13);
   --ncv-unknown-border: rgba(230, 150, 0, 0.85);
   --ncv-ref: #1c5fb8;
+  --ncv-rack-rail: #ced4da;
+  --ncv-rack-bg: #f1f3f5;
+  --ncv-rack-band: #dee2e6;
+  --ncv-rack-slot: #ced4da;
 }
 
 [data-mantine-color-scheme='dark'] {
@@ -155,6 +159,10 @@ body {
   --ncv-unknown-line: rgba(250, 176, 5, 0.1);
   --ncv-unknown-border: rgba(250, 176, 5, 0.7);
   --ncv-ref: #8ab4f8;
+  --ncv-rack-rail: #373a40;
+  --ncv-rack-bg: #1f2024;
+  --ncv-rack-band: #2c2e33;
+  --ncv-rack-slot: #43464d;
 }
 
 .ncv-file-header-compact {
@@ -691,4 +699,232 @@ body {
   color: var(--mantine-color-dimmed);
   background: var(--mantine-color-default-hover);
   font-family: var(--mantine-font-family);
+}
+
+/* The racks of the client (#31). */
+
+.ncv-rack-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+}
+
+@media (min-width: 62em) {
+  .ncv-rack-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+}
+
+.ncv-rack-canvas {
+  overflow-x: auto;
+}
+
+.ncv-rack-panel {
+  max-height: max(420px, calc(100dvh - 230px));
+  overflow-y: auto;
+}
+
+.ncv-rack-drawing {
+  display: inline-block;
+  min-width: 100%;
+  padding: 12px 16px 16px;
+  background: var(--mantine-color-body);
+}
+
+.ncv-rack-title {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.ncv-rack-frame {
+  display: flex;
+  box-sizing: content-box;
+  border: 8px solid var(--ncv-rack-rail);
+  border-radius: 6px;
+  background: var(--ncv-rack-bg);
+}
+
+.ncv-rack-numbers {
+  width: 28px;
+  flex-shrink: 0;
+  background: var(--ncv-rack-rail);
+}
+
+.ncv-rack-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-family: var(--mantine-font-family-monospace);
+  color: var(--mantine-color-dimmed);
+}
+
+.ncv-rack-units {
+  position: relative;
+  flex: 1;
+  min-width: 560px;
+  margin-right: 12px;
+}
+
+.ncv-rack-slot {
+  position: absolute;
+  left: 4px;
+  right: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 1px dashed var(--ncv-rack-slot);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ncv-rack-slot:hover,
+.ncv-rack-slot:focus-visible {
+  background: var(--mantine-primary-color-light);
+  outline: none;
+}
+
+.ncv-rack-slot-chosen {
+  border: 2px solid var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-light);
+}
+
+.ncv-rack-item {
+  position: absolute;
+  left: 4px;
+  right: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 4px;
+  background: var(--mantine-color-body);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.ncv-rack-item:focus-visible,
+.ncv-rack-item-selected {
+  border: 2px solid var(--mantine-primary-color-filled);
+}
+
+.ncv-rack-item-dragging {
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow: var(--mantine-shadow-md);
+  opacity: 0.92;
+}
+
+.ncv-rack-item-blocked {
+  border: 2px solid var(--mantine-color-red-6);
+}
+
+.ncv-rack-item-problem {
+  border-color: var(--mantine-color-orange-6);
+}
+
+.ncv-rack-item-cable-manager,
+.ncv-rack-item-blank {
+  justify-content: center;
+  background: var(--ncv-rack-band);
+}
+
+.ncv-rack-item-blank {
+  background: repeating-linear-gradient(135deg, var(--ncv-rack-band) 0 6px, transparent 6px 12px);
+}
+
+.ncv-rack-item-shelf,
+.ncv-rack-item-ups,
+.ncv-rack-item-pdu {
+  align-items: flex-start;
+  padding-top: 5px;
+  background: var(--ncv-rack-bg);
+}
+
+.ncv-rack-band {
+  font-size: 11px;
+  color: var(--mantine-color-dimmed);
+}
+
+.ncv-rack-name {
+  display: flex;
+  flex-direction: column;
+  width: 128px;
+  flex-shrink: 0;
+  overflow: hidden;
+  line-height: 1.2;
+}
+
+.ncv-rack-name-main {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ncv-rack-name-detail {
+  font-size: 10px;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ncv-rack-ports {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.ncv-rack-front {
+  display: block;
+  overflow: visible;
+}
+
+.ncv-rack-noports {
+  font-size: 11px;
+  color: var(--mantine-color-dimmed);
+}
+
+.ncv-rack-port-label {
+  fill: #ffffff;
+  font-size: 7.5px;
+  font-weight: 600;
+  font-family: var(--mantine-font-family-monospace);
+  pointer-events: none;
+}
+
+.ncv-rack-port-label-empty,
+.ncv-rack-port-label.ncv-port-label-down {
+  fill: var(--mantine-color-dimmed);
+}
+
+.ncv-rack-port-label.ncv-port-label-l3 {
+  fill: var(--ncv-port-l3-text);
+}
+
+.ncv-rack-socket {
+  fill: var(--ncv-rack-bg);
+  stroke: var(--ncv-rack-slot);
+  stroke-width: 1;
+}
+
+.ncv-rack-socket-label {
+  fill: var(--mantine-color-dimmed);
+  font-size: 7.5px;
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.ncv-rack-warning {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--mantine-color-orange-6);
 }

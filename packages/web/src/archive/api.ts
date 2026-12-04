@@ -2,7 +2,7 @@
 // Only this computer: the server answers only to localhost and refuses changes without the
 // header below, which pages of other sites cannot send.
 
-import type { MapEdits } from '@ncv/core';
+import type { MapEdits, RackFile } from '@ncv/core';
 
 export interface ClientSummary {
   id: string;
@@ -132,6 +132,12 @@ export const archiveApi = {
   getMap: (id: string) => call<MapEdits>(`clients/${id}/map`),
 
   putMap: (id: string, map: MapEdits) => call<MapEdits>(`clients/${id}/map`, json('PUT', map)),
+
+  /** The racks of the client (#31): none when there are none. */
+  getRacks: (id: string) => call<RackFile>(`clients/${id}/racks`),
+
+  putRacks: (id: string, racks: RackFile) =>
+    call<RackFile>(`clients/${id}/racks`, json('PUT', racks)),
 
   exportUrl: (id: string) => url(`clients/${id}/export`),
 

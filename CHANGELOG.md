@@ -4,6 +4,13 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-04
+
+### New
+- **Racks of the client** (#31): a new Racks view, in the list on the left, shows for every site one rack or more, with the devices of the client (also the FortiSwitches managed by the FortiGate, one item per member of a stack) and generic items: patch panels with 24 or 48 sockets, cable managers, shelves, UPS, PDU and blank panels, each in its units and never on top of another one. The fronts are drawn from the ports of the configuration, with the colours of the VLANs as on the port panel, PoE, ports off and trunks; a click on a port opens the device on that port. Items are added in a free unit, moved by dragging them or with the arrow keys, and changed or removed in the side panel; the units of the typical models come from a table, the others are entered by hand. A device that is no longer among the configurations keeps its place and is reported. Every rack exports as a PNG or SVG picture.
+- **Racks in the archive** (#31): the racks are kept in `rack.json`, next to the map of the client, checked field by field by the server and written safely; they go in the exported client with their sha256 and come back with it, and clients exported before still import. Without a client open they stay in the tab and go into the client with the files.
+- **Examples** (#31): the example client has three racks, in the head office and in branch 1, with a device that is no longer there on purpose.
+
 ## [0.9.0] - 2026-12-04
 
 ### New

@@ -54,6 +54,8 @@ export interface ManagedSwitchViewProps {
   onOpenFile(id: string, line?: number): void;
   onOpenMap(focus: MapFocus): void;
   fileName(id: string): string;
+  /** The port to show when the page opens: from a rack (#31). */
+  initialPort?: string | null;
 }
 
 export function ManagedSwitchView({
@@ -67,9 +69,12 @@ export function ManagedSwitchView({
   onOpenFile,
   onOpenMap,
   fileName,
+  initialPort = null,
 }: ManagedSwitchViewProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('ports');
+  // The port asked by a rack (#31), kept for as long as the page is open.
+  const [port] = useState(initialPort);
   const key = hostKey(sw.name);
   const api = useMemo<DeviceViewApi>(
     () => ({
@@ -107,7 +112,7 @@ export function ManagedSwitchView({
   const view = (name: Tab) => {
     switch (name) {
       case 'ports':
-        return <PortsView model={model} />;
+        return <PortsView model={model} initialPort={port} />;
       case 'vlans':
         return <VlansView model={model} />;
       default:

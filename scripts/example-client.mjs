@@ -1,7 +1,7 @@
 // The example client of the samples, samples/cliente-esempio.zip, made again from the samples
 // after a change to them (#15): the same names, dates and corrections, the bytes of the samples
-// and the map of samples/mappa-esempio.json, each with its size and sha256 as the app exports
-// them.
+// the map of samples/mappa-esempio.json and the racks of samples/rack-esempio.json, each with
+// its size and sha256 as the app exports them.
 //   node scripts/example-client.mjs
 // @ts-check
 
@@ -14,6 +14,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 const SAMPLES = fileURLToPath(new URL('../samples/', import.meta.url));
 export const EXAMPLE_ZIP = join(SAMPLES, 'cliente-esempio.zip');
 export const EXAMPLE_MAP = join(SAMPLES, 'mappa-esempio.json');
+export const EXAMPLE_RACKS = join(SAMPLES, 'rack-esempio.json');
 
 const sha256 = (/** @type {Uint8Array} */ bytes) =>
   createHash('sha256').update(bytes).digest('hex');
@@ -69,6 +70,9 @@ export function rebuildExampleClient(zip) {
   const map = new Uint8Array(readFileSync(EXAMPLE_MAP));
   out['map.json'] = [map, { mtime: new Date(manifest.exportedAt) }];
   manifest.map = { entry: 'map.json', size: map.length, sha256: sha256(map) };
+  const racks = new Uint8Array(readFileSync(EXAMPLE_RACKS));
+  out['rack.json'] = [racks, { mtime: new Date(manifest.exportedAt) }];
+  manifest.rack = { entry: 'rack.json', size: racks.length, sha256: sha256(racks) };
   out['client.json'] = strToU8(`${JSON.stringify(manifest, null, 2)}\n`);
   return zipSync(out, { level: 6 });
 }

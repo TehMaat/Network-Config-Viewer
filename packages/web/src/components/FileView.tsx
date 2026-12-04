@@ -85,6 +85,8 @@ interface Props {
   /** A line to show as soon as the file is open. */
   goTo: number | null;
   onGoToDone(): void;
+  /** A port to show, from a rack (#31): the ports, or the interfaces of a FortiGate. */
+  goToPort?: string | null;
 }
 
 export function FileView(props: Props) {
@@ -196,6 +198,7 @@ function TextView({
   versions,
   goTo,
   onGoToDone,
+  goToPort = null,
 }: Props & { entry: TextEntry }) {
   const { t, i18n } = useTranslation();
   const editor = useRef<EditorHandle>(null);
@@ -210,7 +213,7 @@ function TextView({
   const [tab, setTab] = useState<Tab>('summary');
   const [contextName, setContextName] = useState<string | null>(null);
   // A rule to show when its view opens, from the cleanup report (#20, part 2).
-  const [focus, setFocus] = useState<{ policy?: number; acl?: string } | null>(null);
+  const [focus, setFocus] = useState<{ policy?: number; acl?: string; port?: string } | null>(null);
   // Lines to show once the config tab is visible: the editor cannot scroll while hidden.
   const [pending, setPending] = useState<[number, number] | null>(null);
 
@@ -293,6 +296,14 @@ function TextView({
       setExporting(false);
     }
   };
+
+  // A port asked by a rack (#31): the ports of a switch, the interfaces of a FortiGate.
+  const [portShown, setPortShown] = useState<string | null>(null);
+  if (goToPort !== null && model && goToPort !== portShown) {
+    setPortShown(goToPort);
+    setTab(model.vendor === 'fortinet' ? 'interfaces' : 'ports');
+    setFocus({ port: goToPort });
+  }
 
   // A line asked by another file (for example a value of the real state of a device).
   useEffect(() => {
@@ -435,9 +446,18 @@ function TextView({
       case 'summary':
         return <SummaryView model={model} detection={detection} shows={shows} />;
       case 'ports':
-        return <PortsView model={model} />;
+        return (
+          <PortsView key={focus?.port ?? ''} model={model} initialPort={focus?.port ?? null} />
+        );
       case 'interfaces':
-        return <InterfacesView model={model} context={context} />;
+        return (
+          <InterfacesView
+            key={focus?.port ?? ''}
+            model={model}
+            context={context}
+            initialInterface={focus?.port ?? null}
+          />
+        );
       case 'vlans':
         return firewall ? (
           <FirewallVlansView model={model} context={context} />
