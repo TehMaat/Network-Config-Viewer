@@ -923,6 +923,36 @@ body {
   font-family: var(--mantine-font-family-monospace);
 }
 
+/* The sockets of a patch panel (#32): linked with the colour of the port, free, to survey. */
+.ncv-rack-socket-linked .ncv-rack-socket {
+  stroke: rgba(0, 0, 0, 0.25);
+}
+
+.ncv-rack-socket-proposed .ncv-rack-socket {
+  stroke: var(--mantine-primary-color-filled);
+  stroke-dasharray: 2 1.5;
+}
+
+.ncv-rack-socket-problem .ncv-rack-socket {
+  stroke: var(--mantine-color-red-filled);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+
+.ncv-rack-socket-selected .ncv-rack-socket,
+.ncv-rack-socket-linked:focus-visible .ncv-rack-socket,
+.ncv-port:focus-visible .ncv-rack-socket {
+  stroke: var(--mantine-primary-color-filled);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+.ncv-rack-proposal {
+  border: 1px dashed var(--mantine-primary-color-filled);
+  border-radius: var(--mantine-radius-sm);
+  padding: 6px 8px;
+}
+
 .ncv-rack-warning {
   margin-left: auto;
   flex-shrink: 0;

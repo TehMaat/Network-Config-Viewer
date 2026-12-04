@@ -24,6 +24,15 @@ export const ITEM_KINDS = [
 ] as const;
 export const PATCH_PANEL_PORTS = [24, 48] as const;
 
+export interface PanelSocket {
+  n: number;
+  label?: string;
+  device?: string;
+  port?: string;
+  free?: true;
+  note?: string;
+}
+
 export interface RackItem {
   id: string;
   kind: (typeof ITEM_KINDS)[number];
@@ -34,6 +43,7 @@ export interface RackItem {
   ports?: (typeof PATCH_PANEL_PORTS)[number];
   label?: string;
   note?: string;
+  sockets?: PanelSocket[];
 }
 
 export interface Rack {
@@ -55,6 +65,30 @@ const LIMITS = { racks: 500, items: 120, units: 60, height: 20, member: 16 };
 
 const { fail, object, text, optional, id, integer, list, unique } = checker('invalid-rack');
 
+/**
+ * A socket of a patch panel (#32): its number on the panel, and a label, the port behind it (a
+ * device and an interface together) or "free", and a note. Never empty, never both a port and
+ * free.
+ */
+function socket(value: unknown, ports: number): PanelSocket {
+  const s = object(value, ['n', 'label', 'device', 'port', 'free', 'note']);
+  const out: PanelSocket = { n: integer(s.n, 1, ports) };
+  const label = optional(s.label, (v) => text(v, 100));
+  const note = optional(s.note, (v) => text(v, 500));
+  if (label) out.label = label;
+  if (s.device !== undefined || s.port !== undefined) {
+    out.device = text(s.device, 100);
+    out.port = text(s.port, 100);
+    if (s.free !== undefined) fail();
+  } else if (s.free !== undefined) {
+    if (s.free !== true) fail();
+    out.free = true;
+  }
+  if (note) out.note = note;
+  if (Object.keys(out).length === 1) fail();
+  return out;
+}
+
 function item(value: unknown): RackItem {
   const i = object(value, [
     'id',
@@ -66,6 +100,7 @@ function item(value: unknown): RackItem {
     'ports',
     'label',
     'note',
+    'sockets',
   ]);
   if (!(ITEM_KINDS as readonly unknown[]).includes(i.kind)) fail();
   const kind = i.kind as RackItem['kind'];
@@ -86,8 +121,14 @@ function item(value: unknown): RackItem {
   }
   if (kind === 'patch-panel') {
     if (!(PATCH_PANEL_PORTS as readonly unknown[]).includes(i.ports)) fail();
-    out.ports = i.ports as RackItem['ports'];
-  } else if (i.ports !== undefined) {
+    const ports = i.ports as number;
+    out.ports = ports as RackItem['ports'];
+    if (i.sockets !== undefined) {
+      const sockets = list(i.sockets, ports, (v) => socket(v, ports));
+      if (new Set(sockets.map((s) => s.n)).size !== sockets.length) fail();
+      if (sockets.length > 0) out.sockets = sockets.sort((a, b) => a.n - b.n);
+    }
+  } else if (i.ports !== undefined || i.sockets !== undefined) {
     fail();
   }
   if (label) out.label = label;

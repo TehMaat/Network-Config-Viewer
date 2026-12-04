@@ -350,6 +350,20 @@ export function App() {
     },
     [infra, links],
   );
+  // The real state of any device, a managed FortiSwitch included: the sockets of the racks (#32).
+  const stateOf = useCallback(
+    (key: string) => {
+      const device = infra.devices.find((d) => d.key === key);
+      if (!device) return null;
+      const state = deviceState(links.showsOf.get(device.file));
+      if (!device.managedBy) return state;
+      const sw = contentStore
+        .get(device.file)
+        ?.model?.managedSwitches?.find((s) => s.serial === device.serial);
+      return sw ? managedSwitchState(state, sw) : null;
+    },
+    [infra, links],
+  );
   const { linkedShows, selectedState } = useMemo(() => {
     const shows = state.selectedId ? links.showsOf.get(state.selectedId) : undefined;
     return { linkedShows: shows, selectedState: deviceState(shows) };
@@ -499,6 +513,7 @@ export function App() {
               <RackView
                 infra={infra}
                 modelOf={modelOf}
+                stateOf={stateOf}
                 racks={racks.racks}
                 onChange={racks.update}
                 saveState={racks.state}

@@ -2078,6 +2078,68 @@
       "saving": "Salvataggio dei rack…",
       "saved": "Rack salvati nel cliente",
       "error": "I rack non sono stati salvati: riprova."
+    },
+    "socket": {
+      "linked": "Collegata",
+      "free": "Libera",
+      "unknown": "Da rilevare",
+      "proposed": "Da rilevare, con proposte",
+      "missingDevice": "{{name}} non è tra gli apparati del cliente.",
+      "missingPort": "{{name}} non ha la porta {{port}}.",
+      "shutdown": "spenta",
+      "access": "VLAN {{vlan}}",
+      "trunk": "trunk",
+      "macs_one": "{{count}} MAC",
+      "macs_other": "{{count}} MAC",
+      "poe": "PoE {{watts}} W",
+      "nothingKnown": "Nessuna informazione sulla porta",
+      "noState": "Senza show di questo apparato non si sa cosa c'è sulla porta.",
+      "moreMacs_one": "e un altro MAC",
+      "moreMacs_other": "e altri {{count}} MAC",
+      "noMac": "Nessun MAC visto sulla porta.",
+      "neighbor": "{{protocol}}: {{device}}",
+      "poeState": "PoE {{state}}, {{watts}} W {{device}}",
+      "title": "Presa {{n}}",
+      "previous": "Presa precedente",
+      "next": "Presa successiva",
+      "label": "Nome della presa",
+      "port": "Porta collegata",
+      "choosePort": "Scegli l'apparato e la porta",
+      "noPort": "Nessuna porta trovata",
+      "markFree": "Libera",
+      "markUnknown": "Da rilevare",
+      "onPort": "Collegata a {{device}} {{port}}",
+      "open": "Apri {{name}} {{port}}",
+      "proposals": "Proposte",
+      "proposalsHelp": "Sono solo ipotesi, dalle descrizioni delle porte o dall'ordine: controlla sul posto e conferma, oppure scegli la porta a mano.",
+      "confirm": "Conferma",
+      "confirmed": "Confermata",
+      "note": "Nota",
+      "back": "Torna al patch panel"
+    },
+    "socketProblem": {
+      "port-twice": "{{panel}}, presa {{n}}: la porta è collegata anche a un'altra presa.",
+      "unknown-port": "{{panel}}, presa {{n}}: l'apparato non ha questa porta.",
+      "missing-device": "{{panel}}, presa {{n}}: l'apparato non è tra quelli del cliente."
+    },
+    "reason": {
+      "label": "La descrizione «{{description}}» ha il nome della presa",
+      "panel": "La descrizione «{{description}}» ha il nome del patch panel e il numero",
+      "number": "La descrizione «{{description}}» finisce con lo stesso numero",
+      "order": "In ordine con lo switch più vicino nel rack"
+    },
+    "survey": {
+      "title": "Rilievo delle prese",
+      "summary": "{{linked}} collegate · {{free}} libere · {{unknown}} da rilevare ({{proposed}} con proposte)",
+      "prefix": "Prefisso",
+      "first": "Primo numero",
+      "labels": "Numera le prese",
+      "labelsHelp": "Dà un nome in sequenza alle prese che non ne hanno uno, per esempio PDL-201, PDL-202…",
+      "confirmDescriptions_one": "Conferma {{count}} proposta dalle descrizioni",
+      "confirmDescriptions_other": "Conferma {{count}} proposte dalle descrizioni",
+      "confirmOrder_one": "Conferma {{count}} proposta in ordine",
+      "confirmOrder_other": "Conferma {{count}} proposte in ordine",
+      "maybe": "forse {{port}}"
     }
   }
 }

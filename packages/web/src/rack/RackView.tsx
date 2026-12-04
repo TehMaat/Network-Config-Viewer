@@ -46,8 +46,13 @@ import {
   RACK_ITEM_KINDS,
   RACK_UNITS,
   rackProblems,
+  linkedPorts,
+  portKey,
+  socketProblems,
+  socketProposals,
   withRack,
   type DeviceModel,
+  type DeviceState,
   type InfraDevice,
   type Infrastructure,
   type Rack,
@@ -56,13 +61,21 @@ import {
   type RackItemKind,
   type RackProblem,
 } from '@ncv/core';
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
+import {
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { SaveState as SaveStateValue } from '../archive/useSavedDocument';
 import { safeFileName, saveBlob } from '../export/download';
 import { elementPicture } from '../export/picture';
-import { DeviceFront, PatchPanelFront } from './Front';
+import { DeviceFront, PatchPanelFront, type SocketLook } from './Front';
+import { panelName, socketLooks, SocketPanel, SocketsSurvey, type SocketTools } from './Sockets';
 
 /** Height of a unit in the drawing, in pixels. */
 const UH = 40;
@@ -81,6 +94,8 @@ function remember(site: string | null, rack: string | null) {
 export interface RackViewProps {
   infra: Infrastructure;
   modelOf(key: string): DeviceModel | null;
+  /** The real state of a device from its shows (#32): MACs, neighbours and PoE of the ports. */
+  stateOf(key: string): DeviceState | null;
   racks: RackFile;
   onChange(change: Change): void;
   saveState: SaveStateValue;
@@ -114,6 +129,7 @@ function position(t: TFunction, item: RackItem) {
 export default function RackView({
   infra,
   modelOf,
+  stateOf,
   racks,
   onChange,
   saveState,
@@ -143,6 +159,12 @@ export default function RackView({
   const rack = siteRacks.find((r) => r.id === rackId) ?? siteRacks[0] ?? null;
   const [selected, setSelected] = useState<string | null>(null);
   const item = rack?.items.find((i) => i.id === selected) ?? null;
+  /** The socket chosen on the patch panel chosen (#32). */
+  const [socket, setSocket] = useState<number | null>(null);
+  const select = (id: string | null, n: number | null = null) => {
+    setSelected(id);
+    setSocket(n);
+  };
   /** The unit chosen in the drawing for a new item. */
   const [slot, setSlot] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
@@ -153,18 +175,61 @@ export default function RackView({
     remember(name, null);
     setSite(name);
     setRackId(null);
-    setSelected(null);
+    select(null);
     setSlot(null);
   };
   const chooseRack = (id: string | null) => {
     remember(currentSite, id);
     setRackId(id);
-    setSelected(null);
+    select(null);
     setSlot(null);
   };
 
   const hostnames = useMemo(() => infra.devices.map((d) => d.hostname), [infra]);
   const problems = rack ? rackProblems(rack, hostnames) : [];
+
+  // The sockets of the patch panels (#32): proposals from the devices of the site of the rack.
+  const portsOf = (hostname: string) => {
+    const device = byKey.get(hostKey(hostname));
+    const model = device ? modelOf(device.key) : null;
+    return model ? model.interfaces.map((i) => i.name) : null;
+  };
+  const allSocketProblems = socketProblems(racks, portsOf);
+  const proposalsCache = new Map<string, ReturnType<typeof socketProposals>>();
+  const tools: SocketTools | null = rack
+    ? {
+        file: racks,
+        rack,
+        siteDevices: infra.devices
+          .filter((d) => siteName(d.site) === rack.site)
+          .flatMap((d) => {
+            const model = modelOf(d.key);
+            return model ? [{ hostname: d.hostname, model }] : [];
+          }),
+        devices: infra.devices,
+        byKey,
+        modelOf,
+        stateOf,
+        problems: allSocketProblems,
+        proposals(panel) {
+          let cached = proposalsCache.get(panel.id);
+          if (!cached) {
+            cached = socketProposals(racks, rack, panel, this.siteDevices);
+            proposalsCache.set(panel.id, cached);
+          }
+          return cached;
+        },
+      }
+    : null;
+  /** The socket in front of a port, for the title of the port in the drawing. */
+  const linked = linkedPorts(racks);
+  const socketOfPort = (device: string, port: string) =>
+    (linked.get(portKey(device, port)) ?? [])
+      .map(
+        (p) =>
+          `${panelName(t, p.item)} · ${p.socket.n}${p.socket.label ? ` (${p.socket.label})` : ''}`,
+      )
+      .join(', ') || undefined;
   const itemCount = all.reduce((n, r) => n + r.items.length, 0);
 
   const exportPicture = async (format: 'png' | 'svg') => {
@@ -291,15 +356,24 @@ export default function RackView({
                       rack={rack}
                       problems={problems}
                       selected={item?.id ?? null}
+                      selectedSocket={socket}
                       slot={slot}
                       modelOf={modelOf}
                       deviceOfItem={deviceOfItem}
+                      socketLooks={(panel) =>
+                        socketLooks(t, tools!, panel, tools!.proposals(panel))
+                      }
+                      socketOfPort={socketOfPort}
                       onSelect={(id) => {
-                        setSelected(id);
+                        select(id);
+                        setSlot(null);
+                      }}
+                      onSocket={(id, n) => {
+                        select(id, n);
                         setSlot(null);
                       }}
                       onSlot={(unit) => {
-                        setSelected(null);
+                        select(null);
                         setSlot(unit);
                       }}
                       onMove={(id, unit) => onChange((f) => moveItem(f, rack.id, id, unit))}
@@ -307,7 +381,17 @@ export default function RackView({
                     />
                   </Paper>
                   <Paper withBorder p="sm" className="ncv-rack-panel" data-testid="rack-panel">
-                    {item ? (
+                    {item && item.kind === 'patch-panel' && socket !== null && tools ? (
+                      <SocketPanel
+                        tools={tools}
+                        item={item}
+                        n={socket}
+                        onSocket={(n) => setSocket(n)}
+                        onBack={() => setSocket(null)}
+                        onChange={onChange}
+                        onOpenDevice={onOpenDevice}
+                      />
+                    ) : item ? (
                       <ItemPanel
                         key={item.id}
                         rack={rack}
@@ -316,8 +400,18 @@ export default function RackView({
                         modelOf={modelOf}
                         siteLabel={siteLabel(rack.site)}
                         onChange={onChange}
-                        onClose={() => setSelected(null)}
+                        onClose={() => select(null)}
                         onOpenDevice={onOpenDevice}
+                        survey={
+                          item.kind === 'patch-panel' && tools ? (
+                            <SocketsSurvey
+                              tools={tools}
+                              item={item}
+                              onSocket={(n) => setSocket(n)}
+                              onChange={onChange}
+                            />
+                          ) : null
+                        }
                       />
                     ) : (
                       <RackPanel
@@ -328,11 +422,26 @@ export default function RackView({
                         siteLabel={siteLabel}
                         devices={infra.devices.filter((d) => siteName(d.site) === rack.site)}
                         problems={problems}
+                        socketProblems={allSocketProblems
+                          .filter((p) => p.rack === rack.id)
+                          .map((p) => {
+                            const panel = rack.items.find((i) => i.id === p.item);
+                            return {
+                              kind: p.kind,
+                              text: t(`rack.socketProblem.${p.kind}`, {
+                                n: p.n,
+                                panel: panel ? panelName(t, panel) : '',
+                              }),
+                              item: p.item,
+                              n: p.n,
+                            };
+                          })}
+                        onProblem={(id, n) => select(id, n)}
                         modelOf={modelOf}
                         slot={slot}
                         onChange={onChange}
                         onAdded={(id) => {
-                          setSelected(id);
+                          select(id);
                           setSlot(null);
                         }}
                         onRemoved={() => chooseRack(null)}
@@ -367,7 +476,7 @@ export default function RackView({
           setSite(values.site);
           remember(values.site, id);
           setRackId(id);
-          setSelected(null);
+          select(null);
           setSlot(null);
         }}
       />
@@ -404,10 +513,14 @@ interface DrawingProps {
   rack: Rack;
   problems: RackProblem[];
   selected: string | null;
+  selectedSocket: number | null;
   slot: number | null;
   modelOf(key: string): DeviceModel | null;
   deviceOfItem(item: RackItem): InfraDevice | undefined;
+  socketLooks(panel: RackItem): SocketLook[];
+  socketOfPort(device: string, port: string): string | undefined;
   onSelect(id: string): void;
+  onSocket(id: string, n: number): void;
   onSlot(unit: number): void;
   onMove(id: string, unit: number): void;
   onPort(key: string, port: string): void;
@@ -428,10 +541,14 @@ function RackDrawing({
   rack,
   problems,
   selected,
+  selectedSocket,
   slot,
   modelOf,
   deviceOfItem,
+  socketLooks: looksOf,
+  socketOfPort,
   onSelect,
+  onSocket,
   onSlot,
   onMove,
   onPort,
@@ -551,9 +668,15 @@ function RackDrawing({
                           member={item.member ?? 1}
                           itemId={item.id}
                           onPort={(port) => onPort(device.key, port)}
+                          portNote={(port) => socketOfPort(device.hostname, port)}
                         />
                       ) : item.kind === 'patch-panel' ? (
-                        <PatchPanelFront ports={item.ports ?? 24} />
+                        <PatchPanelFront
+                          ports={item.ports ?? 24}
+                          sockets={looksOf(item)}
+                          selected={item.id === selected ? selectedSocket : null}
+                          onSocket={(n) => onSocket(item.id, n)}
+                        />
                       ) : null}
                     </div>
                     {troubled.has(item.id) && (
@@ -598,9 +721,11 @@ function ItemPanel({
   onChange,
   onClose,
   onOpenDevice,
+  survey,
 }: {
   rack: Rack;
   item: RackItem;
+  survey?: ReactNode;
   device: InfraDevice | undefined;
   modelOf(key: string): DeviceModel | null;
   siteLabel: string;
@@ -765,6 +890,7 @@ function ItemPanel({
           data-testid="rack-item-ports"
         />
       )}
+      {survey}
       <Group justify="space-between">
         <Button size="xs" variant="subtle" onClick={onClose} data-testid="btn-rack-item-close">
           {t('rack.back')}
@@ -810,6 +936,8 @@ function RackPanel({
   siteLabel,
   devices,
   problems,
+  socketProblems: socketTroubles,
+  onProblem,
   modelOf,
   slot,
   onChange,
@@ -824,6 +952,8 @@ function RackPanel({
   siteLabel(name: string): string;
   devices: InfraDevice[];
   problems: RackProblem[];
+  socketProblems: { kind: string; text: string; item: string; n: number }[];
+  onProblem(item: string, n: number): void;
   modelOf(key: string): DeviceModel | null;
   slot: number | null;
   onChange(change: Change): void;
@@ -926,8 +1056,23 @@ function RackPanel({
         </Text>
       </Box>
 
-      {problems.length > 0 && (
+      {(problems.length > 0 || socketTroubles.length > 0) && (
         <Stack gap={4} data-testid="rack-problems">
+          {socketTroubles.map((p) => (
+            <Alert
+              key={`${p.item}-${p.n}-${p.kind}`}
+              color="red"
+              variant="light"
+              p="xs"
+              icon={<IconAlertTriangle size={16} />}
+              data-testid="rack-problem"
+              data-kind={`socket-${p.kind}`}
+              style={{ cursor: 'pointer' }}
+              onClick={() => onProblem(p.item, p.n)}
+            >
+              <Text size="sm">{p.text}</Text>
+            </Alert>
+          ))}
           {problems.map((p, n) => (
             <Alert
               key={n}

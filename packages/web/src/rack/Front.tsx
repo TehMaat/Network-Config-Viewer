@@ -100,12 +100,15 @@ export function DeviceFront({
   member,
   itemId,
   onPort,
+  portNote,
 }: {
   model: DeviceModel;
   member: number;
   /** The item in the rack: the patterns of its trunks are its own. */
   itemId: string;
   onPort(port: string): void;
+  /** The socket of a patch panel cabled to the port (#32), added to its title. */
+  portNote?(port: string): string | undefined;
 }) {
   const { t } = useTranslation();
   const colors = useMemo(() => deviceColors(model), [model]);
@@ -187,7 +190,11 @@ export function DeviceFront({
               }
             }}
           >
-            <title>{[port.name, port.interface?.description].filter(Boolean).join(' · ')}</title>
+            <title>
+              {[port.name, port.interface?.description, portNote?.(port.name)]
+                .filter(Boolean)
+                .join(' · ')}
+            </title>
             <rect width={W} height={H} rx={2} fill={fill} className="ncv-port-box" />
             {look.down && <line x1={2} y1={H - 2} x2={W - 2} y2={2} className="ncv-port-cross" />}
             <text
@@ -214,11 +221,53 @@ export function DeviceFront({
   );
 }
 
-/** The sockets of a patch panel: one row for 24, two for 48. */
-export function PatchPanelFront({ ports }: { ports: number }) {
+/** A socket nobody has looked at yet. */
+const NOT_SURVEYED: SocketLook['state'] = 'unknown';
+
+/** How a socket of a patch panel is drawn (#32). */
+export interface SocketLook {
+  n: number;
+  /** Cabled to a port: the colour of its VLAN; free; not surveyed, with proposals or not. */
+  state: 'linked' | 'free' | 'unknown' | 'proposed';
+  fill?: string;
+  /** Something does not add up: two sockets on a port, a port that is not there. */
+  problem?: boolean;
+  title: string;
+}
+
+/** The colour of a port as on the port panel: its VLAN, a trunk, an address, shut down. */
+export function portFill(model: DeviceModel, port: string): string {
+  const iface = model.interfaces.find((i) => i.name === port);
+  if (!iface) return NEUTRAL;
+  const colors = deviceColors(model);
+  if (iface.position || iface.switchport) {
+    const look = switchLook(iface, colors);
+    return look.stripes ? look.stripes[0]! : look.fill;
+  }
+  const look = fortigateLook(
+    model,
+    { name: port, interface: iface, uplink: false, label: '' },
+    colors,
+  );
+  return look.stripes ? look.stripes[0]! : look.fill;
+}
+
+/** The sockets of a patch panel: one row for 24, two for 48; a click on one opens it. */
+export function PatchPanelFront({
+  ports,
+  sockets,
+  selected = null,
+  onSocket,
+}: {
+  ports: number;
+  sockets?: SocketLook[];
+  selected?: number | null;
+  onSocket?(n: number): void;
+}) {
   const { t } = useTranslation();
   const numbers = Array.from({ length: ports }, (_, i) => i + 1);
   const { placed, width } = rows(numbers, PAD, ports <= 24);
+  const lookOf = new Map((sockets ?? []).map((s) => [s.n, s]));
   return (
     <svg
       width={width + PAD * 2}
@@ -226,17 +275,62 @@ export function PatchPanelFront({ ports }: { ports: number }) {
       viewBox={`0 0 ${width + PAD * 2} ${FRONT_HEIGHT}`}
       className="ncv-rack-front"
       data-testid="rack-front"
-      role="img"
+      role="group"
       aria-label={t('rack.sockets', { count: ports })}
     >
-      {placed.map(({ item: n, x, y }) => (
-        <g key={n} transform={`translate(${x} ${y})`}>
-          <rect width={W} height={H} rx={2} className="ncv-rack-socket" />
-          <text x={W / 2} y={H / 2 + 3} textAnchor="middle" className="ncv-rack-socket-label">
-            {n}
-          </text>
-        </g>
-      ))}
+      {placed.map(({ item: n, x, y }) => {
+        const look = lookOf.get(n);
+        const state = look?.state ?? NOT_SURVEYED;
+        return (
+          <g
+            key={n}
+            transform={`translate(${x} ${y})`}
+            className={`ncv-port ncv-rack-socket-${state}${look?.problem ? ' ncv-rack-socket-problem' : ''}${
+              selected === n ? ' ncv-rack-socket-selected' : ''
+            }`}
+            role="button"
+            tabIndex={onSocket ? 0 : -1}
+            aria-label={look?.title ?? String(n)}
+            data-testid="rack-socket"
+            data-n={n}
+            data-state={state}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSocket?.(n);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                onSocket?.(n);
+              }
+            }}
+          >
+            {look?.title && <title>{look.title}</title>}
+            <rect
+              width={W}
+              height={H}
+              rx={2}
+              className="ncv-rack-socket"
+              {...(state === 'linked' && look?.fill ? { style: { fill: look.fill } } : {})}
+            />
+            {state === 'free' && (
+              <line x1={2} y1={H - 2} x2={W - 2} y2={2} className="ncv-port-cross" />
+            )}
+            <text
+              x={W / 2}
+              y={H / 2 + 3}
+              textAnchor="middle"
+              className={
+                state === 'linked' && look?.fill ? 'ncv-rack-port-label' : 'ncv-rack-socket-label'
+              }
+            >
+              {n}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 }

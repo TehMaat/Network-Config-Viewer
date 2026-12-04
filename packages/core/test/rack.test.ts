@@ -13,6 +13,13 @@ import {
   placementsOf,
   rackFile,
   rackProblems,
+  hostKey,
+  sequenceLabels,
+  socketOf,
+  socketProblems,
+  socketProposals,
+  socketStatus,
+  withSocket,
   type Rack,
   type RackFile,
 } from '../src';
@@ -168,5 +175,184 @@ describe('Changes to the racks', () => {
       }
     }
     expect(placementsOf(file, 'SW-HQ-CORE').map((p) => p.item.member)).toEqual([1, 2, 3]);
+  });
+});
+
+describe('Sockets of the patch panels (#32)', () => {
+  const example = () =>
+    JSON.parse(readFileSync(join(SAMPLES_DIR, 'rack-esempio.json'), 'utf8')) as RackFile;
+  const inputs = sampleClient();
+  const infra = correlate(inputs);
+  const sede = infra.sites.find((s) => s.name === 'Sede')!;
+  const devices = inputs
+    .filter((i) => sede.devices.includes(hostKey(i.hostname!)))
+    .map((i) => ({ hostname: i.hostname!, model: i.model }));
+  const panel = (file: RackFile, label: string) => {
+    for (const r of file.racks!) {
+      const item = r.items.find((i) => i.label === label);
+      if (item) return { rack: r, item };
+    }
+    throw new Error(label);
+  };
+
+  it('keeps what is known of every socket, and nothing for a socket with nothing', () => {
+    const file: RackFile = {
+      racks: [rack([{ id: 'p', kind: 'patch-panel', unit: 1, height: 1, ports: 24 }])],
+    };
+    let next = withSocket(file, 'r1', 'p', 3, (s) => ({ ...s, label: ' PDL-3 ' }));
+    next = withSocket(next, 'r1', 'p', 1, (s) => ({ ...s, device: 'SW-A', port: 'Gi1/0/1' }));
+    next = withSocket(next, 'r1', 'p', 2, (s) => ({ ...s, free: true }));
+    next = withSocket(next, 'r1', 'p', 30, (s) => ({ ...s, free: true }));
+    const item = next.racks![0]!.items[0]!;
+    expect(item.sockets).toEqual([
+      { n: 1, device: 'SW-A', port: 'Gi1/0/1' },
+      { n: 2, free: true },
+      { n: 3, label: 'PDL-3' },
+    ]);
+    expect([1, 2, 3, 4].map((n) => socketStatus(socketOf(item, n)))).toEqual([
+      'linked',
+      'free',
+      'unknown',
+      'unknown',
+    ]);
+    // Linked again, the socket is no longer free; emptied, it leaves the file.
+    next = withSocket(next, 'r1', 'p', 2, (s) => ({
+      ...s,
+      free: undefined,
+      device: 'SW-A',
+      port: 'Gi1/0/2',
+    }));
+    expect(socketOf(next.racks![0]!.items[0]!, 2)).toEqual({
+      n: 2,
+      device: 'SW-A',
+      port: 'Gi1/0/2',
+    });
+    for (const n of [1, 2, 3]) next = withSocket(next, 'r1', 'p', n, () => ({ n }));
+    expect(next.racks![0]!.items[0]!.sockets).toBeUndefined();
+  });
+
+  it('writes labels in sequence', () => {
+    expect(sequenceLabels(3, 'PDL-', 101)).toEqual([
+      { n: 1, label: 'PDL-101' },
+      { n: 2, label: 'PDL-102' },
+      { n: 3, label: 'PDL-103' },
+    ]);
+    expect(sequenceLabels(2, 'P', 1, 2).map((s) => s.label)).toEqual(['P01', 'P02']);
+  });
+
+  it('proposes the ports whose description has the label of the socket, the strongest first', () => {
+    const file = example();
+    const { rack: r, item } = panel(file, 'PP-1C');
+    const proposals = socketProposals(file, r, item, devices);
+    expect(proposals.get(11)![0]).toMatchObject({
+      device: 'SW-HQ-ACC3',
+      port: 'GigabitEthernet2/0/11',
+      reason: 'label',
+      description: 'PDL-211',
+    });
+    // AP-220 has the number of PDL-220.
+    expect(proposals.get(20)![0]).toMatchObject({
+      port: 'GigabitEthernet2/0/20',
+      reason: 'number',
+    });
+    // The same port also in order, below the stack member: proposed once.
+    expect(
+      proposals
+        .get(11)!
+        .filter((p) => p.device === 'SW-HQ-ACC3' && p.port === 'GigabitEthernet2/0/11'),
+    ).toHaveLength(1);
+    // Weaker: a port of the core switch whose description ends with the same number (SRV-211).
+    expect(proposals.get(11)![1]).toMatchObject({ device: 'SW-HQ-CORE', reason: 'number' });
+  });
+
+  it('proposes in order the ports of the switch below the panels, from the top panel', () => {
+    const file = example();
+    const a = panel(file, 'PP-1A');
+    const b = panel(file, 'PP-1B');
+    expect(socketProposals(file, a.rack, a.item, devices).get(1)).toEqual([
+      { device: 'SW-HQ-ACC1', port: 'GigabitEthernet1/0/1', reason: 'order' },
+    ]);
+    expect(socketProposals(file, b.rack, b.item, devices).get(1)).toEqual([
+      { device: 'SW-HQ-ACC1', port: 'GigabitEthernet1/0/25', reason: 'order' },
+    ]);
+  });
+
+  it('never proposes a port that is behind another socket', () => {
+    const file = example();
+    const a = panel(file, 'PP-1A');
+    const taken = withSocket(file, a.rack.id, a.item.id, 5, (s) => ({
+      ...s,
+      device: 'SW-HQ-ACC3',
+      port: 'GigabitEthernet2/0/11',
+    }));
+    const c = panel(taken, 'PP-1C');
+    const ports = (socketProposals(taken, c.rack, c.item, devices).get(11) ?? []).map(
+      (p) => p.port,
+    );
+    expect(ports).not.toContain('SW-HQ-ACC3 GigabitEthernet2/0/11');
+  });
+
+  it('reads the label of the panel and the number of the socket in a description', () => {
+    const acc3 = devices.find((d) => d.hostname === 'SW-HQ-ACC3')!;
+    const model = structuredClone(acc3.model);
+    model.interfaces.find((i) => i.name === 'GigabitEthernet1/0/3')!.description =
+      'pp-x/05 sala riunioni';
+    const file: RackFile = {
+      racks: [
+        rack([{ id: 'p', kind: 'patch-panel', unit: 12, height: 1, ports: 24, label: 'PP-X' }]),
+      ],
+    };
+    const proposals = socketProposals(file, file.racks![0]!, file.racks![0]!.items[0]!, [
+      { hostname: 'SW-HQ-ACC3', model },
+    ]);
+    expect(proposals.get(5)).toEqual([
+      {
+        device: 'SW-HQ-ACC3',
+        port: 'GigabitEthernet1/0/3',
+        reason: 'panel',
+        description: 'pp-x/05 sala riunioni',
+      },
+    ]);
+    expect(proposals.get(50)).toBeUndefined();
+  });
+
+  it('says when two sockets have the same port, or a port that is not there', () => {
+    const file = example();
+    expect(
+      socketProblems(
+        file,
+        (h) => inputs.find((i) => i.hostname === h)?.model.interfaces.map((i) => i.name) ?? null,
+      ),
+    ).toEqual([]);
+    const a = panel(file, 'PP-1A');
+    let wrong = withSocket(file, a.rack.id, a.item.id, 1, (s) => ({
+      ...s,
+      device: 'SW-HQ-ACC3',
+      port: 'GigabitEthernet2/0/1',
+    }));
+    wrong = withSocket(wrong, a.rack.id, a.item.id, 2, (s) => ({
+      ...s,
+      device: 'SW-HQ-ACC3',
+      port: 'Gi9/9/9',
+    }));
+    wrong = withSocket(wrong, a.rack.id, a.item.id, 3, (s) => ({
+      ...s,
+      device: 'SW-OLD',
+      port: 'Gi1/0/1',
+    }));
+    const ports = frontPorts(devices.find((d) => d.hostname === 'SW-HQ-ACC3')!.model, 2).map(
+      (p) => p.name,
+    );
+    const problems = socketProblems(wrong, (h) =>
+      h === 'SW-HQ-ACC3'
+        ? ports
+        : (inputs.find((i) => i.hostname === h)?.model.interfaces.map((i) => i.name) ?? null),
+    );
+    expect(problems.map((p) => `${p.kind} ${p.item} ${p.n}`).sort()).toEqual([
+      'missing-device i12 3',
+      'port-twice i12 1',
+      'port-twice i29 1',
+      'unknown-port i12 2',
+    ]);
   });
 });

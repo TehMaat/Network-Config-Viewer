@@ -680,6 +680,22 @@ describe('the racks of a client', () => {
       withItem({ member: 0 }),
       withItem({ id: '../x' }),
       withItem({ note: 'n'.repeat(501) }),
+      // Sockets (#32): only on a patch panel, in its numbers, never empty, a port or free.
+      withItem({ sockets: [{ n: 1, free: true }] }),
+      ...[
+        [{ n: 0, free: true }],
+        [{ n: 25, free: true }],
+        [{ n: 1 }],
+        [{ n: 1, device: 'SW-A' }],
+        [{ n: 1, device: 'SW-A', port: 'Gi1/0/1', free: true }],
+        [{ n: 1, free: false }],
+        [{ n: 1, label: 'x'.repeat(101) }],
+        [{ n: 1, free: true, extra: 1 }],
+        [
+          { n: 1, free: true },
+          { n: 1, label: 'PDL-1' },
+        ],
+      ].map((sockets) => withItem({ kind: 'patch-panel', device: undefined, ports: 24, sockets })),
     ]) {
       const res = await putRacks(app, client.id, bad);
       expect(res.statusCode, JSON.stringify(bad)).toBe(400);
