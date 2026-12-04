@@ -6,8 +6,10 @@ import {
   DEFAULT_LIMITS,
   managedSwitchModel,
   managedSwitchState,
+  EMPTY_RACKS,
   type MapEdits,
   type ModelHints,
+  type RackFile,
 } from '@ncv/core';
 import {
   lazy,
@@ -22,6 +24,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useArchive } from './archive/useArchive';
 import { useMapEdits } from './archive/useMapEdits';
+import { useRacks } from './archive/useRacks';
 import { AppHeader } from './components/AppHeader';
 import { ClientBar, ClientDialogs, type ClientDialog } from './components/ClientBar';
 import { EmptyState } from './components/EmptyState';
@@ -42,8 +45,10 @@ import {
 import { deviceGroups, type DeviceGroup } from './state/groups';
 import {
   buildInfrastructure,
+  deviceViewId,
   MAP_ID,
   parseManagedViewId,
+  RACK_ID,
   VPN_ID,
   type MapFocus,
 } from './state/infra';
@@ -57,6 +62,8 @@ let localIssueCounter = 0;
 const MapView = lazy(() => import('./map/MapView'));
 /** The VPN of the client: its tunnels, ADVPN and the checks (#15, part 2). */
 const ClientVpnView = lazy(() => import('./map/ClientVpnView'));
+/** The racks of the client (#31). */
+const RackView = lazy(() => import('./rack/RackView'));
 
 export function App() {
   const { t } = useTranslation();
@@ -82,8 +89,11 @@ export function App() {
   // The changes made by hand to the map (#15, part 3), as they are now: the archive saves those
   // of the tab with the files of the tab.
   const tabMap = useRef<MapEdits>(EMPTY_EDITS);
-  const archive = useArchive({ dispatch, analyzer: client, files, closeFiles, tabMap });
+  // The racks of the client (#31): like the changes to the map, those of the tab go with its files.
+  const tabRacks = useRef<RackFile>(EMPTY_RACKS);
+  const archive = useArchive({ dispatch, analyzer: client, files, closeFiles, tabMap, tabRacks });
   const mapEdits = useMapEdits(archive.state.current?.id ?? null, tabMap);
+  const racks = useRacks(archive.state.current?.id ?? null, tabRacks);
   const { take, save } = archive;
   const [dialog, setDialog] = useState<ClientDialog>(null);
   const [confirmDelete, setConfirmDelete] = useState<TextEntry | null>(null);
@@ -241,11 +251,14 @@ export function App() {
     dispatch({ type: 'batch-started', batch });
   }, []);
 
+  // A device opened from a rack (#31), on a port when one was clicked.
+  const [goToPort, setGoToPort] = useState<{ id: string; port: string } | null>(null);
   const openPicker = () => fileInput.current?.click();
   const openImport = () => importInput.current?.click();
 
   const select = (id: string) => {
     dispatch({ type: 'select', id });
+    setGoToPort(null);
     closeNav();
   };
 
@@ -286,6 +299,7 @@ export function App() {
 
   const mapOpen = state.selectedId === MAP_ID;
   const vpnOpen = state.selectedId === VPN_ID;
+  const rackOpen = state.selectedId === RACK_ID;
   // The page of a FortiSwitch managed by a FortiGate (#15, part 4).
   const managedOpen = parseManagedViewId(state.selectedId);
   const managedFortigate = managedOpen
@@ -345,6 +359,16 @@ export function App() {
     dispatch({ type: 'select', id });
     setGoTo(line === undefined ? null : { id, line });
   }, []);
+  const openDevice = useCallback(
+    (key: string, port?: string) => {
+      const device = infra.devices.find((d) => d.key === key);
+      if (!device) return;
+      const id = deviceViewId(device);
+      dispatch({ type: 'select', id });
+      setGoToPort(port ? { id, port } : null);
+    },
+    [infra],
+  );
   const fileName = useCallback(
     (id: string) => {
       const f = state.files.find((x) => x.id === id);
@@ -411,6 +435,9 @@ export function App() {
                 onOpenMap={() => openMap()}
                 vpnOpen={vpnOpen}
                 onOpenVpn={() => select(VPN_ID)}
+                rackOpen={rackOpen}
+                onOpenRack={() => select(RACK_ID)}
+                rackCount={(racks.racks.racks ?? []).length}
                 deviceOf={links.deviceOf}
                 selectedId={state.selectedId}
                 processing={state.pendingBatches.length > 0}
@@ -461,6 +488,24 @@ export function App() {
                 exportName={archive.state.current?.name ?? t('vpnClient.exportName')}
               />
             </Suspense>
+          ) : rackOpen ? (
+            <Suspense
+              fallback={
+                <Center h={200}>
+                  <Loader />
+                </Center>
+              }
+            >
+              <RackView
+                infra={infra}
+                modelOf={modelOf}
+                racks={racks.racks}
+                onChange={racks.update}
+                saveState={racks.state}
+                exportName={archive.state.current?.name ?? t('rack.exportName')}
+                onOpenDevice={openDevice}
+              />
+            </Suspense>
           ) : managedSwitch && managedModel && managedFortigate?.type === 'text' ? (
             <ManagedSwitchView
               key={state.selectedId}
@@ -477,6 +522,7 @@ export function App() {
               onOpenFile={openFile}
               onOpenMap={openMap}
               fileName={fileName}
+              initialPort={goToPort?.id === state.selectedId ? goToPort.port : null}
             />
           ) : selected ? (
             <FileView
@@ -494,6 +540,7 @@ export function App() {
               fileName={fileName}
               goTo={goTo?.id === selected.id ? goTo.line : null}
               onGoToDone={() => setGoTo(null)}
+              goToPort={goToPort?.id === selected.id ? goToPort.port : null}
             />
           ) : (
             !hasFiles && (

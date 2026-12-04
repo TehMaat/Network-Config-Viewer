@@ -12,7 +12,7 @@ Cosa fa Network Config Viewer, vista per vista. Le immagini mostrano il cliente 
 
 Le fasi 0 e 1 della roadmap sono realizzate: trascini un backup FortiGate o Cisco e l'app lo legge e lo mostra in forma grafica, apparato per apparato, sempre collegato alla config originale, identica al file. Se aggiungi gli output dei comandi show, le viste mostrano anche lo stato reale. I file di ogni cliente restano nell'archivio dell'app, sul PC, raggruppati per apparato, e ogni apparato si esporta in Excel.
 
-Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nella **mappa dell'infrastruttura**, con i **problemi** trovati confrontandoli tra loro, e nella **vista VPN** del cliente, con ADVPN. La mappa si **corregge a mano** e si **esporta** in draw.io, PNG e SVG. I **FortiSwitch e i FortiAP gestiti dal FortiGate** sono apparati del cliente, con le loro viste e sulla mappa. La fase 3, analisi e rack ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)), è in corso: con la prima parte si **prova un flusso** sulle policy di un FortiGate e sulle ACL di uno switch, con la seconda ogni apparato ha il suo **report di pulizia**, con la terza si **confrontano due versioni** dello stesso apparato, con la quarta si **segue un flusso tra le sedi**, da un apparato all'altro, andata e ritorno. La parte successiva (rack) e le fasi dopo (migrazioni) sono descritte nello [studio](../STUDIO.md). Il [mockup](../mockup/index.html) mostra con dati di esempio come potrebbero apparire le viste future: scaricalo e aprilo nel browser.
+Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nella **mappa dell'infrastruttura**, con i **problemi** trovati confrontandoli tra loro, e nella **vista VPN** del cliente, con ADVPN. La mappa si **corregge a mano** e si **esporta** in draw.io, PNG e SVG. I **FortiSwitch e i FortiAP gestiti dal FortiGate** sono apparati del cliente, con le loro viste e sulla mappa. La fase 3, analisi e rack ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)), è in corso: con la prima parte si **prova un flusso** sulle policy di un FortiGate e sulle ACL di uno switch, con la seconda ogni apparato ha il suo **report di pulizia**, con la terza si **confrontano due versioni** dello stesso apparato, con la quarta si **segue un flusso tra le sedi**, da un apparato all'altro, andata e ritorno, con la quinta ogni sito ha i suoi **rack**, con i frontali disegnati dalle porte. L'ultima parte (rilievo delle prese dei patch panel dal PC) e le fasi dopo (migrazioni) sono descritte nello [studio](../STUDIO.md). Il [mockup](../mockup/index.html) mostra con dati di esempio come potrebbero apparire le viste future: scaricalo e aprilo nel browser.
 
 ## Funzioni
 
@@ -67,6 +67,14 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - un collegamento a mano verso un apparato che non c'è più resta, ed è segnalato;
   - senza un cliente aperto le modifiche restano nella scheda, e vanno nel cliente con i file.
 - **Esporta la mappa** in draw.io, da ritoccare, e come immagine PNG o SVG, con i livelli accesi.
+- **Compone i rack del cliente**, nella vista Rack sotto la mappa nell'elenco a sinistra: ogni sito ha uno o più rack, e le modifiche restano nel cliente, in `rack.json`, senza mai toccare le config:
+  - nelle loro unità vanno gli apparati del cliente, anche i FortiSwitch gestiti dal FortiGate e ogni membro di uno stack, ed elementi generici: patch panel da 24 o 48 prese, passacavi, mensole, UPS, PDU, pannelli ciechi. Un elemento va solo dove c'è posto: mai fuori dal rack né sopra un altro;
+  - i frontali sono disegnati dalle porte della config, con i colori delle VLAN come nel pannello porte, i trunk a righe, le porte spente e il PoE; cliccando una porta si apre l'apparato su quella porta;
+  - un elemento si aggiunge cliccando un'unità libera, oppure dall'elenco degli apparati del sito non ancora in un rack; le unità dei modelli tipici (FortiGate, FortiSwitch, Catalyst, Small Business) sono note, le altre le indichi a mano;
+  - gli elementi si spostano trascinandoli o con le frecce; etichetta, note, altezza e membro dello stack si cambiano nel pannello a lato;
+  - un apparato che non è più tra le config resta al suo posto, ed è segnalato;
+  - ogni rack si esporta come immagine PNG o SVG;
+  - senza un cliente aperto i rack restano nella scheda, e vanno nel cliente con i file.
 - **Esporta in Excel**, con il file creato nel browser:
   - ogni apparato, con un foglio per vista: porte, VLAN, ACL, routing e MAC degli switch; interfacce e VLAN del FortiGate, e policy, oggetti, routing, VPN e SD-WAN di ogni VDOM. Con gli show c'è anche lo stato reale;
   - ogni tabella, così come è filtrata e ordinata, con il pulsante accanto al filtro.
@@ -125,6 +133,13 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/vpn-dark.png">
     <img src="../img/screenshot/it/vpn-light.png" width="720" alt="La vista VPN del cliente di esempio: i tunnel con l'esito del confronto, e il dettaglio del tunnel WAN2 della filiale 2, senza proposte e gruppi DH in comune con l'hub">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/rack-dark.png">
+    <img src="../img/screenshot/it/rack-light.png" width="720" alt="Il rack del CED della sede di esempio: patch panel, passacavi, i tre membri dello stack del centro stella e il FortiGate con le porte colorate per VLAN, mensola e pannello cieco, con il dettaglio del FortiGate">
   </picture>
 </p>
 

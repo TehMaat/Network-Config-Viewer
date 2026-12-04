@@ -197,6 +197,15 @@ for (const [lang, locale, colorScheme] of [
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/vpn-${theme}.png`, style });
     });
 
+    test('racks of the client', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await page.getByTestId('nav-rack').click();
+      // The server room of the head office, with the FortiGate chosen.
+      await page.locator('[data-testid="rack-item"][data-name="FGT-HQ"]').click();
+      await expect(page.getByTestId('rack-item-panel')).toBeVisible();
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/rack-${theme}.png`, style });
+    });
+
     test('start page', async ({ page, request }) => {
       await page.setViewportSize({ width: 1200, height: 760 });
       await exampleClient(page, request);

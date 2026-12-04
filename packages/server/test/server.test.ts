@@ -548,7 +548,7 @@ describe('the map changed by hand', () => {
     expect(refused.json()).toEqual({ error: 'corrupt-file' });
   });
 
-  it('imports the clients exported before the map, without one', async () => {
+  it('imports the clients exported before the map and the racks, without them', async () => {
     const { app } = await start();
     // As 0.1.0 exported a client: an index and the files, no map.
     const manifest = {
@@ -582,6 +582,8 @@ describe('the map changed by hand', () => {
     const copy = res.json<ClientSummary>();
     expect(copy).toMatchObject({ name: 'Esportato con la 0.1.0', files: 1 });
     expect((await getMap(app, copy.id)).json()).toEqual({ format: 'ncv-map', version: 1 });
+    const racks = await app.inject({ method: 'GET', url: `/api/clients/${copy.id}/racks` });
+    expect(racks.json()).toEqual({ format: 'ncv-rack', version: 1 });
   });
 });
 

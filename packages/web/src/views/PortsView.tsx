@@ -31,9 +31,16 @@ import { PortPanel } from './PortPanel';
 import { ShowSourceButton, SourceButton, useDeviceView, Value } from './source';
 import { formatVlans, FULL_LABEL, shortInterfaceName, vlanText } from './values';
 
-export function PortsView({ model }: { model: DeviceModel }) {
+export function PortsView({
+  model,
+  initialPort = null,
+}: {
+  model: DeviceModel;
+  /** The port to show when the view opens: from a rack (#31). */
+  initialPort?: string | null;
+}) {
   const { t } = useTranslation();
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initialPort);
   const [vlanFilter, setVlanFilter] = useState<number | null>(null);
   const colors = useMemo(() => vlanColors(model.vlans.map((v) => v.id)), [model]);
   const placed = model.interfaces.filter((i) => i.kind === 'physical' && i.position);

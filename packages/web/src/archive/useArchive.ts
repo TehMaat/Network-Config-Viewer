@@ -1,4 +1,11 @@
-import { isEmptyEdits, type MapEdits } from '@ncv/core';
+import {
+  isEmptyEdits,
+  isEmptyRacks,
+  mergeRacks,
+  rackFile,
+  type MapEdits,
+  type RackFile,
+} from '@ncv/core';
 import { useCallback, useEffect, useRef, useState, type Dispatch } from 'react';
 import { baseName } from '../format';
 import { contentStore } from '../state/content';
@@ -27,6 +34,8 @@ interface Deps {
   closeFiles(): void;
   /** The changes made by hand to the map without a client open: they go with the files. */
   tabMap: { readonly current: MapEdits };
+  /** The racks made in the tab (#31): they go with its files too. */
+  tabRacks: { readonly current: RackFile };
 }
 
 const code = (error: unknown) => (error instanceof ArchiveRequestError ? error.code : 'error');
@@ -88,7 +97,7 @@ const summaryOf = (index: {
  * The archive of the clients (#10): clients kept on the computer by the server of the app.
  * Without a client open, the files stay only on the page, as before.
  */
-export function useArchive({ dispatch, analyzer, files, closeFiles, tabMap }: Deps) {
+export function useArchive({ dispatch, analyzer, files, closeFiles, tabMap, tabRacks }: Deps) {
   const [state, setState] = useState<ArchiveState>({
     available: null,
     clients: [],
@@ -296,6 +305,10 @@ export function useArchive({ dispatch, analyzer, files, closeFiles, tabMap }: De
           const map = await archiveApi.getMap(clientId);
           await archiveApi.putMap(clientId, mapFile(mergeEdits(map, tabMap.current)));
         }
+        if (!isEmptyRacks(tabRacks.current)) {
+          const racks = await archiveApi.getRacks(clientId);
+          await archiveApi.putRacks(clientId, rackFile(mergeRacks(racks, tabRacks.current)));
+        }
         await refresh();
       } catch (error) {
         fail(error);
@@ -304,7 +317,7 @@ export function useArchive({ dispatch, analyzer, files, closeFiles, tabMap }: De
       }
       await open(clientId);
     },
-    [fail, open, refresh, tabMap, unsaved, upload],
+    [fail, open, refresh, tabMap, tabRacks, unsaved, upload],
   );
 
   const create = useCallback(

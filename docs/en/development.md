@@ -20,7 +20,7 @@ The first time, for the browser tests: `npx playwright install chromium`, and wi
 
 Code structure:
 - `packages/core`: reading of files and archives, recognition, parsers, brand drivers, neutral model, search functions on the model, rule analysis like the policy lookup (`src/analysis`) and correlation of a customer's devices (`src/correlate`). TypeScript without browser dependencies, so it can also run on the server.
-- `packages/web`: React interface with Mantine, CodeMirror, TanStack Table and i18next. The device views are in `packages/web/src/views`, the map in `packages/web/src/map` (React Flow and dagre), customers and archive in `packages/web/src/archive`, translations in `packages/web/src/i18n`.
+- `packages/web`: React interface with Mantine, CodeMirror, TanStack Table and i18next. The device views are in `packages/web/src/views`, the map in `packages/web/src/map` (React Flow and dagre), the racks in `packages/web/src/rack`, customers and archive in `packages/web/src/archive`, translations in `packages/web/src/i18n`.
 - `packages/server`: the app server, with Fastify: it serves the app and keeps the customer archive. The security rules sent to the browser are in `packages/server/src/security-headers.json`, the only source for the tests too.
 - `samples`: synthetic example configs, with the expected recognition in `expected.json`, the expected model summary in `expected-models.json`, the expected links between devices in `expected-links.json`, the test flows, cleanup reports and version comparisons expected in `expected-analysis.json` and the example customer `cliente-esempio.zip`.
 - `Dockerfile` and `compose.yaml` are in the root.

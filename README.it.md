@@ -28,7 +28,7 @@ Mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazi
 - **Legge** config e show di FortiGate (FortiOS 7.0–8.0, anche con VDOM), FortiSwitch e FortiAP gestiti, Cisco IOS e IOS-XE e Cisco Small Business, anche da archivi zip e tar.
 - **Viste per apparato**: porte, VLAN, ACL, policy nell'ordine reale con la ricerca per IP, oggetti, routing, VPN IPsec, SD-WAN, sempre collegate alla riga della config originale.
 - **Analisi**: prova un flusso sulle policy e sulle ACL, e tra le sedi da un apparato all'altro, andata e ritorno; report di pulizia, confronto tra due versioni dello stesso apparato.
-- **Il cliente intero**: mappa dell'infrastruttura con i problemi trovati confrontando gli apparati, vista VPN con ADVPN, correzioni a mano, export in draw.io, PNG, SVG ed Excel.
+- **Il cliente intero**: mappa dell'infrastruttura con i problemi trovati confrontando gli apparati, vista VPN con ADVPN, correzioni a mano, export in draw.io, PNG, SVG ed Excel; i rack di ogni sito, con i frontali disegnati dalle porte.
 - **Non modifica mai le config**: si copiano o si scaricano identiche al file.
 - Interfaccia in italiano e in inglese, tema chiaro o scuro.
 

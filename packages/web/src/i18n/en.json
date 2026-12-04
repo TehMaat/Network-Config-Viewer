@@ -1968,5 +1968,116 @@
       "no": "blocked",
       "maybe": "to verify"
     }
+  },
+  "rack": {
+    "nav": "Racks",
+    "navDescription": "{{racks}} by site",
+    "title": "Racks",
+    "summary": "{{racks}} · {{items}}",
+    "racks_one": "{{count}} rack",
+    "racks_other": "{{count}} racks",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "noDevices": "No devices: load the configurations to build the racks of the sites.",
+    "empty": "No rack in “{{site}}”: add one with “New rack”.",
+    "help": "The fronts are drawn from the ports of the configuration, with the colours of the VLANs. Click a port to open the device on that port, an item for its details, a free unit to add something there; drag an item, or use the arrow keys, to move it.",
+    "exportName": "rack",
+    "noPorts": "no known ports",
+    "front": "Ports of the device",
+    "sockets_one": "{{count}} socket",
+    "sockets_other": "{{count}} sockets",
+    "slot": "Free unit {{unit}}",
+    "position": "U{{unit}} · {{height}}U",
+    "positionRange": "U{{from}}–{{to}} · {{height}}U",
+    "missingDevice": "not among the loaded configurations",
+    "missingText": "{{name}} is not among the loaded configurations: its place stays in the rack until you remove it.",
+    "memberOf": "{{member}} of {{total}}",
+    "open": "Open {{name}}",
+    "up": "Up",
+    "down": "Down",
+    "apply": "Apply",
+    "back": "Back to the rack",
+    "removeItem": "Remove from the rack",
+    "cancel": "Cancel",
+    "noRoomHeight": "No room for this height",
+    "rackDetail": "{{units}} units, {{free}} free",
+    "kind": {
+      "device": "Client device",
+      "patch-panel": "Patch panel",
+      "cable-manager": "Cable manager",
+      "shelf": "Shelf",
+      "ups": "UPS",
+      "pdu": "PDU",
+      "blank": "Blank panel"
+    },
+    "field": {
+      "kind": "Kind",
+      "position": "Position",
+      "model": "Model",
+      "member": "Stack member",
+      "ports": "Sockets",
+      "label": "Label",
+      "note": "Notes",
+      "height": "Height (U)",
+      "device": "Device",
+      "unit": "Lowest unit",
+      "name": "Name",
+      "site": "Site",
+      "units": "Rack units"
+    },
+    "problem": {
+      "outside": "Outside the rack: {{names}}",
+      "overlap": "In the same units: {{names}}",
+      "missing-device": "Not among the loaded configurations: {{names}}"
+    },
+    "add": {
+      "title": "Add an item",
+      "help": "Choose the kind and the units, or click a free unit in the drawing.",
+      "choose": "Choose a device",
+      "unknownHeight": "Model {{model}} has no known height: enter the units by hand.",
+      "labelPlaceholder": {
+        "device": "optional: a note on the device",
+        "patch-panel": "PP-A",
+        "cable-manager": "cable manager",
+        "shelf": "provider router",
+        "ups": "UPS 1500 VA",
+        "pdu": "PDU 1",
+        "blank": "blank panel"
+      },
+      "noRoom": "No room: the units are outside the rack or already taken.",
+      "button": "Add"
+    },
+    "toPlace": {
+      "title": "Devices of the site not in a rack yet",
+      "none": "Every device of the site is in a rack."
+    },
+    "settings": {
+      "title": "The rack",
+      "unitsTooFew": "At least {{highest}}: there are items up to there",
+      "remove": "Delete the rack",
+      "removeTitle": "Delete the rack?",
+      "removeText_one": "The rack “{{name}}” and its item will no longer be in the client. The configurations do not change.",
+      "removeText_other": "The rack “{{name}}” and its {{count}} items will no longer be in the client. The configurations do not change.",
+      "removeConfirm": "Delete"
+    },
+    "new": {
+      "button": "New rack",
+      "title": "New rack",
+      "namePlaceholder": "Server room",
+      "create": "Create"
+    },
+    "export": {
+      "button": "Export",
+      "png": "PNG picture",
+      "svg": "SVG picture",
+      "error": "The picture of the rack was not made: try again."
+    },
+    "save": {
+      "tab": "Without a client open the racks stay in this tab: save the files in a client to keep them.",
+      "loading": "Reading the racks of the client…",
+      "saving": "Saving the racks…",
+      "saved": "Racks saved in the client",
+      "error": "The racks were not saved: try again."
+    }
   }
 }

@@ -12,7 +12,7 @@ What Network Config Viewer does, view by view. The pictures show the example cus
 
 Phases 0 and 1 of the roadmap are done: you drop in a FortiGate or Cisco backup and the app reads it and shows it graphically, device by device, always linked to the original config, identical to the file. If you add the outputs of the show commands, the views also show the real state. Each customer's files stay in the app's archive, on your PC, grouped by device, and every device exports to Excel.
 
-Phase 2 is done too: a customer's devices are seen together in the **infrastructure map**, with the **problems** found by comparing them, and in the customer's **VPN view**, with ADVPN. The map can be **corrected by hand** and **exported** to draw.io, PNG and SVG. The **FortiSwitches and FortiAPs managed by the FortiGate** are devices of the customer, with their views and on the map. Phase 3, analysis and racks ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)), is in progress: with the first part you **try a flow** on a FortiGate's policies and on a switch's ACLs, with the second every device has its **cleanup report**, with the third you **compare two versions** of the same device, with the fourth you **follow a flow across the sites**, from one device to the next, there and back. The next part (racks) and the later phases (migrations) are described in the [study](../STUDIO.md). The [mockup](../mockup/index.html) shows with example data how future views could look: download it and open it in the browser.
+Phase 2 is done too: a customer's devices are seen together in the **infrastructure map**, with the **problems** found by comparing them, and in the customer's **VPN view**, with ADVPN. The map can be **corrected by hand** and **exported** to draw.io, PNG and SVG. The **FortiSwitches and FortiAPs managed by the FortiGate** are devices of the customer, with their views and on the map. Phase 3, analysis and racks ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)), is in progress: with the first part you **try a flow** on a FortiGate's policies and on a switch's ACLs, with the second every device has its **cleanup report**, with the third you **compare two versions** of the same device, with the fourth you **follow a flow across the sites**, from one device to the next, there and back, with the fifth every site has its **racks**, with the fronts drawn from the ports. The last part (patch panel sockets surveyed from the PC) and the later phases (migrations) are described in the [study](../STUDIO.md). The [mockup](../mockup/index.html) shows with example data how future views could look: download it and open it in the browser.
 
 ## Features
 
@@ -67,6 +67,14 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - a manual link to a device that isn't there any more stays, and is reported;
   - without an open customer the changes stay in the tab, and go into the customer with the files.
 - **Exports the map** to draw.io, to retouch, and as a PNG or SVG image, with the layers turned on.
+- **Composes the customer's racks**, in the Racks view under the map in the list on the left: every site has one rack or more, and the changes stay in the customer, in `rack.json`, without ever touching the configs:
+  - in its units go the devices of the customer, also the FortiSwitches managed by the FortiGate and every member of a stack, and generic items: patch panels with 24 or 48 sockets, cable managers, shelves, UPS, PDU, blank panels. An item goes only where there is room: never out of the rack nor on top of another one;
+  - the fronts are drawn from the ports of the configuration, with the colors of the VLANs as on the port panel, striped trunks, ports off and PoE; a click on a port opens the device on that port;
+  - you add an item by clicking a free unit, or from the list of the devices of the site not yet in a rack; the units of the typical models (FortiGate, FortiSwitch, Catalyst, Small Business) are known, the others you enter by hand;
+  - items move by dragging them or with the arrow keys; label, notes, height and member of the stack change in the side panel;
+  - a device that is no longer among the configs keeps its place, and is reported;
+  - every rack exports as a PNG or SVG image;
+  - without an open customer the racks stay in the tab, and go into the customer with the files.
 - **Exports to Excel**, with the file created in the browser:
   - every device, with a sheet for each view: ports, VLANs, ACLs, routing and MACs of the switches; interfaces and VLANs of the FortiGate, and policies, objects, routing, VPN and SD-WAN of each VDOM. With the shows there's also the real state;
   - every table, as it is filtered and sorted, with the button next to the filter.
@@ -125,6 +133,13 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/vpn-dark.png">
     <img src="../img/screenshot/en/vpn-light.png" width="720" alt="The VPN view of the example customer: the tunnels with the result of the comparison, and the detail of the WAN2 tunnel of branch 2, with no proposals and DH groups in common with the hub">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/rack-dark.png">
+    <img src="../img/screenshot/en/rack-light.png" width="720" alt="The server room rack of the example headquarters: patch panel, cable managers, the three members of the core stack and the FortiGate with their ports colored by VLAN, shelf and blank panel, with the detail of the FortiGate">
   </picture>
 </p>
 

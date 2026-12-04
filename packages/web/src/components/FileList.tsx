@@ -19,6 +19,7 @@ import {
   IconLockAccess,
   IconPin,
   IconPinnedOff,
+  IconServer,
   IconServer2,
   IconSitemap,
   IconTerminal2,
@@ -49,6 +50,10 @@ interface Props {
   /** The VPN of the client is open (#15, part 2). */
   vpnOpen: boolean;
   onOpenVpn(): void;
+  /** The racks of the client are open (#31), and how many there are. */
+  rackOpen: boolean;
+  onOpenRack(): void;
+  rackCount: number;
   deviceOf: ShowLinks['deviceOf'];
   selectedId: string | null;
   processing: boolean;
@@ -74,6 +79,9 @@ export function FileList({
   onOpenMap,
   vpnOpen,
   onOpenVpn,
+  rackOpen,
+  onOpenRack,
+  rackCount,
   deviceOf,
   selectedId,
   processing,
@@ -228,6 +236,24 @@ export function FileList({
             })}
             leftSection={<IconLockAccess size={18} />}
             data-testid="nav-vpn"
+          />
+        )}
+        {(groups.length > 0 || rackCount > 0) && (
+          <NavLink
+            component="button"
+            type="button"
+            active={rackOpen}
+            onClick={onOpenRack}
+            label={
+              <Text size="sm" fw={600}>
+                {t('rack.nav')}
+              </Text>
+            }
+            description={t('rack.navDescription', {
+              racks: t('rack.racks', { count: rackCount }),
+            })}
+            leftSection={<IconServer size={18} />}
+            data-testid="nav-rack"
           />
         )}
         {sections.map((section) => (

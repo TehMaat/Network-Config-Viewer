@@ -184,8 +184,19 @@ export function frontPorts(model: DeviceModel, member = 1): FrontPort[] {
     name,
     ...(byName.get(name) ? { interface: byName.get(name)! } : {}),
     uplink: FORTIGATE_APART.test(name),
-    label: name.replace(/^(port|internal|lan)/i, ''),
+    label: fortigateLabel(name),
   }));
+}
+
+/** At most three characters on a port: "10", "W1" for wan1, "H1" for ha1, "M" for mgmt. */
+function fortigateLabel(name: string): string {
+  const short = name
+    .replace(/^(port|internal|lan)(?=\d)/i, '')
+    .replace(/^wan/i, 'W')
+    .replace(/^ha/i, 'H')
+    .replace(/^mgmt/i, 'M')
+    .replace(/^dmz/i, 'D');
+  return short.toUpperCase().slice(0, 3);
 }
 
 /**

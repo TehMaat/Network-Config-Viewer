@@ -82,6 +82,8 @@ describe('Front of the devices', () => {
     expect(names).toContain('x1');
     expect(ports.find((p) => p.name === 'x1')!.uplink).toBe(true);
     expect(ports.find((p) => p.name === 'port10')).toMatchObject({ label: '10', uplink: false });
+    expect(ports.find((p) => p.name === 'wan1')?.label).toBe('W1');
+    expect(ports.find((p) => p.name === 'x1')).toMatchObject({ label: 'X1', uplink: true });
     // Ports in natural order: port2 before port10.
     expect(names.indexOf('wan1')).toBeLessThan(names.indexOf('wan2'));
   });

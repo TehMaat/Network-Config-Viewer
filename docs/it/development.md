@@ -20,7 +20,7 @@ La prima volta, per i test nel browser: `npx playwright install chromium`, e con
 
 Struttura del codice:
 - `packages/core`: lettura dei file e degli archivi, riconoscimento, parser, driver di marca, modello neutro, funzioni di ricerca sul modello, analisi delle regole come il policy lookup (`src/analysis`) e correlazione degli apparati di un cliente (`src/correlate`). TypeScript senza dipendenze dal browser, così potrà girare anche sul server.
-- `packages/web`: interfaccia React con Mantine, CodeMirror, TanStack Table e i18next. Le viste degli apparati sono in `packages/web/src/views`, la mappa in `packages/web/src/map` (React Flow e dagre), i clienti e l'archivio in `packages/web/src/archive`, le traduzioni in `packages/web/src/i18n`.
+- `packages/web`: interfaccia React con Mantine, CodeMirror, TanStack Table e i18next. Le viste degli apparati sono in `packages/web/src/views`, la mappa in `packages/web/src/map` (React Flow e dagre), i rack in `packages/web/src/rack`, i clienti e l'archivio in `packages/web/src/archive`, le traduzioni in `packages/web/src/i18n`.
 - `packages/server`: il server dell'app, con Fastify: serve l'app e conserva l'archivio dei clienti. Le regole di sicurezza inviate al browser sono in `packages/server/src/security-headers.json`, unica fonte anche per i test.
 - `samples`: config di esempio sintetiche, con il riconoscimento atteso in `expected.json`, il riassunto atteso del modello in `expected-models.json`, i collegamenti attesi tra gli apparati in `expected-links.json`, i flussi di prova, i report di pulizia e i confronti tra versioni attesi in `expected-analysis.json` e il cliente di esempio `cliente-esempio.zip`.
 - `Dockerfile` e `compose.yaml` sono nella radice.

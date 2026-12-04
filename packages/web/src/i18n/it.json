@@ -1968,5 +1968,116 @@
       "no": "bloccato",
       "maybe": "da verificare"
     }
+  },
+  "rack": {
+    "nav": "Rack",
+    "navDescription": "{{racks}} per sito",
+    "title": "Rack",
+    "summary": "{{racks}} · {{items}}",
+    "racks_one": "{{count}} rack",
+    "racks_other": "{{count}} rack",
+    "items_one": "{{count}} elemento",
+    "items_other": "{{count}} elementi",
+    "noDevices": "Nessun apparato: carica le configurazioni per comporre i rack delle sedi.",
+    "empty": "Nessun rack in «{{site}}»: aggiungine uno con «Nuovo rack».",
+    "help": "I frontali sono disegnati dalle porte della configurazione, con i colori delle VLAN. Clicca una porta per aprire l'apparato su quella porta, un elemento per il dettaglio, un'unità libera per aggiungerci qualcosa; trascina un elemento, o usa le frecce, per spostarlo.",
+    "exportName": "rack",
+    "noPorts": "nessuna porta nota",
+    "front": "Porte dell'apparato",
+    "sockets_one": "{{count}} presa",
+    "sockets_other": "{{count}} prese",
+    "slot": "Unità libera {{unit}}",
+    "position": "U{{unit}} · {{height}}U",
+    "positionRange": "U{{from}}–{{to}} · {{height}}U",
+    "missingDevice": "non è tra le configurazioni caricate",
+    "missingText": "{{name}} non è tra le configurazioni caricate: il posto resta nel rack finché non lo togli.",
+    "memberOf": "{{member}} di {{total}}",
+    "open": "Apri {{name}}",
+    "up": "Su",
+    "down": "Giù",
+    "apply": "Applica",
+    "back": "Torna al rack",
+    "removeItem": "Togli dal rack",
+    "cancel": "Annulla",
+    "noRoomHeight": "Non c'è posto per questa altezza",
+    "rackDetail": "{{units}} unità, {{free}} libere",
+    "kind": {
+      "device": "Apparato del cliente",
+      "patch-panel": "Patch panel",
+      "cable-manager": "Passacavi",
+      "shelf": "Mensola",
+      "ups": "UPS",
+      "pdu": "PDU",
+      "blank": "Pannello cieco"
+    },
+    "field": {
+      "kind": "Tipo",
+      "position": "Posizione",
+      "model": "Modello",
+      "member": "Membro dello stack",
+      "ports": "Prese",
+      "label": "Etichetta",
+      "note": "Note",
+      "height": "Altezza (U)",
+      "device": "Apparato",
+      "unit": "Unità più bassa",
+      "name": "Nome",
+      "site": "Sito",
+      "units": "Unità del rack"
+    },
+    "problem": {
+      "outside": "Fuori dal rack: {{names}}",
+      "overlap": "Nelle stesse unità: {{names}}",
+      "missing-device": "Non tra le configurazioni caricate: {{names}}"
+    },
+    "add": {
+      "title": "Aggiungi un elemento",
+      "help": "Scegli il tipo e le unità, oppure clicca un'unità libera nel disegno.",
+      "choose": "Scegli un apparato",
+      "unknownHeight": "Modello {{model}} senza altezza nota: indica le unità a mano.",
+      "labelPlaceholder": {
+        "device": "facoltativa: una nota sull'apparato",
+        "patch-panel": "PP-A",
+        "cable-manager": "passacavi",
+        "shelf": "router del provider",
+        "ups": "UPS 1500 VA",
+        "pdu": "PDU 1",
+        "blank": "pannello cieco"
+      },
+      "noRoom": "Non c'è posto: le unità sono fuori dal rack o già occupate.",
+      "button": "Aggiungi"
+    },
+    "toPlace": {
+      "title": "Apparati del sito non ancora in un rack",
+      "none": "Tutti gli apparati del sito sono in un rack."
+    },
+    "settings": {
+      "title": "Il rack",
+      "unitsTooFew": "Almeno {{highest}}: ci sono elementi fino a lì",
+      "remove": "Elimina il rack",
+      "removeTitle": "Eliminare il rack?",
+      "removeText_one": "Il rack «{{name}}» e il suo elemento non saranno più nel cliente. Le configurazioni non cambiano.",
+      "removeText_other": "Il rack «{{name}}» e i suoi {{count}} elementi non saranno più nel cliente. Le configurazioni non cambiano.",
+      "removeConfirm": "Elimina"
+    },
+    "new": {
+      "button": "Nuovo rack",
+      "title": "Nuovo rack",
+      "namePlaceholder": "CED",
+      "create": "Crea"
+    },
+    "export": {
+      "button": "Esporta",
+      "png": "Immagine PNG",
+      "svg": "Immagine SVG",
+      "error": "L'immagine del rack non è stata creata: riprova."
+    },
+    "save": {
+      "tab": "Senza un cliente aperto i rack restano in questa scheda: salva i file in un cliente per conservarli.",
+      "loading": "Lettura dei rack del cliente…",
+      "saving": "Salvataggio dei rack…",
+      "saved": "Rack salvati nel cliente",
+      "error": "I rack non sono stati salvati: riprova."
+    }
   }
 }

@@ -20,6 +20,8 @@ import type { DeviceGroup } from './groups';
 export const MAP_ID = '#map';
 /** Selection of the VPN of the client in the list of the files (#15, part 2). */
 export const VPN_ID = '#vpn';
+/** Selection of the racks of the client (#31). */
+export const RACK_ID = '#rack';
 
 /**
  * The page of a FortiSwitch managed by a FortiGate (#15, part 4): the file of the FortiGate and
