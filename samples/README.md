@@ -84,11 +84,25 @@ Per il policy lookup (#20) i flussi di prova sugli esempi, con le risposte attes
 
 | Flusso | Dove | Risposta |
 |---|---|---|
-| Ospiti della sede verso Internet, `10.10.50.20` → `93.184.216.34` TCP 443 | FGT-HQ, VDOM OFFICE | bloccato: la policy route "Ospiti su wan2" li manda su wan2, ma la policy 2 li fa uscire solo da wan1. È un problema voluto, che si vede solo seguendo il flusso |
+| Ospiti della sede verso Internet, `10.10.50.20` → `198.51.100.80` TCP 443 | FGT-HQ, VDOM OFFICE | bloccato: la policy route "Ospiti su wan2" li manda su wan2, ma la policy 2 li fa uscire solo da wan1. È un problema voluto, che si vede solo seguendo il flusso |
 | Posta da Internet, `198.51.100.200` → `203.0.113.3` TCP 25 | FGT-HQ, VDOM OFFICE | passa: il VIP VIP-MAIL-SMTP porta a `10.10.100.25`, la policy 6 decide |
 | Stampa dalla filiale 1, `10.21.10.5` → `10.10.10.9` TCP 9100 | FGT-HQ, VDOM OFFICE | passa con la policy 4, che permette tutto: la policy 8, fatta apposta per la stampa, non viene mai raggiunta |
 | Campus verso la filiale 1, `10.30.10.5` → `10.21.10.9` TCP 443 | FGT-CAMPUS | da verificare: senza la tabella di routing degli show l'uscita viene dalla rotta di default, ma la rotta verso la filiale arriva dal BGP |
 | Ospiti del centro stella verso la sede, `10.10.70.20` → `10.10.10.5` TCP 443 | SW-HQ-CORE | bloccato dalla voce 20 di ACL-OSPITI-IN su Vlan70, dopo il policy routing verso il FortiGate |
+
+Per il policy lookup tra le sedi (#30) ci sono anche i flussi seguiti da un apparato all'altro, andata e ritorno, nella sezione `paths` dello stesso file:
+
+| Flusso | Parte da | Risposta |
+|---|---|---|
+| Filiale 1 verso il server di posta della sede, `10.21.10.5` → `10.10.100.25` TCP 443 | FGT-BR1 | passa e torna, su due strade: i tunnel HUB-WAN1 e HUB-WAN2 dell'overlay, la policy 4 della sede, il ritorno con la sessione |
+| Sede verso la filiale 1, `10.10.10.5` → `10.21.10.9` TCP 445 | FGT-HQ e FGT-BR2 | la sorgente è anche nella rete della porta dmz della filiale 2 (l'indirizzo di fabbrica): da lì è bloccato, da verificare; dalla sede passa e torna |
+| Sede verso il DNS del datacenter, `10.10.10.5` → `10.40.100.53` UDP 53 | FGT-HQ, VDOM OFFICE | passa e torna, da verificare: tunnel statico VPN-DC, VDOM EXTRANET (la rotta verso la sede arriva dal BGP), VDOM link verso CORE |
+| Assistenza dalla sede al Wi-Fi ospiti, `10.10.10.5` → `10.10.70.20` TCP 443 | FGT-HQ, VDOM OFFICE | passa ma non torna: il centro stella non ha stato, e ACL-OSPITI-IN su Vlan70 blocca la risposta |
+| Filiale 1 verso la filiale 2, `10.21.10.5` → `10.22.10.9` TCP 443 | FGT-BR1 | passa e torna, da verificare: con la scorciatoia ADVPN o dall'hub; la filiale 2 non ha nella config la rotta verso la filiale 1 (arriva dal BGP) |
+| Ospiti del centro stella verso il DNS del datacenter, `10.10.70.20` → `10.40.100.53` UDP 53 | SW-HQ-CORE | bloccato: il centro stella lo manda al FortiGate, che non ha una policy da VL900-CORE |
+| Campus verso il server della sede, `10.30.10.5` → `10.10.100.25` TCP 443 | FGT-CAMPUS | non si può seguire: senza la tabella di routing degli show l'uscita viene solo dalla rotta di default, e il campus impara le rotte dal BGP |
+| Posta da Internet, `198.51.100.200` → `203.0.113.3` TCP 25 | FGT-HQ, VDOM OFFICE | passa e torna: dal VIP al server, la risposta torna all'indirizzo pubblico |
+| Filiale 1 verso Internet, `10.21.10.5` → `198.51.100.80` TCP 443 | FGT-BR1 | esce dal cliente, da wan1 o da wan2 |
 
 Dopo una modifica voluta a un driver, alla correlazione, al lookup, alla pulizia, al confronto o a un esempio, i risultati attesi si rigenerano con `NCV_UPDATE_EXPECTED=1 npx vitest run packages/core/test/samples-model.test.ts packages/core/test/correlate.test.ts packages/core/test/samples-analysis.test.ts` e le differenze si controllano a mano prima del commit.
 

@@ -125,6 +125,7 @@ B       10.21.0.0/16 [200/0] via 10.255.1.21 (recursive is directly connected, A
                      [200/0] via 10.255.2.21 (recursive is directly connected, ADVPN-WAN2), 2d03h10m, [1/0]
 B       10.22.0.0/16 [200/0] via 10.255.1.22 (recursive is directly connected, ADVPN-WAN1), 2d03h12m, [1/0]
 B       10.30.0.0/16 [200/0] via 10.255.1.30 (recursive is directly connected, ADVPN-WAN1), 1d22h41m, [1/0]
+S       10.40.0.0/16 [10/0] is directly connected, VPN-DC, [1/0]
 O E2    10.99.0.0/16 [110/20] via 10.10.254.2, VL900-CORE, 2d01h33m, [1/0]
 C       10.254.0.0/30 is directly connected, vlod0
 C       10.255.1.0/24 is directly connected, ADVPN-WAN1

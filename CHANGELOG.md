@@ -4,8 +4,15 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-04
+
 ### New
 - **Documentation in English**: README and docs in English and Italian, with a banner, a new logo and the screenshots in both languages (#23).
+- **Flow across the sites** (#30): "Try a flow across the sites", on the map and in the VPN view of the client, follows a flow from one device to the next along the links of the map, up to the device that has the destination, and then its answer back. Every step shows the lookup of the device (policies of the FortiGate, ACLs and policy routing of the switch), the way out, the link taken and the device on the other side, with the detail that opens the rules at their lines. FortiGates let the answer through with the session of the way there, only on the interface the way there went out of; switches check their ACLs again, where `established` matches only answers. The reverse path check of FortiOS, source NAT and VIPs are followed. With more than one way (SD-WAN members, equal routes, ADVPN shortcut or through the hub) all are shown, grouped by outcome: passes and comes back, passes but does not come back, blocked, leaves the client, cannot be followed to the end. The lookup stops and says why at Internet, outside the client, when the next device cannot be known offline, or on a loop. The chosen way is lit on the map.
+- **Examples** (#30): flows across the sites with their expected answers; the sample head office and datacenter have the policies and the route of the static tunnel between them, and the example client was rebuilt.
+
+### Fixed
+- **FortiGate routing table** (#30): a static route to an interface, shown as `[10/0] is directly connected`, is now read from the shows.
 
 ## [0.8.0] - 2026-12-01
 

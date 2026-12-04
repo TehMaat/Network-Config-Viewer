@@ -28,6 +28,7 @@ import {
   useReactFlow,
 } from '@xyflow/react';
 import type {
+  PathDeviceOf,
   Infrastructure,
   Link,
   ManualExternal,
@@ -41,7 +42,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MapSaveState } from '../archive/useMapEdits';
 import { safeFileName, saveBlob } from '../export/download';
-import type { MapFocus } from '../state/infra';
+import type { MapFocus, MapSelection, MapTrace } from '../state/infra';
 import { withoutPositions, withPosition } from '../state/mapEdits';
 import { DataTable } from '../views/DataTable';
 import {
@@ -87,10 +88,13 @@ import {
   type MapLayout,
 } from './layout';
 import { LinkPanel, NodePanel } from './panels';
+import { PathButton, PathPanel, traceOf } from './PathLookup';
 
 export interface MapViewProps {
   infra: Infrastructure;
   modelOf: ModelOf;
+  /** The model and the real state of a device, for the flows across the sites (#30). */
+  deviceOf: PathDeviceOf;
   onOpenFile(id: string, line?: number): void;
   /** Base of the names of the exported files. */
   exportName: string;
@@ -113,7 +117,7 @@ function SaveState({ state }: { state: MapSaveState }) {
   );
 }
 
-type Selection = MapFocus | null;
+type Selection = MapSelection | null;
 
 const RANK: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
 
@@ -171,6 +175,7 @@ function Canvas({
   infra,
   layers,
   selection,
+  trace,
   onSelect,
   positions,
   onMove,
@@ -179,6 +184,8 @@ function Canvas({
   infra: Infrastructure;
   layers: ReadonlySet<Layer>;
   selection: Selection;
+  /** The way of a flow across the sites, lit on the map (#30). */
+  trace: MapTrace | null;
   onSelect(selection: Selection): void;
   /** The positions moved by hand (#15, part 3). */
   positions: MapEdits['positions'];
@@ -203,6 +210,9 @@ function Canvas({
     const activeLink =
       selection?.kind === 'link' ? infra.links.find((l) => l.id === selection.id) : undefined;
     const related = new Set(activeLink ? [activeLink.a.node, activeLink.b.node] : []);
+    for (const d of trace?.devices ?? []) related.add(d);
+    const lit = new Set(trace?.links ?? []);
+    if (activeLink) lit.add(activeLink.id);
     for (const site of infra.sites) {
       const box = layout.sites.get(site.id);
       if (!box) continue;
@@ -267,15 +277,15 @@ function Canvas({
           link,
           offset: offsets.get(link.id) ?? 0,
           ...(label ? { label } : {}),
-          active: activeLink?.id === link.id,
-          dim: !!activeLink && activeLink.id !== link.id,
+          active: lit.has(link.id),
+          dim: lit.size > 0 && !lit.has(link.id),
           ...(marks.links.has(link.id) ? { problems: marks.links.get(link.id)! } : {}),
         },
         ariaLabel: `${kindLabel(link.kind, t)}: ${side(infra, link.a, () => null).name} ↔ ${side(infra, link.b, () => null).name}`,
       };
     });
     return { nodes, edges };
-  }, [infra, layout, shown, selection, t, marks]);
+  }, [infra, layout, shown, selection, trace, t, marks]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<MapNode>(built.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<MapEdge>(built.edges);
@@ -479,6 +489,7 @@ function ProblemsTable({
 export default function MapView({
   infra,
   modelOf,
+  deviceOf,
   onOpenFile,
   exportName,
   focus = null,
@@ -564,14 +575,30 @@ export default function MapView({
       setExportFailed(true);
     }
   };
-  // Opened on a link of a hidden layer: its layer is turned on.
+  // Opened on a link of a hidden layer, or on a way through one: its layer is turned on.
   const [layers, setLayers] = useState<Set<Layer>>(() => {
     const saved = savedLayers();
-    const link = focus?.kind === 'link' ? infra.links.find((l) => l.id === focus.id) : undefined;
-    if (link) saved.add(LAYER_OF[link.kind]);
+    const ids = focus?.kind === 'path' ? focus.links : focus?.kind === 'link' ? [focus.id] : [];
+    for (const link of infra.links) if (ids.includes(link.id)) saved.add(LAYER_OF[link.kind]);
     return saved;
   });
-  const [selection, setSelection] = useState<Selection>(focus);
+  const [selection, setSelection] = useState<Selection>(focus?.kind === 'path' ? null : focus);
+  const [trace, setTrace] = useState<MapTrace | null>(focus?.kind === 'path' ? focus : null);
+  const [pathOpen, setPathOpen] = useState(false);
+  const openPath = () => {
+    setSelection(null);
+    setPathOpen(true);
+  };
+  /** A way of a flow lit on the map, with the layers of its links turned on. */
+  const showTrace = (next: MapTrace | null) => {
+    setTrace(next);
+    if (!next) return;
+    const add = infra.links
+      .filter((l) => next.links.includes(l.id))
+      .map((l) => LAYER_OF[l.kind])
+      .filter((layer) => !layers.has(layer));
+    if (add.length > 0) setLayers(new Set([...layers, ...add]));
+  };
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     try {
@@ -599,7 +626,7 @@ export default function MapView({
       peers: [],
       infra,
       gatewaysOf: () => [],
-      openMap: setSelection,
+      openMap: (f: MapFocus) => (f.kind === 'path' ? setTrace(f) : setSelection(f)),
     }),
     [onOpenFile, exportName, infra],
   );
@@ -681,6 +708,7 @@ export default function MapView({
           {devices > 0 && (
             <Group justify="space-between" gap="xs" data-testid="map-tools">
               <Group gap={6}>
+                {!pathOpen && <PathButton onClick={openPath} />}
                 {editing && (
                   <>
                     <Button
@@ -773,7 +801,13 @@ export default function MapView({
                     infra={infra}
                     layers={layers}
                     selection={selection}
-                    onSelect={(s) => (s?.kind === 'link' ? selectLink(s.id) : setSelection(s))}
+                    trace={trace}
+                    onSelect={(s) => {
+                      // A way opened from the VPN of the client goes out with a click on the map.
+                      if (!s && !pathOpen) setTrace(null);
+                      if (s?.kind === 'link') selectLink(s.id);
+                      else setSelection(s);
+                    }}
                     positions={edits?.positions}
                     {...(onEdit ? { onMove } : {})}
                     onLayout={onLayout}
@@ -781,12 +815,29 @@ export default function MapView({
                 </ReactFlowProvider>
               </Paper>
               <Paper withBorder p="sm" className="ncv-map-panel" data-testid="map-panel">
+                {/* The form of a flow stays open (hidden) while a link or a node is looked at. */}
+                {pathOpen && (
+                  <Box hidden={!!current || !!node}>
+                    <PathPanel
+                      infra={infra}
+                      deviceOf={deviceOf}
+                      onOpenFile={onOpenFile}
+                      onClose={() => setPathOpen(false)}
+                      onTrace={(route) => {
+                        setSelection(null);
+                        showTrace(route ? traceOf(route) : null);
+                      }}
+                      traceLabel={t('pathLookup.showOnMap')}
+                      lights
+                    />
+                  </Box>
+                )}
                 {current ? (
                   <LinkPanel link={current} {...panelProps} />
                 ) : node ? (
                   <NodePanel node={node} {...panelProps} />
                 ) : (
-                  <Legend />
+                  !pathOpen && <Legend />
                 )}
               </Paper>
             </Box>

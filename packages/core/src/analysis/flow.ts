@@ -17,6 +17,11 @@ export interface Flow {
   ingress?: string;
   /** The interface the flow goes out of, when the user knows it. */
   egress?: string;
+  /**
+   * The answer of a connection already open (#30): the way back of a flow. Stateless access
+   * lists match it with "established".
+   */
+  reply?: boolean;
 }
 
 /** Yes, no, or it depends on something that cannot be known offline. */

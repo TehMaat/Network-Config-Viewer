@@ -3,7 +3,7 @@
 // roles, the checks and every pair of branches. The detail of a tunnel is the one of the map.
 
 import { Badge, Box, Paper, ScrollArea, Stack, Table, Text, Title } from '@mantine/core';
-import type { AdvpnPairStatus, Infrastructure, Link, Problem } from '@ncv/core';
+import type { AdvpnPairStatus, Infrastructure, Link, PathDeviceOf, Problem } from '@ncv/core';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,12 +13,15 @@ import { problemsSummary, problemText, ProblemItem, SEVERITY_COLOR } from '../vi
 import { DeviceViewContext, type DeviceViewApi } from '../views/source';
 import { comparisonText, endLabel, side, type ModelOf } from './details';
 import { LinkPanel } from './panels';
+import { PathButton, PathPanel, traceOf } from './PathLookup';
 
 export interface ClientVpnViewProps {
   infra: Infrastructure;
   modelOf: ModelOf;
+  /** The model and the real state of a device, for the flows across the sites (#30). */
+  deviceOf: PathDeviceOf;
   onOpenFile(id: string, line?: number): void;
-  /** Opens the map of the client on a link: the BGP session that a tunnel carries. */
+  /** Opens the map of the client on a link (the BGP session that a tunnel carries) or a way. */
   onOpenMap(focus: MapFocus): void;
   /** Base of the names of the exported files. */
   exportName: string;
@@ -44,6 +47,7 @@ type Pair = Infrastructure['advpn']['pairs'][number];
 export default function ClientVpnView({
   infra,
   modelOf,
+  deviceOf,
   onOpenFile,
   onOpenMap,
   exportName,
@@ -54,6 +58,7 @@ export default function ClientVpnView({
     [infra.links],
   );
   const [selected, setSelected] = useState<string | null>(null);
+  const [pathOpen, setPathOpen] = useState(false);
   const current = tunnels.find((l) => l.id === selected);
   // The detail is under the list of the tunnels: chosen from further down, the page goes to it.
   const panel = useRef<HTMLDivElement>(null);
@@ -212,6 +217,23 @@ export default function ClientVpnView({
               })}
             </Text>
           </Box>
+          {infra.devices.length > 0 &&
+            (pathOpen ? (
+              <Paper withBorder p="sm">
+                <PathPanel
+                  infra={infra}
+                  deviceOf={deviceOf}
+                  onOpenFile={onOpenFile}
+                  onClose={() => setPathOpen(false)}
+                  onTrace={(route) => route && onOpenMap(traceOf(route))}
+                  traceLabel={t('pathLookup.openMap')}
+                />
+              </Paper>
+            ) : (
+              <Box>
+                <PathButton onClick={() => setPathOpen(true)} />
+              </Box>
+            ))}
           <DataTable
             name="vpn-tunnels"
             data={tunnels}

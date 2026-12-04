@@ -1890,5 +1890,83 @@
     "same_one": "{{count}} riga uguale",
     "same_other": "{{count}} righe uguali",
     "hunk": "Righe {{a}} → {{b}}"
+  },
+  "pathLookup": {
+    "open": "Prova un flusso tra le sedi",
+    "title": "Prova un flusso tra le sedi",
+    "help": "Segue il flusso da un apparato all'altro lungo i collegamenti della mappa fino alla destinazione, poi la risposta. Con più strade possibili si vedono tutte, raggruppate per esito.",
+    "start": "Parte da",
+    "startAuto": "dal gateway della sorgente",
+    "summary": "{{ways}}, a partire da {{starts}}.",
+    "ways_one": "{{count}} strada",
+    "ways_other": "{{count}} strade",
+    "noStart": "Nessun apparato ha la sorgente in una sua rete, e la destinazione non è un indirizzo pubblico del cliente: scegli da quale apparato parte il flusso.",
+    "truncated": "Ci sono più strade di quelle seguite: si mostrano le prime {{count}}.",
+    "outcome": {
+      "both-ways": "Passa e torna",
+      "one-way": "Passa ma non torna",
+      "blocked": "Bloccato",
+      "leaves": "Esce dal cliente",
+      "stopped": "Non si può seguire fino in fondo"
+    },
+    "outcomeHelp": {
+      "both-ways": "Il flusso arriva alla destinazione e la risposta torna alla sorgente.",
+      "one-way": "Il flusso arriva, ma la risposta viene bloccata o va da un'altra parte: un problema classico con le VPN.",
+      "blocked": "Un apparato sulla strada non lo lascia passare.",
+      "leaves": "Il flusso esce verso Internet o verso un apparato che non fa parte del cliente: da lì non si segue.",
+      "stopped": "La strada dipende da qualcosa che offline non si conosce, o si ripete: il motivo è in fondo alla strada."
+    },
+    "way": "Strada {{n}}",
+    "there": "Andata",
+    "back": "Ritorno",
+    "backN": "Ritorno {{n}}",
+    "noBack": "Il ritorno si segue solo quando il flusso arriva alla destinazione.",
+    "detail": "Dettaglio",
+    "hideDetail": "Nascondi",
+    "showOnMap": "Sulla mappa",
+    "openMap": "Apri sulla mappa",
+    "decision": {
+      "policy": "Lo decide la policy {{policy}}.",
+      "intrazone": "Stessa zona {{zone}}, con intrazone allow: passa senza policy.",
+      "implicit-deny": "Nessuna policy corrisponde: lo blocca la policy implicita.",
+      "local-in": "La destinazione è un indirizzo del FortiGate ({{interface}}).",
+      "local-out": "La sorgente è un indirizzo del FortiGate ({{interface}}): esce senza policy.",
+      "no-route": "Nessuna rotta verso la destinazione.",
+      "blackhole": "La rotta verso la destinazione è un blackhole."
+    },
+    "note": {
+      "rpf-fails": "Nessuna rotta verso la sorgente passa da {{name}}: il controllo del percorso inverso di FortiOS scarta il flusso.",
+      "rpf-maybe": "Nella config nessuna rotta verso la sorgente passa da {{name}}, ma l'apparato impara rotte con BGP o OSPF: il controllo del percorso inverso è da verificare.",
+      "snat": "La policy fa il NAT della sorgente: gli apparati dopo vedono {{name}}.",
+      "local-out": "Parte dall'apparato stesso: contano solo le rotte.",
+      "session": "La sessione dell'andata lascia passare la risposta.",
+      "no-session": "L'andata non passa da questo FortiGate: senza la sua sessione la risposta viene scartata.",
+      "asymmetric": "La risposta arriva da {{name}}, ma l'andata era uscita da {{other}}: senza una sessione su quell'interfaccia viene scartata.",
+      "nat-undone": "La risposta torna agli indirizzi originali, prima del VIP o del NAT.",
+      "start-several": "La sorgente è in una rete di più apparati ({{list}}): si segue da ognuno. Se è un indirizzo sovrapposto, scegli da dove parte."
+    },
+    "link": {
+      "next-hop": "next hop senza collegamento sulla mappa",
+      "vdom-link": "VDOM link",
+      "text": "da {{from}} a {{to}}: {{kind}}, {{how}}"
+    },
+    "end": {
+      "delivered": "Arrivato: la destinazione è nella rete di {{interface}}.",
+      "device": "Arrivato: la destinazione è un indirizzo dell'apparato ({{interface}}).",
+      "blocked": "Si ferma qui: bloccato.",
+      "internet": "Esce verso Internet da {{interface}}: da qui non si segue.",
+      "outside": "Esce da {{interface}} verso un apparato che non fa parte del cliente.",
+      "outsideGateway": "Esce da {{interface}} verso {{gateway}}, che non è un apparato del cliente.",
+      "unknown-next": "Da {{interface}} può andare a più apparati ({{list}}) e offline non si sa quale: si ferma qui.",
+      "dynamic-route": "L'uscita ({{list}}) viene solo dalla rotta di default della config, ma l'apparato impara rotte con BGP o OSPF: senza la tabella di routing degli show la strada non si conosce, e si ferma qui.",
+      "no-start": "Nessun apparato da cui partire.",
+      "loop": "La strada torna su un apparato già attraversato: si ferma per non girare in tondo.",
+      "max-hops": "Troppi passi: si ferma per non girare in tondo."
+    },
+    "result": {
+      "yes": "passa",
+      "no": "bloccato",
+      "maybe": "da verificare"
+    }
   }
 }

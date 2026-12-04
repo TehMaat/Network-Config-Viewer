@@ -7,6 +7,7 @@ import { ipToInt, parsePrefix, prefixBounds, prefixContains } from '../model/ip'
 import type { DeviceModel, LogicalContext, Prefix, Src } from '../model/types';
 import type { DeviceState } from '../show/types';
 import { configRoutes } from '../query/routes';
+import type { Tri } from './flow';
 
 export interface RouteHop {
   prefix: Prefix;
@@ -127,13 +128,36 @@ export function routeLookup(
   ip: string,
   state: DeviceState | null | undefined,
 ): RouteResult {
-  const ctx = model.contexts.find((c) => c.name === contextName) ?? model.contexts[0];
+  const { ctx, table, origin } = routeTable(model, contextName, state);
   const value = ipToInt(ip.trim());
-  const shown = showRoutes(model, ctx?.name ?? contextName, state ?? null);
-  const origin = shown.length > 0 ? 'show' : 'config';
-  const table: Candidate[] = shown.length > 0 ? shown : fromConfig(model, ctx);
   if (value === null) return { routes: [], interfaces: [], origin, dynamic: false };
   const routes = longest(table, value);
+  return {
+    routes: routes.map(({ distance: _distance, ...hop }) => hop),
+    interfaces: [...routeInterfaces(routes, table)],
+    origin,
+    // A network of the device is not replaced by a route it learns.
+    dynamic:
+      origin === 'config' &&
+      learnsRoutes(ctx) &&
+      !(routes.length > 0 && routes.every((r) => r.type === 'connected')),
+  };
+}
+
+function routeTable(
+  model: DeviceModel,
+  contextName: string,
+  state: DeviceState | null | undefined,
+): { ctx: LogicalContext | undefined; table: Candidate[]; origin: 'config' | 'show' } {
+  const ctx = model.contexts.find((c) => c.name === contextName) ?? model.contexts[0];
+  const shown = showRoutes(model, ctx?.name ?? contextName, state ?? null);
+  return shown.length > 0
+    ? { ctx, table: shown, origin: 'show' }
+    : { ctx, table: fromConfig(model, ctx), origin: 'config' };
+}
+
+/** The interfaces some routes lead to, gateways resolved through the connected networks. */
+function routeInterfaces(routes: readonly Candidate[], table: readonly Candidate[]): Set<string> {
   const interfaces = new Set<string>();
   for (const r of routes) {
     if (r.blackhole) continue;
@@ -151,12 +175,28 @@ export function routeLookup(
       if (gateway >= first && gateway <= last) for (const i of c.interfaces) interfaces.add(i);
     }
   }
-  return {
-    routes: routes.map(({ distance: _distance, ...hop }) => hop),
-    interfaces: [...interfaces],
-    origin,
-    dynamic: origin === 'config' && learnsRoutes(ctx),
-  };
+  return interfaces;
+}
+
+/**
+ * The reverse path check of FortiOS, as it is by default (loose): a flow that comes in from an
+ * interface passes only if at least one route to its source, of any length, goes back through
+ * that interface (#30). With the routes of the config of a device that learns routes, a missing
+ * route is not certain.
+ */
+export function reversePathCheck(
+  model: DeviceModel,
+  contextName: string,
+  source: string,
+  ingress: string,
+  state: DeviceState | null | undefined,
+): Tri {
+  const { ctx, table, origin } = routeTable(model, contextName, state);
+  const value = ipToInt(source.trim());
+  if (value === null) return 'maybe';
+  const routes = table.filter((r) => !r.blackhole && prefixContains(r.prefix, value));
+  if (routeInterfaces(routes, table).has(ingress)) return 'yes';
+  return origin === 'config' && learnsRoutes(ctx) ? 'maybe' : 'no';
 }
 
 /** The addresses of the device in a context: a flow to one of them is for the device itself. */

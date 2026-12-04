@@ -146,7 +146,9 @@ function optionChecks(entry: AclEntry, flow: Flow): AclCheck[] {
     const o = options[i]!;
     if (HARMLESS.has(o)) continue;
     if (o === 'established') {
-      out.push({ field: 'option', result: 'no', why: ['established'], names: [o] });
+      // A new connection has no ACK: only the answers of an open one match (#30).
+      const result: Tri = flow.reply && flow.protocol === 6 ? 'yes' : 'no';
+      out.push({ field: 'option', result, why: ['established'], names: [o] });
     } else if (o === 'fragments') {
       out.push({ field: 'option', result: 'no', why: ['fragments'], names: [o] });
     } else if (o === 'time-range') {

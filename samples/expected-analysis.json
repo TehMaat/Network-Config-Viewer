@@ -5,7 +5,7 @@
       "context": "OFFICE",
       "flow": {
         "source": "10.10.50.20",
-        "destination": "93.184.216.34",
+        "destination": "198.51.100.80",
         "protocol": 6,
         "port": 443
       },
@@ -26,7 +26,9 @@
           "8 no",
           "9 no",
           "10 no",
-          "11 no"
+          "11 no",
+          "12 no",
+          "13 no"
         ],
         "notes": []
       }
@@ -270,6 +272,306 @@
           "dynamic-routing"
         ]
       }
+    }
+  },
+  "paths": {
+    "Filiale 1 verso il server di posta della sede, sui due tunnel dell’overlay": {
+      "flow": {
+        "source": "10.21.10.5",
+        "destination": "10.10.100.25",
+        "protocol": 6,
+        "port": 443
+      },
+      "starts": [
+        "fgt-br1/root (source)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-BR1 - > HUB-WAN1: yes policy 2",
+            "FGT-HQ/OFFICE ADVPN-WAN1 > VL100-SRV: yes policy 4 via ipsec verified",
+            "= delivered VL100-SRV"
+          ],
+          "back": [
+            [
+              "FGT-HQ/OFFICE VL100-SRV > ADVPN-WAN1: yes [session]",
+              "FGT-BR1 HUB-WAN1 > internal: yes via ipsec verified [session]",
+              "= delivered internal"
+            ]
+          ]
+        },
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-BR1 - > HUB-WAN2: yes policy 2",
+            "FGT-HQ/OFFICE ADVPN-WAN2 > VL100-SRV: yes policy 4 via ipsec verified",
+            "= delivered VL100-SRV"
+          ],
+          "back": [
+            [
+              "FGT-HQ/OFFICE VL100-SRV > ADVPN-WAN2: yes [session]",
+              "FGT-BR1 HUB-WAN2 > internal: yes via ipsec verified [session]",
+              "= delivered internal"
+            ]
+          ]
+        }
+      ]
+    },
+    "Sede verso la filiale 1: la stessa rete anche sulla porta dmz della filiale 2": {
+      "flow": {
+        "source": "10.10.10.5",
+        "destination": "10.21.10.9",
+        "protocol": 6,
+        "port": 445
+      },
+      "starts": [
+        "fgt-br2/root (source)",
+        "fgt-hq/OFFICE (source)"
+      ],
+      "routes": [
+        {
+          "outcome": "blocked (maybe)",
+          "forward": [
+            "FGT-BR2 - > -: maybe implicit-deny [start-several]",
+            "= blocked"
+          ]
+        },
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-HQ/OFFICE - > ADVPN-WAN1: yes policy 5 [start-several]",
+            "FGT-BR1 HUB-WAN1 > internal: yes policy 3 via ipsec verified",
+            "= delivered internal"
+          ],
+          "back": [
+            [
+              "FGT-BR1 internal > HUB-WAN1: yes [session]",
+              "FGT-HQ/OFFICE ADVPN-WAN1 > VL10-DATA: yes via ipsec verified [session]",
+              "= delivered VL10-DATA"
+            ]
+          ]
+        },
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-HQ/OFFICE - > ADVPN-WAN2: yes policy 5 [start-several]",
+            "FGT-BR1 HUB-WAN2 > internal: yes policy 3 via ipsec verified",
+            "= delivered internal"
+          ],
+          "back": [
+            [
+              "FGT-BR1 internal > HUB-WAN2: yes [session]",
+              "FGT-HQ/OFFICE ADVPN-WAN2 > VL10-DATA: yes via ipsec verified [session]",
+              "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Sede verso il DNS del datacenter, nel tunnel statico e tra le VDOM": {
+      "flow": {
+        "source": "10.10.10.5",
+        "destination": "10.40.100.53",
+        "protocol": 17,
+        "port": 53
+      },
+      "start": {
+        "device": "fgt-hq",
+        "context": "OFFICE"
+      },
+      "starts": [
+        "fgt-hq/OFFICE (given)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways (maybe)",
+          "forward": [
+            "FGT-HQ/OFFICE - > VPN-DC: yes policy 12",
+            "FGT-DC/EXTRANET VPN-HQ > vlce1: maybe policy 2 via ipsec verified",
+            "FGT-DC/CORE vlce0 > x1: yes policy 1 via vdom-link",
+            "= delivered x1"
+          ],
+          "back": [
+            [
+              "FGT-DC/CORE x1 > vlce0: yes [session]",
+              "FGT-DC/EXTRANET vlce1 > VPN-HQ: yes via vdom-link [session]",
+              "FGT-HQ/OFFICE VPN-DC > VL10-DATA: yes via ipsec verified [session]",
+              "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Assistenza dalla sede al Wi-Fi ospiti del centro stella: passa ma non torna": {
+      "flow": {
+        "source": "10.10.10.5",
+        "destination": "10.10.70.20",
+        "protocol": 6,
+        "port": 443
+      },
+      "start": {
+        "device": "fgt-hq",
+        "context": "OFFICE"
+      },
+      "starts": [
+        "fgt-hq/OFFICE (given)"
+      ],
+      "routes": [
+        {
+          "outcome": "one-way",
+          "forward": [
+            "FGT-HQ/OFFICE - > VL900-CORE: yes policy 13",
+            "SW-HQ-CORE Vlan900 > Vlan70: yes no-acl via subnet",
+            "= delivered Vlan70"
+          ],
+          "back": [
+            [
+              "SW-HQ-CORE Vlan70 > -: no acl",
+              "= blocked"
+            ]
+          ]
+        }
+      ]
+    },
+    "Filiale 1 verso la filiale 2: scorciatoia ADVPN o passaggio dall’hub": {
+      "flow": {
+        "source": "10.21.10.5",
+        "destination": "10.22.10.9",
+        "protocol": 6,
+        "port": 443
+      },
+      "starts": [
+        "fgt-br1/root (source)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways (maybe)",
+          "forward": [
+            "FGT-BR1 - > HUB-WAN1: yes policy 2",
+            "FGT-BR2 HUB-WAN1 > internal: maybe policy 3 via shortcut verified [rpf-maybe]",
+            "= delivered internal"
+          ],
+          "back": [
+            [
+              "FGT-BR2 internal > HUB-WAN1: yes [session]",
+              "FGT-BR1 HUB-WAN1 > internal: yes via shortcut verified [session]",
+              "= delivered internal"
+            ]
+          ]
+        },
+        {
+          "outcome": "both-ways (maybe)",
+          "forward": [
+            "FGT-BR1 - > HUB-WAN2: yes policy 2",
+            "FGT-HQ/OFFICE ADVPN-WAN2 > ADVPN-WAN1: yes policy 3 via ipsec verified",
+            "FGT-BR2 HUB-WAN1 > internal: maybe policy 3 via ipsec verified [rpf-maybe]",
+            "= delivered internal"
+          ],
+          "back": [
+            [
+              "FGT-BR2 internal > HUB-WAN1: yes [session]",
+              "FGT-HQ/OFFICE ADVPN-WAN1 > ADVPN-WAN2: yes via ipsec verified [session]",
+              "FGT-BR1 HUB-WAN2 > internal: yes via ipsec verified [session]",
+              "= delivered internal"
+            ]
+          ]
+        }
+      ]
+    },
+    "Ospiti del centro stella verso il DNS del datacenter: passa il centro stella, non la sede": {
+      "flow": {
+        "source": "10.10.70.20",
+        "destination": "10.40.100.53",
+        "protocol": 17,
+        "port": 53
+      },
+      "starts": [
+        "sw-hq-core/default (source)"
+      ],
+      "routes": [
+        {
+          "outcome": "blocked",
+          "forward": [
+            "SW-HQ-CORE - > Vlan900: yes passed",
+            "FGT-HQ/OFFICE VL900-CORE > -: no implicit-deny via subnet",
+            "= blocked"
+          ]
+        }
+      ]
+    },
+    "Campus verso il server della sede, senza la tabella di routing": {
+      "flow": {
+        "source": "10.30.10.5",
+        "destination": "10.10.100.25",
+        "protocol": 6,
+        "port": 443
+      },
+      "starts": [
+        "fgt-campus/root (source)"
+      ],
+      "routes": [
+        {
+          "outcome": "stopped (maybe)",
+          "forward": [
+            "FGT-CAMPUS - > -: maybe policy 1",
+            "= dynamic-route wan1"
+          ]
+        }
+      ]
+    },
+    "Posta da Internet al server della sede, tramite il VIP": {
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "203.0.113.3",
+        "protocol": 6,
+        "port": 25
+      },
+      "starts": [
+        "fgt-hq/OFFICE (destination)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-HQ/OFFICE wan1 > VL100-SRV: yes policy 6",
+            "= delivered VL100-SRV"
+          ],
+          "back": [
+            [
+              "FGT-HQ/OFFICE VL100-SRV > wan1: yes [session, nat-undone]",
+              "= delivered wan1"
+            ]
+          ]
+        }
+      ]
+    },
+    "Filiale 1 verso Internet": {
+      "flow": {
+        "source": "10.21.10.5",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 443
+      },
+      "starts": [
+        "fgt-br1/root (source)"
+      ],
+      "routes": [
+        {
+          "outcome": "leaves",
+          "forward": [
+            "FGT-BR1 - > wan1: yes policy 1",
+            "= internet wan1"
+          ]
+        },
+        {
+          "outcome": "leaves",
+          "forward": [
+            "FGT-BR1 - > wan2: yes policy 1",
+            "= internet wan2"
+          ]
+        }
+      ]
     }
   },
   "cleanup": {

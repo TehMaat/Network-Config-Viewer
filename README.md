@@ -27,7 +27,7 @@ It shows a customer's network infrastructure from the configuration backups of i
 
 - **Reads** configs and show outputs of FortiGate (FortiOS 7.0–8.0, VDOMs too), managed FortiSwitches and FortiAPs, Cisco IOS and IOS-XE and Cisco Small Business, also from zip and tar archives.
 - **Views for each device**: ports, VLANs, ACLs, policies in their real order with IP search, objects, routing, IPsec VPN, SD-WAN, always linked to the line of the original config.
-- **Analysis**: try a flow on the policies and ACLs, cleanup report, comparison of two versions of the same device.
+- **Analysis**: try a flow on the policies and ACLs, and across the sites from one device to the next, there and back; cleanup report, comparison of two versions of the same device.
 - **The whole customer**: infrastructure map with the problems found by comparing the devices, VPN view with ADVPN, manual corrections, export to draw.io, PNG, SVG and Excel.
 - **Never changes the configs**: they are copied or downloaded exactly as the file.
 - Interface in English and Italian, light or dark theme.

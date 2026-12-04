@@ -1890,5 +1890,83 @@
     "same_one": "{{count}} line unchanged",
     "same_other": "{{count}} lines unchanged",
     "hunk": "Lines {{a}} → {{b}}"
+  },
+  "pathLookup": {
+    "open": "Try a flow across the sites",
+    "title": "Try a flow across the sites",
+    "help": "Follows the flow from one device to the next along the links of the map up to the destination, then the answer. With more than one possible way all are shown, grouped by outcome.",
+    "start": "Starts from",
+    "startAuto": "the gateway of the source",
+    "summary": "{{ways}}, starting from {{starts}}.",
+    "ways_one": "{{count}} way",
+    "ways_other": "{{count}} ways",
+    "noStart": "No device has the source in one of its networks, and the destination is not a public address of the client: choose the device the flow starts from.",
+    "truncated": "There are more ways than the ones followed: the first {{count}} are shown.",
+    "outcome": {
+      "both-ways": "Passes and comes back",
+      "one-way": "Passes but does not come back",
+      "blocked": "Blocked",
+      "leaves": "Leaves the client",
+      "stopped": "Cannot be followed to the end"
+    },
+    "outcomeHelp": {
+      "both-ways": "The flow reaches the destination and the answer comes back to the source.",
+      "one-way": "The flow arrives, but the answer is blocked or goes elsewhere: a classic problem with VPNs.",
+      "blocked": "A device on the way does not let it pass.",
+      "leaves": "The flow goes out to Internet or to a device that is not part of the client: it is not followed from there.",
+      "stopped": "The way depends on something that cannot be known offline, or it repeats itself: the reason is at the end of the way."
+    },
+    "way": "Way {{n}}",
+    "there": "There",
+    "back": "Back",
+    "backN": "Back {{n}}",
+    "noBack": "The way back is followed only when the flow reaches the destination.",
+    "detail": "Detail",
+    "hideDetail": "Hide",
+    "showOnMap": "On the map",
+    "openMap": "Open on the map",
+    "decision": {
+      "policy": "Policy {{policy}} decides.",
+      "intrazone": "Same zone {{zone}}, with intrazone allow: it passes without a policy.",
+      "implicit-deny": "No policy matches: the implicit policy blocks it.",
+      "local-in": "The destination is an address of the FortiGate ({{interface}}).",
+      "local-out": "The source is an address of the FortiGate ({{interface}}): it leaves without a policy.",
+      "no-route": "No route to the destination.",
+      "blackhole": "The route to the destination is a blackhole."
+    },
+    "note": {
+      "rpf-fails": "No route to the source goes through {{name}}: the reverse path check of FortiOS drops the flow.",
+      "rpf-maybe": "In the config no route to the source goes through {{name}}, but the device learns routes with BGP or OSPF: the reverse path check is to be verified.",
+      "snat": "The policy translates the source: the devices after it see {{name}}.",
+      "local-out": "It starts from the device itself: only the routes count.",
+      "session": "The session of the way there lets the answer pass.",
+      "no-session": "The way there does not cross this FortiGate: without its session the answer is dropped.",
+      "asymmetric": "The answer comes in from {{name}}, but the way there went out of {{other}}: without a session on that interface it is dropped.",
+      "nat-undone": "The answer goes back to the original addresses, before the VIP or the NAT.",
+      "start-several": "The source is in a network of more than one device ({{list}}): it is followed from each. If it is an overlapping address, choose where it starts."
+    },
+    "link": {
+      "next-hop": "next hop without a link on the map",
+      "vdom-link": "VDOM link",
+      "text": "from {{from}} to {{to}}: {{kind}}, {{how}}"
+    },
+    "end": {
+      "delivered": "Arrived: the destination is in the network of {{interface}}.",
+      "device": "Arrived: the destination is an address of the device ({{interface}}).",
+      "blocked": "It stops here: blocked.",
+      "internet": "It goes out to Internet from {{interface}}: it is not followed from here.",
+      "outside": "It goes out of {{interface}} to a device that is not part of the client.",
+      "outsideGateway": "It goes out of {{interface}} to {{gateway}}, which is not a device of the client.",
+      "unknown-next": "From {{interface}} it may go to more than one device ({{list}}) and offline there is no knowing which: it stops here.",
+      "dynamic-route": "The way out ({{list}}) comes only from the default route of the config, but the device learns routes with BGP or OSPF: without the routing table of the shows the way is not known, and it stops here.",
+      "no-start": "No device to start from.",
+      "loop": "The way comes back to a device already crossed: it stops so as not to go round in circles.",
+      "max-hops": "Too many steps: it stops so as not to go round in circles."
+    },
+    "result": {
+      "yes": "passes",
+      "no": "blocked",
+      "maybe": "to verify"
+    }
   }
 }

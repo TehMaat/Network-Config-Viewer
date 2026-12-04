@@ -36,11 +36,21 @@ export function parseManagedViewId(id: string | null): { file: string; serial: s
 export const deviceViewId = (device: { file: string; managedBy?: string; serial?: string }) =>
   device.managedBy && device.serial ? managedViewId(device.file, device.serial) : device.file;
 
-/** What the map shows when it opens from elsewhere: a link or a node. */
-export interface MapFocus {
+/** A link or a node chosen on the map. */
+export interface MapSelection {
   kind: 'link' | 'node';
   id: string;
 }
+
+/** The devices and the links of a way of a flow across the sites (#30), lit on the map. */
+export interface MapTrace {
+  kind: 'path';
+  devices: string[];
+  links: string[];
+}
+
+/** What the map shows when it opens from elsewhere: a link, a node or the way of a flow. */
+export type MapFocus = MapSelection | MapTrace;
 
 export const EMPTY_INFRASTRUCTURE: Infrastructure = {
   devices: [],

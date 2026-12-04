@@ -1009,7 +1009,7 @@
         "mgmt 10.40.99.250/24",
         "port1 203.0.113.130/28",
         "port2 198.51.100.130/28",
-        "x1 10.40.0.1/24",
+        "x1 10.40.100.1/24",
         "vlce0 10.254.1.1/30",
         "vlce1 10.254.1.2/30"
       ],
@@ -1082,13 +1082,16 @@
         "services": "0 + 1 built in",
         "serviceGroups": [],
         "policies": [
-          "1. #1 DC-verso-Internet vlce1>port1,port2 LAN-DC>all ALL accept nat log all"
+          "1. #1 DC-verso-Internet vlce1>port1,port2 LAN-DC>all ALL accept nat log all",
+          "2. #2 Sede-verso-DC VPN-HQ>vlce1 LAN-HQ>LAN-DC ALL accept log all",
+          "3. #3 DC-verso-Sede vlce1>VPN-HQ LAN-DC>LAN-HQ ALL accept log all"
         ],
         "vips": [],
         "ippools": [],
         "routing": {
           "statics": [
-            "10.40.0.0/16 vlce1 10.254.1.1 ad 10"
+            "10.40.0.0/16 vlce1 10.254.1.1 ad 10",
+            "10.10.0.0/16 VPN-HQ ad 10"
           ],
           "policyRoutes": [],
           "ospf": [],
@@ -1102,10 +1105,10 @@
         "sdwan": null
       }
     ],
-    "references": 44,
+    "references": 53,
     "coverage": {
-      "total": 408,
-      "understood": 316,
+      "total": 436,
+      "understood": 344,
       "ignored": 39,
       "unknown": 53
     }
@@ -1129,10 +1132,10 @@
       "vip"
     ],
     "warnings": [
-      "policy-disabled OFFICE 535",
-      "policy-any-any OFFICE 535",
-      "policy-no-log OFFICE 549",
-      "policy-all-management OFFICE 549"
+      "policy-disabled OFFICE 540",
+      "policy-any-any OFFICE 540",
+      "policy-no-log OFFICE 554",
+      "policy-all-management OFFICE 554"
     ],
     "interfaces": {
       "kinds": {
@@ -1206,7 +1209,7 @@
         "zones": [
           "OVERLAY: ADVPN-WAN1 ADVPN-WAN2"
         ],
-        "addresses": "12 + 1 built in",
+        "addresses": "13 + 1 built in",
         "addressGroups": [
           "GRP-CORPORATE 6",
           "GRP-DNS 2"
@@ -1226,7 +1229,9 @@
           "8. #8 Stampa-dalle-filiali OVERLAY>VL10-DATA GRP-CORPORATE>LAN-HQ STAMPA accept log all",
           "9. #9 Test-temporaneo VL10-DATA>wan1 all>all ALL accept nat disabled log utm",
           "10. #10 Assistenza-remota wan1>VL99-MGMT all>LAN-HQ SSH accept log disable",
-          "11. #11 Blocca-ospiti-verso-sede VL50-GUEST>VL10-DATA,VL100-SRV NET-GUEST>LAN-HQ ALL deny log all"
+          "11. #11 Blocca-ospiti-verso-sede VL50-GUEST>VL10-DATA,VL100-SRV NET-GUEST>LAN-HQ ALL deny log all",
+          "12. #12 Sede-verso-Datacenter VL10-DATA>VPN-DC LAN-HQ>LAN-DC ALL accept log all",
+          "13. #13 Assistenza-WiFi-ospiti VL10-DATA>VL900-CORE LAN-HQ>NET-OSPITI-CORE HTTPS accept log all"
         ],
         "vips": [
           "VIP-MAIL-SMTP 203.0.113.3 > 10.10.100.25"
@@ -1288,11 +1293,11 @@
         "sdwan": null
       }
     ],
-    "references": 97,
+    "references": 105,
     "coverage": {
-      "total": 733,
-      "understood": 630,
-      "ignored": 45,
+      "total": 763,
+      "understood": 659,
+      "ignored": 46,
       "unknown": 58
     }
   },
