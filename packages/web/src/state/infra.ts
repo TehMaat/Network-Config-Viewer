@@ -4,7 +4,9 @@
 import {
   correlate,
   hostKey,
+  managedSwitchId,
   type CorrelationInput,
+  type DeviceState,
   type Infrastructure,
   type Link,
   type MapEdits,
@@ -70,6 +72,18 @@ export function buildInfrastructure(
   links: ShowLinks,
   edits?: MapEdits,
 ): Infrastructure {
+  const inputs = correlationInputs(groups, links);
+  return inputs.length > 0 ? correlate(inputs, edits) : EMPTY_INFRASTRUCTURE;
+}
+
+/**
+ * The current configuration of every device with its shows; a FortiGate also with the shows
+ * taken on its FortiSwitches that have no configuration of their own (#41).
+ */
+export function correlationInputs(
+  groups: readonly DeviceGroup[],
+  links: ShowLinks,
+): CorrelationInput[] {
   const inputs: CorrelationInput[] = [];
   for (const group of groups) {
     const entry = group.current;
@@ -79,14 +93,20 @@ export function buildInfrastructure(
       effectiveDetection(entry.detection, entry.overrides).hostname.value ??
       model.hostname ??
       group.hostname;
+    const switchStates: Record<string, DeviceState> = {};
+    for (const sw of model.managedSwitches ?? []) {
+      const state = deviceState(links.showsOf.get(managedSwitchId(entry.id, sw.serial)));
+      if (state) switchStates[sw.serial] = state;
+    }
     inputs.push({
       hostname,
       file: entry.id,
       model,
       state: deviceState(links.showsOf.get(entry.id)),
+      ...(Object.keys(switchStates).length > 0 ? { switchStates } : {}),
     });
   }
-  return inputs.length > 0 ? correlate(inputs, edits) : EMPTY_INFRASTRUCTURE;
+  return inputs;
 }
 
 /** The other side of the links of a device, for its views: ports, tunnels, BGP sessions. */

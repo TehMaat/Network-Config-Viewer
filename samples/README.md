@@ -15,6 +15,8 @@ Le config descrivono una rete immaginaria: una sede, tre filiali, un campus e un
 | | `fgt-br2-60f-fortios-7.4.conf` | FortiGate 60F, filiale 2, con la porta dmz ancora all'indirizzo di fabbrica e il tunnel WAN2 senza proposte in comune con l'hub | FortiOS 7.4 |
 | | `fgt-campus-200f-fortios-7.6.conf` | FortiGate 200F con **due FortiSwitch 248E-POE gestiti in coppia MCLAG** (ICL sulle porte 47 e 48, FortiLink sulla 49, trunk MCLAG verso gli switch delle aule sulla 45, porte 50–52 di riserva spente) e **quattro FortiAP 231F** con due SSID (aziendale con RADIUS e ospiti), certificato e messaggio su più righe, VPN verso la sede con la versione IKE di default e BGP sull'overlay | FortiOS 7.6 |
 | | `fgt-dc-120g-fortios-8.0-vdom.conf` | FortiGate 120G, datacenter, **VDOM multiple**, eBGP verso due provider, tunnel statico VPN-HQ verso la sede, policy e oggetti da pulire | FortiOS 8.0 |
+| `fortiswitch/` | `fsw-dc-01-124f-fortiswitchos-7.6.conf` | FortiSwitch 124F-FPOE **standalone** nel datacenter (#41): server nella VLAN 100, NAS nella 110, un hypervisor in trunk e un trunk LACP verso il secondo hypervisor, telecamera e AP in PoE, uplink in porta 28 verso la x1 di FGT-DC, SVI di gestione nella VLAN 100 | FortiSwitchOS 7.6 |
+| | `fsw-campus-01-248e-fortiswitchos-7.6.conf` | la config presa **sullo switch** di FSW-CAMPUS-01, gestito da FGT-CAMPUS (#41): l'app la unisce allo switch del FortiGate. Due differenze volute con il FortiGate, descritte [più sotto](#problemi-voluti) | FortiSwitchOS 7.6 |
 | `cisco-ios/` | `sw-br1-acc-c2960x-ios-15.2-stack.txt` | Catalyst 2960-X, **stack di 2**, fine riga Windows (CRLF), **VTP server**: le VLAN non sono nella config ma solo nello show | IOS 15.2 |
 | | `sw-hq-acc1-c3850-iosxe-16.12-stack.txt` | Catalyst 3850, **stack di 2**, port security con MAC sticky, PoE statico sugli AP | IOS-XE 16.12 |
 | | `sw-hq-acc2-c9200-iosxe-17.9.txt` | Catalyst 9200, singolo, **802.1X e MAB** | IOS-XE 17.9 |
@@ -31,11 +33,13 @@ Le config descrivono una rete immaginaria: una sede, tre filiali, un campus e un
 | | `sw-br3-acc_sessione.txt` | log di sessione del CBS350 con i formati Small Business: versione, inventario, porte, VLAN, vicini LLDP, tabella MAC e PoE | Small Business 3.4 |
 | | `fgt-hq_sessione.txt` | log di sessione del FortiGate di sede, con i prompt delle VDOM (`config vdom`, `edit OFFICE`): interfacce, tunnel con i peer dial-up e il tunnel verso il datacenter, gateway IKE, routing e BGP | FortiOS 7.2 |
 | | `fgt-br1_sessione.txt` | log di sessione della filiale 1: stato, health check e regole SD-WAN, tunnel con la scorciatoia ADVPN aperta verso la filiale 2, routing e BGP | FortiOS 7.0 |
-| | `fgt-campus_sessione.txt` | log di sessione del FortiGate del campus: stato, stato dei due FortiSwitch gestiti e MAC sulle loro porte, con porte configurate senza MAC | FortiOS 7.6 |
+| | `fgt-campus_sessione.txt` | log di sessione del FortiGate del campus: stato, stato dei due FortiSwitch gestiti e MAC sulle loro porte, con porte configurate senza MAC, vicini LLDP e PoE di ogni switch (`diagnose switch-controller switch-info lldp` e `poe`) | FortiOS 7.6 |
+| | `fsw-dc-01_sessione.txt` | log di sessione del FortiSwitch del datacenter: stato, porte, tabella MAC (con il trunk verso il secondo hypervisor), vicini LLDP e PoE | FortiSwitchOS 7.6 |
+| | `fsw-campus-02_sessione.txt` | log di sessione preso sullo switch gestito FSW-CAMPUS-02, che non ha una config sua tra i file: l'app lo dà allo switch del FortiGate dal numero di serie e dall'hostname | FortiSwitchOS 7.6 |
 | `versioni/` | `sw-hq-core-c9300-iosxe-17.12-stack_2025-06-30.txt` | versione precedente del 9300 di sede: data dell'ultima modifica scritta nella config, porte di riserva poi diventate prese, il LAG verso SW-HQ-ACC3 che ancora non c'era, altro rack | IOS-XE 17.12 |
 | | `fgt-br1-60f-fortios-7.0_2025-05-12.conf` | versione precedente del FortiGate della filiale 1, senza i profili di sicurezza sulla policy verso Internet, con una policy di prova poi tolta, due policy in un altro ordine e l'indirizzo del syslog sbagliato: la data è nel nome del file, perché FortiOS non la scrive nella config | FortiOS 7.0 |
 
-[`mappa-esempio.json`](mappa-esempio.json) è la mappa del cliente di esempio modificata a mano (#15, parte 3), come l'app la salva in `map.json`: lo switch del datacenter e i server della DMZ aggiunti come nodi, con i loro cavi; un cavo verso lo switch del vecchio magazzino, che non è più tra gli apparati, ed è segnalato; il LAG di SW-HQ-ACC3, dedotto dalle descrizioni, confermato a mano. I test del core e del server la leggono entrambi.
+[`mappa-esempio.json`](mappa-esempio.json) è la mappa del cliente di esempio modificata a mano (#15, parte 3), come l'app la salva in `map.json`: lo switch di gestione fuori banda del datacenter e i server della DMZ aggiunti come nodi, con i loro cavi; un cavo verso lo switch del vecchio magazzino, che non è più tra gli apparati, ed è segnalato; il LAG di SW-HQ-ACC3, dedotto dalle descrizioni, confermato a mano. I test del core e del server la leggono entrambi.
 
 [`rack-esempio.json`](rack-esempio.json) sono i rack del cliente di esempio (#31), come l'app li salva in `rack.json`: il CED e il rack del primo piano della sede, con patch panel, passacavi, i membri degli stack, il FortiGate, mensola, pannello cieco, PDU e UPS, e il rack della filiale 1. Le prese del patch panel PP-1C del piano e di PP-F1 della filiale sono in parte rilevate (#32): alcune collegate alle porte degli switch, una libera con la sua nota, le altre con il solo nome, per le proposte dalle descrizioni delle porte. Nel rack del piano c'è apposta SW-HQ-MAG, lo switch del vecchio magazzino che non è più tra gli apparati: resta al suo posto ed è segnalato. Anche questi li leggono i test del core e del server.
 
@@ -61,6 +65,7 @@ Per ogni controllo di coerenza (#15, parte 2) gli esempi hanno almeno un problem
 | Rotte attese | FGT-BR1 | negli show manca 10.30.0.0/16, che il campus annuncia in BGP |
 | Descrizioni | SW-HQ-CORE Gi3/0/48 | la descrizione nomina SW-HQ-ACC1, CDP vede SW-HQ-ACC2 |
 | LLDP e CDP | SW-BR2-ACC Gi1/0/28 | LLDP e CDP spenti (`no lldp run`, `no cdp run`): il cavo verso FGT-BR2 resta dedotto dalla descrizione |
+| FortiSwitch da due fonti | FSW-CAMPUS-01 port5 e port50 | nella config presa sullo switch la port5 ha la VLAN nativa 10 e la 20 con tag, mentre il FortiGate la mette solo nella 20; la port50 è accesa sullo switch e spenta sul FortiGate |
 | ADVPN | FGT-CAMPUS | la policy verso l'overlay permette solo le reti della sede e del datacenter: le scorciatoie verso le filiali non possono partire |
 
 ## Da pulire
@@ -121,7 +126,8 @@ La sintassi segue quella reale, ma non tutto è verificato su un apparato vero:
 
 - le config **FortiOS 8.0** seguono la sintassi della 7.6 con l'intestazione della 8.0, perché i riferimenti pubblici sulla 8.0 sono pochi;
 - le config **Cisco Small Business** riprendono la struttura delle versioni 2.x–4.x, ma alcuni comandi possono differire tra modelli e firmware;
-- gli output dei comandi per i **FortiSwitch gestiti** (`execute switch-controller get-conn-status` e `diagnose switch-controller switch-info mac-table`) sono scritti senza un output reale di riferimento: i loro formati sono da verificare;
+- gli output dei comandi per i **FortiSwitch gestiti** (`execute switch-controller get-conn-status` e `diagnose switch-controller switch-info mac-table`, `lldp` e `poe`) sono scritti senza un output reale di riferimento: i loro formati sono da verificare;
+- le config e gli output dei comandi dei **FortiSwitch** (FortiSwitchOS 7.6: `diagnose switch physical-ports summary`, `diagnose switch mac-address list`, `get switch lldp neighbors-summary` e `neighbors-detail`, `get switch poe inline-status`) seguono la documentazione pubblica, senza un output reale di riferimento: anche questi formati sono da verificare;
 - le config sono più corte di quelle reali: mancano molte sezioni con i valori di default.
 
 Quando un parser sbaglia su una config reale, le righe che danno problemi (con i valori sensibili cambiati a mano) servono a correggere sia il parser sia questi esempi.

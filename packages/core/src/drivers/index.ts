@@ -3,15 +3,17 @@ import type { DeviceModel } from '../model/types';
 import type { SyntaxTree } from '../syntax/types';
 import { buildCiscoModel } from './cisco';
 import { buildFortiosModel } from './fortios';
+import { buildFortiswitchModel } from './fortiswitch';
 
 export { buildCiscoModel, parseAclEntry, poeCapable, type DriverInput } from './cisco';
 export { DriverContext, findWord, type SymbolKind } from './context';
 export { buildFortiosModel, parsePortRanges, tokenize, type Token } from './fortios';
+export { buildFortiswitchModel, fortiswitchDownlinks } from './fortiswitch';
 export { builtinAddresses, builtinServices } from './fortios-builtins';
 export * from './defaults';
 
 /** Operating systems that have a driver: the others are only shown as text. */
-export const MODEL_OS: readonly OsId[] = ['fortios', 'ios', 'ios-xe', 'cisco-sb'];
+export const MODEL_OS: readonly OsId[] = ['fortios', 'fortiswitchos', 'ios', 'ios-xe', 'cisco-sb'];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
   return os !== undefined && MODEL_OS.includes(os);
@@ -62,6 +64,8 @@ export function buildModel(
       return buildCiscoModel(input);
     case 'fortios':
       return buildFortiosModel(input);
+    case 'fortiswitchos':
+      return buildFortiswitchModel(input);
     default:
       return null;
   }

@@ -22,7 +22,7 @@ async function exampleClient(page: Page) {
   await openApp(page);
   await page.getByTestId('btn-start-import').click();
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(24);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(28);
 }
 
 async function openRacks(page: Page) {
@@ -192,7 +192,7 @@ test('composes a rack: items only in free units, moved by dragging, kept in the 
   await openRacks(page);
   await expect(page.getByTestId('rack-save-state')).toHaveAttribute('data-state', 'saved');
   await page.reload();
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(24);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(28);
   await openRacks(page);
   await site(page, 'Campus').click();
   await expect(item(page, 'FSW-CAMPUS-01')).toHaveAttribute('data-unit', '12');

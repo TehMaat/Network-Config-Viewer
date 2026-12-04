@@ -4,6 +4,17 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-04
+
+### New
+- **FortiSwitch read on the switch itself** (#41): the configuration of a FortiSwitch (FortiSwitchOS 7.6 and later) is read like the other switches: ports with their VLANs, PoE and state, trunks (also MCLAG and FortiLink), VLANs, system interfaces and static routes. A standalone FortiSwitch has the views of a switch and its place on the map, with its cables from the port descriptions and LLDP. The factory address of the management port (192.168.1.99), the same on every FortiSwitch, is never a duplicate address.
+- **Shows of the FortiSwitch** (#41): from the switch, port state, MAC table, LLDP neighbours and PoE (`diagnose switch physical-ports summary`, `diagnose switch mac-address list`, `get switch lldp neighbors-summary` and `neighbors-detail`, `get switch poe inline-status`); from the FortiGate, LLDP neighbours and PoE of every managed switch (`diagnose switch-controller switch-info lldp` and `poe`). The shows taken on a managed switch go with it, by hostname or serial number. Their formats still have to be checked against real outputs.
+- **The same FortiSwitch from two sources** (#41): the configuration taken on a managed switch joins the switch of the FortiGate, which stays the main source: the switch adds its version, management address and system interfaces, and its page opens the file. The ports the FortiGate and the switch set differently (VLANs, port up or down) are new problems of the consistency checks, with the lines of both files.
+- **Examples** (#41): FSW-DC-01, a standalone FortiSwitch in the datacenter with its shows, the configuration of FSW-CAMPUS-01 with two differences from its FortiGate, and a session on FSW-CAMPUS-02.
+
+### Upgrade notes
+- In the example client, the node added by hand in the datacenter is now the out-of-band management switch on the `mgmt` port of FGT-DC, because the datacenter switch on `x1` is a device of the client (#41).
+
 ## [0.11.0] - 2026-12-04
 
 ### New

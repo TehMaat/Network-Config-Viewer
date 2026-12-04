@@ -1,6 +1,7 @@
 // Correlation (#15, chapter 3 of the study, principle 2): the devices of a client put together.
 // It finds the links between them, the sites they are in and the nodes outside the client.
 
+import { isFirewall } from '../model/types';
 import { hostKey } from '../show/assign';
 import { findCables } from './cables';
 import { findProblems } from './checks';
@@ -9,6 +10,7 @@ import { editLinks, editSites, type MapEdits } from './edits';
 import { findInternet, findOspf, findSubnets } from './l3';
 import { LinkSet } from './links';
 import { findManaged, withManagedSwitches } from './managed';
+export { withManagedSwitches } from './managed';
 import { assignSites } from './sites';
 import {
   INTERNET,
@@ -110,7 +112,7 @@ export function correlate(
       key: d.key,
       hostname: d.input.hostname,
       file: d.input.file,
-      type: m.vendor === 'fortinet' && m.os !== 'fortiswitchos' ? 'firewall' : 'switch',
+      type: isFirewall(m) ? 'firewall' : 'switch',
       vendor: m.vendor,
       os: m.os,
       ...(m.version ? { version: m.version } : {}),
@@ -124,6 +126,7 @@ export function correlate(
         ? {
             managedBy: hostKey(d.input.managedBy),
             ...(d.input.serial ? { serial: d.input.serial } : {}),
+            ...(d.input.own ? { ownFile: d.input.own.file } : {}),
           }
         : {}),
     };

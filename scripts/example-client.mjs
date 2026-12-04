@@ -23,7 +23,7 @@ const sha256 = (/** @type {Uint8Array} */ bytes) =>
 export function sampleFilesByName() {
   /** @type {Map<string, string>} */
   const out = new Map();
-  for (const dir of ['fortigate', 'cisco-ios', 'cisco-sb', 'show', 'versioni']) {
+  for (const dir of ['fortigate', 'fortiswitch', 'cisco-ios', 'cisco-sb', 'show', 'versioni']) {
     for (const name of readdirSync(join(SAMPLES, dir))) out.set(name, join(SAMPLES, dir, name));
   }
   return out;

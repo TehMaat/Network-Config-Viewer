@@ -7,15 +7,16 @@
 import type { Severity } from '../correlate/types';
 import { tokenize } from '../drivers/fortios';
 import { builtinServices } from '../drivers/fortios-builtins';
-import type {
-  Acl,
-  AclEntry,
-  DeviceModel,
-  FirewallPolicy,
-  LogicalContext,
-  ModelWarningCode,
-  ObjectGroup,
-  Src,
+import {
+  isFirewall,
+  type Acl,
+  type AclEntry,
+  type DeviceModel,
+  type FirewallPolicy,
+  type LogicalContext,
+  type ModelWarningCode,
+  type ObjectGroup,
+  type Src,
 } from '../model/types';
 import { serviceText } from '../query/policies';
 import {
@@ -854,7 +855,7 @@ const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warning: 1, info: 2
 export function cleanupReport(model: DeviceModel, lines?: readonly string[]): CleanupReport {
   const findings: CleanupFinding[] = [];
   let notJudged = 0;
-  if (model.vendor === 'fortinet') {
+  if (isFirewall(model)) {
     const uses = lines ? setLineUses(lines) : null;
     for (const ctx of model.contexts) {
       notJudged += policyFindings(ctx, model, findings);

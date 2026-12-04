@@ -114,7 +114,7 @@ const SIGNATURES: Signature[] = [
     version: true,
   },
   {
-    re: /^Version: (FortiGate|FortiWiFi|FortiGateRugged)-/,
+    re: /^Version: (FortiGate|FortiWiFi|FortiGateRugged|FortiSwitch)-/,
     command: 'get system status',
     vendor: 'fortinet',
     version: true,
@@ -248,16 +248,26 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
 
   const forti = findLine(
     lines,
-    /^Version: (FortiGate|FortiWiFi|FortiGateRugged)-(\S+) v(\d+\.\d+\.\d+),build(\d+)/,
+    /^Version: (FortiGate|FortiWiFi|FortiGateRugged|FortiSwitch)-(\S+) v(\d+\.\d+\.\d+),build(\d+)/,
     from,
     to,
   );
   if (forti) {
     const [, family, model, version, build] = forti.match;
-    set('os', detected<OsId>('fortios', rule, forti.index, lines));
+    // A FortiSwitch (#41), with its model as its configuration writes it.
+    const fortiswitch = family === 'FortiSwitch';
+    set('os', detected<OsId>(fortiswitch ? 'fortiswitchos' : 'fortios', rule, forti.index, lines));
     set('version', detected(version!, rule, forti.index, lines));
     set('build', detected(build!, rule, forti.index, lines));
-    set('model', detected(`${family}-${model}`, rule, forti.index, lines));
+    set(
+      'model',
+      detected(
+        fortiswitch ? `FortiSwitch ${model}` : `${family}-${model}`,
+        rule,
+        forti.index,
+        lines,
+      ),
+    );
     const host = findLine(lines, /^Hostname:\s+(\S+)/, from, to);
     if (host) set('hostname', detected(host.match[1]!, rule, host.index, lines));
     return info;

@@ -13,7 +13,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
-import { hasMacTable, portsWithoutMac, type DeviceModel } from '@ncv/core';
+import { hasMacTable, isFirewall, portsWithoutMac, type DeviceModel } from '@ncv/core';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LinkedShow } from '../state/devices';
@@ -38,7 +38,7 @@ export function SummaryView({ model, detection, shows }: Props) {
   const { showSource, state, openFile, infra, deviceKey } = useDeviceView();
   // What does not agree with the other devices of the client (#15, part 2).
   const problems = problemsOf(infra, deviceKey);
-  const switchDevice = model.vendor === 'cisco';
+  const switchDevice = !isFirewall(model);
   const withoutMac = switchDevice ? portsWithoutMac(model, state) : [];
   // Warnings about the real state of a switch (#6): one per device.
   const stateWarnings = switchDevice
@@ -69,33 +69,32 @@ export function SummaryView({ model, detection, shows }: Props) {
 
   const sum = (f: (c: (typeof model.contexts)[number]) => number) =>
     model.contexts.reduce((n, c) => n + f(c), 0);
-  const counts: [string, number][] =
-    model.vendor === 'fortinet'
-      ? [
-          ['interfaces', model.interfaces.length],
-          ['vlanInterfaces', model.interfaces.filter((i) => i.vlanId !== undefined).length],
-          ['policies', sum((c) => c.policies.length)],
-          ['addresses', sum((c) => c.addresses.filter((a) => !a.builtin).length)],
-          ['vips', sum((c) => c.vips.length)],
-          ['statics', sum((c) => c.routing.statics.length)],
-          ['tunnels', sum((c) => c.ipsec.length)],
-          [
-            'bgpNeighbors',
-            sum((c) =>
-              c.routing.bgp ? c.routing.bgp.neighbors.length + c.routing.bgp.ranges.length : 0,
-            ),
-          ],
-        ]
-      : [
-          ['ports', physical.length],
-          ['portsDown', physical.filter((i) => i.shutdown).length],
-          ['lags', model.interfaces.filter((i) => i.kind === 'lag').length],
-          ['svis', model.interfaces.filter((i) => i.kind === 'svi').length],
-          ['vlans', model.vlans.length],
-          ['acls', ctx.acls.length],
-          ['statics', ctx.routing.statics.length],
-          ['bgpNeighbors', ctx.routing.bgp?.neighbors.length ?? 0],
-        ];
+  const counts: [string, number][] = isFirewall(model)
+    ? [
+        ['interfaces', model.interfaces.length],
+        ['vlanInterfaces', model.interfaces.filter((i) => i.vlanId !== undefined).length],
+        ['policies', sum((c) => c.policies.length)],
+        ['addresses', sum((c) => c.addresses.filter((a) => !a.builtin).length)],
+        ['vips', sum((c) => c.vips.length)],
+        ['statics', sum((c) => c.routing.statics.length)],
+        ['tunnels', sum((c) => c.ipsec.length)],
+        [
+          'bgpNeighbors',
+          sum((c) =>
+            c.routing.bgp ? c.routing.bgp.neighbors.length + c.routing.bgp.ranges.length : 0,
+          ),
+        ],
+      ]
+    : [
+        ['ports', physical.length],
+        ['portsDown', physical.filter((i) => i.shutdown).length],
+        ['lags', model.interfaces.filter((i) => i.kind === 'lag').length],
+        ['svis', model.interfaces.filter((i) => i.kind === 'svi').length],
+        ['vlans', model.vlans.length],
+        ['acls', ctx.acls.length],
+        ['statics', ctx.routing.statics.length],
+        ['bgpNeighbors', ctx.routing.bgp?.neighbors.length ?? 0],
+      ];
   // Warnings of the same kind together: a firewall can have many policies to check.
   const warningGroups = [...new Set(model.warnings.map((w) => w.code))].map((code) => ({
     code,

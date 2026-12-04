@@ -3,10 +3,10 @@ import { Dropzone } from '@mantine/dropzone';
 import { useDisclosure } from '@mantine/hooks';
 import { IconUpload } from '@tabler/icons-react';
 import {
+  correlate,
   DEFAULT_LIMITS,
-  managedSwitchModel,
-  managedSwitchState,
   EMPTY_RACKS,
+  withManagedSwitches,
   type MapEdits,
   type ModelHints,
   type RackFile,
@@ -44,8 +44,10 @@ import {
 } from './state/files';
 import { deviceGroups, type DeviceGroup } from './state/groups';
 import {
-  buildInfrastructure,
+  correlationInputs,
   deviceViewId,
+  EMPTY_INFRASTRUCTURE,
+  managedViewId,
   MAP_ID,
   parseManagedViewId,
   RACK_ID,
@@ -324,22 +326,35 @@ export function App() {
   // The devices of the client put together: sites, links and nodes outside the client (#15),
   // with the changes made by hand. The positions change only the drawing, not the links.
   const structure = JSON.stringify(structuralEdits(mapEdits.edits));
+  const inputs = useMemo(() => correlationInputs(groups, links), [groups, links]);
   const infra = useMemo(
-    () => buildInfrastructure(groups, links, JSON.parse(structure) as MapEdits),
-    [groups, links, structure],
+    () =>
+      inputs.length > 0
+        ? correlate(inputs, JSON.parse(structure) as MapEdits)
+        : EMPTY_INFRASTRUCTURE,
+    [inputs, structure],
   );
+  // The FortiSwitches managed by the FortiGates, as the correlation sees them: the switch of
+  // the FortiGate with its own configuration and its shows, when they were loaded (#41).
+  const managedInputs = useMemo(
+    () =>
+      new Map(
+        withManagedSwitches(inputs)
+          .filter((i) => i.managedBy && i.serial)
+          .map((i) => [managedViewId(i.file, i.serial!), i]),
+      ),
+    [inputs],
+  );
+  const managedInput = state.selectedId ? managedInputs.get(state.selectedId) : undefined;
   const modelOf = useCallback(
     (key: string) => {
       const device = infra.devices.find((d) => d.key === key);
-      const model = (device && contentStore.get(device.file)?.model) || null;
+      if (!device) return null;
       // A managed FortiSwitch has the file of its FortiGate, not a model of its own (#15).
-      if (model && device?.managedBy) {
-        const sw = model.managedSwitches?.find((s) => s.serial === device.serial);
-        return sw ? managedSwitchModel(model, sw) : null;
-      }
-      return model;
+      if (device.managedBy) return managedInputs.get(deviceViewId(device))?.model ?? null;
+      return contentStore.get(device.file)?.model ?? null;
     },
-    [infra],
+    [infra, managedInputs],
   );
   // The policy lookup across the sites (#30) needs the real state of every device too.
   const deviceOf = useCallback(
@@ -355,14 +370,10 @@ export function App() {
     (key: string) => {
       const device = infra.devices.find((d) => d.key === key);
       if (!device) return null;
-      const state = deviceState(links.showsOf.get(device.file));
-      if (!device.managedBy) return state;
-      const sw = contentStore
-        .get(device.file)
-        ?.model?.managedSwitches?.find((s) => s.serial === device.serial);
-      return sw ? managedSwitchState(state, sw) : null;
+      if (device.managedBy) return managedInputs.get(deviceViewId(device))?.state ?? null;
+      return deviceState(links.showsOf.get(device.file));
     },
-    [infra, links],
+    [infra, links, managedInputs],
   );
   const { linkedShows, selectedState } = useMemo(() => {
     const shows = state.selectedId ? links.showsOf.get(state.selectedId) : undefined;
@@ -521,17 +532,15 @@ export function App() {
                 onOpenDevice={openDevice}
               />
             </Suspense>
-          ) : managedSwitch && managedModel && managedFortigate?.type === 'text' ? (
+          ) : managedSwitch && managedModel && managedInput && managedFortigate?.type === 'text' ? (
             <ManagedSwitchView
               key={state.selectedId}
               fortigate={managedFortigate}
               fortigateName={managedModel.hostname ?? managedFortigate.name}
               sw={managedSwitch}
-              model={managedSwitchModel(managedModel, managedSwitch)}
-              state={managedSwitchState(
-                deviceState(links.showsOf.get(managedFortigate.id)),
-                managedSwitch,
-              )}
+              model={managedInput.model}
+              state={managedInput.state ?? null}
+              {...(managedInput.own ? { ownFile: managedInput.own.file } : {})}
               infra={infra}
               modelOf={modelOf}
               onOpenFile={openFile}

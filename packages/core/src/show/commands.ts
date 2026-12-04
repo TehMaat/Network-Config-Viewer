@@ -2,9 +2,10 @@ import type { ShowCommandId } from './types';
 
 /**
  * Commands as typed are often abbreviated ("sh int status", "sh mac add", "diag vpn ike gate
- * list"): each word typed must be the beginning of the word of the full command.
+ * list"): each word typed must be the beginning of the word of the full command. With "args"
+ * the command takes values after its words: a serial number, a port.
  */
-const COMMANDS: { id: ShowCommandId; words: string[][] }[] = [
+const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
   { id: 'show version', words: [['show', 'version']] },
   { id: 'show inventory', words: [['show', 'inventory']] },
   { id: 'show interfaces status', words: [['show', 'interfaces', 'status']] },
@@ -51,6 +52,36 @@ const COMMANDS: { id: ShowCommandId; words: string[][] }[] = [
   {
     id: 'diagnose switch-controller switch-info mac-table',
     words: [['diagnose', 'switch-controller', 'switch-info', 'mac-table']],
+    args: true,
+  },
+  // The FortiSwitches seen from the FortiGate (#41): "neighbors-summary", a serial number...
+  {
+    id: 'diagnose switch-controller switch-info lldp',
+    words: [['diagnose', 'switch-controller', 'switch-info', 'lldp']],
+    args: true,
+  },
+  {
+    id: 'diagnose switch-controller switch-info poe',
+    words: [['diagnose', 'switch-controller', 'switch-info', 'poe']],
+    args: true,
+  },
+  // On the FortiSwitch itself (#41).
+  {
+    id: 'diagnose switch mac-address list',
+    words: [['diagnose', 'switch', 'mac-address', 'list']],
+  },
+  {
+    id: 'get switch lldp neighbors-summary',
+    words: [['get', 'switch', 'lldp', 'neighbors-summary']],
+  },
+  {
+    id: 'get switch lldp neighbors-detail',
+    words: [['get', 'switch', 'lldp', 'neighbors-detail']],
+  },
+  { id: 'get switch poe inline-status', words: [['get', 'switch', 'poe', 'inline-status']] },
+  {
+    id: 'diagnose switch physical-ports summary',
+    words: [['diagnose', 'switch', 'physical-ports', 'summary']],
   },
 ];
 
@@ -70,8 +101,8 @@ export function commandId(typed: string): ShowCommandId | undefined {
   let bestLength = 0;
   for (const command of COMMANDS) {
     for (const full of command.words) {
-      if (words.length !== full.length) continue;
-      if (words.every((w, i) => full[i]!.startsWith(w)) && full.length > bestLength) {
+      if (command.args ? words.length < full.length : words.length !== full.length) continue;
+      if (full.every((f, i) => f.startsWith(words[i]!)) && full.length > bestLength) {
         best = command.id;
         bestLength = full.length;
       }

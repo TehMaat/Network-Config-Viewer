@@ -79,7 +79,7 @@ export function mergeStates(parts: { file: string; state: DeviceState }[]): Devi
     out.model ??= state.model;
     out.uptime ??= state.uptime;
     for (const s of state.serials) if (!out.serials.includes(s)) out.serials.push(s);
-    const tag = <T extends object>(items: T[]) => items.map((x) => ({ ...x, file }));
+    const tag = <T extends object>(items: T[]) => items.map((x) => ({ file, ...x }));
     for (const u of tag(state.units)) {
       const existing = out.units.find((x) => x.member === u.member);
       if (existing)
@@ -111,6 +111,10 @@ export function mergeStates(parts: { file: string; state: DeviceState }[]): Devi
     add(out.switchMacs, tag(state.switchMacs), (m) =>
       [m.switch, m.mac, m.vlan ?? '', m.port].join('|'),
     );
+    add(out.switchNeighbors, tag(state.switchNeighbors), (n) =>
+      [n.switch, n.protocol, n.local, n.device, n.port ?? ''].join('|'),
+    );
+    add(out.switchPoe, tag(state.switchPoe), (p) => [p.switch, p.port].join('|'));
     out.commands.push(...tag(state.commands));
   }
   out.units.sort((a, b) => a.member - b.member);

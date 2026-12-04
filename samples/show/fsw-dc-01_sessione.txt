@@ -1,0 +1,151 @@
+FSW-DC-01 # get system status
+Version: FortiSwitch-124F-FPOE v7.6.2,build1103,250312 (GA)
+Serial-Number: S124FFTF23000101
+BIOS version: 04000004
+System Part-Number: P27412-03
+Burn in MAC: 00:00:5e:00:53:c0
+Hostname: FSW-DC-01
+Distribution: International
+Branch point: 1103
+System time: Fri Nov 21 10:02:41 2026
+
+FSW-DC-01 # diagnose switch physical-ports summary
+ Portname    Status  Tpid  Vlan  Duplex  Speed  Flags         Discard
+ __________  ______  ____  ____  ______  _____  ____________  _________
+ port1       up      8100  100   full    1G     QS,  ,        none
+ port2       up      8100  100   full    1G     QS,  ,        none
+ port3       up      8100  100   full    1G     QS,  ,        none
+ port4       up      8100  100   full    1G     QS,  ,        none
+ port5       up      8100  100   full    1G     QS,  ,        none
+ port6       up      8100  100   full    1G     QS,  ,        none
+ port7       up      8100  100   full    1G     QS,  ,        none
+ port8       down    8100  100   full    1G     QS,  ,        none
+ port9       up      8100  110   full    1G     QS,  ,        none
+ port10      up      8100  110   full    1G     QS,  ,        none
+ port11      up      8100  100   full    1G     QS,  ,        none
+ port12      down    8100  100   full    1G     QS,  ,        none
+ port13      down    8100  100   full    1G     QS,  ,        none
+ port14      down    8100  100   full    1G     QS,  ,        none
+ port15      down    8100  100   full    1G     QS,  ,        none
+ port16      down    8100  100   full    1G     QS,  ,        none
+ port17      down    8100  100   full    1G     QS,  ,        none
+ port18      down    8100  100   full    1G     QS,  ,        none
+ port19      down    8100  100   full    1G     QS,  ,        none
+ port20      down    8100  100   full    1G     QS,  ,        none
+ port21      up      8100  100   full    1G     QS,  ,        none
+ port22      up      8100  100   full    1G     QS,  ,        none
+ port23      down    8100  100   full    1G     QS,  ,        none
+ port24      down    8100  100   full    1G     QS,  ,        none
+ port25      up      8100  100   full    10G    QS,  ,        none
+ port26      up      8100  100   full    10G    QS,  ,        none
+ port27      down    8100  100   full    1G     QS,  ,        none
+ port28      up      8100  100   full    10G    QS,  ,        none
+
+FSW-DC-01 # diagnose switch mac-address list
+MAC: 00:00:5e:00:53:d1  VLAN: 100 Trunk: NONE Port: port1(port-id 1)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:d2  VLAN: 100 Trunk: NONE Port: port2(port-id 2)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:d3  VLAN: 100 Trunk: NONE Port: port3(port-id 3)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:d4  VLAN: 100 Trunk: NONE Port: port4(port-id 4)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:d5  VLAN: 100 Trunk: NONE Port: port5(port-id 5)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:d6  VLAN: 100 Trunk: NONE Port: port6(port-id 6)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:d7  VLAN: 100 Trunk: NONE Port: port7(port-id 7)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:d9  VLAN: 110 Trunk: NONE Port: port9(port-id 9)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:da  VLAN: 110 Trunk: NONE Port: port10(port-id 10)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:db  VLAN: 100 Trunk: NONE Port: port11(port-id 11)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:dc  VLAN: 110 Trunk: NONE Port: port11(port-id 11)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:e1  VLAN: 100 Trunk: NONE Port: port21(port-id 21)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:e2  VLAN: 100 Trunk: NONE Port: port22(port-id 22)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:dd  VLAN: 100 Trunk: TRUNK-HV02 Port: port25(port-id 25)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:de  VLAN: 110 Trunk: TRUNK-HV02 Port: port25(port-id 25)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:df  VLAN: 120 Trunk: TRUNK-HV02 Port: port25(port-id 25)
+  Flags: 0x00000440 [ used ]
+MAC: 00:00:5e:00:53:f0  VLAN: 100 Trunk: NONE Port: port28(port-id 28)
+  Flags: 0x00000440 [ used ]
+
+FSW-DC-01 # get switch lldp neighbors-detail
+
+Neighbor learned on port port28 by LLDP protocol
+  Last change 4 days 01:12:09 ago
+  Chassis ID: 00:00:5e:00:53:f0 (mac)
+  System Name: FGT-DC
+  System Description:
+    FortiGate-120G v8.0.0,build0103,250930 (GA)
+  Time To Live: 120 seconds
+  System Capabilities: BR
+  Enabled Capabilities: BR
+  Management Address: 10.40.100.1 (ipv4)
+  Port ID: x1 (ifname)
+  Port description: x1
+
+Neighbor learned on port port11 by LLDP protocol
+  Last change 4 days 01:12:09 ago
+  Chassis ID: 00:00:5e:00:53:db (mac)
+  System Name: HV-DC-01
+  System Description:
+    Hypervisor host
+  Time To Live: 120 seconds
+  System Capabilities: S
+  Enabled Capabilities: S
+  Port ID: vmnic0 (ifname)
+  Port description: vmnic0
+
+Neighbor learned on port port22 by LLDP protocol
+  Last change 4 days 01:12:09 ago
+  Chassis ID: 00:00:5e:00:53:e2 (mac)
+  System Name: AP-SALA-R1
+  System Description:
+    Wireless access point
+  Time To Live: 120 seconds
+  System Capabilities: BW
+  Enabled Capabilities: BW
+  Port ID: eth0 (ifname)
+  Port description: eth0
+
+FSW-DC-01 # get switch poe inline-status
+Unit Power Budget: 370.00W
+Unit Guard Band: 16.00W
+Unit Power Consumption: 13.70W
+
+Interface  Status     State              Max-Power(W)  Power-consumption(W)  Priority  Class  Error
+---------  ------     -----              ------------  --------------------  --------  -----  -----
+port1      Disabled   Disabled           0.00          0.00                  Low       0
+port2      Disabled   Disabled           0.00          0.00                  Low       0
+port3      Disabled   Disabled           0.00          0.00                  Low       0
+port4      Disabled   Disabled           0.00          0.00                  Low       0
+port5      Disabled   Disabled           0.00          0.00                  Low       0
+port6      Disabled   Disabled           0.00          0.00                  Low       0
+port7      Disabled   Disabled           0.00          0.00                  Low       0
+port8      Disabled   Disabled           0.00          0.00                  Low       0
+port9      Disabled   Disabled           0.00          0.00                  Low       0
+port10     Disabled   Disabled           0.00          0.00                  Low       0
+port11     Disabled   Disabled           0.00          0.00                  Low       0
+port12     Disabled   Disabled           0.00          0.00                  Low       0
+port13     Disabled   Disabled           0.00          0.00                  Low       0
+port14     Disabled   Disabled           0.00          0.00                  Low       0
+port15     Disabled   Disabled           0.00          0.00                  Low       0
+port16     Disabled   Disabled           0.00          0.00                  Low       0
+port17     Disabled   Disabled           0.00          0.00                  Low       0
+port18     Disabled   Disabled           0.00          0.00                  Low       0
+port19     Disabled   Disabled           0.00          0.00                  Low       0
+port20     Disabled   Disabled           0.00          0.00                  Low       0
+port21     Enabled    Delivering Power   30.00         5.90                  Low       3
+port22     Enabled    Delivering Power   30.00         7.80                  Low       4
+port23     Disabled   Disabled           0.00          0.00                  Low       0
+port24     Disabled   Disabled           0.00          0.00                  Low       0
+
+FSW-DC-01 #

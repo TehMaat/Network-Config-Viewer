@@ -28,6 +28,7 @@ import {
 } from '@tabler/icons-react';
 import {
   hostKey,
+  isFirewall,
   vlanGateways,
   type AssignReason,
   type DeviceModel,
@@ -151,7 +152,7 @@ const PER_CONTEXT: Tab[] = [
 
 /** The views of a device, after the summary; the config is always the last one. */
 function tabsFor(model: DeviceModel): Tab[] {
-  if (model.vendor === 'fortinet') {
+  if (isFirewall(model)) {
     const tabs: Tab[] = [
       'summary',
       'interfaces',
@@ -301,7 +302,7 @@ function TextView({
   const [portShown, setPortShown] = useState<string | null>(null);
   if (goToPort !== null && model && goToPort !== portShown) {
     setPortShown(goToPort);
-    setTab(model.vendor === 'fortinet' ? 'interfaces' : 'ports');
+    setTab(isFirewall(model) ? 'interfaces' : 'ports');
     setFocus({ port: goToPort });
   }
 
@@ -440,7 +441,7 @@ function TextView({
   const context =
     model.contexts.find((c) => c.name === (contextName ?? mainContext(model))) ??
     model.contexts[0]!;
-  const firewall = model.vendor === 'fortinet';
+  const firewall = isFirewall(model);
   const view = (name: Tab): ReactNode => {
     switch (name) {
       case 'summary':

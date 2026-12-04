@@ -14,8 +14,8 @@ Managed-devices in current vdom root:
 
 FortiLink interface : fortilink
 SWITCH-ID           VERSION           STATUS         FLAG   ADDRESS              JOIN-TIME                   NAME
-S248EPTF20000001    v7.4.4 (867)      Authorized/Up   2M    10.255.250.2         Mon Nov 17 08:12:34 2026    FSW-CAMPUS-01
-S248EPTF20000002    v7.4.4 (867)      Authorized/Up   2M    10.255.250.3         Mon Nov 17 08:12:41 2026    FSW-CAMPUS-02
+S248EPTF20000001    v7.6.2 (1103)     Authorized/Up   2M    10.255.250.2         Mon Nov 17 08:12:34 2026    FSW-CAMPUS-01
+S248EPTF20000002    v7.6.2 (1103)     Authorized/Up   2M    10.255.250.3         Mon Nov 17 08:12:41 2026    FSW-CAMPUS-02
 
 	 Flags: C=config sync, U=upgrading, S=staged, D=delayed reboot pending, E=config sync error, 3=L3, H=HA-Enabled, M=MCLAG
 	 Managed-Switches: 2 (UP: 2 DOWN: 0)
@@ -38,3 +38,38 @@ MAC                 INTERFACE         VLAN   TYPE
 00:00:5e:00:53:43   port12            60     dynamic
 00:00:5e:00:53:44   port24            60     dynamic
 
+FGT-CAMPUS # diagnose switch-controller switch-info lldp neighbors-summary
+Managed Switch : S248EPTF20000001 0
+
+  Portname     Status   Device-name               TTL  Capability  MED-type  Port-ID
+  __________   _______  _______________________   ___  __________  ________  _______
+  port47       Up       FSW-CAMPUS-02             120  B           -         port47
+  port48       Up       FSW-CAMPUS-02             120  B           -         port48
+
+Managed Switch : S248EPTF20000002 0
+
+  Portname     Status   Device-name               TTL  Capability  MED-type  Port-ID
+  __________   _______  _______________________   ___  __________  ________  _______
+  port47       Up       FSW-CAMPUS-01             120  B           -         port47
+  port48       Up       FSW-CAMPUS-01             120  B           -         port48
+
+FGT-CAMPUS # diagnose switch-controller switch-info poe summary
+Managed Switch : S248EPTF20000001 0
+
+Interface  Status     State              Max-Power(W)  Power-consumption(W)  Priority  Class  Error
+---------  ------     -----              ------------  --------------------  --------  -----  -----
+port1      Enabled    Delivering Power   30.00         4.60                  Low       2
+port2      Enabled    Delivering Power   30.00         4.60                  Low       2
+port5      Enabled    Delivering Power   30.00         4.60                  Low       2
+port12     Enabled    Delivering Power   30.00         9.80                  Low       4
+port24     Enabled    Delivering Power   30.00         9.60                  Low       4
+
+Managed Switch : S248EPTF20000002 0
+
+Interface  Status     State              Max-Power(W)  Power-consumption(W)  Priority  Class  Error
+---------  ------     -----              ------------  --------------------  --------  -----  -----
+port1      Enabled    Delivering Power   30.00         4.60                  Low       2
+port10     Enabled    Delivering Power   30.00         4.60                  Low       2
+port12     Enabled    Delivering Power   30.00         9.70                  Low       4
+port24     Enabled    Delivering Power   30.00         9.90                  Low       4
+FGT-CAMPUS #

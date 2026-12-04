@@ -5,6 +5,7 @@
 import {
   configRoutes,
   hasMacTable,
+  isFirewall,
   portLive,
   shortInterfaceName,
   tunnelLive,
@@ -33,9 +34,7 @@ const names = (list: readonly string[]) => list.map(shortInterfaceName).join(', 
 
 /** Every sheet of a device: those of a switch, or those of a FortiGate for every VDOM. */
 export function deviceSheets(model: DeviceModel, state: DeviceState | null, t: TFunction): Sheet[] {
-  return model.vendor === 'fortinet'
-    ? firewallSheets(model, state, t)
-    : switchSheets(model, state, t);
+  return isFirewall(model) ? firewallSheets(model, state, t) : switchSheets(model, state, t);
 }
 
 function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunction): Sheet[] {

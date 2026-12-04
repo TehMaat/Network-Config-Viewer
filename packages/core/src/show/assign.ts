@@ -68,3 +68,35 @@ export function assignShows(
   }
   return out;
 }
+
+/** Id of a FortiSwitch managed by a FortiGate, as a device of the shows (#41). */
+export function managedSwitchId(file: string, serial: string): string {
+  return `${file}#${serial}`;
+}
+
+/** The FortiGate file and the serial number of the id of a managed FortiSwitch. */
+export function parseManagedSwitchId(id: string): { file: string; serial: string } | null {
+  const at = id.lastIndexOf('#');
+  return at > 0 ? { file: id.slice(0, at), serial: id.slice(at + 1) } : null;
+}
+
+/**
+ * The devices with the FortiSwitches managed by the FortiGates among them (#41): a file of
+ * shows taken on a managed switch belongs to it, by hostname or serial number. A switch whose
+ * own configuration is among the devices is that device: its shows go with its configuration.
+ */
+export function withManagedCandidates(
+  devices: readonly (DeviceCandidate & {
+    managedSwitches?: readonly { serial: string; name: string }[];
+  })[],
+): DeviceCandidate[] {
+  const hosts = new Set(devices.flatMap((d) => (d.hostname ? [hostKey(d.hostname)] : [])));
+  const out: DeviceCandidate[] = devices.map(({ managedSwitches: _m, ...d }) => d);
+  for (const d of devices) {
+    for (const sw of d.managedSwitches ?? []) {
+      if (hosts.has(hostKey(sw.name))) continue;
+      out.push({ id: managedSwitchId(d.id, sw.serial), hostname: sw.name, serials: [sw.serial] });
+    }
+  }
+  return out;
+}

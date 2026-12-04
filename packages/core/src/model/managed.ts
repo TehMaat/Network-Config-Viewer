@@ -2,7 +2,8 @@
 // its ports and VLANs from the configuration of the FortiGate, and its real state from the
 // shows of the FortiGate. Its lines are lines of the configuration of the FortiGate.
 
-import { emptyState, type DeviceState } from '../show/types';
+import { mergeStates } from '../show';
+import { emptyState, type DeviceState, type ShowCommandId } from '../show/types';
 import {
   emptyContext,
   type DeviceModel,
@@ -42,26 +43,88 @@ export function managedSwitchModel(fortigate: DeviceModel, sw: ManagedSwitch): D
   };
 }
 
-/** The state of a managed FortiSwitch, from the shows of its FortiGate: MACs and status. */
+/** The commands of a FortiGate that speak of its FortiSwitches. */
+const SWITCH_COMMANDS = new Set<ShowCommandId>([
+  'diagnose switch-controller switch-info mac-table',
+  'diagnose switch-controller switch-info lldp',
+  'diagnose switch-controller switch-info poe',
+  'execute switch-controller get-conn-status',
+]);
+
+/**
+ * The state of a managed FortiSwitch, from the shows of its FortiGate (MACs, LLDP, PoE and
+ * status) and from the shows taken on the switch itself (#41), when there are some.
+ */
 export function managedSwitchState(
   state: DeviceState | null | undefined,
   sw: ManagedSwitch,
+  own?: DeviceState | null,
 ): DeviceState | null {
-  if (!state) return null;
-  const macs = state.switchMacs.filter((m) => m.switch === sw.serial);
-  const status = state.managedSwitches.find((s) => s.serial === sw.serial);
-  if (macs.length === 0 && !status) return null;
-  const out = emptyState();
+  const macs = state?.switchMacs.filter((m) => m.switch === sw.serial) ?? [];
+  const neighbors = state?.switchNeighbors.filter((n) => n.switch === sw.serial) ?? [];
+  const poe = state?.switchPoe.filter((p) => p.switch === sw.serial) ?? [];
+  const status = state?.managedSwitches.find((s) => s.serial === sw.serial);
+  let out: DeviceState | null = null;
+  if (state && (macs.length > 0 || neighbors.length > 0 || poe.length > 0 || status)) {
+    out = emptyState();
+    out.serials = [sw.serial];
+    if (status?.version) out.version = status.version;
+    out.macs = macs.map(({ switch: _switch, ...m }) => m);
+    out.neighbors = neighbors.map(({ switch: _switch, ...n }) => n);
+    out.poe = poe.map(({ switch: _switch, ...p }) => p);
+    if (status) out.managedSwitches = [status];
+    out.commands = state.commands.filter((c) => SWITCH_COMMANDS.has(c.id));
+  }
+  // The shows of the switch first: what the switch says of itself is closer to the truth. The
+  // items keep the file they come from.
+  if (own) {
+    const parts = [{ file: '', state: own }, ...(out ? [{ file: '', state: out }] : [])];
+    out = mergeStates(parts);
+  }
+  if (!out) return null;
   out.managed = true;
   out.hostname = sw.name;
-  out.serials = [sw.serial];
-  if (status?.version) out.version = status.version;
-  out.macs = macs.map(({ switch: _switch, ...m }) => m);
-  if (status) out.managedSwitches = [status];
-  out.commands = state.commands.filter(
-    (c) =>
-      c.id === 'diagnose switch-controller switch-info mac-table' ||
-      c.id === 'execute switch-controller get-conn-status',
-  );
+  if (!out.serials.includes(sw.serial)) out.serials.unshift(sw.serial);
   return out;
+}
+
+/** A copy without the lines: they are lines of another file than the one of the device. */
+function unsourced<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value, (key, v: unknown) => (key === 'src' ? [] : v))) as T;
+}
+
+/**
+ * The model of a managed FortiSwitch with what only its own configuration says (#41): version,
+ * management address, place, its own interfaces and routes, the VLANs the FortiGate does not
+ * name. The ports stay the ones of the FortiGate, which manages the switch; the values taken
+ * from the switch have no lines, because the file of the device is the one of the FortiGate.
+ */
+export function withOwnConfig(managed: DeviceModel, own: DeviceModel): DeviceModel {
+  const names = new Set(managed.interfaces.map((i) => i.name));
+  const vlans = new Map(managed.vlans.map((v) => [v.id, v]));
+  for (const v of own.vlans) if (!vlans.has(v.id)) vlans.set(v.id, unsourced(v));
+  const statics = own.contexts[0]?.routing.statics ?? [];
+  const context = managed.contexts[0] ?? emptyContext('default');
+  return {
+    ...managed,
+    ...(own.version ? { version: own.version } : {}),
+    ...(own.management ? { management: unsourced(own.management) } : {}),
+    ...(own.location ? { location: unsourced(own.location) } : {}),
+    ...(own.discovery ? { discovery: unsourced(own.discovery) } : {}),
+    interfaces: [
+      ...managed.interfaces,
+      ...unsourced(own.interfaces.filter((i) => !names.has(i.name))),
+    ],
+    vlans: [...vlans.values()].sort((a, b) => a.id - b.id),
+    contexts: [
+      {
+        ...context,
+        routing: {
+          ...context.routing,
+          statics: [...context.routing.statics, ...unsourced(statics)],
+        },
+      },
+      ...managed.contexts.slice(1),
+    ],
+  };
 }
