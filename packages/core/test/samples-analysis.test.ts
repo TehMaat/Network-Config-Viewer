@@ -4,11 +4,17 @@ import { describe, expect, it } from 'vitest';
 import {
   cleanupReport,
   compareModels,
+  correlate,
+  hostKey,
   isCertain,
   lookupFirewall,
+  lookupPath,
   lookupSwitch,
   type Flow,
   type FirewallLookup,
+  type FlowPath,
+  type PathLookup,
+  type PathOptions,
   type SwitchLookup,
   type CleanupReport,
 } from '../src';
@@ -110,6 +116,91 @@ const CASES: Case[] = [
   },
 ];
 
+// Flows followed across the sites (#30), there and back.
+interface PathCase {
+  name: string;
+  flow: Flow;
+  start?: PathOptions['start'];
+}
+
+const PATHS: PathCase[] = [
+  {
+    name: 'Filiale 1 verso il server di posta della sede, sui due tunnel dell’overlay',
+    flow: tcp('10.21.10.5', '10.10.100.25', 443),
+  },
+  {
+    name: 'Sede verso la filiale 1: la stessa rete anche sulla porta dmz della filiale 2',
+    flow: tcp('10.10.10.5', '10.21.10.9', 445),
+  },
+  {
+    name: 'Sede verso il DNS del datacenter, nel tunnel statico e tra le VDOM',
+    flow: { source: '10.10.10.5', destination: '10.40.100.53', protocol: 17, port: 53 },
+    start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
+    name: 'Assistenza dalla sede al Wi-Fi ospiti del centro stella: passa ma non torna',
+    flow: tcp('10.10.10.5', '10.10.70.20', 443),
+    start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
+    name: 'Filiale 1 verso la filiale 2: scorciatoia ADVPN o passaggio dall’hub',
+    flow: tcp('10.21.10.5', '10.22.10.9', 443),
+  },
+  {
+    name: 'Ospiti del centro stella verso il DNS del datacenter: passa il centro stella, non la sede',
+    flow: { source: '10.10.70.20', destination: '10.40.100.53', protocol: 17, port: 53 },
+  },
+  {
+    name: 'Campus verso il server della sede, senza la tabella di routing',
+    flow: tcp('10.30.10.5', '10.10.100.25', 443),
+  },
+  {
+    name: 'Posta da Internet al server della sede, tramite il VIP',
+    flow: tcp('198.51.100.200', '203.0.113.3', 25),
+  },
+  {
+    name: 'Filiale 1 verso Internet',
+    flow: tcp('10.21.10.5', '93.184.216.34', 443),
+  },
+];
+
+function wayText(p: FlowPath): string[] {
+  const hops = p.hops.map((h) => {
+    const where = h.context && !['root', 'default'].includes(h.context) ? `/${h.context}` : '';
+    const d = h.firewall?.decision;
+    const decision = d
+      ? d.kind === 'policy'
+        ? ` policy ${d.policy.id}`
+        : ` ${d.kind}`
+      : h.switch
+        ? ` ${h.switch.decision.kind}`
+        : '';
+    const link = h.link ? ` via ${h.link.kind}${h.link.verified ? ' verified' : ''}` : '';
+    const notes = h.notes.length > 0 ? ` [${h.notes.map((n) => n.code).join(', ')}]` : '';
+    return `${h.hostname}${where} ${h.flow.ingress ?? '-'} > ${h.egress ?? '-'}: ${h.result}${decision}${link}${notes}`;
+  });
+  const e = p.end;
+  const detail =
+    'interface' in e
+      ? ` ${e.interface}`
+      : 'interfaces' in e
+        ? ` ${e.interfaces.join(', ')}`
+        : '';
+  return [...hops, `= ${e.kind}${detail}${'candidates' in e ? ` (${e.candidates.join(', ')})` : ''}`];
+}
+
+function pathSummary(r: PathLookup) {
+  return {
+    starts: r.starts.map((s) => `${s.device}/${s.context} (${s.how})`),
+    ...(r.truncated ? { truncated: true } : {}),
+    routes: r.routes.map((x) => ({
+      outcome: `${x.outcome}${x.certain ? '' : ' (maybe)'}`,
+      forward: wayText(x.forward),
+      ...(x.back.length > 0 ? { back: x.back.map(wayText) } : {}),
+    })),
+  };
+}
+
 function firewallSummary(r: FirewallLookup) {
   const d = r.decision;
   return {
@@ -201,7 +292,18 @@ describe('Analyses of the samples', () => {
           `${c.kind} ${c.section}${c.context && c.context !== 'root' && c.context !== 'default' ? ` (${c.context})` : ''} ${c.key}${c.fields.map((f) => ` · ${f.field}: ${f.before || '—'} → ${f.after || '—'}`).join('')}`,
       );
     }
-    const summary = { lookups, cleanup, compare };
+    // Flows across the sites, on the whole client (#30).
+    const infra = correlate(client);
+    const deviceOf = (key: string) => {
+      const d = client.find((x) => hostKey(x.hostname) === key);
+      return d ? { model: d.model, state: d.state ?? null } : null;
+    };
+    const paths: Record<string, unknown> = {};
+    for (const c of PATHS) {
+      const r = lookupPath(infra, deviceOf, c.flow, c.start ? { start: c.start } : {});
+      paths[c.name] = { flow: c.flow, ...(c.start ? { start: c.start } : {}), ...pathSummary(r) };
+    }
+    const summary = { lookups, paths, cleanup, compare };
     if (update) writeFileSync(EXPECTED, `${JSON.stringify(summary, null, 2)}\n`);
     const expected = JSON.parse(readFileSync(EXPECTED, 'utf8')) as unknown;
     expect(summary).toEqual(expected);

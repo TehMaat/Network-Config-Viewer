@@ -653,6 +653,7 @@ const fortiRoutes: ReadFn = (r) => {
     const line = r.lines[i]!;
     // "S*      0.0.0.0/0 [10/0] via 203.0.113.1, wan1, [1/0]"
     // "C       10.10.10.0/24 is directly connected, VL10-DATA"
+    // "S       10.40.0.0/16 [10/0] is directly connected, VPN-DC, [1/0]"
     // "                  [20/0] via 198.51.100.9, wan2, [1/0]"  (another path)
     let m = /^([A-Z][A-Z0-9 ]{0,4}?)\*?\s+(\d+\.\d+\.\d+\.\d+\/\d+)\s+(.*)$/.exec(line);
     let code: string;
@@ -674,7 +675,8 @@ const fortiRoutes: ReadFn = (r) => {
     // the interface of a recursive route is inside the parentheses.
     const recursive = /\(recursive (?:is directly connected|via \S+),\s*([^)]+)\)/.exec(rest);
     const via = /via\s+(\d+\.\d+\.\d+\.\d+)(?:\s+\([^)]*\))?(?:,\s*([A-Za-z][^,\s]*))?/.exec(rest);
-    const direct = /^is directly connected,\s*([^,\s]+)/.exec(rest);
+    // A static route to an interface: "[10/0] is directly connected, VPN-DC, [1/0]".
+    const direct = /^(?:\[\d+\/\d+\]\s+)?is directly connected,\s*([^,\s]+)/.exec(rest);
     const age = /,\s*(\d+[dhms][\w:]*)/.exec(rest);
     r.state.routes.push({
       code,

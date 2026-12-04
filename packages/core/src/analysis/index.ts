@@ -7,3 +7,4 @@ export * from './cleanup';
 export * from './sets';
 export * from './compare';
 export * from './diff';
+export * from './path';
