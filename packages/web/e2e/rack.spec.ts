@@ -225,7 +225,9 @@ test('exports the rack as a PNG and an SVG', async ({ page }) => {
       page.waitForEvent('download'),
       page.getByTestId(`btn-rack-export-${kind}`).click(),
     ]);
-    return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
+    // WebKit writes the spaces of the name as underscores.
+    const name = file.suggestedFilename().replace(/_/g, ' ');
+    return { name, bytes: readFileSync(await file.path()) };
   };
   const png = await download('png');
   expect(png.name).toBe('Esempio Rete Srl-rack-CED.png');
