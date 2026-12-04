@@ -1,6 +1,6 @@
 # Network Config Viewer
 
-<!-- standard:inizio · TehMaat/unified-docs v1.1.1 · non modificare qui: si cambia in TehMaat/unified-docs -->
+<!-- standard:inizio · TehMaat/unified-docs v1.3.0 · non modificare qui: si cambia in TehMaat/unified-docs -->
 ## Standard comune
 
 Queste regole valgono in tutti i repo di TehMaat e arrivano da `TehMaat/unified-docs`. Non si cambiano qui: per cambiarne una si apre una issue su `TehMaat/unified-docs`. Se in questo repo una regola non va bene, l'eccezione si scrive, con il motivo, nella parte locale di questo file (sezione «Eccezioni allo standard»). I file comuni sono elencati in `.github/standard/file.txt` e non si modificano qui; la CI lo controlla. I dettagli stanno in `.github/standard/`: aprili solo quando servono.
