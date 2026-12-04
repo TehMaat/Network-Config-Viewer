@@ -46,6 +46,18 @@ Dependabot è il bot di GitHub che apre PR per aggiornare le dipendenze. In ogni
 
 - un controllo al mese (`interval: monthly`) per ogni ecosistema del progetto (npm, gomod, pip…), più `github-actions` e `docker`;
 - gli aggiornamenti raggruppati in una PR per ecosistema (`groups`), con `labels: [manutenzione]`;
+- nei gruppi solo `minor` e `patch` (`update-types: [minor, patch]` in ogni gruppo): una major arriva in una PR a sé, da provare e migrare da sola, perché più major insieme possono rompere la build (TehMaat/wayfinderr#127);
 - gli aggiornamenti di sicurezza arrivano subito, come PR a sé, se nelle impostazioni del repo sono attivi «Dependabot alerts» e «Dependabot security updates» (`README.md` di questa cartella).
 
 Il controllo della versione nella CI salta le PR di `dependabot[bot]`.
+
+## Revisione trimestrale
+
+Il primo giorno di ogni trimestre (gennaio, aprile, luglio, ottobre) il workflow «Standard» apre nel repo la issue «Revisione delle dipendenze · AAAA Tn», con le etichette `manutenzione` e `da-approvare`, e tre liste:
+
+- i **runtime vicini alla fine del supporto** (entro 6 mesi, o già finiti): Node, Python, Go, Alpine, Debian e Ubuntu nei Dockerfile, nei workflow e nei file di versione, confrontati con [endoflife.date](https://endoflife.date);
+- le **major in attesa**: le dipendenze di `package.json`, `go.mod`, `requirements*.txt` e `pyproject.toml` la cui ultima versione stabile ha una major più alta;
+- le **PR di Dependabot da guardare**: con una major, con la CI rossa o aperte da più di 30 giorni.
+
+Se non c'è niente da segnalare non si apre niente; se la issue del trimestre c'è già, si aggiorna. Approvata la issue, ogni voce che si decide di fare diventa una issue sua, migrata in una PR a sé, una alla volta, partendo dai runtime. Si lancia anche a mano: **Actions → Standard → Run workflow**, con «Revisione delle dipendenze adesso».
+
