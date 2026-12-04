@@ -4,6 +4,7 @@
 //   <data>/clients/<client id>/client.json
 //   <data>/clients/<client id>/files/<file id>
 //   <data>/clients/<client id>/map.json        the map changed by hand, when there is one
+//   <data>/clients/<client id>/rack.json       the racks of the client, when there are some
 //
 // File names on disk are chosen here, never by who uploads: the names and paths given by the
 // user are kept only in the index, so no file can end up outside the archive.
@@ -13,6 +14,20 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { join } from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { cleanMap, EMPTY_MAP, type MapFile } from './map.js';
+import { cleanRacks, EMPTY_RACKS, type RackFile } from './rack.js';
+
+/**
+ * The files written by hand next to the index of a client: the map changed by hand (#15, part
+ * 3) and the racks (#31). Each is checked field by field when written and when imported, and
+ * goes in the exported client with its size and sha256.
+ */
+const DOCUMENTS = {
+  map: { file: 'map.json', clean: cleanMap, empty: EMPTY_MAP, error: 'invalid-map' },
+  rack: { file: 'rack.json', clean: cleanRacks, empty: EMPTY_RACKS, error: 'invalid-rack' },
+} as const;
+type DocumentKind = keyof typeof DOCUMENTS;
+const DOCUMENT_KINDS = Object.keys(DOCUMENTS) as DocumentKind[];
+type DocumentOf<K extends DocumentKind> = K extends 'map' ? MapFile : RackFile;
 
 /** Corrections of the recognition typed by the user, as the app sends them. */
 export type Overrides = Partial<Record<(typeof OVERRIDE_KEYS)[number], string>>;
@@ -298,38 +313,63 @@ export class Archive {
   }
 
   /** The map of the client changed by hand, or an empty one. */
-  async readMap(id: string): Promise<MapFile> {
-    const bytes = await this.mapBytes(id);
-    if (!bytes) return { ...EMPTY_MAP };
+  readMap(id: string): Promise<MapFile> {
+    return this.readDocument(id, 'map');
+  }
+
+  /** Saves the map changed by hand, checked field by field and written in one go. */
+  writeMap(id: string, value: unknown): Promise<MapFile> {
+    return this.writeDocument(id, 'map', value);
+  }
+
+  /** The racks of the client (#31), or none. */
+  readRacks(id: string): Promise<RackFile> {
+    return this.readDocument(id, 'rack');
+  }
+
+  /** Saves the racks, checked field by field and written in one go. */
+  writeRacks(id: string, value: unknown): Promise<RackFile> {
+    return this.writeDocument(id, 'rack', value);
+  }
+
+  private async readDocument<K extends DocumentKind>(id: string, kind: K): Promise<DocumentOf<K>> {
+    const bytes = await this.documentBytes(id, kind);
+    if (!bytes) return { ...DOCUMENTS[kind].empty } as DocumentOf<K>;
     try {
-      return JSON.parse(strFromU8(bytes)) as MapFile;
+      return JSON.parse(strFromU8(bytes)) as DocumentOf<K>;
     } catch {
       throw new ArchiveError(500, 'damaged');
     }
   }
 
-  /** Saves the map changed by hand, checked field by field and written in one go. */
-  async writeMap(id: string, value: unknown): Promise<MapFile> {
-    const { format, version, ...rest } = cleanMap(value);
+  private async writeDocument<K extends DocumentKind>(
+    id: string,
+    kind: K,
+    value: unknown,
+  ): Promise<DocumentOf<K>> {
+    const { format, version, ...rest } = DOCUMENTS[kind].clean(value);
     return this.withLock(id, async () => {
       const index = await this.readIndex(id);
-      const map: MapFile = { format, version, updatedAt: now(), ...rest };
-      await this.writeFileAtomic(this.mapPath(id), strToU8(`${JSON.stringify(map, null, 2)}\n`));
+      const doc = { format, version, updatedAt: now(), ...rest } as DocumentOf<K>;
+      await this.writeFileAtomic(
+        this.documentPath(id, kind),
+        strToU8(`${JSON.stringify(doc, null, 2)}\n`),
+      );
       index.updatedAt = now();
       await this.writeIndex(index);
-      return map;
+      return doc;
     });
   }
 
-  private mapPath(id: string) {
-    return join(this.clientDir(id), 'map.json');
+  private documentPath(id: string, kind: DocumentKind) {
+    return join(this.clientDir(id), DOCUMENTS[kind].file);
   }
 
-  /** The bytes of map.json, or null when the client has no map; the client must exist. */
-  private async mapBytes(id: string): Promise<Uint8Array | null> {
+  /** The bytes of a document, or null when the client has none; the client must exist. */
+  private async documentBytes(id: string, kind: DocumentKind): Promise<Uint8Array | null> {
     await this.readIndex(id);
     try {
-      return new Uint8Array(await readFile(this.mapPath(id)));
+      return new Uint8Array(await readFile(this.documentPath(id, kind)));
     } catch {
       return null;
     }
@@ -350,9 +390,17 @@ export class Archive {
       const { id: _id, ...rest } = record;
       files.push({ entry, ...rest });
     }
-    // The map changed by hand, checked like the files (#15, part 3).
-    const map = await this.mapBytes(id);
-    if (map) entries['map.json'] = [map, { mtime: new Date(index.updatedAt) }];
+    // The map changed by hand (#15, part 3) and the racks (#31), checked like the files.
+    const documents: Partial<
+      Record<DocumentKind, { entry: string; size: number; sha256: string }>
+    > = {};
+    for (const kind of DOCUMENT_KINDS) {
+      const bytes = await this.documentBytes(id, kind);
+      if (!bytes) continue;
+      const entry = DOCUMENTS[kind].file;
+      entries[entry] = [bytes, { mtime: new Date(index.updatedAt) }];
+      documents[kind] = { entry, size: bytes.length, sha256: sha256(bytes) };
+    }
     const manifest = {
       format: EXPORT_FORMAT,
       version: 1,
@@ -360,7 +408,7 @@ export class Archive {
       createdAt: index.createdAt,
       exportedAt: now(),
       files,
-      ...(map ? { map: { entry: 'map.json', size: map.length, sha256: sha256(map) } } : {}),
+      ...documents,
     };
     entries['client.json'] = strToU8(`${JSON.stringify(manifest, null, 2)}\n`);
     return { name: index.name, zip: zipSync(entries, { level: 6 }) };
@@ -379,7 +427,7 @@ export class Archive {
           }
           return (
             file.name === 'client.json' ||
-            file.name === 'map.json' ||
+            DOCUMENT_KINDS.some((kind) => DOCUMENTS[kind].file === file.name) ||
             file.name.startsWith('files/')
           );
         },
@@ -397,6 +445,7 @@ export class Archive {
       createdAt?: unknown;
       files?: unknown;
       map?: unknown;
+      rack?: unknown;
     };
     try {
       manifest = JSON.parse(strFromU8(manifestBytes)) as typeof manifest;
@@ -437,25 +486,26 @@ export class Archive {
         },
       });
     }
-    // The map changed by hand, in the clients exported from 0.4.0 on: checked byte for byte and
-    // field by field. The clients exported before have none.
-    let map: MapFile | undefined;
-    if (manifest.map !== undefined) {
-      const item = (manifest.map ?? {}) as Record<string, unknown>;
+    // The map changed by hand, in the clients exported from 0.4.0 on, and the racks, from 0.10.0
+    // on: checked byte for byte and field by field. The clients exported before have none.
+    const documents: { kind: DocumentKind; doc: MapFile | RackFile }[] = [];
+    for (const kind of DOCUMENT_KINDS) {
+      if (manifest[kind] === undefined) continue;
+      const item = (manifest[kind] ?? {}) as Record<string, unknown>;
       const bytes = typeof item.entry === 'string' ? unpacked[item.entry] : undefined;
       if (!bytes || bytes.length !== item.size || sha256(bytes) !== item.sha256) {
         throw new ArchiveError(400, 'corrupt-file');
       }
+      const error = DOCUMENTS[kind].error;
       let parsed: { updatedAt?: unknown };
       try {
         parsed = JSON.parse(strFromU8(bytes)) as typeof parsed;
       } catch {
-        throw new ArchiveError(400, 'invalid-map');
+        throw new ArchiveError(400, error);
       }
-      const { format, version, ...rest } = cleanMap(parsed);
-      const updatedAt =
-        parsed.updatedAt === undefined ? now() : cleanDate(parsed.updatedAt, 'invalid-map');
-      map = { format, version, updatedAt, ...rest };
+      const { format, version, ...rest } = DOCUMENTS[kind].clean(parsed);
+      const updatedAt = parsed.updatedAt === undefined ? now() : cleanDate(parsed.updatedAt, error);
+      documents.push({ kind, doc: { format, version, updatedAt, ...rest } as MapFile | RackFile });
     }
     const index: ClientIndex = {
       format: 'ncv-client',
@@ -472,10 +522,10 @@ export class Archive {
       for (const { record, bytes } of files) {
         await this.writeFileAtomic(join(dir, 'files', record.id), bytes);
       }
-      if (map) {
+      for (const { kind, doc } of documents) {
         await this.writeFileAtomic(
-          join(dir, 'map.json'),
-          strToU8(`${JSON.stringify(map, null, 2)}\n`),
+          join(dir, DOCUMENTS[kind].file),
+          strToU8(`${JSON.stringify(doc, null, 2)}\n`),
         );
       }
       // The index comes last: until it is written, the client does not exist.

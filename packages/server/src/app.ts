@@ -7,6 +7,7 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { Archive, ArchiveError, DEFAULT_ARCHIVE_LIMITS, type ArchiveLimits } from './archive.js';
 import { MAX_MAP_BYTES } from './map.js';
+import { MAX_RACK_BYTES } from './rack.js';
 import { REFUSAL_MESSAGES, refusal, SECURITY_HEADERS } from './security.js';
 
 export interface AppOptions {
@@ -153,6 +154,17 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     '/api/clients/:id/map',
     { bodyLimit: MAX_MAP_BYTES },
     async (request) => archive.writeMap(request.params.id, request.body),
+  );
+
+  // The racks of the client (#31), checked before they are written.
+  app.get<{ Params: IdParams }>('/api/clients/:id/racks', async (request) =>
+    archive.readRacks(request.params.id),
+  );
+
+  app.put<{ Params: IdParams; Body: unknown }>(
+    '/api/clients/:id/racks',
+    { bodyLimit: MAX_RACK_BYTES },
+    async (request) => archive.writeRacks(request.params.id, request.body),
   );
 
   app.get<{ Params: IdParams }>('/api/clients/:id/export', async (request, reply) => {

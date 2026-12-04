@@ -4,13 +4,14 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import {
   EXAMPLE_MAP,
+  EXAMPLE_RACKS,
   EXAMPLE_ZIP,
   rebuildExampleClient,
   sampleFilesByName,
 } from './example-client.mjs';
 
 // The example client must always be the samples as they are: after a change to a sample or to
-// the map of the example, it is made again with "node scripts/example-client.mjs".
+// the map or the racks of the example, it is made again with "node scripts/example-client.mjs".
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -44,5 +45,15 @@ describe('the example client', () => {
     const map = new Uint8Array(readFileSync(EXAMPLE_MAP));
     expect(entries['map.json']).toEqual(map);
     expect(manifest.map).toEqual({ entry: 'map.json', size: map.length, sha256: sha256(map) });
+  });
+
+  it('has the racks of the example, with their size and sha256', () => {
+    const racks = new Uint8Array(readFileSync(EXAMPLE_RACKS));
+    expect(entries['rack.json']).toEqual(racks);
+    expect(manifest.rack).toEqual({
+      entry: 'rack.json',
+      size: racks.length,
+      sha256: sha256(racks),
+    });
   });
 });
