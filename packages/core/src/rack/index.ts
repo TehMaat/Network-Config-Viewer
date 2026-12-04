@@ -45,6 +45,22 @@ export interface RackItem {
   /** Name written on the item: "PP-A", "UPS 1500 VA". */
   label?: string;
   note?: string;
+  /** The sockets of a patch panel surveyed or labelled (#32), in the order of their numbers. */
+  sockets?: PanelSocket[];
+}
+
+/** A socket of a patch panel (#32): its label, and the port behind it or nothing. */
+export interface PanelSocket {
+  /** Number on the panel, from 1. */
+  n: number;
+  /** Written on the socket and at the desk: "PDL-101", "Ufficio 2 - presa 4". */
+  label?: string;
+  /** The port of a device of the client the socket is cabled to: hostname and interface. */
+  device?: string;
+  port?: string;
+  /** Surveyed: nothing is cabled behind it. */
+  free?: true;
+  note?: string;
 }
 
 export interface Rack {
@@ -327,3 +343,5 @@ export function moveItem(file: RackFile, rackId: string, itemId: string, unit: n
     return { ...rack, items: rack.items.map((i) => (i.id === itemId ? { ...i, unit } : i)) };
   });
 }
+
+export * from './sockets';

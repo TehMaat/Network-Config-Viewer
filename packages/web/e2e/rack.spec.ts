@@ -47,7 +47,7 @@ test('shows the racks of the example client, with the fronts from the configurat
   await exampleClient(page);
   await expect(page.getByTestId('nav-rack')).toContainText('3 rack per sito');
   await openRacks(page);
-  await expect(page.getByTestId('rack-summary')).toHaveText('3 rack · 28 elementi');
+  await expect(page.getByTestId('rack-summary')).toHaveText('3 rack · 29 elementi');
   await expect(page.getByTestId('rack-save-state')).toHaveAttribute('data-state', 'saved');
   // The first rack of the first site with racks: the CED of the main site.
   await expect(site(page, 'Sede')).toHaveAttribute('data-active', 'yes');

@@ -206,6 +206,20 @@ for (const [lang, locale, colorScheme] of [
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/rack-${theme}.png`, style });
     });
 
+    test('sockets of a patch panel', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await page.getByTestId('nav-rack').click();
+      // The rack of branch 1: a socket linked to a port with a phone, as the shows see it.
+      await page.locator('[data-testid="rack-site"][data-site="Filiale 1"]').click();
+      await page
+        .locator(
+          '[data-testid="rack-item"][data-name="PP-F1"] [data-testid="rack-socket"][data-n="1"]',
+        )
+        .click();
+      await expect(page.getByTestId('rack-port-mac')).toHaveCount(2);
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/sockets-${theme}.png`, style });
+    });
+
     test('start page', async ({ page, request }) => {
       await page.setViewportSize({ width: 1200, height: 760 });
       await exampleClient(page, request);

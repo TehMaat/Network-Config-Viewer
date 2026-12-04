@@ -2078,6 +2078,68 @@
       "saving": "Saving the racks…",
       "saved": "Racks saved in the client",
       "error": "The racks were not saved: try again."
+    },
+    "socket": {
+      "linked": "Linked",
+      "free": "Free",
+      "unknown": "To survey",
+      "proposed": "To survey, with proposals",
+      "missingDevice": "{{name}} is not among the devices of the client.",
+      "missingPort": "{{name}} has no port {{port}}.",
+      "shutdown": "shut down",
+      "access": "VLAN {{vlan}}",
+      "trunk": "trunk",
+      "macs_one": "{{count}} MAC",
+      "macs_other": "{{count}} MACs",
+      "poe": "PoE {{watts}} W",
+      "nothingKnown": "Nothing known about the port",
+      "noState": "Without shows of this device, what is on the port is not known.",
+      "moreMacs_one": "and one more MAC",
+      "moreMacs_other": "and {{count}} more MACs",
+      "noMac": "No MAC seen on the port.",
+      "neighbor": "{{protocol}}: {{device}}",
+      "poeState": "PoE {{state}}, {{watts}} W {{device}}",
+      "title": "Socket {{n}}",
+      "previous": "Previous socket",
+      "next": "Next socket",
+      "label": "Name of the socket",
+      "port": "Linked port",
+      "choosePort": "Choose the device and the port",
+      "noPort": "No port found",
+      "markFree": "Free",
+      "markUnknown": "To survey",
+      "onPort": "Linked to {{device}} {{port}}",
+      "open": "Open {{name}} {{port}}",
+      "proposals": "Proposals",
+      "proposalsHelp": "These are only guesses, from the port descriptions or from the order: check on site and confirm, or choose the port by hand.",
+      "confirm": "Confirm",
+      "confirmed": "Confirmed",
+      "note": "Note",
+      "back": "Back to the patch panel"
+    },
+    "socketProblem": {
+      "port-twice": "{{panel}}, socket {{n}}: the port is linked to another socket too.",
+      "unknown-port": "{{panel}}, socket {{n}}: the device has no such port.",
+      "missing-device": "{{panel}}, socket {{n}}: the device is not among those of the client."
+    },
+    "reason": {
+      "label": "The description “{{description}}” has the name of the socket",
+      "panel": "The description “{{description}}” has the name of the patch panel and the number",
+      "number": "The description “{{description}}” ends with the same number",
+      "order": "In order with the nearest switch in the rack"
+    },
+    "survey": {
+      "title": "Survey of the sockets",
+      "summary": "{{linked}} linked · {{free}} free · {{unknown}} to survey ({{proposed}} with proposals)",
+      "prefix": "Prefix",
+      "first": "First number",
+      "labels": "Number the sockets",
+      "labelsHelp": "Names in sequence the sockets without a name, for example PDL-201, PDL-202…",
+      "confirmDescriptions_one": "Confirm {{count}} proposal from the descriptions",
+      "confirmDescriptions_other": "Confirm {{count}} proposals from the descriptions",
+      "confirmOrder_one": "Confirm {{count}} proposal in order",
+      "confirmOrder_other": "Confirm {{count}} proposals in order",
+      "maybe": "maybe {{port}}"
     }
   }
 }

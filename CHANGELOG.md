@@ -4,6 +4,12 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-04
+
+### New
+- **Sockets of the patch panels** (#32): every socket of a patch panel in a rack is linked to a port of a switch, or marked free, with a name and a note; a click on a socket opens it, and the sockets are drawn linked (with the colour of the VLAN of the port), free or still to survey. The app proposes the port from the descriptions of the ports (the name of the socket, the panel and its number, the same number at the end) or from the order with the nearest switch in the rack, never without a confirmation, one by one or all together; any port of the client can be chosen by hand. For the port you see what the shows see: VLAN, state, MAC addresses with their IP, LLDP/CDP neighbours and PoE. The sockets are named in sequence, and two sockets on the same port or a port that is not there are reported; the title of a port in the rack names its socket. Everything is kept in `rack.json`, in the client. This closes phase 3 (#20).
+- **Examples** (#32): two patch panels of the example client, on the first floor of the head office and in branch 1, are partly surveyed.
+
 ## [0.10.0] - 2026-12-04
 
 ### New

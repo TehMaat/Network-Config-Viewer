@@ -12,7 +12,7 @@ Cosa fa Network Config Viewer, vista per vista. Le immagini mostrano il cliente 
 
 Le fasi 0 e 1 della roadmap sono realizzate: trascini un backup FortiGate o Cisco e l'app lo legge e lo mostra in forma grafica, apparato per apparato, sempre collegato alla config originale, identica al file. Se aggiungi gli output dei comandi show, le viste mostrano anche lo stato reale. I file di ogni cliente restano nell'archivio dell'app, sul PC, raggruppati per apparato, e ogni apparato si esporta in Excel.
 
-Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nella **mappa dell'infrastruttura**, con i **problemi** trovati confrontandoli tra loro, e nella **vista VPN** del cliente, con ADVPN. La mappa si **corregge a mano** e si **esporta** in draw.io, PNG e SVG. I **FortiSwitch e i FortiAP gestiti dal FortiGate** sono apparati del cliente, con le loro viste e sulla mappa. La fase 3, analisi e rack ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)), è in corso: con la prima parte si **prova un flusso** sulle policy di un FortiGate e sulle ACL di uno switch, con la seconda ogni apparato ha il suo **report di pulizia**, con la terza si **confrontano due versioni** dello stesso apparato, con la quarta si **segue un flusso tra le sedi**, da un apparato all'altro, andata e ritorno, con la quinta ogni sito ha i suoi **rack**, con i frontali disegnati dalle porte. L'ultima parte (rilievo delle prese dei patch panel dal PC) e le fasi dopo (migrazioni) sono descritte nello [studio](../STUDIO.md). Il [mockup](../mockup/index.html) mostra con dati di esempio come potrebbero apparire le viste future: scaricalo e aprilo nel browser.
+Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nella **mappa dell'infrastruttura**, con i **problemi** trovati confrontandoli tra loro, e nella **vista VPN** del cliente, con ADVPN. La mappa si **corregge a mano** e si **esporta** in draw.io, PNG e SVG. I **FortiSwitch e i FortiAP gestiti dal FortiGate** sono apparati del cliente, con le loro viste e sulla mappa. Anche la fase 3, analisi e rack ([#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20)), è realizzata: con la prima parte si **prova un flusso** sulle policy di un FortiGate e sulle ACL di uno switch, con la seconda ogni apparato ha il suo **report di pulizia**, con la terza si **confrontano due versioni** dello stesso apparato, con la quarta si **segue un flusso tra le sedi**, da un apparato all'altro, andata e ritorno, con la quinta ogni sito ha i suoi **rack**, con i frontali disegnati dalle porte, con la sesta ogni **presa dei patch panel** è collegata alla sua porta, con il rilievo fatto dal PC. Le fasi dopo (la pagina per il telefono, migrazioni) sono descritte nello [studio](../STUDIO.md). Il [mockup](../mockup/index.html) mostra con dati di esempio come potrebbero apparire le viste future: scaricalo e aprilo nel browser.
 
 ## Funzioni
 
@@ -73,6 +73,7 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - un elemento si aggiunge cliccando un'unità libera, oppure dall'elenco degli apparati del sito non ancora in un rack; le unità dei modelli tipici (FortiGate, FortiSwitch, Catalyst, Small Business) sono note, le altre le indichi a mano;
   - gli elementi si spostano trascinandoli o con le frecce; etichetta, note, altezza e membro dello stack si cambiano nel pannello a lato;
   - un apparato che non è più tra le config resta al suo posto, ed è segnalato;
+  - ogni **presa di un patch panel** si collega a una porta di uno switch, o si segna libera, e ha un nome e una nota; un clic sulla presa la apre. L'app propone la porta, dalle descrizioni delle porte (il nome della presa, il patch panel e il suo numero, lo stesso numero in fondo) o dall'ordine con lo switch più vicino nel rack: sono solo ipotesi, mai prese senza una conferma, una per una o tutte insieme, e qualsiasi porta del cliente si può scegliere a mano. Della porta collegata o proposta si vede quello che vedono le show: VLAN, stato, indirizzi MAC con il loro IP, vicini LLDP/CDP e PoE. Le prese si numerano in sequenza (PDL-201, PDL-202…); due prese sulla stessa porta, o una porta che non c'è, sono segnalate;
   - ogni rack si esporta come immagine PNG o SVG;
   - senza un cliente aperto i rack restano nella scheda, e vanno nel cliente con i file.
 - **Esporta in Excel**, con il file creato nel browser:
@@ -140,6 +141,13 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/rack-dark.png">
     <img src="../img/screenshot/it/rack-light.png" width="720" alt="Il rack del CED della sede di esempio: patch panel, passacavi, i tre membri dello stack del centro stella e il FortiGate con le porte colorate per VLAN, mensola e pannello cieco, con il dettaglio del FortiGate">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/sockets-dark.png">
+    <img src="../img/screenshot/it/sockets-light.png" width="720" alt="Il rack della filiale 1: la prima presa del patch panel collegata a una porta dello switch, con la VLAN, gli indirizzi MAC e il telefono PoE che le show vedono lì; le prese ancora da rilevare sono tratteggiate">
   </picture>
 </p>
 
