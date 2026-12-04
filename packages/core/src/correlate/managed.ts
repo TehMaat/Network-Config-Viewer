@@ -2,28 +2,58 @@
 // device of the client, linked to its FortiGate through FortiLink; the two switches of an MCLAG
 // pair are linked by their inter-chassis trunk; the FortiAPs are a group under the FortiGate.
 
-import { managedSwitchModel, managedSwitchState } from '../model/managed';
+import { managedSwitchModel, managedSwitchState, withOwnConfig } from '../model/managed';
+import { mergeStates } from '../show';
 import { hostKey } from '../show/assign';
+import type { DeviceState } from '../show/types';
 import type { DeviceInfo } from './devices';
 import { configEvidence, type NewLink } from './links';
 import type { CorrelationInput, ExternalNode, LinkEvidence } from './types';
 
-/** The devices given, and the FortiSwitches managed by the FortiGates among them. */
+/**
+ * The devices given, and the FortiSwitches managed by the FortiGates among them. The own
+ * configuration of a managed FortiSwitch, when it was loaded too (#41), joins the switch of the
+ * FortiGate: found by serial number in its shows, or else by hostname. The FortiGate stays the
+ * main source; the switch adds what only it says and its shows.
+ */
 export function withManagedSwitches(inputs: readonly CorrelationInput[]): CorrelationInput[] {
-  const out = [...inputs];
+  const owns = inputs.filter((i) => i.model.os === 'fortiswitchos' && !i.managedBy);
+  const joined = new Set<CorrelationInput>();
+  const ownOf = (serial: string, name: string) => {
+    const free = owns.filter((o) => !joined.has(o));
+    const own =
+      free.find((o) => o.state?.serials.includes(serial)) ??
+      free.find((o) => hostKey(o.hostname) === hostKey(name));
+    if (own) joined.add(own);
+    return own;
+  };
+  const managed: CorrelationInput[] = [];
   for (const input of inputs) {
     for (const sw of input.model.managedSwitches ?? []) {
-      out.push({
+      const own = ownOf(sw.serial, sw.name);
+      const model = managedSwitchModel(input.model, sw);
+      managed.push({
         hostname: sw.name,
         file: input.file,
-        model: managedSwitchModel(input.model, sw),
-        state: managedSwitchState(input.state, sw),
+        model: own ? withOwnConfig(model, own.model) : model,
+        state: managedSwitchState(
+          input.state,
+          sw,
+          switchShows(own?.state, input.switchStates?.[sw.serial]),
+        ),
         managedBy: input.hostname,
         serial: sw.serial,
+        ...(own ? { own: { file: own.file, model: own.model } } : {}),
       });
     }
   }
-  return out;
+  return [...inputs.filter((i) => !joined.has(i)), ...managed];
+}
+
+/** The shows taken on a managed switch: with its own configuration, or given by serial number. */
+function switchShows(...states: (DeviceState | null | undefined)[]): DeviceState | undefined {
+  const parts = states.flatMap((state) => (state ? [{ file: '', state }] : []));
+  return parts.length > 1 ? mergeStates(parts) : parts[0]?.state;
 }
 
 /** Id of the group of the FortiAPs of a FortiGate. */

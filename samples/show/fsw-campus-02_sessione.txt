@@ -1,0 +1,74 @@
+FSW-CAMPUS-02 # get system status
+Version: FortiSwitch-248E-POE v7.6.2,build1103,250312 (GA)
+Serial-Number: S248EPTF20000002
+BIOS version: 04000004
+Burn in MAC: 00:00:5e:00:53:b2
+Hostname: FSW-CAMPUS-02
+Distribution: International
+Branch point: 1103
+System time: Fri Nov 21 09:55:03 2026
+
+FSW-CAMPUS-02 # diagnose switch physical-ports summary
+ Portname    Status  Tpid  Vlan  Duplex  Speed  Flags         Discard
+ __________  ______  ____  ____  ______  _____  ____________  _________
+ port1       up      8100  10    full    1G     QS,  ,        none
+ port2       up      8100  10    full    1G     QS,  ,        none
+ port3       down    8100  10    full    1G     QS,  ,        none
+ port4       down    8100  10    full    1G     QS,  ,        none
+ port5       down    8100  20    full    1G     QS,  ,        none
+ port6       down    8100  10    full    1G     QS,  ,        none
+ port7       down    8100  10    full    1G     QS,  ,        none
+ port8       down    8100  10    full    1G     QS,  ,        none
+ port9       down    8100  10    full    1G     QS,  ,        none
+ port10      up      8100  20    full    1G     QS,  ,        none
+ port11      down    8100  10    full    1G     QS,  ,        none
+ port12      up      8100  60    full    1G     QS,  ,        none
+ port13      down    8100  10    full    1G     QS,  ,        none
+ port14      down    8100  10    full    1G     QS,  ,        none
+ port15      down    8100  20    full    1G     QS,  ,        none
+ port16      down    8100  10    full    1G     QS,  ,        none
+ port17      down    8100  10    full    1G     QS,  ,        none
+ port18      down    8100  10    full    1G     QS,  ,        none
+ port19      down    8100  10    full    1G     QS,  ,        none
+ port20      down    8100  20    full    1G     QS,  ,        none
+ port21      down    8100  10    full    1G     QS,  ,        none
+ port22      down    8100  10    full    1G     QS,  ,        none
+ port23      down    8100  10    full    1G     QS,  ,        none
+ port24      up      8100  60    full    1G     QS,  ,        none
+ port25      down    8100  20    full    1G     QS,  ,        none
+ port26      down    8100  10    full    1G     QS,  ,        none
+ port27      down    8100  10    full    1G     QS,  ,        none
+ port28      down    8100  10    full    1G     QS,  ,        none
+ port29      down    8100  10    full    1G     QS,  ,        none
+ port30      down    8100  20    full    1G     QS,  ,        none
+ port31      down    8100  10    full    1G     QS,  ,        none
+ port32      down    8100  10    full    1G     QS,  ,        none
+ port33      down    8100  10    full    1G     QS,  ,        none
+ port34      down    8100  10    full    1G     QS,  ,        none
+ port35      down    8100  20    full    1G     QS,  ,        none
+ port36      down    8100  60    full    1G     QS,  ,        none
+ port37      down    8100  10    full    1G     QS,  ,        none
+ port38      down    8100  10    full    1G     QS,  ,        none
+ port39      down    8100  10    full    1G     QS,  ,        none
+ port40      down    8100  20    full    1G     QS,  ,        none
+ port41      down    8100  10    full    1G     QS,  ,        none
+ port42      down    8100  10    full    1G     QS,  ,        none
+ port43      down    8100  10    full    1G     QS,  ,        none
+ port44      down    8100  10    full    1G     QS,  ,        none
+ port45      up      8100  10    full    1G     QS,  ,        none
+ port46      down    8100  10    full    1G     QS,  ,        none
+ port47      up      8100  1     full    1G     QS,  ,        none
+ port48      up      8100  1     full    1G     QS,  ,        none
+ port49      up      8100  1     full    10G    QS,  ,        none
+ port50      down    8100  10    full    10G    QS,  ,        none
+ port51      down    8100  10    full    10G    QS,  ,        none
+ port52      down    8100  10    full    10G    QS,  ,        none
+
+FSW-CAMPUS-02 # get switch lldp neighbors-summary
+
+  Portname     Status   Device-name               TTL  Capability  MED-type  Port-ID
+  __________   _______  _______________________   ___  __________  ________  _______
+  port47       Up       FSW-CAMPUS-01             120  B           -         port47
+  port48       Up       FSW-CAMPUS-01             120  B           -         port48
+
+FSW-CAMPUS-02 #

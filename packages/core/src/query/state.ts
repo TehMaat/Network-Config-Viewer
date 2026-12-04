@@ -54,14 +54,15 @@ export interface PortLive {
 }
 
 /**
- * Whether the shows have the MAC table of the device: "show mac address-table", or for a
- * FortiSwitch managed by a FortiGate the table of the switches in the shows of the FortiGate.
- * For the FortiGate itself, that table is not its own.
+ * Whether the shows have the MAC table of the device: "show mac address-table", the one of a
+ * FortiSwitch read on the switch (#41), or for a FortiSwitch managed by a FortiGate the table of
+ * the switches in the shows of the FortiGate. For the FortiGate itself, that table is not its own.
  */
 export const hasMacTable = (state: DeviceState | null | undefined): boolean =>
   !!state?.commands.some(
     (c) =>
       c.id === 'show mac address-table' ||
+      c.id === 'diagnose switch mac-address list' ||
       (!!state.managed && c.id === 'diagnose switch-controller switch-info mac-table'),
   );
 

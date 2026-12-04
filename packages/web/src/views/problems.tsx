@@ -41,6 +41,7 @@ export function problemValues(problem: Problem, t: TFunction): Record<string, st
     'trunk-mode': 'ports.mode',
     'ipsec-advpn': 'vpn.advpn',
     'ipsec-auth': 'problems.auth',
+    'fortiswitch-status': 'problems.portState',
   };
   const words = prefix[problem.code];
   for (const side of ['A', 'B'] as const) {
@@ -111,12 +112,16 @@ export function EvidenceButton({ evidence }: { evidence: LinkEvidence }) {
   const file = evidence.file ?? device?.file;
   if (!file || !range) return null;
   const values = { device: device?.hostname ?? evidence.device, line: range[0] };
-  const label = evidence.file ? t('map.evidence.show', values) : t('map.evidence.config', values);
+  // The own configuration of a managed FortiSwitch is a configuration, not shows (#41).
+  const show = !!evidence.file && !evidence.config;
+  const label = show
+    ? t('map.evidence.show', values)
+    : t(evidence.config ? 'map.evidence.own' : 'map.evidence.config', values);
   return (
     <Button
       size="compact-xs"
       variant="subtle"
-      leftSection={evidence.file ? <IconTerminal2 size={14} /> : <IconCode size={14} />}
+      leftSection={show ? <IconTerminal2 size={14} /> : <IconCode size={14} />}
       onClick={() => openFile(file, range[0])}
       data-testid="map-evidence"
       data-file={file}

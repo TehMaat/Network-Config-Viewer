@@ -151,7 +151,7 @@ test('opens a FortiSwitch as a device: ports, MACs of the shows, VLANs of the Fo
   await view.getByTestId('tab-summary').click();
   const summary = view.getByTestId('managed-summary');
   await expect(summary).toContainText('S248EPTF20000001');
-  await expect(summary).toContainText('v7.4.4 (867)');
+  await expect(summary).toContainText('v7.6.2 (1103)');
   await expect(summary).toContainText('10.255.250.2');
   await expect(summary.getByTestId('managed-trunk')).toHaveCount(3);
   await view.getByTestId('btn-open-fortigate').click();

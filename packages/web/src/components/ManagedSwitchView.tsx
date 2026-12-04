@@ -1,6 +1,7 @@
 // A FortiSwitch managed by a FortiGate (#15, part 4), as a device of its own: its ports and its
 // VLANs, from the configuration of the FortiGate, with the MACs of the shows of the FortiGate.
-// Every element opens its lines in the configuration of the FortiGate.
+// Every element opens its lines in the configuration of the FortiGate. The own configuration of
+// the switch, when it was loaded too (#41), adds what only it says and opens from here.
 
 import {
   Badge,
@@ -56,6 +57,8 @@ export interface ManagedSwitchViewProps {
   fileName(id: string): string;
   /** The port to show when the page opens: from a rack (#31). */
   initialPort?: string | null;
+  /** The file of the own configuration of the switch, when it was loaded (#41). */
+  ownFile?: string;
 }
 
 export function ManagedSwitchView({
@@ -70,6 +73,7 @@ export function ManagedSwitchView({
   onOpenMap,
   fileName,
   initialPort = null,
+  ownFile,
 }: ManagedSwitchViewProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('ports');
@@ -126,8 +130,8 @@ export function ManagedSwitchView({
                 {fact(t('managed.col.serial'), sw.serial)}
                 {fact(t('managed.col.model'), sw.model ?? '')}
                 {fact(t('managed.col.fortilink'), sw.fortilink ?? '')}
-                {fact(t('managed.col.version'), live?.version ?? '')}
-                {fact(t('managed.col.address'), live?.address ?? '')}
+                {fact(t('managed.col.version'), live?.version ?? model.version ?? '')}
+                {fact(t('managed.col.address'), live?.address ?? model.management?.ip ?? '')}
                 {fact(t('managed.col.ports'), physical.length)}
                 {fact(
                   t('managed.col.poe'),
@@ -135,6 +139,29 @@ export function ManagedSwitchView({
                 )}
                 {fact(t('managed.col.down'), physical.filter((p) => p.shutdown).length)}
               </SimpleGrid>
+            </Paper>
+            <Paper withBorder p="sm" data-testid="managed-own">
+              <Group justify="space-between" gap="xs">
+                <Box miw={0}>
+                  <Title order={5}>{t('managed.own.title')}</Title>
+                  <Text size="sm" c="dimmed">
+                    {ownFile
+                      ? t('managed.own.loaded', { file: fileName(ownFile) })
+                      : t('managed.own.missing')}
+                  </Text>
+                </Box>
+                {ownFile && (
+                  <Button
+                    size="compact-sm"
+                    variant="light"
+                    rightSection={<IconArrowRight size={14} />}
+                    onClick={() => onOpenFile(ownFile)}
+                    data-testid="btn-open-own"
+                  >
+                    {t('managed.own.open')}
+                  </Button>
+                )}
+              </Group>
             </Paper>
             {trunks.length > 0 && (
               <Paper withBorder p="sm" data-testid="managed-trunks">

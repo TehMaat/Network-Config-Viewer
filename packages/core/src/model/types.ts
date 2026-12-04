@@ -704,6 +704,11 @@ export interface DeviceModel {
   warnings: ModelWarning[];
 }
 
+/** A FortiGate, not a switch: a FortiSwitch is a Fortinet switch (#41). */
+export function isFirewall(model: Pick<DeviceModel, 'vendor' | 'os'>): boolean {
+  return model.vendor === 'fortinet' && model.os !== 'fortiswitchos';
+}
+
 export function emptyRouting(): Routing {
   return { statics: [], policyRoutes: [], ospf: [], prefixLists: [], routeMaps: [] };
 }

@@ -13,8 +13,9 @@ import type {
   Switchport,
   VlanSet,
 } from '../model/types';
-import { vlanSetHas } from '../model/vlans';
+import { formatVlanSet, vlanSetHas } from '../model/vlans';
 import { policyMatchesIp } from '../query/policies';
+import { hostKey } from '../show/assign';
 import type { DescriptionMismatch } from './cables';
 import type { DeviceInfo } from './devices';
 import type { LinkEditResult } from './edits';
@@ -115,6 +116,7 @@ export function findProblems(input: CheckInput): { problems: Problem[]; advpn: A
     );
   }
   checkDiscovery(infra.links, byKey, out);
+  checkOwnSwitches(byKey, out);
   // A session down over a tunnel whose sides do not agree: the tunnel is the first suspect.
   for (const p of out.list) {
     if (p.code !== 'bgp-down') continue;
@@ -758,6 +760,78 @@ function checkDiscovery(
           key: `${d.key}|${end.interface}`,
           unverified: !!discovery?.unverified?.length,
         },
+      );
+    }
+  }
+}
+
+// ---- A FortiSwitch from two sources (#41) --------------------------------------------
+
+/** The VLANs a port carries without and with a tag, as the messages show them. */
+function portVlans(sp: Switchport): { untagged: string; tagged: string } {
+  const untagged = sp.mode === 'access' ? sp.accessVlan : sp.nativeVlan;
+  const tagged =
+    sp.mode === 'access' || !sp.allowed
+      ? ''
+      : sp.allowed.all
+        ? '1-4094'
+        : formatVlanSet(sp.allowed);
+  return { untagged: untagged === undefined ? '—' : String(untagged), tagged: tagged || '—' };
+}
+
+/**
+ * A managed FortiSwitch whose own configuration was loaded too: the ports that its FortiGate
+ * and the switch itself do not set the same way. The FortiGate pushes its configuration to the
+ * switch, so a difference is a change made on the switch, or a configuration of another time.
+ */
+function checkOwnSwitches(byKey: ReadonlyMap<string, DeviceInfo>, out: Problems): void {
+  for (const d of byKey.values()) {
+    const own = d.input.own;
+    if (!own || !d.input.managedBy) continue;
+    const fortigate = byKey.get(hostKey(d.input.managedBy))?.input.hostname ?? d.input.managedBy;
+    for (const port of d.model.interfaces) {
+      if (port.kind !== 'physical') continue;
+      const mine = own.model.interfaces.find((i) => i.name === port.name && i.kind === 'physical');
+      if (!mine) continue;
+      const evidence: LinkEvidence[] = [
+        ...configEvidence(d.key, port.src),
+        ...(mine.src.length > 0
+          ? [{ device: d.key, file: own.file, config: true, src: mine.src }]
+          : []),
+      ];
+      const base = { device: d.input.hostname, port: port.name, fortigate };
+      if (!!port.shutdown !== !!mine.shutdown) {
+        out.add(
+          'fortiswitch-status',
+          'warning',
+          [d.key],
+          {
+            ...base,
+            valueA: port.shutdown ? 'down' : 'up',
+            valueB: mine.shutdown ? 'down' : 'up',
+          },
+          evidence,
+          { key: `${d.key}|${port.name}` },
+        );
+      }
+      // The VLANs of the members of a trunk are the ones of the trunk.
+      if (!port.switchport || !mine.switchport || port.lag || mine.lag) continue;
+      const a = portVlans(port.switchport);
+      const b = portVlans(mine.switchport);
+      if (a.untagged === b.untagged && a.tagged === b.tagged) continue;
+      out.add(
+        'fortiswitch-vlans',
+        'warning',
+        [d.key],
+        {
+          ...base,
+          untaggedA: a.untagged,
+          taggedA: a.tagged,
+          untaggedB: b.untagged,
+          taggedB: b.tagged,
+        },
+        evidence,
+        { key: `${d.key}|${port.name}` },
       );
     }
   }

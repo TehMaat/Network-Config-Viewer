@@ -87,7 +87,7 @@ interface SetLine {
 }
 
 /** The "set" lines and the nested "config" blocks of an entry. */
-class Entry {
+export class Entry {
   readonly sets = new Map<string, SetLine>();
   readonly configs = new Map<string, SyntaxNode>();
 

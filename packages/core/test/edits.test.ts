@@ -200,14 +200,14 @@ describe('the map of the example client', () => {
         .filter((l) => l.manual)
         .map((l) => `${l.id} ${l.a.node} ${l.a.interface} ${l.b.node}`),
     ).toEqual([
-      'manual:dc-switch fgt-dc x1 manual:sw-dc',
+      'manual:dc-oob fgt-dc mgmt manual:sw-dc-oob',
       'manual:dmz-server fgt-hq port10 manual:server-dmz',
       'manual:magazzino sw-hq-core GigabitEthernet3/0/39 missing:sw-hq-mag',
     ]);
-    expect(infra.links.find((l) => l.id === 'manual:dc-switch')?.a.context).toBe('CORE');
+    expect(infra.links.find((l) => l.id === 'manual:dc-oob')?.a.context).toBe('root');
     expect(infra.externals.filter((e) => e.kind === 'manual')).toMatchObject([
       { id: 'manual:server-dmz', site: 'sede' },
-      { id: 'manual:sw-dc', site: 'datacenter' },
+      { id: 'manual:sw-dc-oob', site: 'datacenter' },
     ]);
     const lag = infra.links.find(
       (l) => l.id === 'lag:sw-hq-acc3/default/port-channel1|sw-hq-core/default/port-channel12',

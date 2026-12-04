@@ -19,6 +19,16 @@ export interface CorrelationInput {
    */
   managedBy?: string;
   serial?: string;
+  /**
+   * A FortiGate: the shows taken on its FortiSwitches that have no configuration of their own
+   * among the files, by serial number (#41).
+   */
+  switchStates?: Record<string, DeviceState>;
+  /**
+   * A managed FortiSwitch whose own configuration was loaded too (#41): the file and the model
+   * read from it. Set by the correlation, which compares it with the FortiGate.
+   */
+  own?: { file: string; model: DeviceModel };
 }
 
 export type DeviceType = 'firewall' | 'switch';
@@ -44,6 +54,8 @@ export interface InfraDevice {
   /** A FortiSwitch managed by a FortiGate (#15, part 4): the key of the FortiGate, and its serial number. */
   managedBy?: string;
   serial?: string;
+  /** The file of the own configuration of a managed FortiSwitch, when it was loaded (#41). */
+  ownFile?: string;
 }
 
 /** How the site of a device was found: SNMP location, hostname, cables, by hand, or not at all. */
@@ -132,6 +144,8 @@ export interface LinkEvidence {
   device: string;
   /** Id of the file of shows; missing for the configuration of the device. */
   file?: string;
+  /** The file is a configuration, not shows: the own one of a managed FortiSwitch (#41). */
+  config?: boolean;
   src: Src;
 }
 
@@ -267,6 +281,8 @@ export const PROBLEM_CODES = [
   'subnet-overlap',
   'route-missing',
   'description-mismatch',
+  'fortiswitch-vlans',
+  'fortiswitch-status',
   'discovery-off',
   'advpn-hub-policy',
   'advpn-spoke-policy',

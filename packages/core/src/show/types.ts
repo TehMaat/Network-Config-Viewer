@@ -37,7 +37,16 @@ export type ShowCommandId =
   | 'diagnose sys sdwan health-check'
   | 'diagnose sys sdwan service'
   | 'execute switch-controller get-conn-status'
-  | 'diagnose switch-controller switch-info mac-table';
+  | 'diagnose switch-controller switch-info mac-table'
+  // On the FortiGate, for its FortiSwitches (#41).
+  | 'diagnose switch-controller switch-info lldp'
+  | 'diagnose switch-controller switch-info poe'
+  // On a FortiSwitch (#41).
+  | 'diagnose switch mac-address list'
+  | 'get switch lldp neighbors-summary'
+  | 'get switch lldp neighbors-detail'
+  | 'get switch poe inline-status'
+  | 'diagnose switch physical-ports summary';
 
 /** One command of a file, with the lines of its output. */
 export interface ShowOutput {
@@ -223,6 +232,16 @@ export interface SwitchMacEntry extends MacEntry {
   switch: string;
 }
 
+/** An LLDP neighbour of a port of a managed FortiSwitch, as the FortiGate shows it (#41). */
+export interface SwitchNeighbor extends Neighbor {
+  switch: string;
+}
+
+/** The PoE of a port of a managed FortiSwitch, as the FortiGate shows it (#41). */
+export interface SwitchPoe extends PoeState {
+  switch: string;
+}
+
 export interface DeviceState {
   hostname?: string;
   version?: string;
@@ -245,6 +264,8 @@ export interface DeviceState {
   /** FortiSwitches managed by the FortiGate, and the MAC addresses on their ports. */
   managedSwitches: ManagedSwitchState[];
   switchMacs: SwitchMacEntry[];
+  switchNeighbors: SwitchNeighbor[];
+  switchPoe: SwitchPoe[];
   /**
    * The state of a FortiSwitch managed by a FortiGate, taken from the shows of the FortiGate
    * (#15, part 4): the table of the MACs of the switches is the MAC table of the switch.
@@ -272,6 +293,8 @@ export function emptyState(): DeviceState {
     sdwanServices: [],
     managedSwitches: [],
     switchMacs: [],
+    switchNeighbors: [],
+    switchPoe: [],
     commands: [],
   };
 }

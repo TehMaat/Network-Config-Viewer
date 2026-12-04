@@ -1301,6 +1301,169 @@
       "unknown": 58
     }
   },
+  "fortiswitch/fsw-campus-01-248e-fortiswitchos-7.6.conf": {
+    "hostname": "FSW-CAMPUS-01",
+    "model": "FortiSwitch 248E-POE",
+    "version": "7.6.2",
+    "stack": [
+      "1 FortiSwitch 248E-POE"
+    ],
+    "management": null,
+    "features": [
+      "lag",
+      "mclag",
+      "poe"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 3,
+        "management": 1,
+        "physical": 52,
+        "virtual": 1
+      },
+      "modes": {
+        "access": 10,
+        "trunk": 41
+      },
+      "shutdown": 3,
+      "uplinks": [
+        "port49",
+        "port50",
+        "port51",
+        "port52"
+      ],
+      "lags": [
+        "ICL-CAMPUS: port47 port48",
+        "FL-FGT-CAMPUS: port49",
+        "TRUNK-AULE: port45"
+      ],
+      "layer3": [
+        "mgmt 192.168.1.99/24"
+      ],
+      "poe": {
+        "auto": 45
+      },
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {
+        "trunk 10,20,60,70-71,99": 1,
+        "trunk 10,20,60,70-71,99,4093": 1,
+        "trunk 20": 35,
+        "trunk 20,60,70-71": 1,
+        "trunk 70-71": 3
+      },
+      "withDefaults": 0,
+      "unverified": {}
+    },
+    "vlans": [
+      "1 (implicit)",
+      "10 VL10-DATA",
+      "20 VL20-VOICE",
+      "60 VL60-AP",
+      "70 VL70-WIFI-CORP",
+      "71 VL71-WIFI-GUEST",
+      "99 VL99-MGMT",
+      "4093 quarantine"
+    ],
+    "acls": [],
+    "objectGroups": [],
+    "routing": {
+      "statics": [],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 4,
+    "coverage": {
+      "total": 476,
+      "understood": 472,
+      "ignored": 3,
+      "unknown": 1
+    }
+  },
+  "fortiswitch/fsw-dc-01-124f-fortiswitchos-7.6.conf": {
+    "hostname": "FSW-DC-01",
+    "model": "FortiSwitch 124F-FPOE",
+    "version": "7.6.2",
+    "stack": [
+      "1 FortiSwitch 124F-FPOE"
+    ],
+    "management": "10.40.100.2 VL100-SERVER",
+    "features": [
+      "lag",
+      "poe"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 1,
+        "management": 1,
+        "physical": 28,
+        "svi": 1,
+        "virtual": 1
+      },
+      "modes": {
+        "access": 25,
+        "trunk": 2
+      },
+      "shutdown": 13,
+      "uplinks": [
+        "port25",
+        "port26",
+        "port27",
+        "port28"
+      ],
+      "lags": [
+        "TRUNK-HV02: port25 port26"
+      ],
+      "layer3": [
+        "mgmt 192.168.1.99/24",
+        "VL100-SERVER 10.40.100.2/24"
+      ],
+      "poe": {
+        "auto": 2,
+        "never": 22
+      },
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {
+        "trunk 110,120": 1,
+        "trunk 110-120": 1
+      },
+      "withDefaults": 0,
+      "unverified": {}
+    },
+    "vlans": [
+      "1 (implicit)",
+      "100 SERVER",
+      "110 STORAGE",
+      "120 VMOTION"
+    ],
+    "acls": [],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 VL100-SERVER 10.40.100.1"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 3,
+    "coverage": {
+      "total": 344,
+      "understood": 331,
+      "ignored": 9,
+      "unknown": 4
+    }
+  },
   "versioni/fgt-br1-60f-fortios-7.0_2025-05-12.conf": {
     "hostname": "FGT-BR1",
     "model": "FortiGate-60F",

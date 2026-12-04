@@ -6,6 +6,8 @@ import { normalizeInterfaceName, normalizeMac } from '../model/names';
 import type {
   DeviceState,
   MacType,
+  Neighbor,
+  PoeState,
   PortStatus,
   ShowCommandId,
   ShowOutput,
@@ -509,7 +511,8 @@ const fortiStatus: ReadFn = (r) => {
     const line = r.lines[i]!;
     let m: RegExpExecArray | null;
     if ((m = /^Version:\s+(\S+)\s+v(\d+\.\d+\.\d+)/.exec(line))) {
-      r.state.model ??= m[1]!;
+      // "FortiSwitch-124F-FPOE" as the configuration has it: "FortiSwitch 124F-FPOE" (#41).
+      r.state.model ??= m[1]!.replace(/^FortiSwitch-/, 'FortiSwitch ');
       r.state.version ??= m[2]!;
       read = true;
     } else if ((m = /^Serial-Number:\s+(\S+)/.exec(line))) {
@@ -857,6 +860,210 @@ const fortiSwitchMacs: ReadFn = (r) => {
   return read;
 };
 
+// ---- FortiSwitchOS (#41) -----------------------------------------------------------------
+// Written on synthetic outputs of FortiSwitchOS 7.6: the formats are to be confirmed with real
+// outputs. The same readers serve the outputs of the FortiGate for its FortiSwitches, which
+// are the outputs of the switches, one block for every switch under its serial number.
+
+const MAC = /([0-9a-f]{2}(?::[0-9a-f]{2}){5})/i;
+
+/** "diagnose switch mac-address list": a MAC on a port or on a trunk, with its VLAN. */
+const fswMacs: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    const mac = new RegExp(`^\\s*MAC:\\s*${MAC.source}`, 'i').exec(line);
+    if (!mac) continue;
+    const vlan = /\bVLAN:\s*(\d+)/i.exec(line)?.[1];
+    const trunk = /\bTrunk:\s*(\S+)/i.exec(line)?.[1];
+    const port = /\bPort:\s*([\w./-]+)/i.exec(line)?.[1];
+    // A MAC learnt on a trunk belongs to the trunk, as on a port-channel.
+    const where = trunk && trunk.toUpperCase() !== 'NONE' ? trunk : port;
+    if (!where) continue;
+    const flags = r.lines[i + 1] && /^\s+Flags/i.test(r.lines[i + 1]!) ? r.lines[i + 1]! : '';
+    r.state.macs.push({
+      mac: normalizeMac(mac[1]!) ?? mac[1]!.toLowerCase(),
+      ...(vlan ? { vlan: Number(vlan) } : {}),
+      type: /static/i.test(flags) ? 'static' : 'dynamic',
+      port: where,
+      src: flags ? span(i, i + 1) : at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/** The rows of "get switch lldp neighbors-summary", between two lines. */
+function lldpSummaryRows(lines: string[], a: number, b: number): Neighbor[] {
+  const out: Neighbor[] = [];
+  for (let i = a; i <= b; i++) {
+    const m = /^\s*(\S+)\s+(Up|Down)\s+(\S+)\s+(\d+)\s+(\S+)\s+(\S+)\s+(.+?)\s*$/i.exec(lines[i]!);
+    if (!m || m[3] === '-') continue;
+    out.push({
+      protocol: 'lldp',
+      local: m[1]!,
+      device: m[3]!,
+      ...(m[7] !== '-' ? { port: m[7]! } : {}),
+      ...(m[5] !== '-' ? { capabilities: m[5]! } : {}),
+      src: at(i),
+    });
+  }
+  return out;
+}
+
+/** The blocks of "get switch lldp neighbors-detail", one for every neighbour. */
+function lldpDetailBlocks(lines: string[], a: number, b: number): Neighbor[] {
+  const out: Neighbor[] = [];
+  const starts: number[] = [];
+  for (let i = a; i <= b; i++) {
+    if (/^\s*Neighbor learned on port \S+/i.test(lines[i]!)) starts.push(i);
+  }
+  starts.forEach((start, n) => {
+    const end = (starts[n + 1] ?? b + 1) - 1;
+    const block = lines.slice(start, end + 1);
+    const get = (re: RegExp) =>
+      block
+        .map((l) => re.exec(l))
+        .find(Boolean)?.[1]
+        ?.trim();
+    const local = /Neighbor learned on port (\S+)/i.exec(lines[start]!)![1]!;
+    const device = get(/^\s*System Name:\s*(.+)$/) ?? get(/^\s*Chassis ID:\s*(\S+)/);
+    if (!device) return;
+    const descIndex = block.findIndex((l) => /^\s*System Description:/i.test(l));
+    const inline =
+      descIndex >= 0 ? /System Description:\s*(.+)$/i.exec(block[descIndex]!)?.[1] : undefined;
+    const description =
+      inline?.trim() || (descIndex >= 0 ? block[descIndex + 1]?.trim() : undefined);
+    const port = get(/^\s*Port ID:\s*(\S+)/);
+    const ip = get(/^\s*Management Address:\s*(\d+\.\d+\.\d+\.\d+)/);
+    const caps = get(/^\s*Enabled Capabilities:\s*(.+)$/);
+    out.push({
+      protocol: 'lldp',
+      local,
+      device,
+      ...(port ? { port } : {}),
+      ...(ip ? { ip } : {}),
+      ...(description ? { description } : {}),
+      ...(caps ? { capabilities: caps } : {}),
+      src: span(start, end),
+    });
+  });
+  return out;
+}
+
+/** The rows of "get switch poe inline-status": state, power used and class of every port. */
+function poeRows(lines: string[], a: number, b: number): PoeState[] {
+  const out: PoeState[] = [];
+  for (let i = a; i <= b; i++) {
+    const m =
+      /^\s*(port\d+)\s+(Enabled|Disabled)\s+(.+?)\s+([\d.]+)\s+([\d.]+)\s+(\S+)\s+(\d+|-)(?:\s+(.*?))?\s*$/i.exec(
+        lines[i]!,
+      );
+    if (!m) continue;
+    out.push({
+      port: m[1]!,
+      admin: m[2]!.toLowerCase(),
+      oper: m[3]!.trim(),
+      watts: Number(m[5]),
+      maxWatts: Number(m[4]),
+      ...(m[7] !== '-' ? { class: m[7]! } : {}),
+      src: at(i),
+    });
+  }
+  return out;
+}
+
+const fswLldpSummary: ReadFn = (r) => {
+  const [a, b] = range(r);
+  const found = lldpSummaryRows(r.lines, a, b);
+  r.state.neighbors.push(...found);
+  return found.length > 0;
+};
+
+const fswLldpDetail: ReadFn = (r) => {
+  const [a, b] = range(r);
+  const found = lldpDetailBlocks(r.lines, a, b);
+  r.state.neighbors.push(...found);
+  return found.length > 0;
+};
+
+const fswPoe: ReadFn = (r) => {
+  const [a, b] = range(r);
+  const found = poeRows(r.lines, a, b);
+  r.state.poe.push(...found);
+  return found.length > 0;
+};
+
+/** "diagnose switch physical-ports summary": the link of every port, its VLAN and speed. */
+const fswPorts: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m = /^\s*(\S+)\s+(up|down)\s+([0-9a-f]{4})\s+(\d+)\s+(full|half|-)\s+(\S+)/i.exec(
+      r.lines[i]!,
+    );
+    if (!m) continue;
+    const up = m[2]!.toLowerCase() === 'up';
+    r.state.ports.push({
+      name: m[1]!,
+      status: up ? 'up' : 'down',
+      statusText: m[2]!,
+      vlan: m[4]!,
+      ...(m[5] !== '-' ? { duplex: m[5]! } : {}),
+      ...(m[6] !== '-' ? { speed: m[6]! } : {}),
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/**
+ * The blocks of an output of the FortiGate for its FortiSwitches: every block starts with the
+ * serial number of its switch ("S248EPTF20000001 :", "Managed Switch : S248EPTF20000001 0").
+ */
+function switchBlocks(lines: string[], a: number, b: number) {
+  const heads: { serial: string; index: number }[] = [];
+  for (let i = a; i <= b; i++) {
+    const m =
+      /^\s*(?:Managed[- ]Switch\s*:?\s*|Switch\s*:\s*)?(S\d{3}[0-9A-Z]{8,})(?:\s+\d+)?\s*:?\s*$/.exec(
+        lines[i]!,
+      );
+    if (m) heads.push({ serial: m[1]!, index: i });
+  }
+  return heads.map((h, n) => ({
+    serial: h.serial,
+    a: h.index + 1,
+    b: (heads[n + 1]?.index ?? b + 1) - 1,
+  }));
+}
+
+const fortiSwitchLldp: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (const block of switchBlocks(r.lines, a, b)) {
+    const found = [
+      ...lldpSummaryRows(r.lines, block.a, block.b),
+      ...lldpDetailBlocks(r.lines, block.a, block.b),
+    ];
+    r.state.switchNeighbors.push(...found.map((n) => ({ ...n, switch: block.serial })));
+    read ||= found.length > 0;
+  }
+  return read;
+};
+
+const fortiSwitchPoe: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (const block of switchBlocks(r.lines, a, b)) {
+    const found = poeRows(r.lines, block.a, block.b);
+    r.state.switchPoe.push(...found.map((p) => ({ ...p, switch: block.serial })));
+    read ||= found.length > 0;
+  }
+  return read;
+};
+
 const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'show version': ciscoVersion,
   'show inventory': ciscoInventory,
@@ -881,6 +1088,13 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'diagnose sys sdwan service': fortiSdwanService,
   'execute switch-controller get-conn-status': fortiSwitchStatus,
   'diagnose switch-controller switch-info mac-table': fortiSwitchMacs,
+  'diagnose switch-controller switch-info lldp': fortiSwitchLldp,
+  'diagnose switch-controller switch-info poe': fortiSwitchPoe,
+  'diagnose switch mac-address list': fswMacs,
+  'get switch lldp neighbors-summary': fswLldpSummary,
+  'get switch lldp neighbors-detail': fswLldpDetail,
+  'get switch poe inline-status': fswPoe,
+  'diagnose switch physical-ports summary': fswPorts,
 };
 
 /** Reads one output into the state; returns whether anything was read. */

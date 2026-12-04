@@ -10,7 +10,7 @@
 
 import type { Infrastructure, Link, LinkEnd, LinkKind } from '../correlate/types';
 import { intToIp, ipToInt, prefixBounds } from '../model/ip';
-import type { DeviceModel, Interface, LogicalContext } from '../model/types';
+import { isFirewall, type DeviceModel, type Interface, type LogicalContext } from '../model/types';
 import type { DeviceState } from '../show/types';
 import { lookupSwitch, type SwitchLookup } from './acl';
 import { isCertain, lookupFirewall, type FirewallLookup } from './firewall';
@@ -228,7 +228,7 @@ class Client {
       const input = deviceOf(d.key);
       if (!input) continue;
       const model = input.model;
-      const firewall = model.vendor === 'fortinet' && model.os !== 'fortiswitchos';
+      const firewall = isFirewall(model);
       const device: Device = {
         key: d.key,
         hostname: d.hostname,

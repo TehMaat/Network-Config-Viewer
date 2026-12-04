@@ -976,7 +976,8 @@
     },
     "evidence": {
       "config": "config di {{device}}, riga {{line}}",
-      "show": "show di {{device}}, riga {{line}}"
+      "show": "show di {{device}}, riga {{line}}",
+      "own": "config dello switch {{device}}, riga {{line}}"
     },
     "source": {
       "lldp": "Verificato con LLDP su {{device}}: {{text}}",
@@ -1320,7 +1321,21 @@
         "title": "{{device}} {{interface}}: interfaccia non nella config",
         "why": "Il collegamento aggiunto a mano usa l'interfaccia {{interface}}, che nella config attuale di {{device}} non c'è.",
         "fix": "Correggi l'interfaccia del collegamento, o controlla se la porta ha cambiato nome."
+      },
+      "fortiswitch-vlans": {
+        "title": "{{device}} {{port}}: VLAN diverse tra {{fortigate}} e la config dello switch",
+        "why": "Per {{fortigate}} la porta ha senza tag la VLAN {{untaggedA}} e con tag {{taggedA}}; nella config presa sullo switch ha senza tag {{untaggedB}} e con tag {{taggedB}}. Il FortiGate manda la sua config allo switch: la porta è stata cambiata sullo switch, oppure le due config sono di momenti diversi.",
+        "fix": "Imposta le VLAN della porta da {{fortigate}} (config switch-controller managed-switch), poi riprendi le due config."
+      },
+      "fortiswitch-status": {
+        "title": "{{device}} {{port}}: {{valueA}} per {{fortigate}}, {{valueB}} nella config dello switch",
+        "why": "Per {{fortigate}} la porta è {{valueA}}; nella config presa sullo switch è {{valueB}}. Il FortiGate manda la sua config allo switch: la porta è stata cambiata sullo switch, oppure le due config sono di momenti diversi.",
+        "fix": "Accendi o spegni la porta da {{fortigate}} (set status nella porta dello switch gestito), poi riprendi le due config."
       }
+    },
+    "portState": {
+      "up": "accesa",
+      "down": "spenta"
     }
   },
   "vpnClient": {
@@ -1479,8 +1494,8 @@
       "down": "Porte spente",
       "role": "Ruolo",
       "status": "Stato (dagli show)",
-      "version": "Versione (dagli show)",
-      "address": "Indirizzo (dagli show)"
+      "version": "Versione",
+      "address": "Indirizzo di gestione"
     },
     "mclag": {
       "title": "Coppia MCLAG",
@@ -1490,6 +1505,12 @@
       "icl": "ICL tra i due switch",
       "mclag": "trunk MCLAG verso il basso",
       "fortilink": "FortiLink verso il FortiGate"
+    },
+    "own": {
+      "title": "Config dello switch",
+      "loaded": "Caricata anche la config presa sullo switch ({{file}}): aggiunge versione, indirizzo di gestione e interfacce dello switch. Le porte restano quelle del FortiGate; le differenze sono tra i problemi.",
+      "missing": "Solo la config del FortiGate. Puoi caricare anche la config presa sullo switch (show full-configuration): l'app la unisce a questo switch e segnala le porte impostate in modo diverso.",
+      "open": "Apri la config dello switch"
     }
   },
   "wifi": {

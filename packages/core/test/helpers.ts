@@ -5,10 +5,12 @@ import {
   analyzeText,
   assignShows,
   buildModel,
+  managedSwitchId,
   mergeStates,
   modelHints,
   readShowFile,
   splitLines,
+  withManagedCandidates,
   type CorrelationInput,
   type DeviceModel,
   type DeviceState,
@@ -154,15 +156,37 @@ export function sampleClient(): CorrelationInput[] {
       });
     }
   }
+  // The shows of a managed FortiSwitch without a configuration of its own go with its
+  // FortiGate (#41).
   const assigned = assignShows(
-    configs.map((c) => ({ id: c.id, hostname: c.hostname })),
+    withManagedCandidates(
+      configs.map((c) => ({
+        id: c.id,
+        hostname: c.hostname,
+        ...(c.input.model.managedSwitches
+          ? { managedSwitches: c.input.model.managedSwitches }
+          : {}),
+      })),
+    ),
     shows,
   );
-  return configs.map((c) => {
+  const stateOf = (id: string) => {
     const parts = shows
-      .filter((s) => assigned.get(s.id)?.device === c.id)
+      .filter((s) => assigned.get(s.id)?.device === id)
       .map((s) => ({ file: s.id, state: s.state }));
-    return { ...c.input, state: parts.length > 0 ? mergeStates(parts) : null };
+    return parts.length > 0 ? mergeStates(parts) : null;
+  };
+  return configs.map((c) => {
+    const switchStates: Record<string, DeviceState> = {};
+    for (const sw of c.input.model.managedSwitches ?? []) {
+      const state = stateOf(managedSwitchId(c.id, sw.serial));
+      if (state) switchStates[sw.serial] = state;
+    }
+    return {
+      ...c.input,
+      state: stateOf(c.id),
+      ...(Object.keys(switchStates).length > 0 ? { switchStates } : {}),
+    };
   });
 }
 

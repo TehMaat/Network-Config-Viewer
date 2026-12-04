@@ -1,4 +1,12 @@
-import { assignShows, hostKey, mergeStates, type AssignReason, type DeviceState } from '@ncv/core';
+import {
+  assignShows,
+  hostKey,
+  mergeStates,
+  parseManagedSwitchId,
+  withManagedCandidates,
+  type AssignReason,
+  type DeviceState,
+} from '@ncv/core';
 import { contentStore } from './content';
 import { effectiveDetection } from './effective';
 import type { FileEntry, TextEntry } from './files';
@@ -8,11 +16,22 @@ export interface LinkedShow {
   reason: AssignReason;
 }
 
+/** The device of a file of shows: a configuration, or a FortiSwitch managed by it (#41). */
+export interface ShowDevice {
+  device: TextEntry;
+  reason: AssignReason;
+  /** A FortiSwitch managed by the FortiGate of `device`, without a configuration of its own. */
+  switch?: { serial: string; name: string };
+}
+
 export interface ShowLinks {
-  /** Files of shows of every device, by the id of its config file. */
+  /**
+   * Files of shows of every device, by the id of its config file; for a managed FortiSwitch
+   * without a configuration of its own, by "<file of the FortiGate>#<serial>" (#41).
+   */
   showsOf: Map<string, LinkedShow[]>;
   /** The device of every file of shows. */
-  deviceOf: Map<string, { device: TextEntry; reason: AssignReason }>;
+  deviceOf: Map<string, ShowDevice>;
 }
 
 /**
@@ -28,7 +47,15 @@ export function linkShows(files: readonly FileEntry[], current?: ReadonlySet<str
     if (!model) return [];
     const hostname =
       effectiveDetection(entry.detection, entry.overrides).hostname.value ?? model.hostname;
-    return hostname ? [{ id: entry.id, hostname }] : [];
+    return hostname
+      ? [
+          {
+            id: entry.id,
+            hostname,
+            ...(model.managedSwitches ? { managedSwitches: model.managedSwitches } : {}),
+          },
+        ]
+      : [];
   });
   const shows = texts.flatMap((entry) => {
     const show = contentStore.get(entry.id)?.show;
@@ -44,14 +71,25 @@ export function linkShows(files: readonly FileEntry[], current?: ReadonlySet<str
       },
     ];
   });
-  const assigned = assignShows(devices, shows);
+  // The shows taken on a FortiSwitch managed by a FortiGate go with the switch (#41).
+  const assigned = assignShows(withManagedCandidates(devices), shows);
   const byId = new Map(texts.map((t) => [t.id, t]));
   const links: ShowLinks = { showsOf: new Map(), deviceOf: new Map() };
   for (const [showId, a] of assigned) {
     const show = byId.get(showId);
-    const device = byId.get(a.device);
+    const managed = byId.has(a.device) ? null : parseManagedSwitchId(a.device);
+    const device = byId.get(managed?.file ?? a.device);
     if (!show || !device) continue;
-    links.deviceOf.set(showId, { device, reason: a.reason });
+    const sw = managed
+      ? contentStore
+          .get(device.id)
+          ?.model?.managedSwitches?.find((x) => x.serial === managed.serial)
+      : undefined;
+    links.deviceOf.set(showId, {
+      device,
+      reason: a.reason,
+      ...(sw ? { switch: { serial: sw.serial, name: sw.name } } : {}),
+    });
     links.showsOf.set(a.device, [
       ...(links.showsOf.get(a.device) ?? []),
       { entry: show, reason: a.reason },

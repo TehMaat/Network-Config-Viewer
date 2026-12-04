@@ -2,7 +2,7 @@
 // and LAGs that carry it, up to the device that has an interface with an address in it (an
 // SVI of a switch, a VLAN interface of a FortiGate).
 
-import type { DeviceModel, Interface } from '../model/types';
+import { isFirewall, type DeviceModel, type Interface } from '../model/types';
 import { portVlanRole } from '../query/vlans';
 import type { Infrastructure } from './types';
 
@@ -50,14 +50,17 @@ function carries(model: DeviceModel, port: Interface, vlan: number): boolean {
 
 /** The interface with an address in the VLAN that the port reaches on its device. */
 function gatewayOn(model: DeviceModel, port: Interface, vlan: number): Interface | undefined {
-  if (model.vendor === 'fortinet') {
+  if (isFirewall(model)) {
     const base = vlanBase(model, port);
     return model.interfaces.find(
       (i) => i.parent === base && i.vlanId === vlan && i.ipv4.length > 0,
     );
   }
   return model.interfaces.find(
-    (i) => i.kind === 'svi' && i.name.toLowerCase() === `vlan${vlan}` && i.ipv4.length > 0,
+    (i) =>
+      i.kind === 'svi' &&
+      (i.vlanId === vlan || i.name.toLowerCase() === `vlan${vlan}`) &&
+      i.ipv4.length > 0,
   );
 }
 

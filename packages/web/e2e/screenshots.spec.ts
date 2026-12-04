@@ -25,7 +25,7 @@ async function exampleClient(page: Page, request: APIRequestContext) {
   }
   await openApp(page);
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(24);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(28);
 }
 
 // Every screenshot in Italian and in English (docs/img/screenshot/<lang>/), in the light theme
@@ -126,6 +126,23 @@ for (const [lang, locale, colorScheme] of [
       });
     });
 
+    test('FortiSwitch with its own configuration', async ({ page, request }) => {
+      await exampleClient(page, request);
+      // The same switch with the configuration taken on it (#41): the file beside the switch of
+      // the FortiGate, and the ports the two set differently among its problems.
+      await page.locator('[data-testid="managed-item"][data-device="FSW-CAMPUS-01"]').click();
+      const view = page.getByTestId('managed-switch-view');
+      await view.getByTestId('tab-summary').click();
+      await expect(view.getByTestId('managed-own')).toBeVisible();
+      await expect(
+        view.locator('[data-testid="problem"][data-code="fortiswitch-vlans"]'),
+      ).toBeVisible();
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/fortiswitch-own-${theme}.png`,
+        style,
+      });
+    });
+
     test('linked config', async ({ page, request }) => {
       await exampleClient(page, request);
       await selectFile(page, 'sw-hq-core-c9300-iosxe-17.12-stack.txt');
@@ -143,7 +160,7 @@ for (const [lang, locale, colorScheme] of [
     test('map of the infrastructure', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(14);
+      await expect(page.getByTestId('map-device')).toHaveCount(15);
       // A problem of the list: the LAG between the core and an access switch, with the two
       // protocols that do not agree.
       await page.locator('[data-testid="row-problems"][data-id^="lag-mode|"]').click();
@@ -156,7 +173,7 @@ for (const [lang, locale, colorScheme] of [
     test('map changed by hand', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(14);
+      await expect(page.getByTestId('map-device')).toHaveCount(15);
       // The cable added by hand towards the switch of the old warehouse, no longer there.
       await page.locator('[data-testid="row-problems"]').filter({ hasText: 'SW-HQ-MAG' }).click();
       await expect(page.getByTestId('map-link-manual')).toBeVisible();
@@ -170,7 +187,7 @@ for (const [lang, locale, colorScheme] of [
     test('flow across the sites', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(14);
+      await expect(page.getByTestId('map-device')).toHaveCount(15);
       // Branch 1 to the mail server of the head office, on the two tunnels of the overlay.
       await page.getByTestId('path-open').click();
       await page.getByTestId('flow-source').fill('10.21.10.5');

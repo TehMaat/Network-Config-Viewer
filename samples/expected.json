@@ -54,6 +54,24 @@
       "EXTRANET"
     ]
   },
+  "fortiswitch/fsw-campus-01-248e-fortiswitchos-7.6.conf": {
+    "kind": "config",
+    "vendor": "fortinet",
+    "os": "fortiswitchos",
+    "version": "7.6.2",
+    "build": "1103",
+    "model": "FortiSwitch 248E-POE",
+    "hostname": "FSW-CAMPUS-01"
+  },
+  "fortiswitch/fsw-dc-01-124f-fortiswitchos-7.6.conf": {
+    "kind": "config",
+    "vendor": "fortinet",
+    "os": "fortiswitchos",
+    "version": "7.6.2",
+    "build": "1103",
+    "model": "FortiSwitch 124F-FPOE",
+    "hostname": "FSW-DC-01"
+  },
   "cisco-ios/sw-br1-acc-c2960x-ios-15.2-stack.txt": {
     "kind": "config",
     "vendor": "cisco",
@@ -200,7 +218,39 @@
     "commands": [
       "get system status",
       "execute switch-controller get-conn-status",
-      "diagnose switch-controller switch-info mac-table"
+      "diagnose switch-controller switch-info mac-table",
+      "diagnose switch-controller switch-info lldp neighbors-summary",
+      "diagnose switch-controller switch-info poe summary"
+    ]
+  },
+  "show/fsw-campus-02_sessione.txt": {
+    "kind": "show",
+    "vendor": "fortinet",
+    "os": "fortiswitchos",
+    "version": "7.6.2",
+    "build": "1103",
+    "model": "FortiSwitch 248E-POE",
+    "hostname": "FSW-CAMPUS-02",
+    "commands": [
+      "get system status",
+      "diagnose switch physical-ports summary",
+      "get switch lldp neighbors-summary"
+    ]
+  },
+  "show/fsw-dc-01_sessione.txt": {
+    "kind": "show",
+    "vendor": "fortinet",
+    "os": "fortiswitchos",
+    "version": "7.6.2",
+    "build": "1103",
+    "model": "FortiSwitch 124F-FPOE",
+    "hostname": "FSW-DC-01",
+    "commands": [
+      "get system status",
+      "diagnose switch physical-ports summary",
+      "diagnose switch mac-address list",
+      "get switch lldp neighbors-detail",
+      "get switch poe inline-status"
     ]
   },
   "show/sw-br1-acc_sessione.txt": {

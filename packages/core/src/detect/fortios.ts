@@ -65,14 +65,25 @@ export function detectFortiosSyntax(lines: string[]): Detection | null {
     vendor: detected('fortinet', 'fortios.syntax', first, lines),
     syntax: 'fortios',
   };
+  // A FortiSwitch has its ports in "config switch physical-port" (#41).
+  const ports = findLine(lines, /^config switch physical-port\s*$/, 0, limit);
+  if (ports) result.os = detected('fortiswitchos', 'fortios.syntax', ports.index, lines);
   const hostname = findHostname(lines);
   if (hostname) result.hostname = hostname;
   return result;
 }
 
+/** "FS124FFP" (platform of the header) → "FortiSwitch 124F-FPOE". */
+export function fortiswitchPlatformModel(platform: string): string {
+  const m = /^FS(\d{3,4}[A-Z])(FP|P)?/i.exec(platform);
+  if (!m) return platform;
+  const poe = m[2]?.toUpperCase() === 'FP' ? '-FPOE' : m[2] ? '-POE' : '';
+  return `FortiSwitch ${m[1]!.toUpperCase()}${poe}`;
+}
+
 function platformInfo(platform: string): { os: OsId; model: string } {
   const p = platform.toUpperCase();
-  if (p.startsWith('FS')) return { os: 'fortiswitchos', model: platform };
+  if (p.startsWith('FS')) return { os: 'fortiswitchos', model: fortiswitchPlatformModel(p) };
   let m: RegExpExecArray | null;
   if ((m = /^FGVM(\w*)$/.exec(p))) return { os: 'fortios', model: `FortiGate-VM${m[1]}` };
   if ((m = /^FWF(\d\w*)$/.exec(p))) return { os: 'fortios', model: `FortiWiFi-${m[1]}` };

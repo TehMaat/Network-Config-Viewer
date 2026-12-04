@@ -14,6 +14,12 @@ interface Member {
   prefix: number;
 }
 
+/**
+ * The factory address of the management port of every FortiSwitch (#41): the same on all of
+ * them, on a port out of band, so never a duplicate nor a subnet shared with another device.
+ */
+const FORTISWITCH_FACTORY_IP = '192.168.1.99';
+
 /** Interfaces whose subnet can be shared with another device: tunnels and links inside the device are not. */
 const SHARED_KINDS = new Set<Interface['kind']>([
   'physical',
@@ -58,8 +64,12 @@ export function findSubnets(
   for (const d of devices) {
     for (const iface of d.model.interfaces) {
       if (!SHARED_KINDS.has(iface.kind)) continue;
+      const factory =
+        d.model.os === 'fortiswitchos' && iface.kind === 'management'
+          ? FORTISWITCH_FACTORY_IP
+          : undefined;
       for (const a of iface.ipv4) {
-        if (!isIpv4(a.ip) || a.prefix >= 32 || a.prefix < 8) continue;
+        if (!isIpv4(a.ip) || a.prefix >= 32 || a.prefix < 8 || a.ip === factory) continue;
         const key = subnetKey(a.ip, a.prefix);
         const list = groups.get(key) ?? [];
         list.push({ device: d, iface, ip: a.ip, prefix: a.prefix });

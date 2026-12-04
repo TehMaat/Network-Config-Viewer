@@ -9,7 +9,7 @@ import { loadFiles, openApp, SAMPLES_DIR, samplePath, selectFile } from './helpe
 // and the gateway of a VLAN on another device.
 
 /** Every configuration and file of shows of the samples: the whole example client. */
-const ALL = ['fortigate', 'cisco-ios', 'cisco-sb', 'show'].flatMap((dir) =>
+const ALL = ['fortigate', 'fortiswitch', 'cisco-ios', 'cisco-sb', 'show'].flatMap((dir) =>
   readdirSync(join(SAMPLES_DIR, dir)).map((f) => `${dir}/${f}`),
 );
 
@@ -29,11 +29,11 @@ const deviceMark = (page: Page, hostname: string) =>
 
 test('marks the problems on the map and lists them under it', async ({ page }) => {
   await openClient(page);
-  await expect(page.getByTestId('nav-map-problems')).toHaveAttribute('data-count', '12');
+  await expect(page.getByTestId('nav-map-problems')).toHaveAttribute('data-count', '14');
   await page.getByTestId('nav-map').click();
   await expect(page.getByTestId('map-canvas')).toBeVisible();
   await expect(page.getByTestId('map-problems-summary')).toHaveText(
-    '4 errori, 7 avvisi, 1 informazione',
+    '4 errori, 9 avvisi, 1 informazione',
   );
   // On the devices: the most serious problem gives the colour.
   await expect(deviceMark(page, 'FGT-BR2')).toHaveAttribute('data-severity', 'error');
@@ -42,7 +42,7 @@ test('marks the problems on the map and lists them under it', async ({ page }) =
   await expect(deviceMark(page, 'SW-HQ-ACC1')).toHaveCount(0);
   await expect(page.getByTestId('map-edge-problems')).not.toHaveCount(0);
   // In the list: the most serious first.
-  await expect(page.getByTestId('table-problems')).toHaveAttribute('data-rows', '12');
+  await expect(page.getByTestId('table-problems')).toHaveAttribute('data-rows', '14');
   await expect(page.getByTestId('row-problems').first()).toContainText('Errore');
   await expect(page.getByTestId('row-problems').last()).toContainText('Informazione');
 
@@ -108,7 +108,7 @@ test('says what is to be checked, and exports the problems to Excel', async ({ p
     'Perché',
     'Come sistemare',
   ]);
-  expect(rows).toHaveLength(13);
+  expect(rows).toHaveLength(15);
   const lag = rows.find((r) => r[1]!.includes('protocollo del LAG'))!;
   expect(lag[0]).toBe('Errore');
   expect(lag[2]).toBe('SW-HQ-ACC3, SW-HQ-CORE');
@@ -124,7 +124,9 @@ test('shows the problems of a device in its summary, and opens them on the map',
   const mark = (hostname: string) =>
     page
       .locator(`[data-testid="device-group"][data-device="${hostname}"]`)
-      .getByTestId('device-problems');
+      .getByTestId('device-problems')
+      // The first: the one of the device, before those of the switches it manages.
+      .first();
   await expect(mark('FGT-BR2')).toHaveAttribute('data-severity', 'error');
   await expect(mark('FGT-CAMPUS')).toHaveAttribute('data-severity', 'warning');
   await expect(mark('SW-HQ-ACC1')).toHaveCount(0);
@@ -224,7 +226,7 @@ test('explains the problems in English too', async ({ page }) => {
   await openClient(page);
   await page.getByTestId('language-switch').getByText('EN').click();
   await page.getByTestId('nav-map').click();
-  await expect(page.getByTestId('map-problems-summary')).toHaveText('4 errors, 7 warnings, 1 note');
+  await expect(page.getByTestId('map-problems-summary')).toHaveText('4 errors, 9 warnings, 1 note');
   await problemRow(page, 'trunk-native').click();
   const item = page.getByTestId('map-link-problem-list').getByTestId('problem');
   await expect(item.getByTestId('problem-title')).toHaveText(

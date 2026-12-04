@@ -976,7 +976,8 @@
     },
     "evidence": {
       "config": "config of {{device}}, line {{line}}",
-      "show": "shows of {{device}}, line {{line}}"
+      "show": "shows of {{device}}, line {{line}}",
+      "own": "configuration of the switch {{device}}, line {{line}}"
     },
     "source": {
       "lldp": "Verified by LLDP on {{device}}: {{text}}",
@@ -1320,7 +1321,21 @@
         "title": "{{device}} {{interface}}: interface not in the configuration",
         "why": "The link added by hand uses the interface {{interface}}, which the current configuration of {{device}} does not have.",
         "fix": "Correct the interface of the link, or check whether the port was renamed."
+      },
+      "fortiswitch-vlans": {
+        "title": "{{device}} {{port}}: different VLANs between {{fortigate}} and the configuration of the switch",
+        "why": "For {{fortigate}} the port carries VLAN {{untaggedA}} untagged and {{taggedA}} tagged; in the configuration taken on the switch it carries {{untaggedB}} untagged and {{taggedB}} tagged. The FortiGate pushes its configuration to the switch: the port was changed on the switch, or the two configurations are from different times.",
+        "fix": "Set the VLANs of the port from {{fortigate}} (config switch-controller managed-switch), then take the two configurations again."
+      },
+      "fortiswitch-status": {
+        "title": "{{device}} {{port}}: {{valueA}} for {{fortigate}}, {{valueB}} in the configuration of the switch",
+        "why": "For {{fortigate}} the port is {{valueA}}; in the configuration taken on the switch it is {{valueB}}. The FortiGate pushes its configuration to the switch: the port was changed on the switch, or the two configurations are from different times.",
+        "fix": "Bring the port up or down from {{fortigate}} (set status on the port of the managed switch), then take the two configurations again."
       }
+    },
+    "portState": {
+      "up": "up",
+      "down": "down"
     }
   },
   "vpnClient": {
@@ -1479,8 +1494,8 @@
       "down": "Ports down",
       "role": "Role",
       "status": "Status (from the shows)",
-      "version": "Version (from the shows)",
-      "address": "Address (from the shows)"
+      "version": "Version",
+      "address": "Management address"
     },
     "mclag": {
       "title": "MCLAG pair",
@@ -1490,6 +1505,12 @@
       "icl": "ICL between the two switches",
       "mclag": "MCLAG trunk downwards",
       "fortilink": "FortiLink to the FortiGate"
+    },
+    "own": {
+      "title": "Configuration of the switch",
+      "loaded": "The configuration taken on the switch is loaded too ({{file}}): it adds the version, the management address and the interfaces of the switch. The ports stay the ones of the FortiGate; the differences are among the problems.",
+      "missing": "Only the configuration of the FortiGate. You can also load the configuration taken on the switch (show full-configuration): the app joins it to this switch and reports the ports set differently.",
+      "open": "Open the configuration of the switch"
     }
   },
   "wifi": {

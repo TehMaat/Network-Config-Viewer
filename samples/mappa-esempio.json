@@ -4,9 +4,9 @@
   "updatedAt": "2026-11-22T09:00:00.000Z",
   "externals": [
     {
-      "id": "sw-dc",
-      "label": "SW-DC",
-      "detail": "Switch del datacenter, config non disponibile",
+      "id": "sw-dc-oob",
+      "label": "SW-DC-OOB",
+      "detail": "Switch di gestione fuori banda del datacenter, config non disponibile",
       "site": "Datacenter"
     },
     {
@@ -18,11 +18,11 @@
   ],
   "links": [
     {
-      "id": "dc-switch",
+      "id": "dc-oob",
       "kind": "cable",
-      "a": { "device": "FGT-DC", "interface": "x1" },
-      "b": { "external": "sw-dc" },
-      "note": "Visto in sede: x1 va allo switch del datacenter"
+      "a": { "device": "FGT-DC", "interface": "mgmt" },
+      "b": { "external": "sw-dc-oob" },
+      "note": "Visto in datacenter: la porta mgmt va allo switch di gestione"
     },
     {
       "id": "dmz-server",

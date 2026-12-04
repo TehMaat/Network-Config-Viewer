@@ -97,7 +97,7 @@ describe('managed FortiSwitches', () => {
       {
         serial: 'S248EPTF20000001',
         name: 'FSW-CAMPUS-01',
-        version: 'v7.4.4 (867)',
+        version: 'v7.6.2 (1103)',
         status: 'up',
         statusText: 'Authorized/Up',
         address: '10.255.250.2',

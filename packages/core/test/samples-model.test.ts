@@ -7,6 +7,7 @@ import {
   formatPrefix,
   formatVlanSet,
   hasDriver,
+  isFirewall,
   modelHints,
   splitLines,
   type DeviceModel,
@@ -191,7 +192,7 @@ function summarizeFirewall(m: DeviceModel) {
 }
 
 export function summarize(m: DeviceModel) {
-  return m.vendor === 'cisco' ? summarizeSwitch(m) : summarizeFirewall(m);
+  return isFirewall(m) ? summarizeFirewall(m) : summarizeSwitch(m);
 }
 
 /** Every element of the model with its lines, for the checks on the line ranges. */
