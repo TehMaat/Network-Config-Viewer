@@ -66,7 +66,7 @@ test('sends the guests out of the interface of the policy route, where no policy
   await openApp(page);
   await loadFiles(page, [samplePath(HQ)], 1);
   await page.getByTestId('tab-policies').click();
-  await lookUp(page, { source: '10.10.50.20', destination: '93.184.216.34', port: '443' });
+  await lookUp(page, { source: '10.10.50.20', destination: '198.51.100.80', port: '443' });
   await expect(page.getByTestId('flow-result')).toHaveAttribute('data-decision', 'implicit-deny');
   await expect(page.getByTestId('flow-verdict')).toHaveAttribute('data-verdict', 'deny');
   await expect(page.getByTestId('flow-egress-value')).toHaveAttribute('data-value', 'wan2');

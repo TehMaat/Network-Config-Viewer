@@ -407,7 +407,7 @@ describe('Policy lookup on the samples', () => {
     const r = lookupFirewall(
       hq.model,
       'OFFICE',
-      flow('10.10.50.20', '93.184.216.34', 6, 443),
+      flow('10.10.50.20', '198.51.100.80', 6, 443),
       hq.state,
     );
     expect(r.egress).toMatchObject({ how: 'policy-route', interfaces: ['wan2'] });
@@ -462,7 +462,7 @@ describe('Policy lookup on the samples', () => {
       kind: 'entry',
       entry: { seq: 20 },
     });
-    const web = lookupSwitch(core.model, flow('10.10.70.20', '93.184.216.34', 6, 443), core.state);
+    const web = lookupSwitch(core.model, flow('10.10.70.20', '198.51.100.80', 6, 443), core.state);
     expect(web.points[0]?.lookup?.decision).toMatchObject({ kind: 'entry', entry: { seq: 30 } });
   });
 });

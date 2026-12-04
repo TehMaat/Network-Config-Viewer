@@ -88,13 +88,18 @@ function toFlow(f: FlowText): Flow {
 
 const withPorts = (p: string) => p === '6' || p === '17' || p === 'other';
 
-/** The form of a flow: addresses, protocol, ports and, if the user knows them, the interfaces. */
+/**
+ * The form of a flow: addresses, protocol, ports and, if the user knows them, the interfaces.
+ * Without interfaces (a flow across the sites, #30) the form has what is given in their place.
+ */
 export function FlowForm({
   interfaces,
+  extra,
   onLookup,
   onClose,
 }: {
-  interfaces: string[];
+  interfaces?: string[];
+  extra?: ReactNode;
   onLookup(flow: Flow): void;
   onClose(): void;
 }) {
@@ -113,7 +118,7 @@ export function FlowForm({
     setErrors(found);
     if (found.length === 0) onLookup(flow);
   };
-  const options = interfaces.map((i) => ({ value: i, label: i }));
+  const options = (interfaces ?? []).map((i) => ({ value: i, label: i }));
   return (
     <form onSubmit={submit} data-testid="flow-form">
       <Stack gap="xs">
@@ -185,30 +190,35 @@ export function FlowForm({
           )}
         </Group>
         <Group gap="sm" align="flex-end" wrap="wrap">
-          <Select
-            w={200}
-            size="xs"
-            label={t('lookup.ingress')}
-            placeholder={t('lookup.deduced')}
-            data={options}
-            value={form.ingress}
-            onChange={(v) => set('ingress', v)}
-            searchable
-            clearable
-            data-testid="flow-ingress"
-          />
-          <Select
-            w={200}
-            size="xs"
-            label={t('lookup.egress')}
-            placeholder={t('lookup.deduced')}
-            data={options}
-            value={form.egress}
-            onChange={(v) => set('egress', v)}
-            searchable
-            clearable
-            data-testid="flow-egress"
-          />
+          {extra}
+          {interfaces && (
+            <>
+              <Select
+                w={200}
+                size="xs"
+                label={t('lookup.ingress')}
+                placeholder={t('lookup.deduced')}
+                data={options}
+                value={form.ingress}
+                onChange={(v) => set('ingress', v)}
+                searchable
+                clearable
+                data-testid="flow-ingress"
+              />
+              <Select
+                w={200}
+                size="xs"
+                label={t('lookup.egress')}
+                placeholder={t('lookup.deduced')}
+                data={options}
+                value={form.egress}
+                onChange={(v) => set('egress', v)}
+                searchable
+                clearable
+                data-testid="flow-egress"
+              />
+            </>
+          )}
           <Button type="submit" size="xs" data-testid="flow-run">
             {t('lookup.run')}
           </Button>
@@ -465,7 +475,7 @@ function Notes({ notes }: { notes: (LookupNote | SwitchNote)[] }) {
   );
 }
 
-const policyLabel = (p: FirewallPolicy) => (p.name ? `${p.id} · ${p.name}` : String(p.id));
+export const policyLabel = (p: FirewallPolicy) => (p.name ? `${p.id} · ${p.name}` : String(p.id));
 
 /** Why a policy does not match, or why it may: one short text per condition. */
 export function policyReasons(

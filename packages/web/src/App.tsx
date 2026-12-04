@@ -327,6 +327,15 @@ export function App() {
     },
     [infra],
   );
+  // The policy lookup across the sites (#30) needs the real state of every device too.
+  const deviceOf = useCallback(
+    (key: string) => {
+      const device = infra.devices.find((d) => d.key === key);
+      const model = device && !device.managedBy ? contentStore.get(device.file)?.model : null;
+      return model ? { model, state: deviceState(links.showsOf.get(device!.file)) } : null;
+    },
+    [infra, links],
+  );
   const { linkedShows, selectedState } = useMemo(() => {
     const shows = state.selectedId ? links.showsOf.get(state.selectedId) : undefined;
     return { linkedShows: shows, selectedState: deviceState(shows) };
@@ -426,6 +435,7 @@ export function App() {
               <MapView
                 infra={infra}
                 modelOf={modelOf}
+                deviceOf={deviceOf}
                 onOpenFile={openFile}
                 exportName={archive.state.current?.name ?? t('map.exportName')}
                 focus={mapFocus}
@@ -445,6 +455,7 @@ export function App() {
               <ClientVpnView
                 infra={infra}
                 modelOf={modelOf}
+                deviceOf={deviceOf}
                 onOpenFile={openFile}
                 onOpenMap={openMap}
                 exportName={archive.state.current?.name ?? t('vpnClient.exportName')}

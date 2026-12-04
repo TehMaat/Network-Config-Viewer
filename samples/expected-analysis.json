@@ -5,7 +5,7 @@
       "context": "OFFICE",
       "flow": {
         "source": "10.10.50.20",
-        "destination": "93.184.216.34",
+        "destination": "198.51.100.80",
         "protocol": 6,
         "port": 443
       },
@@ -549,7 +549,7 @@
     "Filiale 1 verso Internet": {
       "flow": {
         "source": "10.21.10.5",
-        "destination": "93.184.216.34",
+        "destination": "198.51.100.80",
         "protocol": 6,
         "port": 443
       },

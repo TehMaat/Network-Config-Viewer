@@ -167,6 +167,21 @@ for (const [lang, locale, colorScheme] of [
       });
     });
 
+    test('flow across the sites', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await page.getByTestId('nav-map').click();
+      await expect(page.getByTestId('map-device')).toHaveCount(14);
+      // Branch 1 to the mail server of the head office, on the two tunnels of the overlay.
+      await page.getByTestId('path-open').click();
+      await page.getByTestId('flow-source').fill('10.21.10.5');
+      await page.getByTestId('flow-destination').fill('10.10.100.25');
+      await page.getByTestId('flow-port').fill('443');
+      await page.getByTestId('flow-run').click();
+      await expect(page.getByTestId('path-route')).toHaveCount(2);
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/path-${theme}.png`, style });
+    });
+
     test('VPN of the client', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-vpn').click();

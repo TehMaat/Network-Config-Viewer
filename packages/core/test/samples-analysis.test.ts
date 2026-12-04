@@ -54,7 +54,7 @@ const CASES: Case[] = [
     name: 'Ospiti della sede verso Internet: la policy route li manda su wan2',
     device: 'FGT-HQ',
     context: 'OFFICE',
-    flow: tcp('10.10.50.20', '93.184.216.34', 443),
+    flow: tcp('10.10.50.20', '198.51.100.80', 443),
   },
   {
     name: 'Posta da Internet al server della sede, tramite il VIP',
@@ -160,7 +160,7 @@ const PATHS: PathCase[] = [
   },
   {
     name: 'Filiale 1 verso Internet',
-    flow: tcp('10.21.10.5', '93.184.216.34', 443),
+    flow: tcp('10.21.10.5', '198.51.100.80', 443),
   },
 ];
 
@@ -181,12 +181,11 @@ function wayText(p: FlowPath): string[] {
   });
   const e = p.end;
   const detail =
-    'interface' in e
-      ? ` ${e.interface}`
-      : 'interfaces' in e
-        ? ` ${e.interfaces.join(', ')}`
-        : '';
-  return [...hops, `= ${e.kind}${detail}${'candidates' in e ? ` (${e.candidates.join(', ')})` : ''}`];
+    'interface' in e ? ` ${e.interface}` : 'interfaces' in e ? ` ${e.interfaces.join(', ')}` : '';
+  return [
+    ...hops,
+    `= ${e.kind}${detail}${'candidates' in e ? ` (${e.candidates.join(', ')})` : ''}`,
+  ];
 }
 
 function pathSummary(r: PathLookup) {
