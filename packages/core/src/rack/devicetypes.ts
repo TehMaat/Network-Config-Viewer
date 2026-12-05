@@ -6,7 +6,7 @@
 
 import { parsePortNumbers, speedClass } from '../model/names';
 import type { DeviceModel, Interface } from '../model/types';
-import data from './devicetypes.json';
+import data from './devicetypes.json' with { type: 'json' };
 
 export type PortMedium = 'copper' | 'sfp' | 'qsfp';
 
