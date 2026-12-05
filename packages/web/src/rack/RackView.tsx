@@ -33,7 +33,9 @@ import {
 import {
   allItemIds,
   defaultItemHeight,
+  deviceFront,
   deviceHeight,
+  deviceType,
   fits,
   freeUnit,
   hostKey,
@@ -186,7 +188,13 @@ export default function RackView({
   };
 
   const hostnames = useMemo(() => infra.devices.map((d) => d.hostname), [infra]);
-  const problems = rack ? rackProblems(rack, hostnames) : [];
+  const problems = rack
+    ? rackProblems(rack, hostnames, (item) => {
+        const device = deviceOfItem(item);
+        const model = device ? modelOf(device.key) : null;
+        return model ? deviceFront(model, item.member ?? 1).notInType : [];
+      })
+    : [];
 
   // The sockets of the patch panels (#32): proposals from the devices of the site of the rack.
   const portsOf = (hostname: string) => {
@@ -737,6 +745,7 @@ function ItemPanel({
   const { name, detail } = itemName(t, item, device, modelOf);
   const model = device ? modelOf(device.key) : null;
   const members = membersOf(model);
+  const type = deviceType(model?.model ?? device?.model);
   const [height, setHeight] = useState<number | string>(item.height);
   const heightFits = typeof height === 'number' && fits(rack, item.unit, height, item.id);
   const change = (patch: Partial<RackItem>) =>
@@ -777,6 +786,17 @@ function ItemPanel({
           testId="rack-item-position"
         />
         {device?.model && <Row label={t('rack.field.model')} value={device.model} />}
+        {item.kind === 'device' && device && (
+          <Row
+            label={t('rack.field.deviceType')}
+            value={
+              type
+                ? [type.name, type.fullDepth ? t('rack.fullDepth') : ''].filter(Boolean).join(' · ')
+                : t('rack.typeMissing')
+            }
+            testId="rack-item-type"
+          />
+        )}
         {item.kind === 'device' && members > 1 && (
           <Row
             label={t('rack.field.member')}
@@ -1085,6 +1105,7 @@ function RackPanel({
             >
               <Text size="sm">
                 {t(`rack.problem.${p.kind}`, {
+                  ports: (p.ports ?? []).join(', '),
                   names: p.items
                     .map((id) => rack.items.find((i) => i.id === id))
                     .filter((i): i is RackItem => !!i)

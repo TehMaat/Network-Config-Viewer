@@ -2001,7 +2001,7 @@
     "items_other": "{{count}} items",
     "noDevices": "No devices: load the configurations to build the racks of the sites.",
     "empty": "No rack in “{{site}}”: add one with “New rack”.",
-    "help": "The fronts are drawn from the ports of the configuration, with the colours of the VLANs. Click a port to open the device on that port, an item for its details, a free unit to add something there; drag an item, or use the arrow keys, to move it.",
+    "help": "The fronts are drawn from the model, when it is in the NetBox devicetype-library, with all its ports (copper, SFP, QSFP, management and console), otherwise from the ports of the configuration; the ports have the colours of their VLANs. Click a port to open the device on that port, an item for its details, a free unit to add something there; drag an item, or use the arrow keys, to move it.",
     "exportName": "rack",
     "noPorts": "no known ports",
     "front": "Ports of the device",
@@ -2044,12 +2044,14 @@
       "unit": "Lowest unit",
       "name": "Name",
       "site": "Site",
-      "units": "Rack units"
+      "units": "Rack units",
+      "deviceType": "Front"
     },
     "problem": {
       "outside": "Outside the rack: {{names}}",
       "overlap": "In the same units: {{names}}",
-      "missing-device": "Not among the loaded configurations: {{names}}"
+      "missing-device": "Not among the loaded configurations: {{names}}",
+      "not-in-type": "{{names}}: the configuration has ports the model does not have ({{ports}}). Is the model right?"
     },
     "add": {
       "title": "Add an item",
@@ -2161,6 +2163,15 @@
       "confirmOrder_one": "Confirm {{count}} proposal in order",
       "confirmOrder_other": "Confirm {{count}} proposals in order",
       "maybe": "maybe {{port}}"
+    },
+    "typeMissing": "Model not in the NetBox devicetype-library: front from the ports of the configuration",
+    "fullDepth": "full depth",
+    "console": "Console",
+    "mgmtPort": "management port",
+    "notConfigured": "not in the configuration",
+    "medium": {
+      "sfp": "SFP cage",
+      "qsfp": "QSFP cage"
     }
   }
 }

@@ -25,6 +25,17 @@ Struttura del codice:
 - `samples`: config di esempio sintetiche, con il riconoscimento atteso in `expected.json`, il riassunto atteso del modello in `expected-models.json`, i collegamenti attesi tra gli apparati in `expected-links.json`, i flussi di prova, i report di pulizia e i confronti tra versioni attesi in `expected-analysis.json` e il cliente di esempio `cliente-esempio.zip`.
 - `Dockerfile` e `compose.yaml` sono nella radice.
 
+## Modelli della NetBox devicetype-library
+
+I frontali dei rack vengono dalla [NetBox devicetype-library](https://github.com/netbox-community/devicetype-library) (CC0-1.0), estratta nel repo in `packages/core/src/rack/devicetypes.json`, perché l'app non fa chiamate esterne. Per aggiornarla, o per aggiungere una serie a `SERIES` nello script, con Python 3 e PyYAML:
+
+```bash
+git clone --depth 1 https://github.com/netbox-community/devicetype-library /tmp/devicetype-library
+python3 scripts/devicetypes.py /tmp/devicetype-library
+```
+
+Lo script tiene solo le serie che l'app legge e scrive in testa al file il commit della libreria; i test del core controllano che i modelli degli esempi ci siano.
+
 ## Screenshot
 
 Gli screenshot in `docs/img/screenshot/it/` e `docs/img/screenshot/en/`, in tema chiaro (`-light`) e scuro (`-dark`), si rigenerano con `NCV_SCREENSHOTS=1 npm run test:e2e -- screenshots`, da soli: svuotano l'archivio del server di prova, importano il cliente di esempio e fotografano ogni schermata in italiano e in inglese.
