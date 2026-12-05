@@ -5,7 +5,8 @@
 // original files are never touched.
 
 import { hostKey } from '../show/assign';
-import type { DeviceModel, Interface } from '../model/types';
+import { isFirewall, type DeviceModel, type Interface } from '../model/types';
+import { deviceType, typedPorts, type HardwareType, type PortMedium } from './devicetypes';
 
 export const RACK_FORMAT = 'ncv-rack';
 
@@ -127,10 +128,15 @@ function fortigateHeight(series: number): number {
   return 4;
 }
 
-/** Units a device takes, from its model; undefined when the model is not known. */
+/**
+ * Units a device takes, from its model: the NetBox devicetype-library first (#43), then the
+ * table above; undefined when the model is not known.
+ */
 export function deviceHeight(model: string | undefined): number | undefined {
   const m = model?.trim();
   if (!m) return undefined;
+  const typed = deviceType(m)?.height;
+  if (typed) return typed;
   for (const [pattern, height] of HEIGHTS) {
     const found = pattern.exec(m);
     if (!found) continue;
@@ -158,12 +164,28 @@ export function defaultItemHeight(kind: RackItemKind, ports?: number): number {
 /** A port of the front of a device, in the order it is drawn. */
 export interface FrontPort {
   name: string;
-  /** The port as the configuration has it; undefined for a port only named as a member. */
+  /** The port as the configuration has it; undefined for a port only named as a member, or
+   * a port of the model that the configuration does not have. */
   interface?: Interface;
   /** Drawn apart, on the right: uplinks of a switch, SFP and HA ports of a FortiGate. */
   uplink: boolean;
   /** Number written on the port. */
   label: string;
+  /** From the device type (#43): copper, SFP or QSFP. */
+  medium?: PortMedium;
+  /** Management port of the device type. */
+  mgmt?: boolean;
+}
+
+/** The front of a device, or of a member of its stack. */
+export interface DeviceFront {
+  ports: FrontPort[];
+  /** Console ports of the device type, drawn apart and not clickable. */
+  consoles: number;
+  /** The model in the NetBox devicetype-library, when it is there (#43). */
+  type?: HardwareType;
+  /** Ports of the configuration that the model does not have, out of its network modules. */
+  notInType: string[];
 }
 
 const natural = (a: string, b: string) =>
@@ -174,6 +196,74 @@ const FORTIGATE_APART = /^(x\d+|[ab]|ha\d*|mgmt\d*)$/i;
 
 /** The ports on the front of a device, or of a member of its stack. */
 export function frontPorts(model: DeviceModel, member = 1): FrontPort[] {
+  return deviceFront(model, member).ports;
+}
+
+/**
+ * The front of a device: from its model in the NetBox devicetype-library when it is there
+ * (#43), with every port of the model, its medium and the ports of the configuration behind
+ * them; otherwise from the ports of the configuration only.
+ */
+export function deviceFront(model: DeviceModel, member = 1): DeviceFront {
+  const type = deviceType(model.model);
+  if (!type) return { ports: configFront(model, member), consoles: 0, notInType: [] };
+  const firewall = isFirewall(model);
+  const { ports, left } = typedPorts(type, model, member);
+  // The medium of most ports is the front; the others, and management, go apart.
+  const counts = new Map<PortMedium, number>();
+  for (const p of ports) {
+    if (!p.type.mgmt) counts.set(p.type.medium, (counts.get(p.type.medium) ?? 0) + 1);
+  }
+  const main = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'copper';
+  const front: FrontPort[] = ports.map((p) => ({
+    name: p.name,
+    ...(p.interface ? { interface: p.interface } : {}),
+    uplink:
+      p.type.mgmt ||
+      p.type.medium !== main ||
+      (firewall && FORTIGATE_APART.test(p.name)) ||
+      (!firewall && !!p.interface?.position?.uplink && p.interface.position.slot >= 1),
+    label: p.type.mgmt ? 'M' : portLabel(p.name, p.interface, firewall),
+    medium: p.type.medium,
+    ...(p.type.mgmt ? { mgmt: true } : {}),
+  }));
+  // Ports of the configuration the model does not list: those of a network module, or a
+  // model read wrong. They are drawn apart all the same.
+  const extra = [...left].sort(
+    (a, b) =>
+      (a.position?.slot ?? 0) - (b.position?.slot ?? 0) ||
+      (a.position?.port ?? 0) - (b.position?.port ?? 0) ||
+      natural(a.name, b.name),
+  );
+  const inModule = (i: Interface) => type.modules && (i.position?.slot ?? 0) >= 1;
+  for (const i of extra) {
+    front.push({
+      name: i.name,
+      interface: i,
+      uplink: true,
+      label: portLabel(i.name, i, firewall),
+    });
+  }
+  return {
+    ports: front,
+    consoles: type.consoles,
+    type,
+    notInType: extra
+      .filter((i) => !inModule(i) && !(i.kind === 'management' && /^mgmt/i.test(i.name)))
+      .map((i) => i.name),
+  };
+}
+
+function portLabel(name: string, iface: Interface | undefined, firewall: boolean): string {
+  if (iface?.position) return String(iface.position.port);
+  if (firewall || /^(port|wan|x|ha|dmz|internal|lan|mgmt)\d*$/i.test(name)) {
+    return fortigateLabel(name);
+  }
+  return /(\d+)$/.exec(name)?.[1] ?? name.slice(0, 3);
+}
+
+/** The front from the ports of the configuration alone (#31). */
+function configFront(model: DeviceModel, member: number): FrontPort[] {
   const placed = model.interfaces.filter((i) => i.kind === 'physical' && i.position);
   if (placed.length > 0) {
     return placed
@@ -270,11 +360,21 @@ export function freeUnit(rack: Pick<Rack, 'units' | 'items'>, height: number): n
 
 /** What does not add up in a rack: items out of it, or on top of each other. */
 export interface RackProblem {
-  kind: 'outside' | 'overlap' | 'missing-device';
+  kind: 'outside' | 'overlap' | 'missing-device' | 'not-in-type';
   items: string[];
+  /** The ports of the configuration that the model of the device does not have (#43). */
+  ports?: string[];
 }
 
-export function rackProblems(rack: Rack, hostnames?: readonly string[]): RackProblem[] {
+/**
+ * What does not add up in a rack. With `notInType`, also the devices whose configuration has
+ * ports that their model does not have: usually a model read or chosen wrong (#43).
+ */
+export function rackProblems(
+  rack: Rack,
+  hostnames?: readonly string[],
+  notInType?: (item: RackItem) => string[],
+): RackProblem[] {
   const out: RackProblem[] = [];
   for (const i of rack.items) {
     if (i.unit < 1 || itemTop(i) > rack.units) out.push({ kind: 'outside', items: [i.id] });
@@ -294,6 +394,13 @@ export function rackProblems(rack: Rack, hostnames?: readonly string[]): RackPro
       if (i.kind === 'device' && i.device && !known.has(hostKey(i.device))) {
         out.push({ kind: 'missing-device', items: [i.id] });
       }
+    }
+  }
+  if (notInType) {
+    for (const i of rack.items) {
+      if (i.kind !== 'device') continue;
+      const ports = notInType(i);
+      if (ports.length > 0) out.push({ kind: 'not-in-type', items: [i.id], ports });
     }
   }
   return out;
@@ -344,4 +451,5 @@ export function moveItem(file: RackFile, rackId: string, itemId: string, unit: n
   });
 }
 
+export * from './devicetypes';
 export * from './sockets';

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   correlate,
   defaultItemHeight,
+  deviceFront,
   deviceHeight,
+  deviceType,
+  deviceTypeKeys,
+  DEVICE_TYPES_SOURCE,
   fits,
   fortigatePortUse,
   freeUnit,
@@ -75,7 +79,10 @@ describe('Front of the devices', () => {
   it('draws every member of a stack with its own ports, the uplinks apart', () => {
     const core = model('SW-HQ-CORE');
     const second = frontPorts(core, 2);
-    expect(second.every((p) => p.interface!.position!.member === 2)).toBe(true);
+    // The management port of the model is on every member; the configuration has it on one.
+    expect(second.filter((p) => !p.mgmt).every((p) => p.interface!.position!.member === 2)).toBe(
+      true,
+    );
     expect(second.filter((p) => !p.uplink)).toHaveLength(48);
     expect(second.some((p) => p.uplink)).toBe(true);
     expect(second[0]).toMatchObject({ label: '1', uplink: false });
@@ -102,6 +109,107 @@ describe('Front of the devices', () => {
     const use = fortigatePortUse(hq, lagMember!.name);
     expect(use.vlans.length).toBeGreaterThan(0);
     expect(fortigatePortUse(hq, 'wan1').l3).toBe(true);
+  });
+});
+
+describe('Fronts from the NetBox devicetype-library (#43)', () => {
+  const inputs = sampleClient();
+  const model = (hostname: string) => inputs.find((i) => i.hostname === hostname)!.model;
+
+  it('keeps the source of the data, CC0, at a fixed commit', () => {
+    expect(DEVICE_TYPES_SOURCE.license).toBe('CC0-1.0');
+    expect(DEVICE_TYPES_SOURCE.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(DEVICE_TYPES_SOURCE.models).toBeGreaterThan(100);
+  });
+
+  it('finds the part number from the model as the app reads it', () => {
+    expect(deviceTypeKeys('FortiGate-100F')[0]).toBe('FG-100F');
+    expect(deviceTypeKeys('FGT60F')[0]).toBe('FG-60F');
+    expect(deviceTypeKeys('FortiSwitch 248E-POE')[0]).toBe('FS-248E-POE');
+    expect(deviceTypeKeys('FortiWiFi 40F')[0]).toBe('FWF-40F');
+    expect(deviceTypeKeys('C3850-48P')).toContain('WS-C3850-48P');
+    expect(deviceTypeKeys('SG350-28P')).toContain('SG350-28P-K9');
+    expect(deviceTypeKeys('C9300-48P-A')).toContain('C9300-48P');
+    expect(deviceType('Catalyst 9300-48P')?.key).toBe('C9300-48P');
+  });
+
+  it('has the models of the examples; the families of the Small Business stay generic', () => {
+    for (const { hostname, model: m } of inputs) {
+      const generic = /\//.test(m.model ?? '');
+      expect(!!deviceType(m.model), `${hostname} ${m.model}`).toBe(!generic);
+    }
+    expect(deviceType('PowerEdge R750')).toBeUndefined();
+    expect(deviceType(undefined)).toBeUndefined();
+  });
+
+  it('takes the height from the library first', () => {
+    expect(deviceType('FortiWiFi 40F')?.height).toBe(1);
+    expect(deviceHeight('FortiWiFi 40F')).toBe(1);
+    expect(deviceHeight('FortiSwitch 1048E')).toBe(1);
+  });
+
+  it('draws every port of a FortiGate model, also those the configuration does not have', () => {
+    const front = deviceFront(model('FGT-HQ'));
+    expect(front.type?.key).toBe('FG-100F');
+    expect(front.consoles).toBe(1);
+    const names = front.ports.map((p) => p.name);
+    for (const n of ['port13', 'port20', 'x2', 'ha2', 'mgmt']) expect(names).toContain(n);
+    expect(front.ports.find((p) => p.name === 'x1')).toMatchObject({ medium: 'sfp', uplink: true });
+    expect(front.ports.find((p) => p.name === 'port13')).toMatchObject({
+      medium: 'sfp',
+      uplink: true,
+    });
+    expect(front.ports.find((p) => p.name === 'port5')).toMatchObject({
+      medium: 'copper',
+      uplink: false,
+      label: '5',
+    });
+    expect(front.ports.find((p) => p.name === 'mgmt')).toMatchObject({ mgmt: true, uplink: true });
+    expect(front.notInType).toEqual([]);
+  });
+
+  it('matches the ports of a Small Business by number when the names differ', () => {
+    const sb = model('SW-BR2-ACC');
+    const front = deviceFront({ ...sb, model: 'SG350-28P' });
+    expect(front.type?.key).toBe('SG350-28P-K9');
+    expect(front.ports.filter((p) => !p.uplink)).toHaveLength(24);
+    expect(front.ports.find((p) => p.name === 'GigabitEthernet1/0/5')?.interface?.name).toBe(
+      'GigabitEthernet1/0/5',
+    );
+    expect(front.ports.find((p) => p.name === 'GigabitEthernet1/0/25')).toMatchObject({
+      medium: 'sfp',
+      uplink: true,
+    });
+    expect(front.notInType).toEqual([]);
+  });
+
+  it('keeps the ports of the network modules, apart and without a problem', () => {
+    const front = deviceFront(model('SW-HQ-CORE'), 1);
+    expect(front.type?.modules).toBe(true);
+    const module = front.ports.filter((p) => p.name.startsWith('TenGigabitEthernet1/1/'));
+    expect(module.length).toBeGreaterThan(0);
+    expect(module.every((p) => p.uplink && p.interface)).toBe(true);
+    expect(front.notInType).toEqual([]);
+  });
+
+  it('reports the ports of the configuration that the model does not have', () => {
+    // The configuration of the campus FortiGate names wan1 and wan2, which a 200F does not have.
+    const campus = model('FGT-CAMPUS');
+    const front = deviceFront(campus);
+    expect(front.notInType).toEqual(['wan1', 'wan2']);
+    expect(front.ports.find((p) => p.name === 'wan1')?.uplink).toBe(true);
+    const r = rack([{ id: 'i1', kind: 'device', device: 'FGT-CAMPUS', unit: 1, height: 1 }]);
+    expect(rackProblems(r, ['FGT-CAMPUS'], () => front.notInType)).toEqual([
+      { kind: 'not-in-type', items: ['i1'], ports: ['wan1', 'wan2'] },
+    ]);
+    expect(rackProblems(r, ['FGT-CAMPUS'])).toEqual([]);
+  });
+
+  it('draws a model without the library from the configuration, as before', () => {
+    const front = deviceFront(model('SW-HQ-ACC3'), 1);
+    expect(front.type).toBeUndefined();
+    expect(front.consoles).toBe(0);
+    expect(front.ports.every((p) => p.interface && p.medium === undefined)).toBe(true);
   });
 });
 

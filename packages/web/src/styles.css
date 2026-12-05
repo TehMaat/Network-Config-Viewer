@@ -148,6 +148,7 @@ body {
   --ncv-rack-bg: #f1f3f5;
   --ncv-rack-band: #dee2e6;
   --ncv-rack-slot: #ced4da;
+  --ncv-port-cage: #868e96;
 }
 
 [data-mantine-color-scheme='dark'] {
@@ -163,6 +164,7 @@ body {
   --ncv-rack-bg: #1f2024;
   --ncv-rack-band: #2c2e33;
   --ncv-rack-slot: #43464d;
+  --ncv-port-cage: #909296;
 }
 
 .ncv-file-header-compact {
@@ -909,6 +911,34 @@ body {
 
 .ncv-rack-port-label.ncv-port-label-l3 {
   fill: var(--ncv-port-l3-text);
+}
+
+/* Fronts from the NetBox devicetype-library (#43): SFP and QSFP cages, ports the configuration
+   does not have, console ports. */
+.ncv-port-sfp,
+.ncv-port-qsfp {
+  stroke: var(--ncv-port-cage);
+  stroke-width: 1.4;
+}
+
+.ncv-port-cage {
+  stroke: var(--ncv-port-cage);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.ncv-port-absent {
+  cursor: default;
+}
+
+.ncv-port-absent .ncv-port-box {
+  stroke-dasharray: 2 1.5;
+}
+
+.ncv-rack-console {
+  fill: var(--ncv-rack-bg);
+  stroke: var(--ncv-port-cage);
+  stroke-width: 1;
 }
 
 .ncv-rack-socket {

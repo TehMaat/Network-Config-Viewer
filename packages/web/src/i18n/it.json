@@ -2001,7 +2001,7 @@
     "items_other": "{{count}} elementi",
     "noDevices": "Nessun apparato: carica le configurazioni per comporre i rack delle sedi.",
     "empty": "Nessun rack in «{{site}}»: aggiungine uno con «Nuovo rack».",
-    "help": "I frontali sono disegnati dalle porte della configurazione, con i colori delle VLAN. Clicca una porta per aprire l'apparato su quella porta, un elemento per il dettaglio, un'unità libera per aggiungerci qualcosa; trascina un elemento, o usa le frecce, per spostarlo.",
+    "help": "I frontali sono disegnati dal modello, quando è nella NetBox devicetype-library, con tutte le sue porte (rame, SFP, QSFP, gestione e console), altrimenti dalle porte della configurazione; le porte hanno i colori delle VLAN. Clicca una porta per aprire l'apparato su quella porta, un elemento per il dettaglio, un'unità libera per aggiungerci qualcosa; trascina un elemento, o usa le frecce, per spostarlo.",
     "exportName": "rack",
     "noPorts": "nessuna porta nota",
     "front": "Porte dell'apparato",
@@ -2044,12 +2044,14 @@
       "unit": "Unità più bassa",
       "name": "Nome",
       "site": "Sito",
-      "units": "Unità del rack"
+      "units": "Unità del rack",
+      "deviceType": "Frontale"
     },
     "problem": {
       "outside": "Fuori dal rack: {{names}}",
       "overlap": "Nelle stesse unità: {{names}}",
-      "missing-device": "Non tra le configurazioni caricate: {{names}}"
+      "missing-device": "Non tra le configurazioni caricate: {{names}}",
+      "not-in-type": "{{names}}: la configurazione ha porte che il modello non ha ({{ports}}). Il modello è giusto?"
     },
     "add": {
       "title": "Aggiungi un elemento",
@@ -2161,6 +2163,15 @@
       "confirmOrder_one": "Conferma {{count}} proposta in ordine",
       "confirmOrder_other": "Conferma {{count}} proposte in ordine",
       "maybe": "forse {{port}}"
+    },
+    "typeMissing": "Modello non nella NetBox devicetype-library: frontale dalle porte della configurazione",
+    "fullDepth": "profondità piena",
+    "console": "Console",
+    "mgmtPort": "porta di gestione",
+    "notConfigured": "non nella configurazione",
+    "medium": {
+      "sfp": "gabbia SFP",
+      "qsfp": "gabbia QSFP"
     }
   }
 }

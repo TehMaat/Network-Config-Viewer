@@ -12,3 +12,5 @@ LICENSE
 .github/ISSUE_TEMPLATE/
 .github/workflows/standard.yml
 .editorconfig
+# Extracted from the NetBox devicetype-library by scripts/devicetypes.py (#43).
+packages/core/src/rack/devicetypes.json

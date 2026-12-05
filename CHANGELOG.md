@@ -4,6 +4,11 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-05
+
+### New
+- **Fronts of the models** (#43): in the racks, a device whose model is in the [NetBox devicetype-library](https://github.com/netbox-community/devicetype-library) (FortiGate, FortiWiFi, FortiSwitch, Catalyst 2960X, 3850, 9200 and 9300, Cisco Small Business 250, 350, 550X, 1200 and 1300) has every port of its model, also those its configuration does not use, with the SFP and QSFP cages, the management port and the console apart; the side panel names the model used. Its height comes from the library too. The ports of the configuration that the model does not have are reported, because they usually mean a wrong model; those of the network modules are not. The data of the library (CC0) is in the app: nothing is downloaded. Models not in the library keep the front drawn from the configuration.
+
 ## [0.12.0] - 2026-12-04
 
 ### New

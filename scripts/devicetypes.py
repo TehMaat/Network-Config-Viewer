@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Extract the device types the app draws from a copy of the NetBox devicetype-library (#43).
+
+The app makes no request to other sites, so the data is kept in the repository, already
+extracted: run this by hand on a clone of the library and commit the result.
+
+    git clone --depth 1 https://github.com/netbox-community/devicetype-library /path/to/library
+    python3 scripts/devicetypes.py /path/to/library
+
+It writes packages/core/src/rack/devicetypes.json with only the series of the vendors the app
+reads, and for every model its height, its depth, its console ports and its network ports
+(name, medium, PoE, management), with runs of numbered ports written once: "port{1-48}".
+The library is CC0-1.0; its commit is written at the top of the file.
+"""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+# The series the app reads: FortiGate, FortiWiFi, FortiSwitch; Catalyst and Cisco Small Business.
+SERIES = {
+    "Fortinet": [r"FG-", r"FGR-", r"FWF-", r"FS-", r"fortigate-"],
+    "Cisco": [
+        r"C9200",
+        r"C9300",
+        r"WS-C2960X",
+        r"WS-C3850",
+        r"C1200-",
+        r"C1300-",
+        r"SG350",
+        r"SG550X",
+        r"CBS250-",
+        r"CBS350-",
+    ],
+}
+
+OUT = Path(__file__).resolve().parent.parent / "packages/core/src/rack/devicetypes.json"
+
+
+def medium(kind: str) -> str | None:
+    """'t' copper, 's' SFP and the like, 'q' QSFP; None for what is not a network port."""
+    if "qsfp" in kind:
+        return "q"
+    if re.search(r"sfp|gbic|-x2$|base-x|base-fx|base-lx|base-sx", kind):
+        return "s"
+    if re.search(r"base-t", kind):
+        return "t"
+    return None
+
+
+def port_entries(interfaces: list[dict]) -> list[list[str]]:
+    """The network ports in their order, with consecutive numbered ports in one run."""
+    ports = []
+    for i in interfaces or []:
+        m = medium(str(i.get("type", "")))
+        if not m:
+            continue
+        flags = ""
+        if i.get("mgmt_only"):
+            flags += "m"
+        if i.get("poe_mode") == "pse" or i.get("poe_type"):
+            flags += "p"
+        ports.append((str(i["name"]), m, flags))
+    out: list[list[str]] = []
+    run: tuple[str, int, int, str, str] | None = None
+
+    def flush():
+        if not run:
+            return
+        prefix, first, last, m, flags = run
+        name = f"{prefix}{first}" if first == last else f"{prefix}{{{first}-{last}}}"
+        out.append([name, m] + ([flags] if flags else []))
+
+    for name, m, flags in ports:
+        found = re.match(r"^(.*?)(\d+)$", name)
+        if found and run:
+            prefix, number = found.group(1), int(found.group(2))
+            if (prefix, m, flags) == (run[0], run[3], run[4]) and number == run[2] + 1:
+                run = (run[0], run[1], number, m, flags)
+                continue
+        flush()
+        if found:
+            run = (found.group(1), int(found.group(2)), int(found.group(2)), m, flags)
+        else:
+            run = None
+            out.append([name, m] + ([flags] if flags else []))
+    flush()
+    return out
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    library = Path(sys.argv[1])
+    commit = subprocess.run(
+        ["git", "-C", str(library), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    types = {}
+    for vendor, prefixes in SERIES.items():
+        folder = library / "device-types" / vendor
+        for path in sorted(folder.glob("*.y*ml")):
+            if not any(path.stem.startswith(p) for p in prefixes):
+                continue
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+            ports = port_entries(data.get("interfaces"))
+            if not ports:
+                continue
+            key = str(data.get("part_number") or path.stem).upper()
+            entry = {
+                "name": f"{data['manufacturer']} {data['model']}",
+                "u": data.get("u_height", 1),
+                "ports": ports,
+            }
+            if data.get("is_full_depth"):
+                entry["full"] = True
+            consoles = [c for c in data.get("console-ports") or [] if c.get("type") != "usb-a"]
+            if consoles:
+                entry["con"] = len(consoles)
+            if data.get("module-bays") and any(
+                re.search(r"network|uplink|module", str(b.get("name", "")), re.I)
+                and not re.search(r"^(PS|FAN)", str(b.get("name", "")))
+                for b in data["module-bays"]
+            ):
+                entry["modules"] = True
+            types[key] = entry
+    result = {
+        "source": "https://github.com/netbox-community/devicetype-library",
+        "commit": commit,
+        "license": "CC0-1.0",
+        "types": dict(sorted(types.items())),
+    }
+    OUT.write_text(json.dumps(result, separators=(",", ":"), ensure_ascii=False) + "\n", "utf-8")
+    print(f"{len(types)} models, {OUT.stat().st_size // 1024} kB → {OUT}")
+
+
+if __name__ == "__main__":
+    main()

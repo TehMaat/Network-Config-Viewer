@@ -228,7 +228,7 @@ export function socketProposals(
     item.device ? byKey.get(hostKey(item.device))?.model : undefined;
   const front = (item: RackItem) => {
     const model = modelOf(item);
-    return model ? frontPorts(model, item.member ?? 1).filter((p) => !p.uplink) : [];
+    return model ? frontPorts(model, item.member ?? 1).filter((p) => !p.uplink && p.interface) : [];
   };
   const target = orderTarget(rack, panel, (i) => front(i).length > 0);
   if (target) {

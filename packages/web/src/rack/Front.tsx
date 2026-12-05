@@ -1,11 +1,13 @@
 // The front of an item of a rack (#31), drawn from the ports the app knows: the ports of a
 // switch, or of a member of its stack, with the colour of their VLAN as on the port panel; the
 // physical ports of a FortiGate, coloured by the VLANs and addresses on them; the sockets of a
-// patch panel. A click on a port opens the device on that port.
+// patch panel. A click on a port opens the device on that port. When the model is in the NetBox
+// devicetype-library (#43) the front has every port of the model, with its medium (copper,
+// SFP, QSFP), management and console apart; a port the configuration does not have is empty.
 
 import {
+  deviceFront,
   fortigatePortUse,
-  frontPorts,
   portVlanRole,
   type DeviceModel,
   type FrontPort,
@@ -82,6 +84,9 @@ function switchLook(port: Interface, colors: Map<number, string>): Look {
   return { ...base, fill: colors.get(sp.accessVlan ?? 1) ?? NEUTRAL };
 }
 
+/** A port of the model that the configuration does not have. */
+const EMPTY: Look = { fill: 'var(--ncv-port-stripe)', down: false, l3: false, text: '' };
+
 function fortigateLook(model: DeviceModel, port: FrontPort, colors: Map<number, string>): Look {
   const use = fortigatePortUse(model, port.name);
   const base = { down: use.shutdown, l3: false, text: port.name };
@@ -112,11 +117,30 @@ export function DeviceFront({
 }) {
   const { t } = useTranslation();
   const colors = useMemo(() => deviceColors(model), [model]);
-  const ports = useMemo(() => frontPorts(model, member), [model, member]);
+  const { ports, consoles } = useMemo(() => deviceFront(model, member), [model, member]);
+  /** The names the configuration knows: its ports and the members of its aggregates. */
+  const named = useMemo(
+    () => new Set(model.interfaces.flatMap((i) => [i.name, ...(i.members ?? [])])),
+    [model],
+  );
   const switchLike = ports.some((p) => p.interface?.position);
+  const lookOf = (port: FrontPort): Look =>
+    switchLike
+      ? port.interface
+        ? switchLook(port.interface, colors)
+        : EMPTY
+      : named.has(port.name)
+        ? fortigateLook(model, port, colors)
+        : EMPTY;
   const front = ports.filter((p) => !p.uplink);
-  const apart = ports.filter((p) => p.uplink);
-  const a = rows(front, PAD);
+  const apart: Cell[] = [
+    ...ports.filter((p) => p.uplink).map((port): Cell => ({ port })),
+    ...Array.from({ length: Math.min(consoles, 2) }, (_, n): Cell => ({ console: n + 1 })),
+  ];
+  const a = rows(
+    front.map((port): Cell => ({ port })),
+    PAD,
+  );
   const b = rows(apart, PAD + a.width + (front.length > 0 && apart.length > 0 ? BLOCK_GAP : 0));
   const width = Math.max(PAD * 2 + a.width + (apart.length > 0 ? BLOCK_GAP + b.width : 0), 40);
   const placed = [...a.placed, ...b.placed];
@@ -139,16 +163,15 @@ export function DeviceFront({
       aria-label={t('rack.front')}
     >
       <defs>
-        {placed.map(({ item: port }) => {
-          const look = switchLike
-            ? switchLook(port.interface!, colors)
-            : fortigateLook(model, port, colors);
+        {placed.map(({ item }) => {
+          if (!('port' in item)) return null;
+          const look = lookOf(item.port);
           if (!look.stripes) return null;
           const size = 3 * look.stripes.length;
           return (
             <pattern
-              key={port.name}
-              id={`${prefix}${idOf(port.name)}`}
+              key={item.port.name}
+              id={`${prefix}${idOf(item.port.name)}`}
               patternUnits="userSpaceOnUse"
               width={size}
               height={size}
@@ -161,41 +184,77 @@ export function DeviceFront({
           );
         })}
       </defs>
-      {placed.map(({ item: port, x, y }) => {
-        const look = switchLike
-          ? switchLook(port.interface!, colors)
-          : fortigateLook(model, port, colors);
+      {placed.map(({ item, x, y }) => {
+        if (!('port' in item)) {
+          return (
+            <g
+              key={`console-${item.console}`}
+              transform={`translate(${x} ${y})`}
+              data-testid="rack-console"
+            >
+              <title>{t('rack.console')}</title>
+              <rect width={W} height={H} rx={2} className="ncv-rack-console" />
+              <text x={W / 2} y={H / 2 + 3} textAnchor="middle" className="ncv-rack-socket-label">
+                C
+              </text>
+            </g>
+          );
+        }
+        const port = item.port;
+        const look = lookOf(port);
+        const known = switchLike ? !!port.interface : named.has(port.name);
         const fill = look.stripes ? `url(#${prefix}${idOf(port.name)})` : look.fill;
         const poe = port.interface?.poe && port.interface.poe.mode !== 'never' && !look.down;
+        const medium = port.medium && port.medium !== 'copper' ? ` ncv-port-${port.medium}` : '';
+        const open = () => known && onPort(port.name);
         return (
           <g
             key={port.name}
             transform={`translate(${x} ${y})`}
-            className="ncv-port"
-            role="button"
-            tabIndex={0}
+            className={known ? 'ncv-port' : 'ncv-port ncv-port-absent'}
+            role={known ? 'button' : undefined}
+            tabIndex={known ? 0 : undefined}
             aria-label={port.name}
             data-testid="rack-port"
             data-name={port.name}
+            data-medium={port.medium ?? ''}
+            data-known={known ? 'yes' : 'no'}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
-              onPort(port.name);
+              open();
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 e.stopPropagation();
-                onPort(port.name);
+                open();
               }
             }}
           >
             <title>
-              {[port.name, port.interface?.description, portNote?.(port.name)]
+              {[
+                port.name,
+                port.mgmt ? t('rack.mgmtPort') : undefined,
+                port.medium && port.medium !== 'copper'
+                  ? t(`rack.medium.${port.medium}`)
+                  : undefined,
+                known ? port.interface?.description : t('rack.notConfigured'),
+                portNote?.(port.name),
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </title>
-            <rect width={W} height={H} rx={2} fill={fill} className="ncv-port-box" />
+            <rect
+              width={W}
+              height={H}
+              rx={port.medium && port.medium !== 'copper' ? 0 : 2}
+              fill={fill}
+              className={`ncv-port-box${medium}`}
+            />
+            {port.medium && port.medium !== 'copper' && (
+              <line x1={3} y1={2.5} x2={W - 3} y2={2.5} className="ncv-port-cage" />
+            )}
             {look.down && <line x1={2} y1={H - 2} x2={W - 2} y2={2} className="ncv-port-cross" />}
             <text
               x={W / 2}
@@ -220,6 +279,9 @@ export function DeviceFront({
     </svg>
   );
 }
+
+/** A cell of the front: a port, or a console port (not clickable). */
+type Cell = { port: FrontPort } | { console: number };
 
 /** A socket nobody has looked at yet. */
 const NOT_SURVEYED: SocketLook['state'] = 'unknown';
