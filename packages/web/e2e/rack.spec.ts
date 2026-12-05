@@ -74,7 +74,7 @@ test('shows the racks of the example client, with the fronts from the configurat
   await expect(item(page, 'Passacavi')).toHaveCount(2);
 
   // The detail of an item.
-  await item(page, 'FGT-HQ').click();
+  await item(page, 'FGT-HQ').locator('.ncv-rack-name').click();
   const panel = page.getByTestId('rack-item-panel');
   await expect(panel.getByTestId('rack-item-name')).toHaveText('FGT-HQ');
   await expect(panel.getByTestId('rack-item-position')).toHaveText('U18 · 1U');
@@ -86,6 +86,11 @@ test('shows the racks of the example client, with the fronts from the configurat
   const port13 = item(page, 'FGT-HQ').locator('[data-testid="rack-port"][data-name="port13"]');
   await expect(port13).toHaveAttribute('data-medium', 'sfp');
   await expect(port13).toHaveAttribute('data-known', 'no');
+  // A click on a port the configuration does not have chooses the item, and opens nothing.
+  await page.getByTestId('btn-rack-item-close').click();
+  await expect(panel).toHaveCount(0);
+  await port13.click();
+  await expect(panel.getByTestId('rack-item-name')).toHaveText('FGT-HQ');
   await expect(
     item(page, 'FGT-HQ').locator('[data-testid="rack-port"][data-name="x1"]'),
   ).toHaveAttribute('data-medium', 'sfp');
@@ -102,7 +107,7 @@ test('shows the racks of the example client, with the fronts from the configurat
   await expect(page.getByTestId('btn-rack-open-device')).toHaveCount(0);
 
   // A model the library does not have keeps the front from the configuration.
-  await item(page, 'SW-HQ-ACC3 · 1').click();
+  await item(page, 'SW-HQ-ACC3 · 1').locator('.ncv-rack-name').click();
   await expect(page.getByTestId('rack-item-type')).toContainText('NetBox devicetype-library');
   await expect(item(page, 'SW-HQ-ACC3 · 1').getByTestId('rack-console')).toHaveCount(0);
 

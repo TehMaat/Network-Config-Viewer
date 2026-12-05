@@ -13,7 +13,7 @@ import {
   type FrontPort,
   type Interface,
 } from '@ncv/core';
-import { useMemo } from 'react';
+import { useMemo, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NEUTRAL, vlanColors } from '../views/colors';
 
@@ -206,7 +206,6 @@ export function DeviceFront({
         const fill = look.stripes ? `url(#${prefix}${idOf(port.name)})` : look.fill;
         const poe = port.interface?.poe && port.interface.poe.mode !== 'never' && !look.down;
         const medium = port.medium && port.medium !== 'copper' ? ` ncv-port-${port.medium}` : '';
-        const open = () => known && onPort(port.name);
         return (
           <g
             key={port.name}
@@ -219,18 +218,24 @@ export function DeviceFront({
             data-name={port.name}
             data-medium={port.medium ?? ''}
             data-known={known ? 'yes' : 'no'}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              open();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                e.stopPropagation();
-                open();
-              }
-            }}
+            // A port the configuration does not have opens nothing: the click and the drag
+            // go to the item, as on the rest of its front.
+            {...(known
+              ? {
+                  onPointerDown: (e: PointerEvent) => e.stopPropagation(),
+                  onClick: (e: MouseEvent) => {
+                    e.stopPropagation();
+                    onPort(port.name);
+                  },
+                  onKeyDown: (e: KeyboardEvent) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onPort(port.name);
+                    }
+                  },
+                }
+              : {})}
           >
             <title>
               {[
