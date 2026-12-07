@@ -34,11 +34,12 @@ import {
 } from '@ncv/core';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState, type ReactNode } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { CleanupMark, findingText, RULE_MARKS } from './CleanupView';
 import { DataTable } from './DataTable';
 import { SEVERITY_COLOR } from './problems';
-import { FirewallResult, FlowPanel, ResultBadge } from './FlowLookup';
+import { FirewallResult, FlowPanel, policyLabel, ResultBadge } from './FlowLookup';
 import { SourceButton, useDeviceView, Value } from './source';
 import { addressText } from './values';
 
@@ -49,6 +50,13 @@ const specific = (m: Match) =>
 const sideOf = (names: string[]) => (names.length > 0 ? names.join(', ') : 'any');
 const pairOf = (p: FirewallPolicy) => `${sideOf(p.srcintf)} → ${sideOf(p.dstintf)}`;
 /** The access list of a rule written as a line (ASA) and where it is applied. */
+/** "accept", "deny", or the inline layer a Check Point rule opens (#49). */
+function actionText(p: FirewallPolicy, t: TFunction): string {
+  return p.action === 'layer' && p.inlineLayer
+    ? t('policies.applyLayer', { layer: p.inlineLayer })
+    : p.action;
+}
+
 const rulesetOf = (p: FirewallPolicy) =>
   p.ruleset ? `${p.ruleset}${p.binding ? ` (${p.binding})` : ''}` : '';
 
@@ -120,7 +128,8 @@ export function PoliciesView({
   }, [ip, context, model]);
 
   // Rules written as lines (ASA access lists): the access list instead of the name.
-  const lineRules = context.policies.some((p) => p.ruleset);
+  const layered = (context.layers?.length ?? 0) > 0;
+  const lineRules = !layered && context.policies.some((p) => p.ruleset);
   const data = useMemo(() => {
     let rows = context.policies;
     if (onlyWarnings) rows = rows.filter((p) => warningsOf(p).length > 0 || marksOf(p).length > 0);
@@ -163,7 +172,24 @@ export function PoliciesView({
           ]
         : []),
       { id: 'order', header: t('policies.col.order'), accessorFn: (p) => p.order },
-      { id: 'id', header: 'ID', accessorFn: (p) => p.id },
+      // Check Point: the number of the rule in its layer ("6.1"), not the ID (#49).
+      layered
+        ? { id: 'id', header: t('policies.col.number'), accessorFn: (p) => p.label ?? p.id }
+        : { id: 'id', header: 'ID', accessorFn: (p) => p.id },
+      ...(layered
+        ? [
+            {
+              id: 'ruleset',
+              header: t('policies.col.layer'),
+              accessorFn: (p: FirewallPolicy) => p.ruleset ?? '',
+            } as ColumnDef<FirewallPolicy, unknown>,
+            {
+              id: 'section',
+              header: t('policies.col.section'),
+              accessorFn: (p: FirewallPolicy) => p.section ?? '',
+            },
+          ]
+        : []),
       ...(lineRules
         ? [
             {
@@ -179,7 +205,8 @@ export function PoliciesView({
               accessorFn: (p: FirewallPolicy) => p.name ?? '',
             },
           ]),
-      ...(mode === 'list'
+      // Check Point rules have no interfaces: the columns would only say "any".
+      ...(mode === 'list' && !layered
         ? [
             {
               id: 'srcintf',
@@ -224,9 +251,14 @@ export function PoliciesView({
           const p = c.row.original;
           return (
             <Group gap={6} wrap="nowrap">
-              <Text span size="sm" fw={600} c={p.action === 'accept' ? 'teal' : 'red'}>
+              <Text
+                span
+                size="sm"
+                fw={600}
+                c={p.action === 'accept' ? 'teal' : p.action === 'layer' ? 'blue' : 'red'}
+              >
                 <Value element={p} field="action">
-                  {p.action}
+                  {actionText(p, t)}
                 </Value>
               </Text>
               {p.nat && (
@@ -349,7 +381,13 @@ export function PoliciesView({
         />
       </Group>
       <Text size="xs" c="dimmed">
-        {t(lineRules ? 'policies.orderHelpAcl' : 'policies.orderHelp')}
+        {t(
+          layered
+            ? 'policies.orderHelpLayers'
+            : lineRules
+              ? 'policies.orderHelpAcl'
+              : 'policies.orderHelp',
+        )}
       </Text>
       <DataTable
         name="policies"
@@ -461,8 +499,10 @@ function PolicyDetail({
   const add = (label: string, value: ReactNode) => {
     if (value !== undefined && value !== null && value !== '') rows.push([label, value]);
   };
+  const layered = (context.layers?.length ?? 0) > 0;
   add(t('policies.col.order'), policy.order);
-  add(t('policies.col.ruleset'), rulesetOf(policy));
+  add(t(layered ? 'policies.col.layer' : 'policies.col.ruleset'), rulesetOf(policy));
+  add(t('policies.col.section'), policy.section);
   add(t('policies.stage'), policy.stage ? t(`policies.stages.${policy.stage}`) : undefined);
   add(
     t('policies.text'),
@@ -504,9 +544,10 @@ function PolicyDetail({
   add(
     t('policies.col.action'),
     <Value element={policy} field="action">
-      {policy.action}
+      {actionText(policy, t)}
     </Value>,
   );
+  add(t('policies.vpn'), policy.vpn?.join(', '));
   add(
     'NAT',
     policy.ruleset ? undefined : (
@@ -551,11 +592,7 @@ function PolicyDetail({
   return (
     <Paper withBorder p="sm" data-testid="policy-detail" data-id={policy.id}>
       <Group justify="space-between" mb="xs">
-        <Title order={5}>
-          {(policy.name ?? policy.ruleset)
-            ? t('policies.title', { id: policy.id, name: policy.name ?? policy.ruleset })
-            : policy.id}
-        </Title>
+        <Title order={5}>{policyLabel(policy)}</Title>
         <SourceButton src={policy.src} testId="policy-source" />
       </Group>
       {marks.map((f) => (

@@ -1,12 +1,21 @@
 import { expect, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const SAMPLES_DIR = fileURLToPath(new URL('../../../samples', import.meta.url));
 
 export const samplePath = (rel: string) => join(SAMPLES_DIR, rel);
 export const sampleBytes = (rel: string) => readFileSync(samplePath(rel));
+
+/** Every configuration, file of shows and policy of the samples: the whole example client. */
+export const clientFiles = (): string[] =>
+  ['fortigate', 'fortiswitch', 'cisco-ios', 'cisco-sb', 'cisco-asa', 'checkpoint', 'show'].flatMap(
+    (dir) =>
+      readdirSync(join(SAMPLES_DIR, dir), { recursive: true, withFileTypes: true })
+        .filter((f) => f.isFile())
+        .map((f) => relative(SAMPLES_DIR, join(f.parentPath, f.name))),
+  );
 
 export interface Expected {
   kind: string;

@@ -4,8 +4,23 @@
 
 import type { OsId, Vendor } from '../detect/types';
 
-/** First and last line (1-based, inclusive) of a piece of configuration. */
-export type LineRange = readonly [first: number, last: number];
+/**
+ * Where an element is in a file that is not the one of the device, or inside a long line: the
+ * file (as the caller of the reader names it) and the offsets of the first and last character
+ * in its text (#49: a Check Point policy is a JSON file on one line, apart from the gateway).
+ */
+export interface SrcAt {
+  file: string;
+  from: number;
+  /** Offset just after the last character. */
+  to: number;
+}
+
+/**
+ * First and last line (1-based, inclusive) of a piece of configuration; with "at", in another
+ * file and with the exact characters.
+ */
+export type LineRange = readonly [first: number, last: number, at?: SrcAt];
 
 /** Lines of the configuration an element comes from. */
 export type Src = LineRange[];
@@ -412,6 +427,15 @@ export interface FirewallPolicy extends Element {
   binding?: string;
   /** The rule as written, for the rules that are one line: it tells it apart between versions. */
   text?: string;
+  /** The number the vendor shows when it is not the ID: Check Point "3.1" in an inline layer. */
+  label?: string;
+  /** The section of the rulebase the rule is in (Check Point access sections). */
+  section?: string;
+  /**
+   * The layer the rule opens when it matches (Check Point "Apply Layer", action "layer"): the
+   * rules of that layer decide, or its cleanup action.
+   */
+  inlineLayer?: string;
   srcaddr: string[];
   dstaddr: string[];
   srcaddrNegate: boolean;
@@ -428,6 +452,11 @@ export interface FirewallPolicy extends Element {
   users: string[];
   groups: string[];
   internetService: string[];
+  /**
+   * The VPN communities the rule is limited to (Check Point "VPN" column): it matches only
+   * the traffic encrypted in them, which cannot be known offline.
+   */
+  vpn?: string[];
   /** A deny policy that also matches the flows a VIP has translated ("match-vip"). */
   matchVip?: boolean;
   comments?: string;
@@ -482,6 +511,11 @@ export interface NatRule extends Element {
   translatedService?: string;
   /** Translated to itself: the rule only keeps other rules away ("identity NAT"). */
   identity?: boolean;
+  /**
+   * A static rule translated only in the direction written (Check Point manual rules); the
+   * others are also the way back, as ASA static NAT.
+   */
+  oneWay?: boolean;
   enabled: boolean;
   description?: string;
   text: string;
@@ -534,6 +568,8 @@ export interface IpsecTunnel extends Element {
   natTraversal?: string;
   /** Phase 1 key life, in seconds. */
   keylife?: number;
+  /** The Check Point VPN community the tunnel comes from: rules limited to it use it. */
+  community?: string;
   phase2: IpsecPhase2[];
 }
 
@@ -587,6 +623,21 @@ export interface Sdwan extends Element {
   rules: SdwanRule[];
 }
 
+// ---- Layers of rules (Check Point) ---------------------------------------------------
+
+/**
+ * A rulebase with its own cleanup action: the ordered layers of a Check Point policy (a flow
+ * must be accepted by each of them, in order) and the inline layers that a rule opens.
+ */
+export interface PolicyLayer extends Element {
+  /** The name the rules use in their "ruleset". */
+  name: string;
+  /** What happens when no rule of the layer matches (the implicit cleanup rule). */
+  cleanup: 'accept' | 'deny';
+  /** Reached only from a rule of another layer ("Apply Layer"), not in the order. */
+  inline: boolean;
+}
+
 // ---- Device --------------------------------------------------------------------------
 
 /** A logical context: a FortiOS VDOM, or the whole device for the others. */
@@ -616,6 +667,11 @@ export interface LogicalContext {
   implicit?: 'deny' | 'security-level';
   /** ASA "same-security-traffic permit": between interfaces of the same level, and within one. */
   sameSecurity?: { interInterface: boolean; intraInterface: boolean };
+  /**
+   * The layers of the rules, ordered ones first in their order (Check Point): each rule says
+   * its layer in "ruleset". Absent: one list of rules, as FortiOS and ASA.
+   */
+  layers?: PolicyLayer[];
 }
 
 export interface StackMember extends Element {
@@ -785,7 +841,7 @@ export interface DeviceModel {
 }
 
 /** The systems of firewalls: their rules are policies, and the map draws them as firewalls. */
-export const FIREWALL_OS: readonly OsId[] = ['fortios', 'asa'];
+export const FIREWALL_OS: readonly OsId[] = ['fortios', 'asa', 'gaia'];
 
 /** A firewall, not a switch: a FortiSwitch is a Fortinet switch (#41). */
 export function isFirewall(model: Pick<DeviceModel, 'vendor' | 'os'>): boolean {

@@ -52,7 +52,7 @@ export interface ManagedSwitchViewProps {
   state: DeviceState | null;
   infra: Infrastructure;
   modelOf(key: string): DeviceModel | null;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   onOpenMap(focus: MapFocus): void;
   fileName(id: string): string;
   /** The port to show when the page opens: from a rack (#31). */

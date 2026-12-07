@@ -56,7 +56,7 @@ import {
 } from './state/infra';
 import { EMPTY_EDITS, structuralEdits } from './state/mapEdits';
 import { AnalyzerClient } from './worker/client';
-import type { WorkerMessage } from './worker/protocol';
+import type { PolicyLinks, WorkerMessage } from './worker/protocol';
 
 let localIssueCounter = 0;
 
@@ -70,6 +70,8 @@ const RackView = lazy(() => import('./rack/RackView'));
 export function App() {
   const { t } = useTranslation();
   const [state, dispatch] = useReducer(filesReducer, initialFilesState);
+  // The files of the Check Point policies and the gateways they go with (#49).
+  const [policy, setPolicy] = useState<PolicyLinks>({ links: [], errors: [] });
   const [navOpened, { toggle: toggleNav, close: closeNav }] = useDisclosure(false);
   const client = useRef<AnalyzerClient | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -191,6 +193,9 @@ export function App() {
             family: message.structure.family,
             diagnostics: message.structure.diagnostics,
           });
+          break;
+        case 'policy':
+          setPolicy({ links: message.links, errors: message.errors });
           break;
         case 'done':
           dispatch({ type: 'batch-done', batch: message.batch });
@@ -323,6 +328,41 @@ export function App() {
   const currentIds = useMemo(() => new Set(groups.map((g) => g.current.id)), [groups]);
   // Files of shows go with the device they describe: its views show the real state.
   const links = useMemo(() => linkShows(state.files, currentIds), [state.files, currentIds]);
+  // The files of a Check Point policy go with the current configuration of their gateways:
+  // the worker joins them and gives back the models (#49).
+  const policyRequest = useMemo(() => {
+    const devices = groups.flatMap((g) => {
+      const effective = effectiveDetection(g.current.detection, g.current.overrides);
+      return effective.os.value === 'gaia' ? [{ id: g.current.id, hostname: g.hostname }] : [];
+    });
+    const files = state.files.filter(
+      (f): f is TextEntry =>
+        f.type === 'text' && effectiveDetection(f.detection, f.overrides).kind.value === 'policy',
+    );
+    const manual = files.flatMap((f) =>
+      f.overrides.hostname?.trim() ? [[f.id, f.overrides.hostname.trim()] as [string, string]] : [],
+    );
+    return JSON.stringify({ devices, manual, files: files.map((f) => f.id) });
+  }, [groups, state.files]);
+  const policySent = useRef<string | null>(null);
+  useEffect(() => {
+    const request = JSON.parse(policyRequest) as {
+      devices: { id: string; hostname: string }[];
+      manual: [string, string][];
+      files: string[];
+    };
+    if (policySent.current === policyRequest) return;
+    if (policySent.current === null && request.files.length === 0) return;
+    policySent.current = policyRequest;
+    client.current?.policy(request.devices, request.manual);
+  }, [policyRequest]);
+  const policyOf = useMemo(() => {
+    const filesOf = new Map(policy.links);
+    const deviceOf = new Map<string, string[]>();
+    for (const [device, files] of policy.links)
+      for (const f of files) deviceOf.set(f, [...(deviceOf.get(f) ?? []), device]);
+    return { filesOf, deviceOf, errors: new Map(policy.errors) };
+  }, [policy]);
   // The devices of the client put together: sites, links and nodes outside the client (#15),
   // with the changes made by hand. The positions change only the drawing, not the links.
   const structure = JSON.stringify(structuralEdits(mapEdits.edits));
@@ -379,10 +419,15 @@ export function App() {
     const shows = state.selectedId ? links.showsOf.get(state.selectedId) : undefined;
     return { linkedShows: shows, selectedState: deviceState(shows) };
   }, [links, state.selectedId]);
-  const [goTo, setGoTo] = useState<{ id: string; line: number } | null>(null);
-  const openFile = useCallback((id: string, line?: number) => {
+  const [goTo, setGoTo] = useState<{
+    id: string;
+    line: number;
+    at?: readonly [number, number];
+  } | null>(null);
+  // "at": the characters of an element in a long line (a JSON policy, #49).
+  const openFile = useCallback((id: string, line?: number, at?: readonly [number, number]) => {
     dispatch({ type: 'select', id });
-    setGoTo(line === undefined ? null : { id, line });
+    setGoTo(line === undefined ? null : { id, line, ...(at ? { at } : {}) });
   }, []);
   const openDevice = useCallback(
     (key: string, port?: string) => {
@@ -562,9 +607,16 @@ export function App() {
               versions={versionsOf(groups, selected.id)}
               onOpenFile={openFile}
               fileName={fileName}
-              goTo={goTo?.id === selected.id ? goTo.line : null}
+              goTo={goTo?.id === selected.id ? goTo : null}
               onGoToDone={() => setGoTo(null)}
               goToPort={goToPort?.id === selected.id ? goToPort.port : null}
+              policy={{
+                files: policyOf.filesOf.get(selected.id) ?? [],
+                devices: policyOf.deviceOf.get(selected.id) ?? [],
+                ...(policyOf.errors.has(selected.id)
+                  ? { error: policyOf.errors.get(selected.id)! }
+                  : {}),
+              }}
             />
           ) : (
             !hasFiles && (

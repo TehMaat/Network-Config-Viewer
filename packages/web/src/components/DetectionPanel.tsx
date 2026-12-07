@@ -20,10 +20,19 @@ import { useTranslation } from 'react-i18next';
 import type { Overrides } from '../state/files';
 import type { EffectiveDetection, Field } from '../state/effective';
 
-const OS_IDS: OsId[] = ['fortios', 'fortiswitchos', 'ios', 'ios-xe', 'nx-os', 'asa', 'cisco-sb'];
-const KINDS: FileKind[] = ['config', 'show', 'unknown'];
+const OS_IDS: OsId[] = [
+  'fortios',
+  'fortiswitchos',
+  'ios',
+  'ios-xe',
+  'nx-os',
+  'asa',
+  'cisco-sb',
+  'gaia',
+];
+const KINDS: FileKind[] = ['config', 'show', 'policy', 'unknown'];
 /** Systems recognised in this version but not interpreted yet. */
-const NOT_READ_YET: OsId[] = ['nx-os', 'asa'];
+const NOT_READ_YET: OsId[] = ['nx-os'];
 
 interface Props {
   effective: EffectiveDetection;

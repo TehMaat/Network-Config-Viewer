@@ -57,11 +57,13 @@
   "kind": {
     "config": "Configuration",
     "show": "Command output",
-    "unknown": "Unrecognised content"
+    "unknown": "Unrecognised content",
+    "policy": "Part of a policy"
   },
   "vendor": {
     "fortinet": "Fortinet",
-    "cisco": "Cisco"
+    "cisco": "Cisco",
+    "checkpoint": "Check Point"
   },
   "os": {
     "fortios": "FortiOS",
@@ -71,7 +73,8 @@
     "nx-os": "Cisco NX-OS",
     "asa": "Cisco ASA",
     "cisco-sb": "Cisco Small Business",
-    "none": "Not determined"
+    "none": "Not determined",
+    "gaia": "Check Point Gaia"
   },
   "detection": {
     "title": "Recognition",
@@ -135,7 +138,15 @@
       "signature": "shape of the output",
       "version-output": "output of show version or get system status"
     },
-    "none": "no recognisable clue"
+    "none": "no recognisable clue",
+    "gaia": {
+      "header": "\"Configuration of\" and \"Language version\" header of show configuration",
+      "syntax": "clish set interface and set static-route commands",
+      "hostname": "set hostname line"
+    },
+    "checkpoint": {
+      "json": "JSON with uid and types of the Check Point Management API"
+    }
   },
   "file": {
     "path": "Path",
@@ -616,7 +627,10 @@
       "log": "Log",
       "status": "State",
       "warnings": "Warnings",
-      "ruleset": "Access list"
+      "ruleset": "Access list",
+      "number": "No.",
+      "layer": "Layer",
+      "section": "Section"
     },
     "warning": {
       "policy-disabled": "disabled",
@@ -649,7 +663,10 @@
       "in": "inbound",
       "out": "outbound"
     },
-    "text": "Line"
+    "text": "Line",
+    "applyLayer": "opens layer {{layer}}",
+    "vpn": "VPN",
+    "orderHelpLayers": "Check Point evaluates the ordered layers one after the other, and the traffic must be accepted by all of them. In each layer the first matching rule decides; an \"Apply Layer\" rule hands the traffic to its inline layer. When no rule of the layer matches, its implicit cleanup rule decides."
   },
   "objects": {
     "kind": {
@@ -1601,7 +1618,9 @@
       "security-level-deny": "No access list for the ingress interface: the security levels decide, and from {{from}} to {{to}} the traffic is blocked.",
       "security-level-same-pass": "No access list for the ingress interface: both interfaces have the same security level ({{level}}) and same-security-traffic permits it.",
       "security-level-same-deny": "No access list for the ingress interface: both interfaces have the same security level ({{level}}) and without same-security-traffic the traffic is blocked.",
-      "security-level-unknown": "No access list for the ingress interface: the security levels decide, but those of both interfaces are not known."
+      "security-level-unknown": "No access list for the ingress interface: the security levels decide, but those of both interfaces are not known.",
+      "layer-cleanup-deny": "No rule of layer {{layer}} matches: its implicit cleanup rule blocks it.",
+      "layer-cleanup-accept": "No rule of layer {{layer}} matches: its implicit cleanup rule lets it through."
     },
     "switchDecision": {
       "acl": "ACL {{name}} {{direction}} on {{interface}} blocks it.",
@@ -1679,7 +1698,8 @@
       "sourcePort": "source port",
       "destinationPort": "destination port",
       "icmpType": "ICMP type",
-      "option": "option"
+      "option": "option",
+      "vpn": "VPN"
     },
     "no": {
       "status": "disabled",
@@ -1687,7 +1707,8 @@
       "dstintf": "goes out of {{flow}}, not of {{rule}}",
       "srcaddr": "{{flow}} is not in {{rule}}",
       "dstaddr": "{{flow}} is not in {{rule}}",
-      "service": "{{flow}} is not in {{rule}}"
+      "service": "{{flow}} is not in {{rule}}",
+      "vpn": "not carried by the tunnels of {{rule}}"
     },
     "aclNo": {
       "protocol": "other protocol",
@@ -1720,7 +1741,8 @@
       "time-range": "depends on the time (time-range)",
       "established": "established: only connections already open",
       "fragments": "fragments: only the fragments after the first",
-      "other": "condition that cannot be evaluated offline"
+      "other": "condition that cannot be evaluated offline",
+      "vpn": "VPN community without tunnels read"
     },
     "notes": {
       "central-nat": "The VDOM uses central NAT: NAT is in its own tables, which this lookup does not follow; check the VIPs there too.",
@@ -2232,5 +2254,13 @@
     "none": "No NAT rules.",
     "title": "NAT rule {{order}}",
     "object": "Defined in the object {{name}}."
+  },
+  "policyFiles": {
+    "title": "Policy",
+    "none": "No policy file: load the JSON files exported from the Management Server (ShowPolicyPackage or mgmt_cli) to see the rules, objects, NAT and VPNs of the gateway.",
+    "partTitle": "Part of a Check Point policy",
+    "noDevice": "No gateway: load the Gaia show configuration of the gateway, or write its hostname above if the policy names it differently.",
+    "device": "Goes with {{name}}",
+    "invalid": "The file is not valid JSON: {{message}}"
   }
 }

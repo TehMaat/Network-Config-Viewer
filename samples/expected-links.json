@@ -6,6 +6,7 @@
     "Datacenter": "snmp: fgt-dc fsw-dc-01",
     "Sede": "snmp: fgt-hq sw-hq-acc1 sw-hq-acc2 sw-hq-acc3 sw-hq-core",
     "Filiale 4": "snmp: fw-br4",
+    "Filiale 5": "snmp: fw-br5",
     "Filiale 3": "snmp: sw-br3-acc"
   },
   "externals": [
@@ -41,6 +42,7 @@
     "internet | fgt-hq (OFFICE) wan1 203.0.113.2 | internet | wan | gateway 203.0.113.1",
     "internet | fgt-hq (OFFICE) wan2 198.51.100.10 | internet | wan | gateway 198.51.100.9",
     "internet | fw-br4 GigabitEthernet1/1 192.0.2.50 | internet | wan | gateway 192.0.2.49",
+    "internet | fw-br5 eth1 192.0.2.66 | internet | wan | gateway 192.0.2.65",
     "ipsec | fgt-br1 wan1 tunnel HUB-WAN1 192.0.2.34 | fgt-hq (OFFICE) wan1 tunnel ADVPN-WAN1 203.0.113.2 | remote-gw,tunnel-state | verified | dial-up | state up/up | overlay overlay/- | compared 9, issues 0",
     "ipsec | fgt-br1 wan2 tunnel HUB-WAN2 | fgt-hq (OFFICE) wan2 tunnel ADVPN-WAN2 198.51.100.10 | remote-gw,tunnel-state | verified | dial-up | state up/- | overlay overlay/- | compared 9, issues 0",
     "ipsec | fgt-br2 wan1 tunnel HUB-WAN1 192.0.2.38 | fgt-hq (OFFICE) wan1 tunnel ADVPN-WAN1 203.0.113.2 | remote-gw,tunnel-state | verified | dial-up | state -/up | overlay overlay/- | compared 9, issues 0",
@@ -48,6 +50,7 @@
     "ipsec | fgt-campus wan1 tunnel HUB-WAN1 192.0.2.42 | fgt-hq (OFFICE) wan1 tunnel ADVPN-WAN1 203.0.113.2 | remote-gw,tunnel-state | verified | dial-up | state -/up | compared 9, issues 0",
     "ipsec | fgt-dc (EXTRANET) port1 tunnel VPN-HQ 203.0.113.130 | fgt-hq (OFFICE) wan1 tunnel VPN-DC 203.0.113.2 | remote-gw,tunnel-state | verified | state -/up | compared 8, issues 0",
     "ipsec | fgt-hq (OFFICE) wan1 tunnel VPN-BR4 203.0.113.2 | fw-br4 GigabitEthernet1/1 tunnel OUTSIDE_MAP 10 192.0.2.50 | remote-gw,tunnel-state | verified | state up/up | compared 8, issues 0",
+    "ipsec | fgt-hq (OFFICE) wan1 tunnel VPN-BR5 203.0.113.2 | fw-br5 eth1 tunnel VPN-SEDE FGT-HQ 192.0.2.66 | remote-gw,tunnel-state | verified | state up/- | compared 8, issues 0",
     "lag | fgt-hq (OFFICE) LAG-CORE | sw-hq-core Port-channel1 | description,lldp | verified | cables x1-TenGigabitEthernet1/1/1 x2-TenGigabitEthernet2/1/1 | state up/up",
     "lag | fsw-campus-01 ICL-CAMPUS | fsw-campus-02 ICL-CAMPUS | description,lldp,mclag | verified | cables port47-port47 port48-port48",
     "lag | host:fgt-br3 internal5? | sw-br3-acc Port-channel1 | lldp | verified | cables internal5-GigabitEthernet1/0/48 | state -/up",

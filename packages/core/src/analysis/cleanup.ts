@@ -81,6 +81,8 @@ export interface CleanupRef {
   name: string;
   /** Policy ID, or number of an ACL entry. */
   id?: string;
+  /** The number of a policy as its device writes it, when it is not the ID (#49): "6.1". */
+  label?: string;
   /** The ACL of an entry. */
   acl?: string;
   /** The text of an ACL entry, or the value of an object. */
@@ -317,6 +319,7 @@ const policyRef = (p: FirewallPolicy): CleanupRef => ({
   kind: 'policy',
   name: p.name ?? '',
   id: String(p.id),
+  ...(p.label ? { label: p.label } : {}),
   src: p.src,
 });
 
@@ -336,7 +339,18 @@ function policyFindings(ctx: LogicalContext, model: DeviceModel, out: CleanupFin
   // The rules of the way in and those of the way out (ASA) never shadow each other.
   const inbound = ctx.policies.filter((p) => p.stage !== 'out');
   const outbound = ctx.policies.filter((p) => p.stage === 'out');
-  let notJudged = stageFindings(inbound, ctx, model, out);
+  let notJudged = 0;
+  if (ctx.layers && ctx.layers.length > 0) {
+    // Check Point: every layer is a rulebase of its own; rules of different layers never
+    // shadow each other.
+    for (const layer of ctx.layers)
+      notJudged += stageFindings(
+        inbound.filter((p) => p.ruleset === layer.name),
+        ctx,
+        model,
+        out,
+      );
+  } else notJudged += stageFindings(inbound, ctx, model, out);
   if (outbound.length > 0) notJudged += stageFindings(outbound, ctx, model, out);
   // Names a policy uses that the VDOM does not define.
   for (const p of ctx.policies) {

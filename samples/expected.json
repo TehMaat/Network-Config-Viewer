@@ -339,5 +339,31 @@
       "show route",
       "show crypto ipsec sa"
     ]
+  },
+  "checkpoint/fw-br5-gaia-r81.20.txt": {
+    "kind": "config",
+    "vendor": "checkpoint",
+    "os": "gaia",
+    "hostname": "fw-br5"
+  },
+  "checkpoint/show_package-2026-11-30_09-15-02/Network-SMC_User.json": {
+    "kind": "policy",
+    "vendor": "checkpoint"
+  },
+  "checkpoint/show_package-2026-11-30_09-15-02/Ospiti-SMC_User.json": {
+    "kind": "policy",
+    "vendor": "checkpoint"
+  },
+  "checkpoint/show_package-2026-11-30_09-15-02/Standard_NAT-SMC_User.json": {
+    "kind": "policy",
+    "vendor": "checkpoint"
+  },
+  "checkpoint/show_package-2026-11-30_09-15-02/Standard_gateway_objects.json": {
+    "kind": "policy",
+    "vendor": "checkpoint"
+  },
+  "checkpoint/show_package-2026-11-30_09-15-02/Standard_objects.json": {
+    "kind": "policy",
+    "vendor": "checkpoint"
   }
 }

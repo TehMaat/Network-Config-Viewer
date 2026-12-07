@@ -46,8 +46,10 @@ describe('detection of the samples', () => {
       for (const field of ['kind', ...FIELDS] as const) {
         const value = d[field] as Detected<unknown> | undefined;
         if (!value?.evidence.line) continue;
-        const line = lines[value.evidence.line - 1]!;
-        expect(line.trim(), `${rel} ${field}`).toBe(value.evidence.excerpt);
+        // Long lines (a JSON policy on one line) are shortened.
+        const line = lines[value.evidence.line - 1]!.trim();
+        const shown = line.length > 120 ? `${line.slice(0, 117)}...` : line;
+        expect(shown, `${rel} ${field}`).toBe(value.evidence.excerpt);
       }
     }
   });

@@ -19,7 +19,7 @@ export const EXAMPLE_RACKS = join(SAMPLES, 'rack-esempio.json');
 const sha256 = (/** @type {Uint8Array} */ bytes) =>
   createHash('sha256').update(bytes).digest('hex');
 
-/** Every sample file by its name: configurations, shows and previous versions. */
+/** Every sample file by its name: configurations, policies, shows and previous versions. */
 export function sampleFilesByName() {
   /** @type {Map<string, string>} */
   const out = new Map();
@@ -29,10 +29,13 @@ export function sampleFilesByName() {
     'cisco-ios',
     'cisco-sb',
     'cisco-asa',
+    'checkpoint',
     'show',
     'versioni',
   ]) {
-    for (const name of readdirSync(join(SAMPLES, dir))) out.set(name, join(SAMPLES, dir, name));
+    // The policy of Check Point is a folder of JSON files, as ShowPolicyPackage writes it.
+    for (const file of readdirSync(join(SAMPLES, dir), { recursive: true, withFileTypes: true }))
+      if (file.isFile()) out.set(file.name, join(file.parentPath, file.name));
   }
   return out;
 }

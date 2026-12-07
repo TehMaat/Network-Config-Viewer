@@ -89,7 +89,7 @@ test('exports a FortiGate with a sheet for every view of every VDOM', async ({ p
   }
   const policies = rowsOf(workbook, 'Policy OFFICE');
   // The same policies as the view, in the order of evaluation.
-  expect(policies).toHaveLength(16);
+  expect(policies).toHaveLength(18);
   expect(policies.find((r) => r[1] === 6)).toMatchObject({
     2: 'Posta-in-ingresso',
     6: 'VIP-MAIL-SMTP',

@@ -33,7 +33,13 @@ import {
   SwitchResult,
 } from '../views/FlowLookup';
 import type { MapTrace } from '../state/infra';
-import { DeviceViewContext, sourceRange, useDeviceView, type DeviceViewApi } from '../views/source';
+import {
+  DeviceViewContext,
+  openSource,
+  sourceRange,
+  useDeviceView,
+  type DeviceViewApi,
+} from '../views/source';
 
 /** What a way lights on the map: its devices and its links, there and back. */
 export function traceOf(route: PathRoute): MapTrace {
@@ -88,7 +94,7 @@ export function PathPanel({
 }: {
   infra: Infrastructure;
   deviceOf: PathDeviceOf;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   onClose(): void;
   /** A way chosen: lit on the map, or the map opened on it. Null when nothing is chosen. */
   onTrace(route: PathRoute | null): void;
@@ -195,7 +201,7 @@ function PathResult({
   infra: Infrastructure;
   chosen: number | null;
   onChoose(index: number | null): void;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   traceLabel: string;
   lights: boolean;
 }) {
@@ -296,7 +302,7 @@ function RouteCard({
   route: PathRoute;
   selected: boolean;
   onChoose(): void;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   infra: Infrastructure;
   traceLabel: string;
   lights: boolean;
@@ -361,7 +367,7 @@ function Way({
 }: {
   title: string;
   way: FlowPath;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   infra: Infrastructure;
   testId: string;
 }) {
@@ -397,6 +403,8 @@ function decisionText(hop: PathHop, t: TFunction): string {
         return t(`pathLookup.decision.${d.kind}`, { interface: d.interface });
       case 'security-level':
         return securityLevelText(d, t);
+      case 'layer-cleanup':
+        return t(`lookup.decision.layer-cleanup-${d.action}`, { layer: d.layer });
       default:
         return t(`pathLookup.decision.${d.kind}`);
     }
@@ -450,7 +458,7 @@ function Hop({
   infra,
 }: {
   hop: PathHop;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   infra: Infrastructure;
 }) {
   const { t } = useTranslation();
@@ -463,7 +471,7 @@ function Hop({
   const api = useMemo<DeviceViewApi>(
     () => ({
       ...outer,
-      showSource: (src: Src) => onOpenFile(hop.file, sourceRange(src)?.[0]),
+      showSource: (src: Src) => openSource(onOpenFile, hop.file, src),
     }),
     [outer, onOpenFile, hop.file],
   );
@@ -537,7 +545,7 @@ function Hop({
                 lookup={hop.firewall}
                 onShowPolicy={(id) => {
                   const p = hop.firewall!.steps.find((s) => s.policy.id === id)?.policy;
-                  onOpenFile(hop.file, p ? sourceRange(p.src)?.[0] : undefined);
+                  openSource(onOpenFile, hop.file, p?.src);
                 }}
               />
             ) : (

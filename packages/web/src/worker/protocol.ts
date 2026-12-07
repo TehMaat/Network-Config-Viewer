@@ -29,7 +29,22 @@ export interface LoadInput {
 export type WorkerRequest =
   | { type: 'load'; batch: number; files: LoadInput[] }
   | { type: 'structure'; id: string; family: SyntaxFamily; os?: OsId; hints: ModelHints }
-  | { type: 'forget'; ids: string[] };
+  | { type: 'forget'; ids: string[] }
+  /**
+   * The parts of the Check Point policies go with their gateways (#49): the devices that can
+   * get them, and the host names given by hand to the files of the policy (file → host name).
+   */
+  | {
+      type: 'policy';
+      devices: { id: string; hostname: string }[];
+      manual: [file: string, hostname: string][];
+    };
+
+/** Which files of a policy every gateway has, and the files that are not valid JSON. */
+export interface PolicyLinks {
+  links: [device: string, files: string[]][];
+  errors: [file: string, message: string][];
+}
 
 export interface StructureData {
   family: SyntaxFamily;
@@ -83,4 +98,5 @@ export type WorkerMessage =
   | IssueMessage
   | { type: 'done'; batch: number }
   | { type: 'structure'; id: string; structure: StructureData }
+  | ({ type: 'policy' } & PolicyLinks)
   | { type: 'error'; batch?: number; message: string };
