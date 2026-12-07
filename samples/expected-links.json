@@ -50,7 +50,7 @@
     "ipsec | fgt-campus wan1 tunnel HUB-WAN1 192.0.2.42 | fgt-hq (OFFICE) wan1 tunnel ADVPN-WAN1 203.0.113.2 | remote-gw,tunnel-state | verified | dial-up | state -/up | compared 9, issues 0",
     "ipsec | fgt-dc (EXTRANET) port1 tunnel VPN-HQ 203.0.113.130 | fgt-hq (OFFICE) wan1 tunnel VPN-DC 203.0.113.2 | remote-gw,tunnel-state | verified | state -/up | compared 8, issues 0",
     "ipsec | fgt-hq (OFFICE) wan1 tunnel VPN-BR4 203.0.113.2 | fw-br4 GigabitEthernet1/1 tunnel OUTSIDE_MAP 10 192.0.2.50 | remote-gw,tunnel-state | verified | state up/up | compared 8, issues 0",
-    "ipsec | fgt-hq (OFFICE) wan1 tunnel VPN-BR5 203.0.113.2 | fw-br5 eth1 tunnel VPN-SEDE FGT-HQ 192.0.2.66 | remote-gw | compared 8, issues 0",
+    "ipsec | fgt-hq (OFFICE) wan1 tunnel VPN-BR5 203.0.113.2 | fw-br5 eth1 tunnel VPN-SEDE FGT-HQ 192.0.2.66 | remote-gw,tunnel-state | verified | state up/- | compared 8, issues 0",
     "lag | fgt-hq (OFFICE) LAG-CORE | sw-hq-core Port-channel1 | description,lldp | verified | cables x1-TenGigabitEthernet1/1/1 x2-TenGigabitEthernet2/1/1 | state up/up",
     "lag | fsw-campus-01 ICL-CAMPUS | fsw-campus-02 ICL-CAMPUS | description,lldp,mclag | verified | cables port47-port47 port48-port48",
     "lag | host:fgt-br3 internal5? | sw-br3-acc Port-channel1 | lldp | verified | cables internal5-GigabitEthernet1/0/48 | state -/up",

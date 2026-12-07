@@ -81,6 +81,8 @@ export interface CleanupRef {
   name: string;
   /** Policy ID, or number of an ACL entry. */
   id?: string;
+  /** The number of a policy as its device writes it, when it is not the ID (#49): "6.1". */
+  label?: string;
   /** The ACL of an entry. */
   acl?: string;
   /** The text of an ACL entry, or the value of an object. */
@@ -317,6 +319,7 @@ const policyRef = (p: FirewallPolicy): CleanupRef => ({
   kind: 'policy',
   name: p.name ?? '',
   id: String(p.id),
+  ...(p.label ? { label: p.label } : {}),
   src: p.src,
 });
 

@@ -95,7 +95,7 @@ export interface MapViewProps {
   modelOf: ModelOf;
   /** The model and the real state of a device, for the flows across the sites (#30). */
   deviceOf: PathDeviceOf;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   /** Base of the names of the exported files. */
   exportName: string;
   /** What to show when the map opens: a link or a device, from a problem elsewhere. */

@@ -34,7 +34,7 @@ import { SourceButton } from './source';
 export function refLabel(ref: CleanupRef): string {
   switch (ref.kind) {
     case 'policy':
-      return ref.name ? `${ref.id} · ${ref.name}` : (ref.id ?? '');
+      return ref.name ? `${ref.label ?? ref.id} · ${ref.name}` : (ref.label ?? ref.id ?? '');
     case 'acl-entry':
       return `${ref.acl ?? ref.name} ${ref.id ?? ref.text ?? ''}`.trim();
     default:

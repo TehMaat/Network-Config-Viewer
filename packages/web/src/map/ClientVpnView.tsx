@@ -20,7 +20,7 @@ export interface ClientVpnViewProps {
   modelOf: ModelOf;
   /** The model and the real state of a device, for the flows across the sites (#30). */
   deviceOf: PathDeviceOf;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   /** Opens the map of the client on a link (the BGP session that a tunnel carries) or a way. */
   onOpenMap(focus: MapFocus): void;
   /** Base of the names of the exported files. */

@@ -34,6 +34,8 @@ export interface EditorHandle {
   goToLine(line: number): void;
   /** Selects whole lines, for example the lines an element of a view comes from. */
   showLines(first: number, last: number): void;
+  /** Selects some characters, for an element inside a long line (a JSON policy, #49). */
+  showRange(from: number, to: number): void;
   /** Back to where the last followed link was. */
   back(): void;
   openSearch(): void;
@@ -180,6 +182,18 @@ export function ConfigEditor({
       },
       showLines(first: number, last: number) {
         if (view.current) select(view.current, first, last);
+      },
+      showRange(from: number, to: number) {
+        const v = view.current;
+        if (!v) return;
+        const length = v.state.doc.length;
+        const a = Math.max(0, Math.min(from, length));
+        const b = Math.max(a, Math.min(to, length));
+        v.dispatch({
+          selection: EditorSelection.range(a, b),
+          effects: EditorView.scrollIntoView(a, { y: 'start', x: 'start', yMargin: 24 }),
+        });
+        v.focus();
       },
       back() {
         const v = view.current;

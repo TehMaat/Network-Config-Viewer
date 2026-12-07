@@ -1,17 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { loadFiles, openApp, SAMPLES_DIR, samplePath, selectFile } from './helpers';
+import { clientFiles, loadFiles, openApp, samplePath, selectFile } from './helpers';
 
 // The consistency checks between the devices of a client (#15, part 2): the problems on the map
 // and in the list under it, in the summary of every device, the VPN of the client with ADVPN,
 // and the gateway of a VLAN on another device.
 
-/** Every configuration and file of shows of the samples: the whole example client. */
-const ALL = ['fortigate', 'fortiswitch', 'cisco-ios', 'cisco-sb', 'cisco-asa', 'show'].flatMap(
-  (dir) => readdirSync(join(SAMPLES_DIR, dir)).map((f) => `${dir}/${f}`),
-);
+const ALL = clientFiles();
 
 async function openClient(page: Page, files = ALL) {
   await openApp(page);
@@ -152,9 +147,9 @@ test('shows the VPN of the client: tunnels, comparison and ADVPN', async ({ page
   await page.getByTestId('nav-vpn').click();
   await expect(page.getByTestId('vpn-view')).toBeVisible();
   await expect(page.getByTestId('vpn-summary')).toHaveText(
-    '7 tunnel IPsec tra gli apparati, 1 scorciatoia ADVPN negli show',
+    '8 tunnel IPsec tra gli apparati, 1 scorciatoia ADVPN negli show',
   );
-  await expect(page.getByTestId('table-vpn-tunnels')).toHaveAttribute('data-rows', '8');
+  await expect(page.getByTestId('table-vpn-tunnels')).toHaveAttribute('data-rows', '9');
   const tunnel = (...texts: string[]) => {
     let row = page.getByTestId('row-vpn-tunnels');
     for (const text of texts) row = row.filter({ hasText: text });
@@ -170,6 +165,10 @@ test('shows the VPN of the client: tunnels, comparison and ADVPN', async ({ page
   await expect(tunnel('Scorciatoia ADVPN')).toContainText('FGT-BR1');
   // The crypto map of the ASA against the route-based tunnel of the head office (#47).
   await expect(tunnel('FW-BR4', 'OUTSIDE_MAP 10').getByTestId('vpn-comparison')).toHaveText(
+    '8 parametri coerenti',
+  );
+  // The VPN community of Check Point against the tunnel of the head office (#49).
+  await expect(tunnel('fw-br5', 'VPN-BR5').getByTestId('vpn-comparison')).toHaveText(
     '8 parametri coerenti',
   );
 

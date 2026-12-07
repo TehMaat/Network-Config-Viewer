@@ -27,15 +27,17 @@ interface Props {
   detection: ReactNode;
   /** Files of shows of the device. */
   shows: LinkedShow[];
+  /** Check Point: the files of the policy joined to the gateway (#49). */
+  policyFiles?: string[];
 }
 
 const SECTIONS_SHOWN = 12;
 /** Links to the lines shown for each kind of warning. */
 const WARNING_LINKS = 5;
 
-export function SummaryView({ model, detection, shows }: Props) {
+export function SummaryView({ model, detection, shows, policyFiles = [] }: Props) {
   const { t, i18n } = useTranslation();
-  const { showSource, state, openFile, infra, deviceKey } = useDeviceView();
+  const { showSource, state, openFile, fileName, infra, deviceKey } = useDeviceView();
   // What does not agree with the other devices of the client (#15, part 2).
   const problems = problemsOf(infra, deviceKey);
   const switchDevice = !isFirewall(model);
@@ -231,6 +233,35 @@ export function SummaryView({ model, detection, shows }: Props) {
             ))}
           </Stack>
         </Alert>
+      )}
+
+      {model.vendor === 'checkpoint' && (
+        <Paper withBorder p="sm" data-testid="summary-policy">
+          <Title order={5} mb="xs">
+            {t('policyFiles.title')}
+          </Title>
+          {policyFiles.length === 0 ? (
+            <Text size="sm" c="orange" data-testid="summary-policy-none">
+              {t('policyFiles.none')}
+            </Text>
+          ) : (
+            <Group gap="xs">
+              {policyFiles.map((id) => (
+                <Anchor
+                  key={id}
+                  component="button"
+                  type="button"
+                  size="sm"
+                  onClick={() => openFile(id)}
+                  data-testid="summary-policy-file"
+                  data-file={fileName(id)}
+                >
+                  {fileName(id)}
+                </Anchor>
+              ))}
+            </Group>
+          )}
+        </Paper>
       )}
 
       <Paper withBorder p="sm" data-testid="summary-shows">
