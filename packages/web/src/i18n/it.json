@@ -180,6 +180,7 @@
     "unterminated-block": "blocco su più righe mai chiuso",
     "unclosed-block": "blocco senza la riga di chiusura",
     "unexpected-close": "chiusura senza un blocco aperto",
+    "wrapped-lines": "righe tagliate a larghezza fissa (copia da un terminale): si leggono insieme alle righe che le continuano",
     "atLine": "Riga {{line}}: {{message}}"
   },
   "issues": {

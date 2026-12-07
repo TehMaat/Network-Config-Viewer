@@ -38,6 +38,7 @@ import {
   type Zone,
 } from '../model/types';
 import type { SyntaxNode } from '../syntax/types';
+import { LineReader } from '../syntax/wrap';
 import type { DriverInput } from './cisco';
 import { DriverContext, nodeSrc, type SymbolKind } from './context';
 import { FORTIOS_DEFAULTS, fortiosDefaultIkeVersion } from './defaults';
@@ -83,6 +84,7 @@ export function tokenize(raw: string): Token[] {
 
 interface SetLine {
   node: SyntaxNode;
+  /** Columns in the logical line that starts at the line of the node. */
   values: Token[];
 }
 
@@ -94,11 +96,13 @@ export class Entry {
   constructor(
     readonly node: SyntaxNode,
     readonly name: string,
-    lines: string[],
+    reader: LineReader,
   ) {
     for (const child of node.children) {
       if (child.kind === 'comment') continue;
-      const raw = lines[child.line - 1] ?? '';
+      // The whole logical line: in a file copied from a terminal, values go on in the next
+      // physical lines (#50).
+      const raw = reader.text(child.line);
       if (child.text.startsWith('set ')) {
         const tokens = tokenize(raw);
         const key = tokens[1]?.value;
@@ -119,7 +123,7 @@ export function buildFortiosModel(input: DriverInput): DeviceModel {
 
 class FortiosReader {
   private readonly ctx: DriverContext;
-  private readonly lines: string[];
+  private readonly reader: LineReader;
   private readonly interfaces = new Map<string, Interface>();
   private readonly contexts = new Map<string, LogicalContext>();
   private readonly features = new Set<FeatureCode>();
@@ -144,7 +148,7 @@ class FortiosReader {
   private multiVdom = false;
 
   constructor(private readonly input: DriverInput) {
-    this.lines = input.lines;
+    this.reader = new LineReader(input.lines, input.tree.wrapWidth);
     this.ctx = new DriverContext(input.lines);
   }
 
@@ -246,7 +250,7 @@ class FortiosReader {
 
   private editName(node: SyntaxNode): string | null {
     if (!node.text.startsWith('edit ')) return null;
-    const tokens = tokenize(this.lines[node.line - 1] ?? '');
+    const tokens = tokenize(this.reader.text(node.line));
     return tokens[1]?.value ?? null;
   }
 
@@ -254,14 +258,14 @@ class FortiosReader {
     const out: Entry[] = [];
     for (const child of table.children) {
       const name = this.editName(child);
-      if (name !== null) out.push(new Entry(child, name, this.lines));
+      if (name !== null) out.push(new Entry(child, name, this.reader));
     }
     return out;
   }
 
   /** The settings of a "config" block that has no entries ("config system global"). */
   private settings(node: SyntaxNode): Entry {
-    return new Entry(node, '', this.lines);
+    return new Entry(node, '', this.reader);
   }
 
   /** Values of a setting, marking its line as understood; undefined when it is not written. */
@@ -294,7 +298,8 @@ class FortiosReader {
     const set = entry.sets.get(key);
     if (!set) return;
     for (const token of set.values) {
-      this.ctx.refAt(set.node.line, token.from, token.to, kind, token.value, context);
+      const at = this.reader.span(set.node.line, token.from, token.to);
+      this.ctx.refAt(at.line, at.from, at.to, kind, token.value, context);
     }
   }
 
@@ -1677,13 +1682,11 @@ class FortiosReader {
           for (const sl of this.entries(slas)) {
             this.begin(sl);
             const id = this.one(sl, 'id');
-            this.ctx.refAt(
+            const at = this.reader.span(
               sl.node.line,
-              ...nameColumns(this.lines[sl.node.line - 1] ?? '', sl.name),
-              'health-check',
-              sl.name,
-              vdom,
+              ...nameColumns(this.reader.text(sl.node.line), sl.name),
             );
+            this.ctx.refAt(at.line, at.from, at.to, 'health-check', sl.name, vdom);
             rule.sla.push({ healthCheck: sl.name, ...(id ? { id: Number(id) } : {}) });
           }
         }

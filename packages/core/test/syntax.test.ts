@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeText,
   bannerDelimiter,
+  detectWrapWidth,
   buildOutline,
   foldRanges,
   parseFortios,
   parseIndented,
   parseShow,
+  scanQuotes,
   splitLines,
   type SyntaxNode,
   type SyntaxTree,
 } from '../src';
-import { readSampleText, sampleFiles } from './helpers';
+import { readSampleText, sampleFiles, WRAP_WIDTH, WRAPPED_FORTIOS } from './helpers';
 
 /** Compact view of a tree: "line-endLine text" with children nested. */
 function shape(nodes: SyntaxNode[]): unknown[] {
@@ -124,6 +126,81 @@ describe('FortiOS syntax', () => {
     expect(shape(tree.nodes)).toEqual([
       ['1-4 config system global', ['2-2 set alias "rotto', '3-3 set hostname "A"']],
     ]);
+  });
+
+  it('carries the escape of a backslash at the end of a line to the next one', () => {
+    // A line cut between the backslash and the quote it escapes (#50).
+    const tree = fortios(
+      [
+        'config system replacemsg sslvpn "sslvpn-limit"',
+        '    set buffer "<table cellpadding=\\',
+        '"10\\"><tr><td>Already logged in</td></tr></table>"',
+        '    set header http',
+        'end',
+        'config vpn ipsec phase1-interface',
+        '    edit "to-hub"',
+        '        set remote-gw 192.0.2.1',
+        '    next',
+        'end',
+      ].join('\n'),
+    );
+    expect(tree.diagnostics).toEqual([]);
+    expect(shape(tree.nodes)).toEqual([
+      [
+        '1-5 config system replacemsg sslvpn "sslvpn-limit"',
+        ['2-3 set buffer "<table cellpadding=\\', '4-4 set header http'],
+      ],
+      [
+        '6-10 config vpn ipsec phase1-interface',
+        [['7-9 edit "to-hub"', ['8-8 set remote-gw 192.0.2.1']]],
+      ],
+    ]);
+    // Two backslashes are a backslash: nothing is escaped on the next line.
+    expect(scanQuotes('    set buffer "C:\\\\', 'closed')).toBe('open');
+    expect(scanQuotes('    set buffer "<p class=\\', 'closed')).toBe('escape');
+    expect(scanQuotes('"10\\">"', 'escape')).toBe('closed');
+  });
+
+  it('reads the lines cut at the width of a terminal together with their continuation', () => {
+    const lines = WRAPPED_FORTIOS;
+    expect(detectWrapWidth(lines)).toBe(WRAP_WIDTH);
+    const tree = parseFortios(lines);
+    expect(tree.wrapWidth).toBe(WRAP_WIDTH);
+    expect(tree.diagnostics).toEqual([{ line: 7, code: 'wrapped-lines' }]);
+    expectFullCoverage(tree, lines, 'wrapped');
+    const group = tree.nodes.find((n) => n.text === 'config firewall addrgrp')!;
+    const member = group.children[0]!.children[0]!;
+    expect([member.line, member.endLine]).toEqual([108, 110]);
+    // The space dropped by the terminal at the first cut is back, the second cut has none.
+    expect(member.text).toContain('"srv-09" "srv-10"');
+    expect(member.text).toContain('"srv-20" "srv-21"');
+    expect(member.text.endsWith('"srv-30"')).toBe(true);
+    const comment = tree.nodes.find((n) => n.text === 'config firewall address')!.children[0]!
+      .children[0]!;
+    expect(comment.text).toContain('Server di prova Server di prova');
+    expect(shape(tree.nodes.filter((n) => n.text.startsWith('config vpn')))).toEqual([
+      [
+        '113-118 config vpn ipsec phase1-interface',
+        [
+          [
+            '114-117 edit "to-hub"',
+            ['115-115 set interface "wan1"', '116-116 set remote-gw 198.51.100.1'],
+          ],
+        ],
+      ],
+    ]);
+  });
+
+  it('does not take a file with a few long lines for a file cut at a width', () => {
+    const long = `    set comment "${'x'.repeat(150)}"`;
+    expect(detectWrapWidth(['config a', long, long, 'end'])).toBeUndefined();
+    expect(detectWrapWidth(['config a', long, long, long, 'end'])).toBe(long.length);
+    // Certificate lines are 64 wide: too narrow for a terminal.
+    expect(detectWrapWidth(Array.from({ length: 10 }, () => 'A'.repeat(64)))).toBeUndefined();
+    // As long as the longest line, but each followed by a statement: nothing is joined.
+    const tree = parseFortios(['config a', long, '    set b 1', long, '    set c 2', long, 'end']);
+    expect(tree.diagnostics).toEqual([]);
+    expect(tree.wrapWidth).toBeUndefined();
   });
 
   it('reports unexpected and missing closing keywords', () => {

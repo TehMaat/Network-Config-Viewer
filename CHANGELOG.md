@@ -4,6 +4,11 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-07
+
+### Fixed
+- **FortiGate configurations copied from a terminal** (#50): when an SSH session cut the long lines at the width of the window, a cut right after a `\` in a replacement message made the app lose whole blocks that followed: IPsec tunnels, SD-WAN, policies or address objects, so that on the map the BGP sessions between hub and branches were there but their tunnels and ADVPN were not. The cut lines are now read together with the lines that continue them, also the `set member` lists, keys and comments cut in two, and the config view points out the first place where this happened. The file itself is never changed.
+
 ## [0.14.0] - 2026-12-07
 
 ### New

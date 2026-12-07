@@ -15,6 +15,7 @@ import {
   type VlanRange,
 } from '../model/types';
 import type { SyntaxNode } from '../syntax/types';
+import { LineReader } from '../syntax/wrap';
 import type { DriverInput } from './cisco';
 import { DriverContext, nodeSrc } from './context';
 import { Entry, tokenize } from './fortios';
@@ -53,7 +54,7 @@ interface PortVlans {
 
 class FortiswitchReader {
   private readonly ctx: DriverContext;
-  private readonly lines: string[];
+  private readonly reader: LineReader;
   private readonly ports = new Map<string, Interface>();
   private readonly system = new Map<string, Interface>();
   private readonly vlans = new Map<number, Vlan>();
@@ -67,7 +68,7 @@ class FortiswitchReader {
   private discovery?: DeviceModel['discovery'];
 
   constructor(private readonly input: DriverInput) {
-    this.lines = input.lines;
+    this.reader = new LineReader(input.lines, input.tree.wrapWidth);
     this.ctx = new DriverContext(input.lines);
   }
 
@@ -125,8 +126,8 @@ class FortiswitchReader {
     const out: Entry[] = [];
     for (const child of table.children) {
       if (!child.text.startsWith('edit ')) continue;
-      const name = tokenize(this.lines[child.line - 1] ?? '')[1]?.value;
-      if (name !== undefined) out.push(new Entry(child, name, this.lines));
+      const name = tokenize(this.reader.text(child.line))[1]?.value;
+      if (name !== undefined) out.push(new Entry(child, name, this.reader));
     }
     return out;
   }
@@ -169,14 +170,14 @@ class FortiswitchReader {
 
   private readGlobal(node: SyntaxNode) {
     this.structure(node);
-    const s = new Entry(node, '', this.lines);
+    const s = new Entry(node, '', this.reader);
     const hostname = this.one(s, 'hostname');
     if (hostname) this.hostname = hostname;
     for (const key of ['timezone', 'admintimeout', 'language']) this.get(s, key);
   }
 
   private readSysinfo(node: SyntaxNode) {
-    const s = new Entry(node, '', this.lines);
+    const s = new Entry(node, '', this.reader);
     const set = s.sets.get('location');
     const text = this.one(s, 'location')?.trim();
     if (!set || !text) return;
@@ -189,7 +190,7 @@ class FortiswitchReader {
 
   private readLldp(node: SyntaxNode) {
     this.structure(node);
-    const s = new Entry(node, '', this.lines);
+    const s = new Entry(node, '', this.reader);
     const status = this.one(s, 'status');
     for (const key of ['tx-hold', 'tx-interval', 'fast-start-interval', 'management-interface'])
       this.get(s, key);
@@ -384,7 +385,8 @@ class FortiswitchReader {
     const set = entry.sets.get(key);
     if (!set) return;
     for (const token of set.values) {
-      this.ctx.refAt(set.node.line, token.from, token.to, 'interface', token.value);
+      const at = this.reader.span(set.node.line, token.from, token.to);
+      this.ctx.refAt(at.line, at.from, at.to, 'interface', token.value);
     }
   }
 

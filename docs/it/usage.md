@@ -87,6 +87,7 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
 - **Indica i valori di default**: quello che la config non scrive ma l'apparato usa è in corsivo, e i default ancora da confermare su apparati reali sono segnati "da verificare".
 - **Mostra la config originale** con evidenziazione, blocchi piegabili, numeri di riga, ricerca e una struttura navigabile: blocchi `config`, VDOM, interfacce, banner… Per gli apparati letti, i nomi portano alla loro definizione, le righe non interpretate sono evidenziate e da ogni elemento delle viste si salta alle sue righe.
 - **Non modifica mai le config**: il testo si copia o si scarica identico al file, byte per byte, anche con i fine riga di Windows.
+- **Legge anche le config copiate da un terminale**: se una sessione SSH ha tagliato le righe lunghe di un FortiGate alla larghezza della finestra, l'app riconosce il taglio e legge ogni riga insieme alla sua continuazione. Il testo resta quello del file; la vista della config segnala il primo punto ricomposto.
 - **Segnala i file che non si possono leggere**: binari, vuoti, archivi danneggiati o protetti da password, backup FortiGate cifrati.
 - Interfaccia in **italiano e inglese**, a scelta.
 - Tema **chiaro, scuro o come il sistema**, a scelta. La scelta resta salvata nel browser.
