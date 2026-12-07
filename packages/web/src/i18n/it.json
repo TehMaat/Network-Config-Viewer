@@ -57,11 +57,13 @@
   "kind": {
     "config": "Configurazione",
     "show": "Output di comandi",
-    "unknown": "Contenuto non riconosciuto"
+    "unknown": "Contenuto non riconosciuto",
+    "policy": "Parte di una policy"
   },
   "vendor": {
     "fortinet": "Fortinet",
-    "cisco": "Cisco"
+    "cisco": "Cisco",
+    "checkpoint": "Check Point"
   },
   "os": {
     "fortios": "FortiOS",
@@ -71,7 +73,8 @@
     "nx-os": "Cisco NX-OS",
     "asa": "Cisco ASA",
     "cisco-sb": "Cisco Small Business",
-    "none": "Non determinato"
+    "none": "Non determinato",
+    "gaia": "Check Point Gaia"
   },
   "detection": {
     "title": "Riconoscimento",
@@ -135,7 +138,15 @@
       "signature": "formato dell'output",
       "version-output": "output di show version o get system status"
     },
-    "none": "nessun indizio riconosciuto"
+    "none": "nessun indizio riconosciuto",
+    "gaia": {
+      "header": "intestazione «Configuration of» e «Language version» di show configuration",
+      "syntax": "comandi set interface e set static-route di clish",
+      "hostname": "riga set hostname"
+    },
+    "checkpoint": {
+      "json": "JSON con uid e tipi della Management API di Check Point"
+    }
   },
   "file": {
     "path": "Percorso",
@@ -617,7 +628,10 @@
       "log": "Log",
       "status": "Stato",
       "warnings": "Avvisi",
-      "ruleset": "Access list"
+      "ruleset": "Access list",
+      "number": "N.",
+      "layer": "Layer",
+      "section": "Sezione"
     },
     "warning": {
       "policy-disabled": "disattivata",
@@ -650,7 +664,10 @@
       "in": "ingresso",
       "out": "uscita"
     },
-    "text": "Riga"
+    "text": "Riga",
+    "applyLayer": "apre il layer {{layer}}",
+    "vpn": "VPN",
+    "orderHelpLayers": "Check Point valuta i layer ordinati uno dopo l'altro e il traffico deve essere accettato da tutti. In ogni layer la prima regola che corrisponde decide; una regola «Apply Layer» passa il traffico al suo inline layer. Se nessuna regola del layer corrisponde, decide la sua regola di pulizia implicita."
   },
   "objects": {
     "kind": {
@@ -1602,7 +1619,9 @@
       "security-level-deny": "Nessuna access list per l'interfaccia d'ingresso: decidono i security level, e da {{from}} a {{to}} il traffico è bloccato.",
       "security-level-same-pass": "Nessuna access list per l'interfaccia d'ingresso: le due interfacce hanno lo stesso security level ({{level}}) e same-security-traffic lo permette.",
       "security-level-same-deny": "Nessuna access list per l'interfaccia d'ingresso: le due interfacce hanno lo stesso security level ({{level}}) e senza same-security-traffic il traffico è bloccato.",
-      "security-level-unknown": "Nessuna access list per l'interfaccia d'ingresso: decidono i security level, ma non si conoscono quelli di entrambe le interfacce."
+      "security-level-unknown": "Nessuna access list per l'interfaccia d'ingresso: decidono i security level, ma non si conoscono quelli di entrambe le interfacce.",
+      "layer-cleanup-deny": "Nessuna regola del layer {{layer}} corrisponde: lo blocca la sua regola di pulizia implicita.",
+      "layer-cleanup-accept": "Nessuna regola del layer {{layer}} corrisponde: lo lascia passare la sua regola di pulizia implicita."
     },
     "switchDecision": {
       "acl": "Lo blocca l'ACL {{name}} {{direction}} su {{interface}}.",
@@ -1680,7 +1699,8 @@
       "sourcePort": "porta sorgente",
       "destinationPort": "porta di destinazione",
       "icmpType": "tipo ICMP",
-      "option": "opzione"
+      "option": "opzione",
+      "vpn": "VPN"
     },
     "no": {
       "status": "disattivata",
@@ -1688,7 +1708,8 @@
       "dstintf": "esce da {{flow}}, non da {{rule}}",
       "srcaddr": "{{flow}} non è in {{rule}}",
       "dstaddr": "{{flow}} non è in {{rule}}",
-      "service": "{{flow}} non è in {{rule}}"
+      "service": "{{flow}} non è in {{rule}}",
+      "vpn": "non passa nei tunnel di {{rule}}"
     },
     "aclNo": {
       "protocol": "protocollo diverso",
@@ -1721,7 +1742,8 @@
       "time-range": "dipende dall'orario (time-range)",
       "established": "established: solo connessioni già aperte",
       "fragments": "fragments: solo i frammenti successivi al primo",
-      "other": "condizione che offline non si valuta"
+      "other": "condizione che offline non si valuta",
+      "vpn": "community VPN senza tunnel letti"
     },
     "notes": {
       "central-nat": "La VDOM usa il central NAT: il NAT è nelle sue tabelle, che questo lookup non segue; anche i VIP vanno verificati lì.",
@@ -2233,5 +2255,13 @@
     "none": "Nessuna regola NAT.",
     "title": "Regola NAT {{order}}",
     "object": "Definita nell'oggetto {{name}}."
+  },
+  "policyFiles": {
+    "title": "Policy",
+    "none": "Nessun file della policy: carica i JSON esportati dal Management Server (ShowPolicyPackage o mgmt_cli) per vedere regole, oggetti, NAT e VPN del gateway.",
+    "partTitle": "Parte di una policy Check Point",
+    "noDevice": "Nessun gateway: carica la show configuration di Gaia del gateway, oppure scrivi il suo hostname qui sopra se nella policy ha un altro nome.",
+    "device": "Va con {{name}}",
+    "invalid": "Il file non è un JSON valido: {{message}}"
   }
 }

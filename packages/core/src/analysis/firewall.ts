@@ -13,6 +13,7 @@ import type {
   LogicalContext,
   NatRule,
   NatSide,
+  PolicyLayer,
   PolicyRoute,
   SdwanRule,
   ServiceObject,
@@ -43,10 +44,19 @@ export type CheckWhy =
   | 'source-port-missing'
   | 'icmp-type-missing'
   | 'schedule'
-  | 'users';
+  | 'users'
+  | 'vpn';
 
 export type PolicyField =
-  'status' | 'srcintf' | 'dstintf' | 'srcaddr' | 'dstaddr' | 'service' | 'schedule' | 'users';
+  | 'status'
+  | 'srcintf'
+  | 'dstintf'
+  | 'srcaddr'
+  | 'dstaddr'
+  | 'service'
+  | 'schedule'
+  | 'users'
+  | 'vpn';
 
 export interface PolicyCheck {
   field: PolicyField;
@@ -91,7 +101,9 @@ export type FirewallDecision =
    * No rule applies to the interface the flow comes in from: the security levels decide (ASA),
    * from a higher to a lower level the flow passes. "pass" is null when a level is not known.
    */
-  | { kind: 'security-level'; from?: number; to?: number; pass: boolean | null };
+  | { kind: 'security-level'; from?: number; to?: number; pass: boolean | null }
+  /** No rule of a layer matches (Check Point): its implicit cleanup action decides. */
+  | { kind: 'layer-cleanup'; layer: string; action: 'accept' | 'deny' };
 
 export type Verdict = 'accept' | 'deny' | 'unknown';
 
@@ -434,7 +446,50 @@ function evaluatePolicy(
   const users = [...policy.users, ...policy.groups];
   if (users.length > 0)
     checks.push({ field: 'users', result: 'maybe', why: ['users'], names: users });
+  if (policy.vpn && policy.vpn.length > 0) checks.push(vpnCheck(policy.vpn, ctx, flow));
   return { policy, result: allOf(checks.map((c) => c.result)), checks };
+}
+
+/**
+ * Check Point "VPN" column: the flow is encrypted in one of the communities when the tunnels of
+ * the community carry it (their selectors hold source and destination, in one direction or the
+ * other). Communities without tunnels in the model cannot be judged.
+ */
+function vpnCheck(
+  communities: readonly string[],
+  ctx: LogicalContext,
+  flow: { source: number; destination: number },
+): PolicyCheck {
+  const holds = (subnet: string | undefined, ip: number) => {
+    if (!subnet) return true;
+    const p = parsePrefix(subnet);
+    return p ? prefixContains(p, ip) : false;
+  };
+  let result: Tri = 'no';
+  const unknown: string[] = [];
+  for (const name of communities) {
+    const tunnels = ctx.ipsec.filter((t) => t.community === name);
+    if (tunnels.length === 0) {
+      result = anyOf([result, 'maybe']);
+      unknown.push(name);
+      continue;
+    }
+    const carried = tunnels.some((t) =>
+      t.phase2.some(
+        (p) =>
+          (holds(p.srcSubnet, flow.source) && holds(p.dstSubnet, flow.destination)) ||
+          (holds(p.srcSubnet, flow.destination) && holds(p.dstSubnet, flow.source)),
+      ),
+    );
+    if (carried) result = 'yes';
+  }
+  if (result === 'yes') return { field: 'vpn', result, why: [], names: [] };
+  return {
+    field: 'vpn',
+    result,
+    why: result === 'maybe' ? ['vpn'] : [],
+    names: result === 'maybe' ? unknown : [...communities],
+  };
 }
 
 // ---- VIPs ----------------------------------------------------------------------------
@@ -635,6 +690,7 @@ export function destinationNat(
     // The reverse of a static translation of the source: the mapped address is reached.
     if (
       rule.type === 'static' &&
+      !rule.oneWay &&
       natInterface(rule.mappedInterface, ingress, ctx) &&
       rule.translatedSource &&
       rule.translatedSource.names.length > 0 &&
@@ -681,11 +737,9 @@ export function sourceNat(
     if (!natInterface(rule.realInterface, ingress, ctx)) continue;
     if (!natInterface(rule.mappedInterface, egress, ctx)) continue;
     if (!natSideHas(rule.originalSource, source, ctx, model)) continue;
-    if (
-      rule.translatedDestination &&
-      !natSideHas(rule.translatedDestination, destination, ctx, model)
-    )
-      continue;
+    // The real destination: translated (ASA twice NAT), or as written when it is not translated.
+    const realDestination = rule.translatedDestination ?? rule.originalDestination;
+    if (realDestination && !natSideHas(realDestination, destination, ctx, model)) continue;
     if (rule.identity || !rule.translatedSource) return { rule, identity: true };
     if (rule.translatedSource.interface) {
       const out = egress.length === 1 ? egress[0] : undefined;
@@ -934,8 +988,12 @@ export function lookupFirewall(
   const sorted = [...ctx.policies].sort((a, b) => a.order - b.order);
   const inbound = sorted.filter((p) => p.stage !== 'out');
   const outbound = sorted.filter((p) => p.stage === 'out');
-  const hit = evaluate(inbound);
-  if (hit) decision = { kind: 'policy', policy: hit };
+  if (ctx.layers && ctx.layers.length > 0) {
+    decision = layeredDecision(ctx.layers, inbound, evaluate);
+  } else {
+    const hit = evaluate(inbound);
+    if (hit) decision = { kind: 'policy', policy: hit };
+  }
   if (!decision && ctx.implicit === 'security-level') {
     // Without a rule for the ingress interface (nor a global one), the security levels decide.
     const bound = inbound.some(
@@ -984,8 +1042,43 @@ export function lookupFirewall(
   });
 }
 
+/**
+ * Check Point layers: the ordered layers one after the other, each must accept the flow. In a
+ * layer the first matching rule decides; a rule that applies an inline layer hands the flow to
+ * that layer; when nothing matches, the cleanup action of the layer decides.
+ */
+function layeredDecision(
+  layers: readonly PolicyLayer[],
+  policies: FirewallPolicy[],
+  evaluate: (list: FirewallPolicy[]) => FirewallPolicy | null,
+): FirewallDecision {
+  const byLayer = new Map<string, FirewallPolicy[]>();
+  for (const p of policies) {
+    const key = p.ruleset ?? '';
+    byLayer.set(key, [...(byLayer.get(key) ?? []), p]);
+  }
+  const run = (layer: PolicyLayer, depth: number): FirewallDecision => {
+    const hit = evaluate(byLayer.get(layer.name) ?? []);
+    if (hit && hit.action === 'layer') {
+      const inner = layers.find((l) => l.name === hit.inlineLayer);
+      if (inner && depth < 8) return run(inner, depth + 1);
+      return { kind: 'layer-cleanup', layer: hit.inlineLayer ?? '', action: 'deny' };
+    }
+    if (hit) return { kind: 'policy', policy: hit };
+    return { kind: 'layer-cleanup', layer: layer.name, action: layer.cleanup };
+  };
+  let decision: FirewallDecision = { kind: 'implicit-deny' };
+  for (const layer of layers.filter((l) => !l.inline)) {
+    decision = run(layer, 0);
+    if (verdictOf(decision) !== 'accept') break;
+  }
+  return decision;
+}
+
 function verdictOf(decision: FirewallDecision): Verdict {
   switch (decision.kind) {
+    case 'layer-cleanup':
+      return decision.action;
     case 'policy':
       return decision.policy.action === 'deny' ? 'deny' : 'accept';
     case 'intrazone':

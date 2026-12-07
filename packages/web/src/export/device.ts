@@ -261,6 +261,44 @@ function policiesSheet(
     if (w.context !== context.name || w.line === undefined) continue;
     warnings.set(w.line, [...(warnings.get(w.line) ?? []), w.code]);
   }
+  // Check Point (#49): layers and sections, no interfaces, the rules opening an inline layer.
+  if (context.layers?.length) {
+    return {
+      name: t('export.sheet.policies') + suffix,
+      columns: [
+        t('policies.col.order'),
+        t('policies.col.number'),
+        t('policies.col.layer'),
+        t('policies.col.section'),
+        t('policies.col.name'),
+        t('policies.col.srcaddr'),
+        t('policies.col.dstaddr'),
+        t('policies.col.service'),
+        t('policies.col.action'),
+        t('policies.vpn'),
+        t('policies.col.log'),
+        t('policies.col.status'),
+        'UID',
+      ],
+      rows: context.policies.map((p) => [
+        p.order,
+        p.label ?? String(p.id),
+        p.ruleset ?? '',
+        p.section ?? '',
+        p.name ?? '',
+        `${p.srcaddrNegate ? '!' : ''}${p.srcaddr.join(', ')}`,
+        `${p.dstaddrNegate ? '!' : ''}${p.dstaddr.join(', ')}`,
+        `${p.serviceNegate ? '!' : ''}${p.service.join(', ')}`,
+        p.action === 'layer' && p.inlineLayer
+          ? t('policies.applyLayer', { layer: p.inlineLayer })
+          : p.action,
+        (p.vpn ?? []).join(', '),
+        p.logtraffic,
+        p.enabled ? '' : t('policies.disabled'),
+        p.uuid ?? '',
+      ]),
+    };
+  }
   // Rules written as lines (ASA): the access list, where it applies and the line itself.
   const lines = context.policies.some((p) => p.ruleset);
   return {

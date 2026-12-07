@@ -72,6 +72,26 @@ const CASES: Case[] = [
     flow: tcp('10.24.20.30', '10.24.30.10', 80),
   },
   {
+    name: 'Da Internet al web della filiale 5: NAT statico dell’oggetto (Check Point)',
+    device: 'fw-br5',
+    flow: tcp('198.51.100.200', '192.0.2.68', 443),
+  },
+  {
+    name: 'Uffici della filiale 5 verso la sede, nella community VPN (Check Point)',
+    device: 'fw-br5',
+    flow: tcp('10.25.10.20', '10.10.10.5', 445),
+  },
+  {
+    name: 'Ospiti della filiale 5 verso Internet in HTTPS: layer in linea Ospiti (Check Point)',
+    device: 'fw-br5',
+    flow: tcp('10.25.20.30', '198.51.100.80', 443),
+  },
+  {
+    name: 'Ospiti della filiale 5 verso Internet in SSH: la cleanup del layer Ospiti (Check Point)',
+    device: 'fw-br5',
+    flow: tcp('10.25.20.30', '198.51.100.80', 22),
+  },
+  {
     name: 'Ospiti della sede verso Internet: la policy route li manda su wan2',
     device: 'FGT-HQ',
     context: 'OFFICE',
@@ -151,6 +171,11 @@ const PATHS: PathCase[] = [
     start: { device: 'fgt-hq', context: 'OFFICE' },
   },
   {
+    name: 'Sede verso la filiale 5, nel tunnel verso la community di Check Point',
+    flow: tcp('10.10.10.20', '10.25.10.20', 445),
+    start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
     name: 'Filiale 1 verso il server di posta della sede, sui due tunnel dell’overlay',
     flow: tcp('10.21.10.5', '10.10.100.25', 443),
   },
@@ -196,7 +221,7 @@ function wayText(p: FlowPath): string[] {
     const d = h.firewall?.decision;
     const decision = d
       ? d.kind === 'policy'
-        ? ` policy ${d.policy.id}`
+        ? ` policy ${d.policy.label ?? d.policy.id}`
         : ` ${d.kind}`
       : h.switch
         ? ` ${h.switch.decision.kind}`
@@ -231,7 +256,7 @@ function firewallSummary(r: FirewallLookup) {
   return {
     verdict: r.verdict,
     certain: isCertain(r),
-    decision: d.kind === 'policy' ? `policy ${d.policy.id}` : d.kind,
+    decision: d.kind === 'policy' ? `policy ${d.policy.label ?? d.policy.id}` : d.kind,
     ingress: `${r.ingress.interfaces.join(', ')} (${r.ingress.how})`,
     ...(r.vip ? { vip: `${r.vip.vip.name} → ${r.vip.destination}` } : {}),
     ...(r.nat?.destination
@@ -245,7 +270,7 @@ function firewallSummary(r: FirewallLookup) {
         }
       : {}),
     egress: `${r.egress.interfaces.join(', ')} (${r.egress.how})`,
-    steps: r.steps.map((s) => `${s.policy.id} ${s.result}`),
+    steps: r.steps.map((s) => `${s.policy.label ?? s.policy.id} ${s.result}`),
     notes: r.notes.map((n) => n.code),
   };
 }
@@ -273,12 +298,16 @@ function cleanupSummary(r: CleanupReport) {
       const s = f.subject;
       const subject =
         s.kind === 'policy'
-          ? `policy ${s.id}`
+          ? `policy ${s.label ?? s.id}`
           : s.kind === 'acl-entry'
             ? `${s.acl} ${s.text}`
             : `${s.kind} ${s.name}`;
       const related = f.related.map((x) =>
-        x.kind === 'policy' ? x.id : x.kind === 'acl-entry' ? (x.id ?? x.text) : x.name,
+        x.kind === 'policy'
+          ? (x.label ?? x.id)
+          : x.kind === 'acl-entry'
+            ? (x.id ?? x.text)
+            : x.name,
       );
       return [
         f.severity,
@@ -324,6 +353,9 @@ describe('Analyses of the samples', () => {
       const model = sampleModel(rel);
       cleanup[rel] = cleanupSummary(cleanupReport(model, readSampleText(rel).split(/\r?\n/)));
     }
+    // A Check Point gateway with the policy of its JSON files (#49).
+    const gateway = client.find((d) => d.hostname === 'fw-br5')!;
+    cleanup['checkpoint/fw-br5-gaia-r81.20.txt'] = cleanupSummary(cleanupReport(gateway.model));
     // The previous versions of the samples against the current ones (#29).
     const compare: Record<string, string[]> = {};
     for (const [before, after] of VERSIONS) {

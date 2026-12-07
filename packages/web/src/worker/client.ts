@@ -29,6 +29,11 @@ export class AnalyzerClient {
     this.post({ type: 'structure', id, family, hints, ...(os ? { os } : {}) });
   }
 
+  /** Gives the parts of the Check Point policies to their gateways (#49). */
+  policy(devices: { id: string; hostname: string }[], manual: [string, string][]): void {
+    this.post({ type: 'policy', devices, manual });
+  }
+
   forget(ids: string[]): void {
     if (ids.length > 0) this.post({ type: 'forget', ids });
   }

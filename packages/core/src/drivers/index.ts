@@ -5,8 +5,21 @@ import { buildAsaModel } from './asa';
 import { buildCiscoModel } from './cisco';
 import { buildFortiosModel } from './fortios';
 import { buildFortiswitchModel } from './fortiswitch';
+import { buildGaiaModel } from './gaia';
 
 export { buildAsaModel } from './asa';
+export {
+  assignPolicyParts,
+  checkpointPorts,
+  combineCheckpoint,
+  groupCheckpointParts,
+  readCheckpointPart,
+  type CheckpointGroup,
+  type CheckpointPart,
+  type PolicyPartInput,
+} from './checkpoint';
+export { buildGaiaModel, clishWords } from './gaia';
+export { JsonError, parseJson, type JsonDocument, type JsonValue } from './json';
 export { buildCiscoModel, parseAclEntry, poeCapable, type DriverInput } from './cisco';
 export { DriverContext, findWord, type SymbolKind } from './context';
 export { buildFortiosModel, parsePortRanges, tokenize, type Token } from './fortios';
@@ -22,6 +35,7 @@ export const MODEL_OS: readonly OsId[] = [
   'ios-xe',
   'cisco-sb',
   'asa',
+  'gaia',
 ];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
@@ -77,6 +91,8 @@ export function buildModel(
       return buildFortiswitchModel(input);
     case 'asa':
       return buildAsaModel(input);
+    case 'gaia':
+      return buildGaiaModel(input);
     default:
       return null;
   }

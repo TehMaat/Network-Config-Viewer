@@ -105,6 +105,112 @@
         "notes": []
       }
     },
+    "Da Internet al web della filiale 5: NAT statico dell’oggetto (Check Point)": {
+      "device": "fw-br5",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.68",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 7",
+        "ingress": "eth1 (route)",
+        "unNat": "2 → 10.25.30.10",
+        "egress": "bond1 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 5 verso la sede, nella community VPN (Check Point)": {
+      "device": "fw-br5",
+      "flow": {
+        "source": "10.25.10.20",
+        "destination": "10.10.10.5",
+        "protocol": 6,
+        "port": 445
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 3",
+        "ingress": "eth2.10 (route)",
+        "unNat": "1 → 10.10.10.5 (identity)",
+        "sourceNat": "1 → - (identity)",
+        "egress": "eth1 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 5 verso Internet in HTTPS: layer in linea Ospiti (Check Point)": {
+      "device": "fw-br5",
+      "flow": {
+        "source": "10.25.20.30",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 6.2",
+        "ingress": "eth2.20 (route)",
+        "sourceNat": "4 → 192.0.2.67",
+        "egress": "eth1 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 yes",
+          "6.1 no",
+          "6.2 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 5 verso Internet in SSH: la cleanup del layer Ospiti (Check Point)": {
+      "device": "fw-br5",
+      "flow": {
+        "source": "10.25.20.30",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 22
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "layer-cleanup",
+        "ingress": "eth2.20 (route)",
+        "egress": "eth1 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 yes",
+          "6.1 no",
+          "6.2 no"
+        ],
+        "notes": []
+      }
+    },
     "Ospiti della sede verso Internet: la policy route li manda su wan2": {
       "device": "FGT-HQ",
       "context": "OFFICE",
@@ -135,7 +241,9 @@
           "12 no",
           "13 no",
           "14 no",
-          "15 no"
+          "15 no",
+          "16 no",
+          "17 no"
         ],
         "notes": []
       }
@@ -408,6 +516,38 @@
             [
               "FW-BR4 GigabitEthernet1/2.10 > GigabitEthernet1/1: yes [session]",
               "FGT-HQ/OFFICE VPN-BR4 > VL10-DATA: yes via ipsec verified [session]",
+              "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Sede verso la filiale 5, nel tunnel verso la community di Check Point": {
+      "flow": {
+        "source": "10.10.10.20",
+        "destination": "10.25.10.20",
+        "protocol": 6,
+        "port": 445
+      },
+      "start": {
+        "device": "fgt-hq",
+        "context": "OFFICE"
+      },
+      "starts": [
+        "fgt-hq/OFFICE (given)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-HQ/OFFICE - > VPN-BR5: yes policy 16",
+            "fw-br5 eth1 > eth2.10: yes policy 4 via ipsec verified",
+            "= delivered eth2.10"
+          ],
+          "back": [
+            [
+              "fw-br5 eth2.10 > eth1: yes [session]",
+              "FGT-HQ/OFFICE VPN-BR5 > VL10-DATA: yes via ipsec verified [session]",
               "= delivered VL10-DATA"
             ]
           ]
@@ -813,6 +953,18 @@
         "info object-unused (OFFICE) address-group GRP-DNS",
         "info object-unused (OFFICE) service SYSLOG-TLS",
         "info policy-disabled (OFFICE) policy 9"
+      ]
+    },
+    "checkpoint/fw-br5-gaia-r81.20.txt": {
+      "notJudged": 0,
+      "findings": [
+        "warning policy-shadowed (root) policy 8 ← 7",
+        "info policy-partly-covered (root) policy 5 ← 2",
+        "info policy-partly-covered (root) policy 6 ← 2",
+        "info policy-partly-covered (root) policy 6.2 ← 6.1",
+        "info object-unused (root) address RETE-VECCHIA",
+        "info object-unused (root) address SRV-WEB01-BR5-BIS",
+        "info object-duplicate (root) address SRV-WEB01-BR5 ← SRV-WEB01-BR5-BIS"
       ]
     }
   },

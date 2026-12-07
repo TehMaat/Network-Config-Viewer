@@ -25,7 +25,7 @@
 
 Mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazione degli apparati. Gira tutto sul tuo PC: le config vengono lette nel browser, conservate nell'archivio dell'app sul PC e non vengono mai inviate altrove.
 
-- **Legge** config e show di FortiGate (FortiOS 7.0–8.0, anche con VDOM), FortiSwitch (FortiSwitchOS 7.6+, autonomi o gestiti) e FortiAP gestiti, Cisco IOS e IOS-XE, Cisco Small Business e Cisco ASA, anche da archivi zip e tar.
+- **Legge** config e show di FortiGate (FortiOS 7.0–8.0, anche con VDOM), FortiSwitch (FortiSwitchOS 7.6+, autonomi o gestiti) e FortiAP gestiti, Cisco IOS e IOS-XE, Cisco Small Business, Cisco ASA e Check Point (Gaia e policy in JSON), anche da archivi zip e tar.
 - **Viste per apparato**: porte, VLAN, ACL, policy nell'ordine reale con la ricerca per IP, regole NAT, oggetti, routing, VPN IPsec, SD-WAN, sempre collegate alla riga della config originale.
 - **Analisi**: prova un flusso sulle policy e sulle ACL, e tra le sedi da un apparato all'altro, andata e ritorno; report di pulizia, confronto tra due versioni dello stesso apparato.
 - **Il cliente intero**: mappa dell'infrastruttura con i problemi trovati confrontando gli apparati, vista VPN con ADVPN, correzioni a mano, export in draw.io, PNG, SVG ed Excel; i rack di ogni sito, con i frontali dei modelli della NetBox devicetype-library o disegnati dalle porte, e le prese dei patch panel collegate alle loro porte.

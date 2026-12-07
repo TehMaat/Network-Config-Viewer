@@ -17,8 +17,8 @@ export interface DeviceViewApi {
   showSource(src: Src): void;
   /** Real state from the shows of the device, or null when none is loaded. */
   state: DeviceState | null;
-  /** Opens another file (a file of shows) at a line. */
-  openFile(id: string, line?: number): void;
+  /** Opens another file (a file of shows, a JSON policy) at a line, or at some characters. */
+  openFile(id: string, line?: number, at?: readonly [number, number]): void;
   fileName(id: string): string;
   /** Base of the names of the files exported from the views: the hostname of the device. */
   exportName: string;
@@ -58,6 +58,20 @@ export function sourceRange(src: Src): [number, number] | null {
     last = Math.max(last, b);
   }
   return [first, last];
+}
+
+/**
+ * Opens the file an element comes from: the file of the device at its lines, or the file it
+ * names, at its characters (a JSON policy of a Check Point gateway, #49).
+ */
+export function openSource(
+  open: (id: string, line?: number, at?: readonly [number, number]) => void,
+  file: string,
+  src: Src | undefined,
+): void {
+  const at = src?.[0]?.[2];
+  if (at) open(at.file, src![0]![0], [at.from, at.to]);
+  else open(file, src ? sourceRange(src)?.[0] : undefined);
 }
 
 /** Button that opens the config at the lines an element comes from. */

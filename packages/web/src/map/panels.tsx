@@ -22,7 +22,7 @@ import { DeviceSite, ExternalActions, LinkActions, type MapEditing } from './edi
 export interface PanelProps {
   infra: Infrastructure;
   modelOf: ModelOf;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   onSelectLink(id: string): void;
   /** The changes made by hand (#15, part 3): missing where the links are only shown. */
   editing?: MapEditing;

@@ -63,6 +63,7 @@ import { VlansView } from '../views/VlansView';
 import { ConfigEditor, type EditorHandle } from './ConfigEditor';
 import { DetectionPanel } from './DetectionPanel';
 import { OutlinePanel } from './OutlinePanel';
+import { PolicyPanel } from './PolicyPanel';
 import { ShowPanel } from './ShowPanel';
 
 interface Props {
@@ -80,16 +81,23 @@ interface Props {
   state: DeviceState | null;
   /** For a file of shows: the device it belongs to. */
   device: { device: TextEntry; reason: AssignReason } | null;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   fileName(id: string): string;
   /** Every configuration of the same device, the current one first (#29). */
   versions: TextEntry[];
-  /** A line to show as soon as the file is open. */
-  goTo: number | null;
+  /** A line to show as soon as the file is open, or the characters of an element in it. */
+  goTo: { line: number; at?: readonly [number, number] } | null;
   onGoToDone(): void;
   /** A port to show, from a rack (#31): the ports, or the interfaces of a FortiGate. */
   goToPort?: string | null;
+  /**
+   * Check Point (#49): the files of the policy of a gateway, or the gateways a file of the
+   * policy goes with, and why the file cannot be read.
+   */
+  policy?: { files: string[]; devices: string[]; error?: string };
 }
+
+const NO_POLICY = { files: [], devices: [] };
 
 export function FileView(props: Props) {
   const { entry } = props;
@@ -206,6 +214,7 @@ function TextView({
   goTo,
   onGoToDone,
   goToPort = null,
+  policy = NO_POLICY,
 }: Props & { entry: TextEntry }) {
   const { t, i18n } = useTranslation();
   const editor = useRef<EditorHandle>(null);
@@ -221,16 +230,32 @@ function TextView({
   const [contextName, setContextName] = useState<string | null>(null);
   // A rule to show when its view opens, from the cleanup report (#20, part 2).
   const [focus, setFocus] = useState<{ policy?: number; acl?: string; port?: string } | null>(null);
-  // Lines to show once the config tab is visible: the editor cannot scroll while hidden.
-  const [pending, setPending] = useState<[number, number] | null>(null);
+  // Lines (or characters) to show once the config tab is visible: the editor cannot scroll
+  // while hidden.
+  const [pending, setPending] = useState<{
+    lines?: [number, number];
+    at?: readonly [number, number];
+  } | null>(null);
 
   const showLines = useCallback(
     (first: number, last = first) => {
       if (model) {
         setTab('config');
-        setPending([first, last]);
+        setPending({ lines: [first, last] });
       } else {
         editor.current?.showLines(first, last);
+      }
+    },
+    [model],
+  );
+  /** The exact characters of an element, for the files written on one long line (#49). */
+  const showChars = useCallback(
+    (at: readonly [number, number]) => {
+      if (model) {
+        setTab('config');
+        setPending({ at });
+      } else {
+        editor.current?.showRange(at[0], at[1]);
       }
     },
     [model],
@@ -239,7 +264,8 @@ function TextView({
   useEffect(() => {
     if (tab !== 'config' || !pending) return;
     const frame = requestAnimationFrame(() => {
-      editor.current?.showLines(pending[0], pending[1]);
+      if (pending.at) editor.current?.showRange(pending.at[0], pending.at[1]);
+      else if (pending.lines) editor.current?.showLines(pending.lines[0], pending.lines[1]);
       setPending(null);
     });
     return () => cancelAnimationFrame(frame);
@@ -257,6 +283,16 @@ function TextView({
   const api = useMemo<DeviceViewApi>(
     () => ({
       showSource: (src: Src) => {
+        // An element of another file (the JSON policy of a Check Point gateway, #49).
+        const at = src[0]?.[2];
+        if (at && at.file !== entry.id) {
+          onOpenFile(at.file, src[0]![0], [at.from, at.to]);
+          return;
+        }
+        if (at) {
+          showChars([at.from, at.to]);
+          return;
+        }
         const range = sourceRange(src);
         if (range) showLines(range[0], range[1]);
       },
@@ -272,7 +308,9 @@ function TextView({
       openMap: onOpenMap,
     }),
     [
+      entry.id,
       showLines,
+      showChars,
       state,
       onOpenFile,
       fileName,
@@ -316,11 +354,12 @@ function TextView({
   useEffect(() => {
     if (goTo === null) return;
     const frame = requestAnimationFrame(() => {
-      showLines(goTo);
+      if (goTo.at) showChars(goTo.at);
+      else showLines(goTo.line);
       onGoToDone();
     });
     return () => cancelAnimationFrame(frame);
-  }, [goTo, showLines, onGoToDone]);
+  }, [goTo, showLines, showChars, onGoToDone]);
 
   if (!content) return null;
 
@@ -376,6 +415,14 @@ function TextView({
         </Group>
       </Group>
       {!model && detection}
+      {effective.kind.value === 'policy' && (
+        <PolicyPanel
+          devices={policy.devices}
+          error={policy.error}
+          fileName={fileName}
+          onOpenFile={onOpenFile}
+        />
+      )}
       {content.show && (
         <ShowPanel
           show={content.show}
@@ -451,7 +498,14 @@ function TextView({
   const view = (name: Tab): ReactNode => {
     switch (name) {
       case 'summary':
-        return <SummaryView model={model} detection={detection} shows={shows} />;
+        return (
+          <SummaryView
+            model={model}
+            detection={detection}
+            shows={shows}
+            policyFiles={policy.files}
+          />
+        );
       case 'ports':
         return (
           <PortsView key={focus?.port ?? ''} model={model} initialPort={focus?.port ?? null} />

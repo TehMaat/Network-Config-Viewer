@@ -8,6 +8,15 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ### Fixed
 - **FortiGate configurations copied from a terminal** (#50): when an SSH session cut the long lines at the width of the window, a cut right after a `\` in a replacement message made the app lose whole blocks that followed: IPsec tunnels, SD-WAN, policies or address objects, so that on the map the BGP sessions between hub and branches were there but their tunnels and ADVPN were not. The cut lines are now read together with the lines that continue them, also the `set member` lists, keys and comments cut in two, and the config view points out the first place where this happened. The file itself is never changed.
+## [0.15.0] - 2026-12-07
+
+### New
+- **Check Point** (#49): the configuration of a Gaia gateway (`show configuration`) is read with interfaces, VLANs, bonds, aliases, static routes, BGP and OSPF; the policy exported to JSON by ShowPolicyPackage or `mgmt_cli` (loose files or the tar.gz) is a new kind of file, **policy**, that goes with the gateway it names by itself, or with the hostname written by hand. The gateway gets the access rules of its "Install On" in their ordered and inline layers, numbered as in SmartConsole (6.1, 6.2) and with their sections, the NAT tab with the automatic NAT of the objects between the manual rules, the objects, and the VPN communities as tunnels. The source button of a rule opens the JSON file and selects exactly the rule, also in a file that is a single line.
+- **Flow lookup, cleanup and comparison on Check Point** (#49): the lookup goes through the ordered layers one after the other, opens the inline layers with their cleanup rule, checks the VPN column against the communities and follows the static and hide NAT; across the sites, the communities are tunnels like the others. The cleanup works layer by layer and shows the numbers of the rules; two versions of the policy are compared rule by rule by UID.
+- **Examples** (#49): branch 5 with a Check Point gateway, its Gaia configuration and its policy package, linked to the head office by a star community.
+
+### Fixed
+- The detection panel no longer says that the Cisco ASA is recognized but not read yet (#49).
 
 ## [0.14.0] - 2026-12-07
 

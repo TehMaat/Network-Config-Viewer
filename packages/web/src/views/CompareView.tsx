@@ -37,7 +37,7 @@ import { contentStore } from '../state/content';
 import type { TextEntry } from '../state/files';
 import { fileDate } from '../state/groups';
 import { DataTable } from './DataTable';
-import { sourceRange, useDeviceView } from './source';
+import { openSource, useDeviceView } from './source';
 
 const KIND_COLOR: Record<ChangeKind, string> = { added: 'teal', removed: 'red', changed: 'orange' };
 
@@ -146,7 +146,7 @@ function useOpen(self: TextEntry) {
   return (file: TextEntry, src: Src | undefined) => {
     if (!src) return;
     if (file.id === self.id) showSource(src);
-    else openFile(file.id, sourceRange(src)?.[0]);
+    else openSource(openFile, file.id, src);
   };
 }
 

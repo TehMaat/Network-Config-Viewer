@@ -1,8 +1,13 @@
-export type Vendor = 'fortinet' | 'cisco';
+export type Vendor = 'fortinet' | 'cisco' | 'checkpoint';
 
-export type OsId = 'fortios' | 'fortiswitchos' | 'ios' | 'ios-xe' | 'nx-os' | 'asa' | 'cisco-sb';
+export type OsId =
+  'fortios' | 'fortiswitchos' | 'ios' | 'ios-xe' | 'nx-os' | 'asa' | 'cisco-sb' | 'gaia';
 
-export type FileKind = 'config' | 'show' | 'unknown';
+/**
+ * "policy": a part of the policy of a firewall kept apart from its configuration (Check Point
+ * Management API JSON), that goes with the device as the shows do.
+ */
+export type FileKind = 'config' | 'show' | 'policy' | 'unknown';
 
 /** How the text is split into blocks for folding and navigation. */
 export type SyntaxFamily = 'fortios' | 'indent' | 'show' | 'plain';
@@ -31,6 +36,10 @@ export type EvidenceRule =
   | 'sb.header'
   | 'sb.version'
   | 'sb.family'
+  | 'gaia.header'
+  | 'gaia.syntax'
+  | 'gaia.hostname'
+  | 'checkpoint.json'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'
@@ -76,15 +85,17 @@ export interface Detection {
 }
 
 export function vendorOf(os: OsId): Vendor {
+  if (os === 'gaia') return 'checkpoint';
   return os === 'fortios' || os === 'fortiswitchos' ? 'fortinet' : 'cisco';
 }
 
 export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFamily {
   if (kind === 'show') return 'show';
+  if (kind === 'policy') return 'plain';
   if (kind === 'unknown' && !os && !vendor) return 'plain';
   if (os === 'fortios' || os === 'fortiswitchos') return 'fortios';
   if (os) return 'indent';
   if (vendor === 'fortinet') return 'fortios';
-  if (vendor === 'cisco') return 'indent';
+  if (vendor === 'cisco' || vendor === 'checkpoint') return 'indent';
   return 'plain';
 }

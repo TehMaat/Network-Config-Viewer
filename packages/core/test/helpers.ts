@@ -3,8 +3,12 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   analyzeText,
+  assignPolicyParts,
   assignShows,
   buildModel,
+  combineCheckpoint,
+  readCheckpointPart,
+  type CheckpointPart,
   managedSwitchId,
   mergeStates,
   modelHints,
@@ -131,6 +135,7 @@ export function sampleClient(): CorrelationInput[] {
     fileName: string;
     state: DeviceState;
   }[] = [];
+  const policy: CheckpointPart[] = [];
   for (const rel of sampleFiles()) {
     if (rel.startsWith('versioni/')) continue;
     const text = readSampleText(rel);
@@ -154,7 +159,19 @@ export function sampleClient(): CorrelationInput[] {
         fileName: rel.split('/').at(-1)!,
         state: show.state,
       });
+    } else if (analysis.detection.kind.value === 'policy') {
+      policy.push(readCheckpointPart({ file: rel, name: rel.split('/').at(-1)!, text }));
     }
+  }
+  // Check Point: the policy files go with their gateway (#49).
+  const given = assignPolicyParts(configs, policy);
+  for (const c of configs) {
+    const files = given.get(c.id);
+    if (files)
+      c.input.model = combineCheckpoint(
+        c.input.model,
+        policy.filter((p) => files.includes(p.file)),
+      );
   }
   // The shows of a managed FortiSwitch without a configuration of its own go with its
   // FortiGate (#41).

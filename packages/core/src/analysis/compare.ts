@@ -188,7 +188,13 @@ const items = <T extends { src?: Src }>(list: readonly T[] | undefined, key: (x:
 /** A policy is the same policy when it keeps its uuid, or its ID when there is none. */
 const policyKey = (p: FirewallPolicy) => (p.uuid ? `uuid:${p.uuid}` : `id:${p.id}`);
 const policyLabel = (p: FirewallPolicy) =>
-  p.ruleset && p.text ? `${p.ruleset}: ${p.text}` : p.name ? `${p.id} · ${p.name}` : String(p.id);
+  p.label !== undefined
+    ? `${p.ruleset ? `${p.ruleset} ` : ''}${p.label}${p.name ? ` · ${p.name}` : ''}`
+    : p.ruleset && p.text
+      ? `${p.ruleset}: ${p.text}`
+      : p.name
+        ? `${p.id} · ${p.name}`
+        : String(p.id);
 
 /**
  * Rules written as lines (ASA access lists) have no ID of their own: a rule is the same rule
@@ -235,7 +241,7 @@ function comparePolicies(a: LogicalContext, b: LogicalContext, out: ModelChange[
   const pb = [...b.policies].sort((x, y) => x.order - y.order);
   // Matched by uuid when both versions have it, otherwise by ID.
   const useUuid = pa.every((p) => p.uuid) && pb.every((p) => p.uuid);
-  const byLine = [...pa, ...pb].every((p) => p.ruleset && p.text !== undefined);
+  const byLine = !useUuid && [...pa, ...pb].every((p) => p.ruleset && p.text !== undefined);
   const lines = new Map([...lineKeys(pa), ...lineKeys(pb)]);
   const key = (p: FirewallPolicy) =>
     byLine ? lines.get(p)! : useUuid ? policyKey(p) : `id:${p.id}`;
@@ -261,9 +267,15 @@ function comparePolicies(a: LogicalContext, b: LogicalContext, out: ModelChange[
       continue;
     }
     // A rule written as a line moves its ID with the lines before it: only its place counts.
+    // Check Point rules are numbered by their place and their text is made from the fields.
     const fields = byLine
       ? fieldChanges({ ...p, id: undefined }, { ...q, id: undefined })
-      : fieldChanges(p, q);
+      : p.label !== undefined || q.label !== undefined
+        ? fieldChanges(
+            { ...p, id: undefined, label: undefined, text: undefined },
+            { ...q, id: undefined, label: undefined, text: undefined },
+          )
+        : fieldChanges(p, q);
     if (!kept.has(key(p))) {
       fields.unshift({ field: 'position', before: String(p.order), after: String(q.order) });
     }

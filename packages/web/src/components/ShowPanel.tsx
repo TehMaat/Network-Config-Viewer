@@ -8,7 +8,7 @@ import { managedViewId } from '../state/infra';
 interface Props {
   show: ShowFile;
   device: ShowDevice | null;
-  onOpenFile(id: string, line?: number): void;
+  onOpenFile(id: string, line?: number, at?: readonly [number, number]): void;
   onGoToLine(line: number): void;
 }
 

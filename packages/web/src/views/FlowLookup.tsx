@@ -478,8 +478,11 @@ function Notes({ notes }: { notes: (LookupNote | SwitchNote)[] }) {
 
 /** "12 · name"; a rule written as a line (ASA) has its access list instead of a name. */
 export const policyLabel = (p: FirewallPolicy) => {
-  const name = p.name ?? p.ruleset;
-  return name ? `${p.id} · ${name}` : String(p.id);
+  // Check Point: the layer and the number of the rule, as the vendor shows them (#49).
+  const layered = p.label !== undefined;
+  const number = layered ? `${p.ruleset ? `${p.ruleset} ` : ''}${p.label}` : String(p.id);
+  const name = layered ? p.name : (p.name ?? p.ruleset);
+  return name ? `${number} · ${name}` : number;
 };
 
 /** Why a policy does not match, or why it may: one short text per condition. */
@@ -519,6 +522,8 @@ export function policyReasons(
         return negated(policy.dstaddrNegate, policy.dstaddr);
       case 'service':
         return negated(policy.serviceNegate, policy.service);
+      case 'vpn':
+        return (policy.vpn ?? []).join(', ');
       default:
         return '';
     }
@@ -574,6 +579,9 @@ export function FirewallResult({
       break;
     case 'security-level':
       text = securityLevelText(d, t);
+      break;
+    case 'layer-cleanup':
+      text = t(`lookup.decision.layer-cleanup-${d.action}`, { layer: d.layer });
       break;
     default:
       text = t(`lookup.decision.${d.kind}`);
