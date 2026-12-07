@@ -14,7 +14,7 @@ import {
   tokenize,
   type DeviceModel,
 } from '../src';
-import { sampleModel } from './helpers';
+import { sampleModel, WRAPPED_FORTIOS } from './helpers';
 
 function model(text: string, version = '7.4.4'): { lines: string[]; model: DeviceModel } {
   const lines = splitLines(text);
@@ -252,6 +252,31 @@ describe('FortiOS driver', () => {
     });
     expect(addressesMatchIp(['HOST-B'], ipToInt('10.1.10.20')!, ctx)).toBe('host');
     expect(resolveAddress('GRP', ctx).excluded.map((a) => a.name)).toEqual(['HOST-B']);
+  });
+});
+
+describe('FortiOS copied from a terminal', () => {
+  it('reads the values that go on in the lines cut at the width of the terminal (#50)', () => {
+    const { lines, model: m } = model(WRAPPED_FORTIOS.join('\n'));
+    const root = m.contexts[0]!;
+    // The tunnel after the cut replacement message is there.
+    expect(root.ipsec.map((t) => [t.name, t.remoteGw])).toEqual([['to-hub', '198.51.100.1']]);
+    const group = root.addressGroups.find((g) => g.name === 'g-servers')!;
+    expect(group.members).toEqual(
+      Array.from({ length: 30 }, (_, i) => `srv-${String(i + 1).padStart(2, '0')}`),
+    );
+    expect(root.addresses.find((a) => a.name === 'srv-01')!.comment).toBe(
+      'Server di prova '.repeat(8).trim(),
+    );
+    // A name on a continuation line points to its definition from that line.
+    const refs = m.references.filter((r) => r.line >= 108 && r.line <= 110);
+    expect(refs.map((r) => [r.line, lines[r.line - 1]!.slice(r.from, r.to)])).toContainEqual([
+      110,
+      'srv-30',
+    ]);
+    expect(refs.find((r) => lines[r.line - 1]!.slice(r.from, r.to) === 'srv-10')!.line).toBe(109);
+    // Every line of the group is read.
+    expect(m.coverage.unknownLines.filter((l) => l >= 108 && l <= 110)).toEqual([]);
   });
 });
 

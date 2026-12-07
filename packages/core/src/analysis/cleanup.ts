@@ -19,6 +19,7 @@ import {
   type Src,
 } from '../model/types';
 import { serviceText } from '../query/policies';
+import { detectWrapWidth, logicalEnd, logicalLine } from '../syntax/wrap';
 import {
   aclAddresses,
   aclServices,
@@ -556,18 +557,25 @@ const FORTIOS_DEFAULTS = new Set([
   ],
 ]);
 
-/** Where each name appears in "set" lines: the lines of the uses, outside the definitions. */
+/**
+ * Where each name appears in "set" lines: the lines of the uses, outside the definitions. In a
+ * file copied from a terminal, a "set" line goes on in the lines that continue it (#50).
+ */
 function setLineUses(lines: readonly string[]): Map<string, number[]> {
   const out = new Map<string, number[]>();
-  lines.forEach((line, i) => {
-    if (!/^\s*set\s/.test(line)) return;
-    const tokens = tokenize(line);
+  const width = detectWrapWidth(lines);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (!/^\s*set\s/.test(line)) continue;
+    const last = logicalEnd(lines, i, width);
+    const tokens = tokenize(last > i ? logicalLine(lines, i + 1, width).text : line);
     for (const t of tokens.slice(2)) {
       const list = out.get(t.value);
       if (list) list.push(i + 1);
       else out.set(t.value, [i + 1]);
     }
-  });
+    i = last;
+  }
   return out;
 }
 

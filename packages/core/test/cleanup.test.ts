@@ -12,6 +12,7 @@ import {
   subtract,
   type CleanupReport,
 } from '../src';
+import { cutAtWidth, WRAP_WIDTH } from './helpers';
 
 function fortios(text: string) {
   const lines = splitLines(text);
@@ -269,6 +270,43 @@ end
     expect(unused.some((x) => x.includes('NON-USATO'))).toBe(false);
     // Without the lines, only what the model knows.
     expect(list(cleanupReport(model)).some((x) => x.includes('NON-USATO'))).toBe(true);
+  });
+});
+
+describe('Cleanup of a FortiGate copied from a terminal', () => {
+  it('finds the uses on the lines that continue a cut line (#50)', () => {
+    const lines = cutAtWidth(
+      [
+        'config firewall address',
+        '    edit "srv-a"',
+        '        set subnet 192.0.2.10 255.255.255.255',
+        '    next',
+        'end',
+        'config firewall local-in-policy',
+        '    edit 1',
+        `        set srcaddr ${Array.from({ length: 12 }, (_, i) => `"h-${'x'.repeat(10)}-${i}"`).join(' ')} "srv-a"`,
+        '    next',
+        '    edit 2',
+        `        set dstaddr ${Array.from({ length: 12 }, (_, i) => `"h-${'y'.repeat(10)}-${i}"`).join(' ')}`,
+        '    next',
+        '    edit 3',
+        `        set srcaddr ${Array.from({ length: 12 }, (_, i) => `"h-${'z'.repeat(10)}-${i}"`).join(' ')}`,
+        '    next',
+        'end',
+      ],
+      WRAP_WIDTH,
+    );
+    const model = buildFortiosModel({
+      lines,
+      tree: parseSyntax(lines, 'fortios'),
+      os: 'fortios',
+      version: '7.4.4',
+    });
+    // The use is on a line that continues the "set srcaddr" line.
+    const use = lines.findIndex((l, i) => i > 5 && l.includes('srv-a'));
+    expect(lines[use]).not.toMatch(/^\s*set\s/);
+    const unused = list(cleanupReport(model, lines)).filter((x) => x.includes('object-unused'));
+    expect(unused.some((x) => x.includes('srv-a'))).toBe(false);
   });
 });
 

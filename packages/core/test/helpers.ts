@@ -213,3 +213,67 @@ export function sampleModel(rel: string): DeviceModel {
   const analysis = analyzeText(text);
   return buildModel(splitLines(text), analysis.tree, modelHints(analysis.detection))!;
 }
+
+/**
+ * Lines as a terminal of the given width cuts them in a copied session (#50): every piece but
+ * the last is as wide as the terminal, without the spaces at its end.
+ */
+export function cutAtWidth(lines: readonly string[], width: number): string[] {
+  const out: string[] = [];
+  for (const line of lines) {
+    let rest = line;
+    while (rest.length > width) {
+      out.push(rest.slice(0, width).replace(/ +$/, ''));
+      rest = rest.slice(width);
+    }
+    out.push(rest);
+  }
+  return out;
+}
+
+/** Width of {@link WRAPPED_FORTIOS}. */
+export const WRAP_WIDTH = 100;
+
+const MEMBERS = Array.from({ length: 30 }, (_, i) => `srv-${String(i + 1).padStart(2, '0')}`);
+const BUFFER_HEAD = '    set buffer "<table width=\\"100%\\" class=\\"list\\"';
+
+/**
+ * A FortiOS configuration copied from a terminal 100 columns wide: a replacement message cut
+ * between a backslash and the quote it escapes, a group whose members go on in two more lines
+ * (the first cut falls on a space, the second between a quote and a name), a long comment.
+ */
+export const WRAPPED_FORTIOS: string[] = cutAtWidth(
+  [
+    'fgt-a # show full-configuration',
+    '#config-version=FG100F-7.4.4-FW-build2662-240514:opmode=0:vdom=0:user=admin',
+    'config system global',
+    '    set hostname "fgt-a"',
+    'end',
+    'config system replacemsg sslvpn "sslvpn-limit"',
+    // The backslash of \"10\" falls on the last column.
+    `${BUFFER_HEAD}${' '.repeat(WRAP_WIDTH - BUFFER_HEAD.length - 13)}cellpadding=\\"10\\"><tr><td>Already logged in</td></tr></table>"`,
+    '    set header http',
+    '    set format html',
+    'end',
+    'config firewall address',
+    ...MEMBERS.flatMap((m, i) => [
+      `    edit "${m}"`,
+      ...(i === 0 ? [`        set comment "${'Server di prova '.repeat(8).trim()}"`] : []),
+      `        set subnet 192.0.2.${i + 1} 255.255.255.255`,
+      '    next',
+    ]),
+    'end',
+    'config firewall addrgrp',
+    '    edit "g-servers"',
+    `        set member ${MEMBERS.map((m) => `"${m}"`).join(' ')}`,
+    '    next',
+    'end',
+    'config vpn ipsec phase1-interface',
+    '    edit "to-hub"',
+    '        set interface "wan1"',
+    '        set remote-gw 198.51.100.1',
+    '    next',
+    'end',
+  ],
+  WRAP_WIDTH,
+);

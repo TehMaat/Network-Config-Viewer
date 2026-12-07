@@ -191,6 +191,7 @@
     "unterminated-block": "multi-line block never closed",
     "unclosed-block": "block without its closing line",
     "unexpected-close": "closing line without an open block",
+    "wrapped-lines": "lines cut at a fixed width (copied from a terminal): read together with the lines that continue them",
     "atLine": "Line {{line}}: {{message}}"
   },
   "issues": {

@@ -89,6 +89,7 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
 - **Shows the default values**: what the config doesn't write but the device uses is in italics, and defaults still to be confirmed on real devices are marked "to check".
 - **Shows the original config** with highlighting, foldable blocks, line numbers, search and a navigable structure: `config` blocks, VDOMs, interfaces, banners… For the devices that are read, names lead to their definition, lines not interpreted are highlighted and from every element of the views you jump to its lines.
 - **Never changes the configs**: the text is copied or downloaded identical to the file, byte by byte, even with Windows line endings.
+- **Also reads configs copied from a terminal**: if an SSH session cut the long lines of a FortiGate at the width of the window, the app recognises the cut and reads each line together with its continuation. The text stays the one of the file; the config view points out the first place it put back together.
 - **Reports the files that can't be read**: binaries, empty files, damaged or password-protected archives, encrypted FortiGate backups.
 - Interface in **Italian and English**, as you choose.
 - **Light, dark or system** theme, as you choose. The choice stays saved in the browser.

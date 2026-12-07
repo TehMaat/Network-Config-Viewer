@@ -5,7 +5,8 @@ import { parseIndented, type IndentDialect } from './indent';
 import { newNode, type SyntaxNode, type SyntaxTree } from './types';
 
 export * from './types';
-export { parseFortios, scanQuotes } from './fortios';
+export { parseFortios, scanQuotes, type QuoteState } from './fortios';
+export * from './wrap';
 export { bannerDelimiter, parseIndented, type IndentDialect } from './indent';
 
 export interface ParseOptions {
