@@ -53,6 +53,7 @@ FGT-HQ (OFFICE) # get vpn ipsec tunnel summary
 'ADVPN-WAN2_0' 198.51.100.66:0  selectors(total,up): 1/1  rx(pkt,err): 120044/0  tx(pkt,err): 118230/0
 'ADVPN-WAN2_1' 198.51.100.70:0  selectors(total,up): 1/0  rx(pkt,err): 0/0  tx(pkt,err): 12/12
 'VPN-DC' 203.0.113.130:0  selectors(total,up): 1/1  rx(pkt,err): 845120/0  tx(pkt,err): 901233/0
+'VPN-BR4' 192.0.2.50:0  selectors(total,up): 1/1  rx(pkt,err): 15204/0  tx(pkt,err): 14881/0
 
 FGT-HQ (OFFICE) # diagnose vpn ike gateway list
 
@@ -124,6 +125,7 @@ O       10.10.255.2/32 [110/2] via 10.10.254.2, VL900-CORE, 2d01h33m, [1/0]
 B       10.21.0.0/16 [200/0] via 10.255.1.21 (recursive is directly connected, ADVPN-WAN1), 2d03h12m, [1/0]
                      [200/0] via 10.255.2.21 (recursive is directly connected, ADVPN-WAN2), 2d03h10m, [1/0]
 B       10.22.0.0/16 [200/0] via 10.255.1.22 (recursive is directly connected, ADVPN-WAN1), 2d03h12m, [1/0]
+S       10.24.10.0/24 [10/0] is directly connected, VPN-BR4, [1/0]
 B       10.30.0.0/16 [200/0] via 10.255.1.30 (recursive is directly connected, ADVPN-WAN1), 1d22h41m, [1/0]
 S       10.40.0.0/16 [10/0] is directly connected, VPN-DC, [1/0]
 O E2    10.99.0.0/16 [110/20] via 10.10.254.2, VL900-CORE, 2d01h33m, [1/0]

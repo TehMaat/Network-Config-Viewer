@@ -19,6 +19,7 @@ export type CompareSection =
   | 'policy'
   | 'vip'
   | 'ippool'
+  | 'nat'
   | 'static-route'
   | 'policy-route'
   | 'bgp'
@@ -186,7 +187,24 @@ const items = <T extends { src?: Src }>(list: readonly T[] | undefined, key: (x:
 
 /** A policy is the same policy when it keeps its uuid, or its ID when there is none. */
 const policyKey = (p: FirewallPolicy) => (p.uuid ? `uuid:${p.uuid}` : `id:${p.id}`);
-const policyLabel = (p: FirewallPolicy) => (p.name ? `${p.id} · ${p.name}` : String(p.id));
+const policyLabel = (p: FirewallPolicy) =>
+  p.ruleset && p.text ? `${p.ruleset}: ${p.text}` : p.name ? `${p.id} · ${p.name}` : String(p.id);
+
+/**
+ * Rules written as lines (ASA access lists) have no ID of their own: a rule is the same rule
+ * when its access list and its text stay the same; the same line twice counts in order.
+ */
+function lineKeys(list: readonly FirewallPolicy[]): Map<FirewallPolicy, string> {
+  const seen = new Map<string, number>();
+  const out = new Map<FirewallPolicy, string>();
+  for (const p of list) {
+    const base = `rule:${p.ruleset}|${p.binding ?? ''}|${p.text}`;
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    out.set(p, n > 1 ? `${base}#${n}` : base);
+  }
+  return out;
+}
 
 /** Longest common subsequence of two lists of keys: what kept its relative order. */
 function keptOrder(a: string[], b: string[]): Set<string> {
@@ -217,7 +235,10 @@ function comparePolicies(a: LogicalContext, b: LogicalContext, out: ModelChange[
   const pb = [...b.policies].sort((x, y) => x.order - y.order);
   // Matched by uuid when both versions have it, otherwise by ID.
   const useUuid = pa.every((p) => p.uuid) && pb.every((p) => p.uuid);
-  const key = (p: FirewallPolicy) => (useUuid ? policyKey(p) : `id:${p.id}`);
+  const byLine = [...pa, ...pb].every((p) => p.ruleset && p.text !== undefined);
+  const lines = new Map([...lineKeys(pa), ...lineKeys(pb)]);
+  const key = (p: FirewallPolicy) =>
+    byLine ? lines.get(p)! : useUuid ? policyKey(p) : `id:${p.id}`;
   const inB = new Map(pb.map((p) => [key(p), p]));
   const inA = new Map(pa.map((p) => [key(p), p]));
   const common = pa.map(key).filter((k) => inB.has(k));
@@ -239,7 +260,10 @@ function comparePolicies(a: LogicalContext, b: LogicalContext, out: ModelChange[
       });
       continue;
     }
-    const fields = fieldChanges(p, q);
+    // A rule written as a line moves its ID with the lines before it: only its place counts.
+    const fields = byLine
+      ? fieldChanges({ ...p, id: undefined }, { ...q, id: undefined })
+      : fieldChanges(p, q);
     if (!kept.has(key(p))) {
       fields.unshift({ field: 'position', before: String(p.order), after: String(q.order) });
     }
@@ -279,11 +303,11 @@ function compareContexts(a: LogicalContext, b: LogicalContext, out: ModelChange[
   pair(
     'address',
     items(
-      a.addresses.filter((x) => !x.builtin),
+      a.addresses.filter((x) => !x.builtin && !x.inline),
       (x) => x.name,
     ),
     items(
-      b.addresses.filter((x) => !x.builtin),
+      b.addresses.filter((x) => !x.builtin && !x.inline),
       (x) => x.name,
     ),
     out,
@@ -305,11 +329,11 @@ function compareContexts(a: LogicalContext, b: LogicalContext, out: ModelChange[
   pair(
     'service',
     items(
-      a.services.filter((x) => !x.builtin),
+      a.services.filter((x) => !x.builtin && !x.inline),
       (x) => x.name,
     ),
     items(
-      b.services.filter((x) => !x.builtin),
+      b.services.filter((x) => !x.builtin && !x.inline),
       (x) => x.name,
     ),
     out,
@@ -334,6 +358,14 @@ function compareContexts(a: LogicalContext, b: LogicalContext, out: ModelChange[
     'ippool',
     items(a.ippools, (x) => x.name),
     items(b.ippools, (x) => x.name),
+    out,
+    c,
+  );
+  // NAT rules (ASA) are their text; a change of place is a change of their order.
+  pair(
+    'nat',
+    items(a.natRules, (x) => x.text),
+    items(b.natRules, (x) => x.text),
     out,
     c,
   );
@@ -472,6 +504,7 @@ const SECTION_ORDER: CompareSection[] = [
   'service-group',
   'vip',
   'ippool',
+  'nat',
   'static-route',
   'policy-route',
   'bgp',

@@ -7,6 +7,7 @@ import {
   correlate,
   hostKey,
   isCertain,
+  isFirewall,
   lookupFirewall,
   lookupPath,
   lookupSwitch,
@@ -50,6 +51,26 @@ const VERSIONS: [string, string][] = [
 ];
 
 const CASES: Case[] = [
+  {
+    name: 'Da Internet al web della DMZ della filiale 4: un-NAT dell’indirizzo pubblico (ASA)',
+    device: 'FW-BR4',
+    flow: tcp('198.51.100.200', '192.0.2.51', 443),
+  },
+  {
+    name: 'Uffici della filiale 4 verso Internet, con il PAT sull’interfaccia (ASA)',
+    device: 'FW-BR4',
+    flow: tcp('10.24.10.20', '198.51.100.80', 443),
+  },
+  {
+    name: 'Uffici della filiale 4 verso la sede, senza NAT (ASA)',
+    device: 'FW-BR4',
+    flow: tcp('10.24.10.20', '10.10.10.5', 445),
+  },
+  {
+    name: 'Ospiti della filiale 4 verso il web della DMZ: la regola che lo permette è oscurata (ASA)',
+    device: 'FW-BR4',
+    flow: tcp('10.24.20.30', '10.24.30.10', 80),
+  },
   {
     name: 'Ospiti della sede verso Internet: la policy route li manda su wan2',
     device: 'FGT-HQ',
@@ -124,6 +145,11 @@ interface PathCase {
 }
 
 const PATHS: PathCase[] = [
+  {
+    name: 'Sede verso la filiale 4, nel tunnel verso l’ASA',
+    flow: tcp('10.10.10.20', '10.24.10.20', 445),
+    start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
   {
     name: 'Filiale 1 verso il server di posta della sede, sui due tunnel dell’overlay',
     flow: tcp('10.21.10.5', '10.10.100.25', 443),
@@ -208,6 +234,16 @@ function firewallSummary(r: FirewallLookup) {
     decision: d.kind === 'policy' ? `policy ${d.policy.id}` : d.kind,
     ingress: `${r.ingress.interfaces.join(', ')} (${r.ingress.how})`,
     ...(r.vip ? { vip: `${r.vip.vip.name} → ${r.vip.destination}` } : {}),
+    ...(r.nat?.destination
+      ? {
+          unNat: `${r.nat.destination.rule.order} → ${r.nat.destination.destination}${r.nat.destination.identity ? ' (identity)' : ''}`,
+        }
+      : {}),
+    ...(r.nat?.source
+      ? {
+          sourceNat: `${r.nat.source.rule.order} → ${r.nat.source.address ?? '-'}${r.nat.source.identity ? ' (identity)' : ''}`,
+        }
+      : {}),
     egress: `${r.egress.interfaces.join(', ')} (${r.egress.how})`,
     steps: r.steps.map((s) => `${s.policy.id} ${s.result}`),
     notes: r.notes.map((n) => n.code),
@@ -265,10 +301,16 @@ describe('Analyses of the samples', () => {
     for (const c of CASES) {
       const device = client.find((d) => d.hostname === c.device);
       if (!device) throw new Error(`no device ${c.device}`);
-      const result =
-        device.model.vendor === 'fortinet'
-          ? firewallSummary(lookupFirewall(device.model, c.context ?? 'root', c.flow, device.state))
-          : switchSummary(lookupSwitch(device.model, c.flow, device.state));
+      const result = isFirewall(device.model)
+        ? firewallSummary(
+            lookupFirewall(
+              device.model,
+              c.context ?? device.model.contexts[0]!.name,
+              c.flow,
+              device.state,
+            ),
+          )
+        : switchSummary(lookupSwitch(device.model, c.flow, device.state));
       lookups[c.name] = {
         device: c.device,
         ...(c.context ? { context: c.context } : {}),
@@ -278,7 +320,7 @@ describe('Analyses of the samples', () => {
     }
     const cleanup: Record<string, unknown> = {};
     for (const rel of sampleFiles()) {
-      if (!/^(fortigate|cisco-ios|cisco-sb)\//.test(rel)) continue;
+      if (!/^(fortigate|cisco-ios|cisco-sb|cisco-asa)\//.test(rel)) continue;
       const model = sampleModel(rel);
       cleanup[rel] = cleanupSummary(cleanupReport(model, readSampleText(rel).split(/\r?\n/)));
     }

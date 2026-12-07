@@ -23,6 +23,7 @@ import {
   type AclCheck,
   type AclLookup,
   type AclPoint,
+  type FirewallDecision,
   type FirewallLookup,
   type FirewallPolicy,
   type Flow,
@@ -475,7 +476,11 @@ function Notes({ notes }: { notes: (LookupNote | SwitchNote)[] }) {
   );
 }
 
-export const policyLabel = (p: FirewallPolicy) => (p.name ? `${p.id} · ${p.name}` : String(p.id));
+/** "12 · name"; a rule written as a line (ASA) has its access list instead of a name. */
+export const policyLabel = (p: FirewallPolicy) => {
+  const name = p.name ?? p.ruleset;
+  return name ? `${p.id} · ${name}` : String(p.id);
+};
 
 /** Why a policy does not match, or why it may: one short text per condition. */
 export function policyReasons(
@@ -533,6 +538,18 @@ export function policyReasons(
 }
 
 /** The answer for the policies of a FortiGate VDOM. */
+/** Why the security levels (ASA) let the flow pass or not, without a rule for it. */
+export function securityLevelText(
+  d: Extract<FirewallDecision, { kind: 'security-level' }>,
+  t: TFunction,
+): string {
+  if (d.pass === null) return t('lookup.decision.security-level-unknown');
+  const result = d.pass ? 'pass' : 'deny';
+  return d.from === d.to
+    ? t(`lookup.decision.security-level-same-${result}`, { level: d.from })
+    : t(`lookup.decision.security-level-${result}`, { from: d.from, to: d.to });
+}
+
 export function FirewallResult({
   lookup,
   onShowPolicy,
@@ -555,10 +572,14 @@ export function FirewallResult({
     case 'local-out':
       text = t(`lookup.decision.${d.kind}`, { interface: d.interface });
       break;
+    case 'security-level':
+      text = securityLevelText(d, t);
+      break;
     default:
       text = t(`lookup.decision.${d.kind}`);
   }
   const vip = lookup.vip;
+  const nat = lookup.nat;
   return (
     <Stack gap="xs" mt="sm" data-testid="flow-result" data-decision={d.kind}>
       <VerdictLine verdict={lookup.verdict} certain={isCertain(lookup)}>
@@ -606,6 +627,26 @@ export function FirewallResult({
               </Group>
             </PathRow>
           )}
+          {nat?.destination && (
+            <PathRow label={t('lookup.path.natDestination')}>
+              <Group gap={6}>
+                <Text
+                  span
+                  size="sm"
+                  data-testid="flow-nat-destination"
+                  data-value={nat.destination.destination}
+                >
+                  {nat.destination.identity
+                    ? t('lookup.natIdentity', { order: nat.destination.rule.order })
+                    : t('lookup.natDestination', {
+                        order: nat.destination.rule.order,
+                        ip: nat.destination.destination,
+                      })}
+                </Text>
+                <SourceButton src={nat.destination.rule.src} />
+              </Group>
+            </PathRow>
+          )}
           {(lookup.egress.how !== 'none' || lookup.decision.kind !== 'local-out') && (
             <Side
               label={t('lookup.path.egress')}
@@ -613,6 +654,28 @@ export function FirewallResult({
               ingress={false}
               testId="flow-egress-value"
             />
+          )}
+          {nat?.source && (
+            <PathRow label={t('lookup.path.natSource')}>
+              <Group gap={6}>
+                <Text
+                  span
+                  size="sm"
+                  data-testid="flow-nat-source"
+                  data-value={nat.source.address ?? ''}
+                >
+                  {nat.source.identity
+                    ? t('lookup.natIdentity', { order: nat.source.rule.order })
+                    : nat.source.address
+                      ? t('lookup.natSource', {
+                          order: nat.source.rule.order,
+                          ip: nat.source.address,
+                        })
+                      : t('lookup.natSourcePool', { order: nat.source.rule.order })}
+                </Text>
+                <SourceButton src={nat.source.rule.src} />
+              </Group>
+            </PathRow>
           )}
         </Table.Tbody>
       </Table>
@@ -651,7 +714,9 @@ export function FirewallResult({
                   >
                     <Table.Td>{s.policy.order}</Table.Td>
                     <Table.Td>{s.policy.id}</Table.Td>
-                    <Table.Td style={{ whiteSpace: 'nowrap' }}>{s.policy.name ?? ''}</Table.Td>
+                    <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                      {s.policy.name ?? s.policy.ruleset ?? ''}
+                    </Table.Td>
                     <Table.Td w={96}>
                       <ResultBadge result={s.result} decides={s.policy === decided} />
                     </Table.Td>

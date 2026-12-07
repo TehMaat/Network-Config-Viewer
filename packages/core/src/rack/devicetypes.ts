@@ -100,6 +100,11 @@ export function deviceTypeKeys(model: string): string[] {
     .replace(/ /g, '-');
   const bases = [m];
   if (/^C(2960|3560|3650|3750|3850)/.test(m)) bases.push(`WS-${m}`);
+  // ASA: show version writes "ASA5508", the library has the model "ASA5508-X".
+  if (/^ASA55\d\d$/.test(m)) bases.push(`${m}-X`);
+  // Firepower: "FPR-1010" or "FPR1010" is the FPR1010-NGFW-K9.
+  const fpr = /^FPR-?(\d{4})$/.exec(m);
+  if (fpr) bases.push(`FPR${fpr[1]}-NGFW-K9`);
   const keys: string[] = [];
   for (const b of bases) {
     keys.push(b);

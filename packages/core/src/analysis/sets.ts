@@ -399,7 +399,8 @@ export type InterfaceSet = ReadonlySet<string> | null;
 
 /** The interfaces behind the names of a policy side: zones and SD-WAN zones expanded. */
 export function fortiosInterfaces(names: readonly string[], ctx: LogicalContext): InterfaceSet {
-  if (names.includes('any')) return null;
+  // No interface in the rule (ASA global rules): any.
+  if (names.length === 0 || names.includes('any')) return null;
   const out = new Set<string>();
   for (const name of names) {
     const zone = ctx.zones.find((z) => z.name === name);

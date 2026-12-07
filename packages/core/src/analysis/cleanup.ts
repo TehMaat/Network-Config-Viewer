@@ -333,7 +333,45 @@ function sameEffect(a: FirewallPolicy, b: FirewallPolicy): boolean {
 }
 
 function policyFindings(ctx: LogicalContext, model: DeviceModel, out: CleanupFinding[]): number {
-  const rules: Rule<FirewallPolicy>[] = [...ctx.policies]
+  // The rules of the way in and those of the way out (ASA) never shadow each other.
+  const inbound = ctx.policies.filter((p) => p.stage !== 'out');
+  const outbound = ctx.policies.filter((p) => p.stage === 'out');
+  let notJudged = stageFindings(inbound, ctx, model, out);
+  if (outbound.length > 0) notJudged += stageFindings(outbound, ctx, model, out);
+  // Names a policy uses that the VDOM does not define.
+  for (const p of ctx.policies) {
+    const known = (n: string) =>
+      ctx.addresses.some((a) => a.name === n) ||
+      ctx.addressGroups.some((g) => g.name === n) ||
+      ctx.vips.some((v) => v.name === n);
+    const knownService = (n: string) =>
+      ctx.services.some((s) => s.name === n) || ctx.serviceGroups.some((g) => g.name === n);
+    const missing = [
+      ...[...p.srcaddr, ...p.dstaddr].filter((n) => !known(n)),
+      ...p.service.filter((n) => !knownService(n)),
+      ...p.poolname.filter((n) => !ctx.ippools.some((x) => x.name === n)),
+    ];
+    if (missing.length > 0) {
+      out.push({
+        code: 'policy-unknown-object',
+        severity: 'warning',
+        context: ctx.name,
+        subject: policyRef(p),
+        related: [],
+        names: [...new Set(missing)],
+      });
+    }
+  }
+  return notJudged;
+}
+
+function stageFindings(
+  policies: FirewallPolicy[],
+  ctx: LogicalContext,
+  model: DeviceModel,
+  out: CleanupFinding[],
+): number {
+  const rules: Rule<FirewallPolicy>[] = [...policies]
     .sort((a, b) => a.order - b.order)
     .map((p) => ({
       item: p,
@@ -395,30 +433,6 @@ function policyFindings(ctx: LogicalContext, model: DeviceModel, out: CleanupFin
       });
     }
   });
-  // Names a policy uses that the VDOM does not define.
-  for (const p of ctx.policies) {
-    const known = (n: string) =>
-      ctx.addresses.some((a) => a.name === n) ||
-      ctx.addressGroups.some((g) => g.name === n) ||
-      ctx.vips.some((v) => v.name === n);
-    const knownService = (n: string) =>
-      ctx.services.some((s) => s.name === n) || ctx.serviceGroups.some((g) => g.name === n);
-    const missing = [
-      ...[...p.srcaddr, ...p.dstaddr].filter((n) => !known(n)),
-      ...p.service.filter((n) => !knownService(n)),
-      ...p.poolname.filter((n) => !ctx.ippools.some((x) => x.name === n)),
-    ];
-    if (missing.length > 0) {
-      out.push({
-        code: 'policy-unknown-object',
-        severity: 'warning',
-        context: ctx.name,
-        subject: policyRef(p),
-        related: [],
-        names: [...new Set(missing)],
-      });
-    }
-  }
   return notJudged;
 }
 
@@ -549,7 +563,9 @@ function fortiosObjects(
   ctx: LogicalContext,
   uses: Map<string, number[]> | null,
   out: CleanupFinding[],
+  fortios = true,
 ) {
+  const defaults = fortios ? FORTIOS_DEFAULTS : new Set<string>();
   const add = (
     code: CleanupCode,
     severity: Severity,
@@ -575,6 +591,8 @@ function fortiosObjects(
   if (!uses) {
     for (const p of ctx.policies) {
       for (const n of [...p.srcaddr, ...p.dstaddr, ...p.service, ...p.poolname]) modelUses.add(n);
+      // A rule written as a line also names what the model folds into inline objects.
+      for (const word of p.text?.split(/\s+/) ?? []) modelUses.add(word);
     }
     for (const g of ctx.addressGroups)
       for (const m of [...g.members, ...g.exclude]) modelUses.add(m);
@@ -583,9 +601,22 @@ function fortiosObjects(
       for (const m of [...r.srcaddr, ...r.dstaddr]) modelUses.add(m);
     for (const r of ctx.routing.policyRoutes)
       for (const m of [...r.srcaddr, ...r.dstaddr]) modelUses.add(m);
+    // NAT rules, and the access lists that are not rules (crypto maps, route-maps).
+    for (const r of ctx.natRules ?? []) {
+      for (const side of [
+        r.originalSource,
+        r.translatedSource,
+        r.originalDestination,
+        r.translatedDestination,
+      ])
+        for (const m of side?.names ?? []) modelUses.add(m);
+      for (const m of [r.originalService, r.translatedService]) if (m) modelUses.add(m);
+    }
+    for (const acl of ctx.acls)
+      for (const e of acl.entries) for (const word of e.text.split(/\s+/)) modelUses.add(word);
   }
   for (const o of objects) {
-    if (o.src.length === 0 || FORTIOS_DEFAULTS.has(o.name)) continue;
+    if (o.src.length === 0 || defaults.has(o.name)) continue;
     const used = uses
       ? (uses.get(o.name) ?? []).some((line) => !inside(line, o.src))
       : modelUses.has(o.name);
@@ -600,6 +631,7 @@ function fortiosObjects(
     else byValue.set(key, [ref]);
   };
   for (const a of ctx.addresses) {
+    if (a.inline) continue;
     const key = a.subnet
       ? `s:${a.subnet.ip}/${a.subnet.prefix}`
       : a.range
@@ -613,6 +645,7 @@ function fortiosObjects(
       value(`address|${key}`, { kind: 'address', name: a.name, text: key.slice(2), src: a.src });
   }
   for (const s of ctx.services) {
+    if (s.inline) continue;
     const text = serviceText(s).join(' ');
     if (text) value(`service|${text}`, { kind: 'service', name: s.name, text, src: s.src });
   }
@@ -630,7 +663,7 @@ function fortiosObjects(
   }
   for (const refs of byValue.values()) {
     if (refs.length < 2) continue;
-    const own = refs.filter((r) => r.src.length > 0 && !FORTIOS_DEFAULTS.has(r.name));
+    const own = refs.filter((r) => r.src.length > 0 && !defaults.has(r.name));
     if (own.length === 0) continue;
     const [first, ...rest] = own;
     add('object-duplicate', 'info', first!, {
@@ -856,10 +889,12 @@ export function cleanupReport(model: DeviceModel, lines?: readonly string[]): Cl
   const findings: CleanupFinding[] = [];
   let notJudged = 0;
   if (isFirewall(model)) {
-    const uses = lines ? setLineUses(lines) : null;
+    // FortiOS: the uses are in the "set" lines; the others: the uses the model knows.
+    const fortios = model.os === 'fortios';
+    const uses = lines && fortios ? setLineUses(lines) : null;
     for (const ctx of model.contexts) {
       notJudged += policyFindings(ctx, model, findings);
-      fortiosObjects(ctx, uses, findings);
+      fortiosObjects(ctx, uses, findings, fortios);
     }
     warningFindings(model, findings);
   } else {

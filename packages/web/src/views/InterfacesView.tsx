@@ -40,6 +40,8 @@ export function InterfacesView({
   );
   const iface = model.interfaces.find((i) => i.name === selected) ?? null;
   const { state } = useDeviceView();
+  // Interfaces named for the rules (ASA nameif), with a security level.
+  const nameif = model.interfaces.some((i) => i.nameif !== undefined);
 
   const columns = useMemo<ColumnDef<Interface, unknown>[]>(
     () => [
@@ -53,7 +55,26 @@ export function InterfacesView({
           </Text>
         ),
       },
-      { id: 'alias', header: t('interfaces.col.alias'), accessorFn: (i) => i.alias ?? '' },
+      ...(nameif
+        ? [
+            {
+              id: 'nameif',
+              header: t('interfaces.col.nameif'),
+              accessorFn: (i: Interface) => i.nameif ?? '',
+            } as ColumnDef<Interface, unknown>,
+            {
+              id: 'security',
+              header: t('interfaces.col.securityLevel'),
+              accessorFn: (i: Interface) => i.securityLevel ?? null,
+            } as ColumnDef<Interface, unknown>,
+          ]
+        : [
+            {
+              id: 'alias',
+              header: t('interfaces.col.alias'),
+              accessorFn: (i: Interface) => i.alias ?? '',
+            },
+          ]),
       {
         id: 'kind',
         header: t('interfaces.col.kind'),
@@ -71,7 +92,15 @@ export function InterfacesView({
           </Text>
         ),
       },
-      { id: 'role', header: t('interfaces.col.role'), accessorFn: (i) => i.role ?? '' },
+      ...(nameif
+        ? []
+        : [
+            {
+              id: 'role',
+              header: t('interfaces.col.role'),
+              accessorFn: (i: Interface) => i.role ?? '',
+            },
+          ]),
       {
         id: 'parent',
         header: t('interfaces.col.parent'),
@@ -80,7 +109,16 @@ export function InterfacesView({
             ? `${i.parent}${i.vlanId !== undefined ? ` · VLAN ${i.vlanId}` : ''}`
             : (i.members ?? []).join(' '),
       },
-      { id: 'zone', header: t('interfaces.col.zone'), accessorFn: (i) => zoneOf.get(i.name) ?? '' },
+      // On an ASA every nameif is a zone of its own: the column would repeat it.
+      ...(nameif
+        ? []
+        : [
+            {
+              id: 'zone',
+              header: t('interfaces.col.zone'),
+              accessorFn: (i: Interface) => zoneOf.get(i.name) ?? '',
+            },
+          ]),
       ...(model.contexts.length > 1
         ? [
             {
@@ -90,11 +128,15 @@ export function InterfacesView({
             } as ColumnDef<Interface, unknown>,
           ]
         : []),
-      {
-        id: 'access',
-        header: t('interfaces.col.access'),
-        accessorFn: (i) => (i.allowAccess ?? []).join(' '),
-      },
+      ...(nameif
+        ? []
+        : [
+            {
+              id: 'access',
+              header: t('interfaces.col.access'),
+              accessorFn: (i: Interface) => (i.allowAccess ?? []).join(' '),
+            },
+          ]),
       {
         id: 'state',
         header: t('ports.col.state'),
@@ -154,7 +196,7 @@ export function InterfacesView({
         cell: (c) => <SourceButton src={c.row.original.src} />,
       },
     ],
-    [t, zoneOf, model, state],
+    [t, zoneOf, model, state, nameif],
   );
 
   return (
@@ -169,7 +211,7 @@ export function InterfacesView({
         height={480}
       />
       {iface && <InterfaceDetail iface={iface} zone={zoneOf.get(iface.name)} />}
-      {context && context.zones.length > 0 && (
+      {context && context.zones.length > 0 && !nameif && (
         <Paper withBorder p="sm" data-testid="zones">
           <Title order={5} mb="xs">
             {t('interfaces.zones')}
@@ -207,6 +249,8 @@ function InterfaceDetail({ iface, zone }: { iface: Interface; zone: string | und
     if (value !== undefined && value !== null && value !== '') rows.push([label, value]);
   };
   add(t('interfaces.col.alias'), iface.alias);
+  add(t('interfaces.col.nameif'), iface.nameif);
+  add(t('interfaces.col.securityLevel'), iface.securityLevel);
   add(t('interfaces.col.kind'), t(`ports.kind.${iface.kind}`));
   add('VDOM', iface.context);
   add(

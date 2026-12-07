@@ -181,11 +181,12 @@ test('shows tunnels, routes and BGP sessions of a FortiGate with VDOMs', async (
   await expect(page.getByTestId('summary-show')).toContainText('(OFFICE)');
 
   await page.getByTestId('tab-vpn').click();
-  // The dial-up tunnels of the hub, one instance per spoke, and the static one to the
-  // datacenter (#15).
+  // The dial-up tunnels of the hub, one instance per spoke, and the static ones to the
+  // datacenter (#15) and to the ASA of branch 4 (#47).
   await expect(page.getByTestId('tunnel-live')).toHaveText([
     '3 su, 0 giù',
     '1 su, 1 giù',
+    '1 su, 0 giù',
     '1 su, 0 giù',
   ]);
   await page.locator('[data-testid="row-tunnels"][data-id="ADVPN-WAN2"]').click();

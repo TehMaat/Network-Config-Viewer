@@ -131,6 +131,18 @@ describe('Fronts from the NetBox devicetype-library (#43)', () => {
     expect(deviceTypeKeys('SG350-28P')).toContain('SG350-28P-K9');
     expect(deviceTypeKeys('C9300-48P-A')).toContain('C9300-48P');
     expect(deviceType('Catalyst 9300-48P')?.key).toBe('C9300-48P');
+    expect(deviceType('ASA5508')?.key).toBe('ASA5508-X');
+    expect(deviceType('FPR-1010')?.key).toBe('FPR1010-NGFW-K9');
+  });
+
+  it('draws the ports of an ASA on the model of the library', () => {
+    const front = deviceFront(model('FW-BR4'));
+    expect(front.type?.key).toBe('ASA5508-X');
+    expect(front.notInType).toEqual([]);
+    expect(front.ports.find((p) => p.name === 'GigabitEthernet1/1')?.interface?.name).toBe(
+      'GigabitEthernet1/1',
+    );
+    expect(front.ports.find((p) => p.name === 'Management1/1')).toMatchObject({ mgmt: true });
   });
 
   it('has the models of the examples; the families of the Small Business stay generic', () => {

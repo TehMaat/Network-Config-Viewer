@@ -17,7 +17,7 @@ const policyRow = (page: Page, id: number) =>
 test('summarises a FortiGate with VDOMs and groups its warnings', async ({ page }) => {
   await openDevice(page, HQ);
   await expect(page.getByTestId('summary-vdoms')).toContainText('root · OFFICE · DMZ');
-  await expect(page.getByTestId('count-policies')).toHaveAttribute('data-value', '14');
+  await expect(page.getByTestId('count-policies')).toHaveAttribute('data-value', '16');
   for (const feature of ['vdom', 'ha', 'ospf', 'bgp', 'advpn', 'vip', 'pbr']) {
     await expect(page.locator(`[data-feature="${feature}"]`)).toBeVisible();
   }
@@ -30,7 +30,7 @@ test('finds an IP in the policies through subnets, groups, VIPs and all', async 
   await page.getByTestId('tab-policies').click();
   // The VDOM with the policies is shown first.
   await expect(page.getByTestId('vdom-select')).toHaveValue('OFFICE');
-  await expect(page.getByTestId('table-policies')).toHaveAttribute('data-rows', '13');
+  await expect(page.getByTestId('table-policies')).toHaveAttribute('data-rows', '15');
 
   await page.getByTestId('policy-ip-search').fill('10.10.100.25');
   await expect(policyRow(page, 6).locator('[data-match="vip"]')).toBeVisible();

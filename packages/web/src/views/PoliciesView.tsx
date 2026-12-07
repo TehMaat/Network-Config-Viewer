@@ -45,7 +45,12 @@ import { addressText } from './values';
 type Match = { source: IpMatch | null; destination: IpMatch | null };
 const specific = (m: Match) =>
   (m.source !== null && m.source !== 'any') || (m.destination !== null && m.destination !== 'any');
-const pairOf = (p: FirewallPolicy) => `${p.srcintf.join(', ')} → ${p.dstintf.join(', ')}`;
+/** The interfaces of a side of a rule; none is any (ASA global and outbound rules). */
+const sideOf = (names: string[]) => (names.length > 0 ? names.join(', ') : 'any');
+const pairOf = (p: FirewallPolicy) => `${sideOf(p.srcintf)} → ${sideOf(p.dstintf)}`;
+/** The access list of a rule written as a line (ASA) and where it is applied. */
+const rulesetOf = (p: FirewallPolicy) =>
+  p.ruleset ? `${p.ruleset}${p.binding ? ` (${p.binding})` : ''}` : '';
 
 export function PoliciesView({
   model,
@@ -114,6 +119,8 @@ export function PoliciesView({
     return out;
   }, [ip, context, model]);
 
+  // Rules written as lines (ASA access lists): the access list instead of the name.
+  const lineRules = context.policies.some((p) => p.ruleset);
   const data = useMemo(() => {
     let rows = context.policies;
     if (onlyWarnings) rows = rows.filter((p) => warningsOf(p).length > 0 || marksOf(p).length > 0);
@@ -157,18 +164,32 @@ export function PoliciesView({
         : []),
       { id: 'order', header: t('policies.col.order'), accessorFn: (p) => p.order },
       { id: 'id', header: 'ID', accessorFn: (p) => p.id },
-      { id: 'name', header: t('policies.col.name'), accessorFn: (p) => p.name ?? '' },
+      ...(lineRules
+        ? [
+            {
+              id: 'ruleset',
+              header: t('policies.col.ruleset'),
+              accessorFn: rulesetOf,
+            } as ColumnDef<FirewallPolicy, unknown>,
+          ]
+        : [
+            {
+              id: 'name',
+              header: t('policies.col.name'),
+              accessorFn: (p: FirewallPolicy) => p.name ?? '',
+            },
+          ]),
       ...(mode === 'list'
         ? [
             {
               id: 'srcintf',
               header: t('policies.col.srcintf'),
-              accessorFn: (p: FirewallPolicy) => p.srcintf.join(', '),
+              accessorFn: (p: FirewallPolicy) => sideOf(p.srcintf),
             },
             {
               id: 'dstintf',
               header: t('policies.col.dstintf'),
-              accessorFn: (p: FirewallPolicy) => p.dstintf.join(', '),
+              accessorFn: (p: FirewallPolicy) => sideOf(p.dstintf),
             },
           ]
         : []),
@@ -328,7 +349,7 @@ export function PoliciesView({
         />
       </Group>
       <Text size="xs" c="dimmed">
-        {t('policies.orderHelp')}
+        {t(lineRules ? 'policies.orderHelpAcl' : 'policies.orderHelp')}
       </Text>
       <DataTable
         name="policies"
@@ -441,8 +462,18 @@ function PolicyDetail({
     if (value !== undefined && value !== null && value !== '') rows.push([label, value]);
   };
   add(t('policies.col.order'), policy.order);
-  add(t('policies.col.srcintf'), policy.srcintf.join(', '));
-  add(t('policies.col.dstintf'), policy.dstintf.join(', '));
+  add(t('policies.col.ruleset'), rulesetOf(policy));
+  add(t('policies.stage'), policy.stage ? t(`policies.stages.${policy.stage}`) : undefined);
+  add(
+    t('policies.text'),
+    policy.text ? (
+      <Text span size="sm" ff="monospace">
+        {policy.text}
+      </Text>
+    ) : undefined,
+  );
+  add(t('policies.col.srcintf'), sideOf(policy.srcintf));
+  add(t('policies.col.dstintf'), sideOf(policy.dstintf));
   add(
     policy.srcaddrNegate
       ? t('policies.negated', { field: t('policies.col.srcaddr') })
@@ -478,13 +509,15 @@ function PolicyDetail({
   );
   add(
     'NAT',
-    <Value element={policy} field="nat">
-      {policy.nat
-        ? policy.ippool
-          ? t('policies.natPool', { pools: policy.poolname.join(', ') })
-          : t('policies.natInterface')
-        : t('routing.no')}
-    </Value>,
+    policy.ruleset ? undefined : (
+      <Value element={policy} field="nat">
+        {policy.nat
+          ? policy.ippool
+            ? t('policies.natPool', { pools: policy.poolname.join(', ') })
+            : t('policies.natInterface')
+          : t('routing.no')}
+      </Value>
+    ),
   );
   add(
     t('policies.col.log'),
@@ -519,7 +552,9 @@ function PolicyDetail({
     <Paper withBorder p="sm" data-testid="policy-detail" data-id={policy.id}>
       <Group justify="space-between" mb="xs">
         <Title order={5}>
-          {policy.name ? t('policies.title', { id: policy.id, name: policy.name }) : policy.id}
+          {(policy.name ?? policy.ruleset)
+            ? t('policies.title', { id: policy.id, name: policy.name ?? policy.ruleset })
+            : policy.id}
         </Title>
         <SourceButton src={policy.src} testId="policy-source" />
       </Group>

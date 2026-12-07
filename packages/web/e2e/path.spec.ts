@@ -6,8 +6,8 @@ import { loadFiles, openApp, SAMPLES_DIR } from './helpers';
 // The policy lookup across the sites (#30): a flow followed from one device to the next, there
 // and back, on the client of the samples, with the way lit on the map.
 
-const FILES = ['fortigate', 'fortiswitch', 'cisco-ios', 'cisco-sb', 'show'].flatMap((dir) =>
-  readdirSync(join(SAMPLES_DIR, dir)).map((name) => join(SAMPLES_DIR, dir, name)),
+const FILES = ['fortigate', 'fortiswitch', 'cisco-ios', 'cisco-sb', 'cisco-asa', 'show'].flatMap(
+  (dir) => readdirSync(join(SAMPLES_DIR, dir)).map((name) => join(SAMPLES_DIR, dir, name)),
 );
 
 async function openClient(page: Page, nav: 'nav-map' | 'nav-vpn') {

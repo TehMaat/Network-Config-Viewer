@@ -1,0 +1,273 @@
+: Saved
+:
+: Serial Number: JAD000000AA
+: Hardware:   ASA5508, 8192 MB RAM, CPU Atom C2000 series 2000 MHz, 1 CPU (8 cores)
+:
+ASA Version 9.16(4)
+!
+hostname FW-BR4
+domain-name br4.example.org
+enable password ***** pbkdf2
+service-module 1 keepalive-timeout 4
+service-module 1 keepalive-counter 6
+names
+no mac-address auto
+
+!
+interface GigabitEthernet1/1
+ description Verso Internet
+ nameif outside
+ security-level 0
+ ip address 192.0.2.50 255.255.255.248
+!
+interface GigabitEthernet1/2
+ description Trunk verso SW-BR4-ACC
+ no nameif
+ no security-level
+ no ip address
+!
+interface GigabitEthernet1/2.10
+ description LAN uffici
+ vlan 10
+ nameif inside
+ security-level 100
+ ip address 10.24.10.1 255.255.255.0
+!
+interface GigabitEthernet1/2.20
+ description Ospiti
+ vlan 20
+ nameif guest
+ security-level 10
+ ip address 10.24.20.1 255.255.255.0
+!
+interface GigabitEthernet1/3
+ description DMZ
+ nameif dmz
+ security-level 50
+ ip address 10.24.30.1 255.255.255.0
+!
+interface GigabitEthernet1/4
+ description Riserva
+ shutdown
+ no nameif
+ no security-level
+ no ip address
+!
+interface GigabitEthernet1/5
+ shutdown
+ no nameif
+ no security-level
+ no ip address
+!
+interface GigabitEthernet1/6
+ shutdown
+ no nameif
+ no security-level
+ no ip address
+!
+interface GigabitEthernet1/7
+ shutdown
+ no nameif
+ no security-level
+ no ip address
+!
+interface GigabitEthernet1/8
+ shutdown
+ no nameif
+ no security-level
+ no ip address
+!
+interface Management1/1
+ management-only
+ nameif management
+ security-level 100
+ ip address 10.24.99.1 255.255.255.0
+!
+ftp mode passive
+clock timezone CET 1
+clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00
+dns domain-lookup inside
+dns server-group DefaultDNS
+ name-server 10.10.100.10 inside
+ domain-name br4.example.org
+same-security-traffic permit intra-interface
+object network LAN-BR4
+ subnet 10.24.10.0 255.255.255.0
+ description Uffici della filiale 4
+object network NET-GUEST
+ subnet 10.24.20.0 255.255.255.0
+object network DMZ-WEB01
+ host 10.24.30.10
+ description Server web della filiale
+object network LAN-HQ
+ subnet 10.10.0.0 255.255.0.0
+ description Sede
+object network LAN-DC
+ subnet 10.40.0.0 255.255.0.0
+ description Datacenter
+object network SRV-NTP
+ fqdn ntp.example.org
+object network LAN-VECCHIA
+ subnet 10.24.40.0 255.255.255.0
+ description Rete del vecchio magazzino, dismessa
+object network DMZ-WEB01-BIS
+ host 10.24.30.10
+object service SVC-WEB-8443
+ service tcp destination eq 8443
+object-group network GRP-SEDI
+ network-object object LAN-HQ
+ network-object object LAN-DC
+object-group network GRP-ADMIN
+ network-object host 10.24.10.50
+ network-object host 10.24.10.51
+object-group network GRP-RETI-BR4
+ network-object 10.24.0.0 255.255.0.0
+object-group service GRP-WEB tcp
+ port-object eq www
+ port-object eq https
+ port-object eq 8443
+object-group service GRP-POSTA
+ service-object tcp destination eq smtp
+ service-object tcp destination eq 587
+ service-object object SVC-WEB-8443
+object-group icmp-type ICMP-ECHO
+ icmp-object echo
+ icmp-object echo-reply
+object-group protocol GRP-TCP-UDP
+ protocol-object tcp
+ protocol-object udp
+access-list OUTSIDE_IN remark Pubblicazione del web della DMZ
+access-list OUTSIDE_IN extended permit tcp any object DMZ-WEB01 object-group GRP-WEB
+access-list OUTSIDE_IN extended permit icmp any interface outside object-group ICMP-ECHO
+access-list OUTSIDE_IN extended permit ip object LAN-HQ object LAN-BR4
+access-list OUTSIDE_IN extended deny ip any any log
+access-list INSIDE_IN remark Uffici verso le sedi e verso Internet
+access-list INSIDE_IN extended permit ip object LAN-BR4 object-group GRP-SEDI
+access-list INSIDE_IN extended permit tcp object LAN-BR4 any object-group GRP-WEB
+access-list INSIDE_IN extended permit object-group GRP-TCP-UDP object LAN-BR4 any eq domain
+access-list INSIDE_IN extended permit tcp object-group GRP-ADMIN object DMZ-WEB01 eq ssh
+access-list INSIDE_IN extended permit tcp object LAN-BR4 host 10.24.30.10 eq https
+access-list INSIDE_IN extended permit tcp object LAN-BR4 any object-group GRP-POSTA
+access-list INSIDE_IN extended deny ip any any log
+access-list GUEST_IN extended deny ip any object-group GRP-SEDI
+access-list GUEST_IN extended deny ip any object-group GRP-RETI-BR4
+access-list GUEST_IN extended permit tcp any any object-group GRP-WEB
+access-list GUEST_IN extended permit udp any any eq domain
+access-list GUEST_IN extended permit tcp any host 10.24.30.10 eq www
+access-list DMZ_IN extended permit udp object DMZ-WEB01 object SRV-NTP eq ntp
+access-list DMZ_IN extended permit tcp object DMZ-WEB01 object LAN-DC eq 1514
+access-list DMZ_IN extended deny ip any any
+access-list DMZ_IN extended permit tcp object DMZ-WEB01 any eq smtp inactive
+access-list GLOBAL_ACL extended permit icmp object-group GRP-ADMIN any4
+access-list VPN-HQ extended permit ip object LAN-BR4 object LAN-HQ
+access-list VPN-HQ extended permit ip object NET-GUEST object LAN-HQ inactive
+pager lines 24
+logging enable
+logging timestamp
+logging buffered informational
+logging host inside 10.40.100.30
+mtu outside 1500
+mtu inside 1500
+mtu guest 1500
+mtu dmz 1500
+mtu management 1500
+no failover
+no monitor-interface service-module
+icmp unreachable rate-limit 1 burst-size 1
+no asdm history enable
+arp timeout 14400
+no arp permit-nonconnected
+arp rate-limit 16384
+nat (inside,outside) source static LAN-BR4 LAN-BR4 destination static LAN-HQ LAN-HQ no-proxy-arp route-lookup
+!
+object network LAN-BR4
+ nat (inside,outside) dynamic interface
+object network NET-GUEST
+ nat (guest,outside) dynamic interface
+object network DMZ-WEB01
+ nat (dmz,outside) static 192.0.2.51
+!
+nat (any,outside) after-auto source dynamic any interface
+access-group OUTSIDE_IN in interface outside
+access-group INSIDE_IN in interface inside
+access-group GUEST_IN in interface guest
+access-group DMZ_IN in interface dmz
+access-group GLOBAL_ACL global
+route outside 0.0.0.0 0.0.0.0 192.0.2.49 1
+route inside 10.24.40.0 255.255.255.0 10.24.10.254 1
+timeout xlate 3:00:00
+timeout pat-xlate 0:00:30
+timeout conn 1:00:00 half-closed 0:10:00 udp 0:02:00 sctp 0:02:00 icmp 0:00:02
+timeout floating-conn 0:00:00
+timeout conn-holddown 0:00:15
+timeout igp stale-route 0:01:10
+user-identity default-domain LOCAL
+aaa authentication ssh console LOCAL
+aaa authentication login-history
+http server enable
+http 10.24.99.0 255.255.255.0 management
+no snmp-server location
+no snmp-server contact
+snmp-server location Filiale 4 - armadio di rete
+crypto ipsec ikev2 ipsec-proposal AES256-SHA256
+ protocol esp encryption aes-256
+ protocol esp integrity sha-256
+crypto ipsec security-association pmtu-aging infinite
+crypto map OUTSIDE_MAP 10 match address VPN-HQ
+crypto map OUTSIDE_MAP 10 set pfs group14
+crypto map OUTSIDE_MAP 10 set peer 203.0.113.2
+crypto map OUTSIDE_MAP 10 set ikev2 ipsec-proposal AES256-SHA256
+crypto map OUTSIDE_MAP 10 set security-association lifetime seconds 3600
+crypto map OUTSIDE_MAP interface outside
+crypto ca trustpool policy
+crypto ikev2 policy 10
+ encryption aes-256
+ integrity sha256
+ group 14
+ prf sha256
+ lifetime seconds 86400
+crypto ikev2 enable outside
+telnet timeout 5
+ssh stricthostkeycheck
+ssh 10.24.99.0 255.255.255.0 management
+ssh timeout 5
+ssh version 2
+ssh key-exchange group dh-group14-sha256
+console timeout 0
+threat-detection basic-threat
+threat-detection statistics access-list
+no threat-detection statistics tcp-intercept
+ntp server 10.40.100.31 source inside
+dynamic-access-policy-record DfltAccessPolicy
+username admin password ***** pbkdf2 privilege 15
+group-policy GP-VPN-HQ internal
+group-policy GP-VPN-HQ attributes
+ vpn-tunnel-protocol ikev2
+tunnel-group 203.0.113.2 type ipsec-l2l
+tunnel-group 203.0.113.2 general-attributes
+ default-group-policy GP-VPN-HQ
+tunnel-group 203.0.113.2 ipsec-attributes
+ ikev2 remote-authentication pre-shared-key *****
+ ikev2 local-authentication pre-shared-key *****
+!
+class-map inspection_default
+ match default-inspection-traffic
+!
+!
+policy-map type inspect dns preset_dns_map
+ parameters
+  message-length maximum client auto
+  message-length maximum 512
+  no tcp-inspection
+policy-map global_policy
+ class inspection_default
+  inspect dns preset_dns_map
+  inspect ftp
+  inspect icmp
+  inspect sip
+!
+service-policy global_policy global
+prompt hostname context
+no call-home reporting anonymous
+Cryptochecksum:00000000000000000000000000000000
+: end

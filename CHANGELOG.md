@@ -4,6 +4,16 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-07
+
+### New
+- **Cisco ASA** (#47): the configuration of an ASA (9.x) is read with the views of a FortiGate: interfaces with nameif and security level, the access lists applied with `access-group` as rules in the order the ASA evaluates them (inbound, global, outbound), each with its access list and its line, objects and groups (the addresses written in the rules are not listed as objects), routing, and IPsec VPN from crypto maps and VTIs. A new **NAT** tab lists the twice NAT and object NAT rules in their real order (manual, automatic, after-auto), with the source and destination before and after; the Excel export has them too.
+- **Flow lookup on the ASA** (#47): the un-NAT of the destination, the inbound and global access lists, the security levels when the ingress interface has no access list (with `same-security-traffic` for equal levels), the outbound access list and the source NAT (PAT on the interface, static and identity NAT). Across the sites, the flow goes through the crypto maps of the ASA as tunnels.
+- **Cleanup and comparison of the ASA** (#47): shadowed, redundant and partly covered rules, unused and duplicate objects, as on a FortiGate; two versions of an ASA are compared rule by rule and NAT rule by NAT rule.
+- **Shows of the ASA** (#47): `show version`, `show interface ip brief`, `show route` and `show crypto ipsec sa`. On the map, the tunnel between an ASA and a FortiGate is verified like the others, proposal by proposal.
+- **Fronts of the ASA and the Firepower** (#47): the ASA 5500 and 5500-X and the Firepower 1000 to 4200 of the NetBox devicetype-library are in the racks.
+- **Examples** (#47): branch 4 with an ASA 5508-X and its session log, linked to the head office by a static tunnel.
+
 ## [0.13.0] - 2026-12-05
 
 ### New
