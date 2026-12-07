@@ -1,3 +1,4 @@
+import { detectCheckpointJson, detectGaia } from './checkpoint';
 import { detectAsa, detectCiscoSb, detectCiscoSyntax, detectIos, detectNxos } from './cisco';
 import { detectFortiosHeader, detectFortiosSyntax } from './fortios';
 import { detectShowSignature, detectShowWithPrompts, findPrompts, isConfigDump } from './show';
@@ -11,10 +12,12 @@ const CONFIG_DETECTORS = [
   detectFortiosHeader,
   detectCiscoSb,
   detectAsa,
+  detectGaia,
   detectNxos,
   detectIos,
   detectFortiosSyntax,
   detectCiscoSyntax,
+  detectCheckpointJson,
 ];
 
 /**
