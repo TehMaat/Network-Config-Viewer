@@ -26,6 +26,16 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
   { id: 'show ip arp', words: [['show', 'ip', 'arp']] },
   { id: 'show arp', words: [['show', 'arp']] },
   { id: 'show power inline', words: [['show', 'power', 'inline']] },
+  // Cisco ASA (#45, part 1).
+  {
+    id: 'show interface ip brief',
+    words: [
+      ['show', 'interface', 'ip', 'brief'],
+      ['show', 'ip', 'interface', 'brief'],
+    ],
+  },
+  { id: 'show route', words: [['show', 'route']] },
+  { id: 'show crypto ipsec sa', words: [['show', 'crypto', 'ipsec', 'sa']] },
   { id: 'get system status', words: [['get', 'system', 'status']] },
   { id: 'get system interface physical', words: [['get', 'system', 'interface', 'physical']] },
   { id: 'get vpn ipsec tunnel summary', words: [['get', 'vpn', 'ipsec', 'tunnel', 'summary']] },

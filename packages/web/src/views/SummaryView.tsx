@@ -74,8 +74,12 @@ export function SummaryView({ model, detection, shows }: Props) {
         ['interfaces', model.interfaces.length],
         ['vlanInterfaces', model.interfaces.filter((i) => i.vlanId !== undefined).length],
         ['policies', sum((c) => c.policies.length)],
-        ['addresses', sum((c) => c.addresses.filter((a) => !a.builtin).length)],
+        ['addresses', sum((c) => c.addresses.filter((a) => !a.builtin && !a.inline).length)],
         ['vips', sum((c) => c.vips.length)],
+        // NAT as rules of its own (ASA); on a FortiGate it is in the policies and the VIPs.
+        ...(model.contexts.some((c) => c.natRules)
+          ? [['natRules', sum((c) => c.natRules?.length ?? 0)] as [string, number]]
+          : []),
         ['statics', sum((c) => c.routing.statics.length)],
         ['tunnels', sum((c) => c.ipsec.length)],
         [

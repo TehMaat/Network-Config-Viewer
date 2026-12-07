@@ -50,6 +50,7 @@ import { CleanupView } from '../views/CleanupView';
 import { CompareView } from '../views/CompareView';
 import { FortiSwitchView, WifiView } from '../views/ManagedViews';
 import { FirewallVlansView, InterfacesView } from '../views/InterfacesView';
+import { NatView } from '../views/NatView';
 import { ObjectsView } from '../views/ObjectsView';
 import { PoliciesView } from '../views/PoliciesView';
 import { SdwanView } from '../views/SdwanView';
@@ -128,6 +129,7 @@ type Tab =
   | 'interfaces'
   | 'vlans'
   | 'policies'
+  | 'nat'
   | 'objects'
   | 'acls'
   | 'cleanup'
@@ -144,6 +146,7 @@ const PER_CONTEXT: Tab[] = [
   'interfaces',
   'vlans',
   'policies',
+  'nat',
   'objects',
   'routing',
   'vpn',
@@ -162,6 +165,9 @@ function tabsFor(model: DeviceModel): Tab[] {
       'cleanup',
       'routing',
     ];
+    // NAT written as rules of its own (ASA), not inside the policies (#47).
+    if (model.contexts.some((c) => c.natRules?.length))
+      tabs.splice(tabs.indexOf('objects'), 0, 'nat');
     if (model.contexts.some((c) => c.ipsec.length > 0)) tabs.push('vpn');
     if (model.contexts.some((c) => c.sdwan)) tabs.push('sdwan');
     // What the FortiGate manages (#15, part 4).
@@ -474,6 +480,8 @@ function TextView({
             initialPolicy={focus?.policy ?? null}
           />
         );
+      case 'nat':
+        return <NatView context={context} />;
       case 'objects':
         return <ObjectsView context={context} />;
       case 'acls':

@@ -11,6 +11,8 @@ import type {
   DeviceModel,
   FirewallPolicy,
   LogicalContext,
+  NatRule,
+  NatSide,
   PolicyRoute,
   SdwanRule,
   ServiceObject,
@@ -84,7 +86,12 @@ export type FirewallDecision =
   | { kind: 'local-in'; interface: string }
   | { kind: 'local-out'; interface: string }
   | { kind: 'no-route' }
-  | { kind: 'blackhole' };
+  | { kind: 'blackhole' }
+  /**
+   * No rule applies to the interface the flow comes in from: the security levels decide (ASA),
+   * from a higher to a lower level the flow passes. "pass" is null when a level is not known.
+   */
+  | { kind: 'security-level'; from?: number; to?: number; pass: boolean | null };
 
 export type Verdict = 'accept' | 'deny' | 'unknown';
 
@@ -103,6 +110,15 @@ export interface FirewallLookup {
   egress: InterfaceChoice;
   /** The VIP that changes the destination of the flow, before the policies. */
   vip?: { vip: Vip; destination: string; port?: number };
+  /**
+   * The NAT rules of a firewall with a NAT table (ASA): the one that changes the destination
+   * before the rules ("un-NAT"), and the one that translates the source of an accepted flow.
+   * "identity" when the rule keeps the address as it is.
+   */
+  nat?: {
+    destination?: { rule: NatRule; destination: string; identity?: boolean };
+    source?: { rule: NatRule; address?: string; identity?: boolean };
+  };
   /** The policies evaluated, in order, up to the one that decides. */
   steps: PolicyStep[];
   decision: FirewallDecision;
@@ -130,7 +146,9 @@ function interfaceCheck(
   candidates: readonly string[],
   ctx: LogicalContext,
 ): PolicyCheck {
-  if (names.includes('any')) return { field, result: 'yes', why: ['any'], names: [] };
+  // No interface in the rule: it applies to all of them (ASA global rules, outbound ACLs).
+  if (names.length === 0 || names.includes('any'))
+    return { field, result: 'yes', why: ['any'], names: [] };
   if (candidates.length === 0)
     return { field, result: 'maybe', why: ['unknown-interface'], names: [] };
   const results = candidates.map((c) => {
@@ -558,6 +576,156 @@ function ruleInterfaces(rule: SdwanRule, ctx: LogicalContext): string[] {
   return [...out];
 }
 
+// ---- NAT rules (ASA) -----------------------------------------------------------------
+
+/** Whether a side of a NAT rule holds an IP: no names is any. */
+function natSideHas(
+  side: NatSide | undefined,
+  ip: number,
+  ctx: LogicalContext,
+  model: DeviceModel,
+): boolean {
+  if (!side || side.interface) return false;
+  if (side.names.length === 0) return true;
+  return addressList(side.names, ip, ctx, model).result === 'yes';
+}
+
+/** The first address of a side: the base of a one to one translation. */
+function natSideBase(side: NatSide | undefined, ctx: LogicalContext): number | null {
+  if (!side || side.names.length === 0) return null;
+  const a = resolveAddress(side.names[0]!, ctx).addresses[0];
+  if (a?.subnet) return ipToInt(a.subnet.ip);
+  if (a?.range) return ipToInt(a.range.start);
+  return null;
+}
+
+/** Whether the interfaces of the flow are the one of the rule (a zone or nameif); none: any. */
+function natInterface(
+  name: string | undefined,
+  candidates: readonly string[],
+  ctx: LogicalContext,
+): boolean {
+  if (!name || candidates.length === 0) return true;
+  return candidates.every((c) => aliases(ctx, c).has(name));
+}
+
+function translate(
+  ip: number,
+  from: NatSide | undefined,
+  to: NatSide | undefined,
+  ctx: LogicalContext,
+) {
+  const a = natSideBase(from, ctx);
+  const b = natSideBase(to, ctx);
+  return a === null || b === null ? null : b + (ip - a);
+}
+
+/** The NAT rule that changes the destination before the rules, and the new destination. */
+export function destinationNat(
+  ctx: LogicalContext,
+  model: DeviceModel,
+  source: number,
+  destination: number,
+  ingress: readonly string[],
+): { rule: NatRule; destination: number; identity?: boolean } | null {
+  const rules = [...(ctx.natRules ?? [])]
+    .filter((r) => r.enabled)
+    .sort((a, b) => a.order - b.order);
+  for (const rule of rules) {
+    // The reverse of a static translation of the source: the mapped address is reached.
+    if (
+      rule.type === 'static' &&
+      natInterface(rule.mappedInterface, ingress, ctx) &&
+      rule.translatedSource &&
+      rule.translatedSource.names.length > 0 &&
+      natSideHas(rule.translatedSource, destination, ctx, model) &&
+      (!rule.translatedDestination || natSideHas(rule.translatedDestination, source, ctx, model))
+    ) {
+      if (rule.identity) return { rule, destination, identity: true };
+      const real = translate(destination, rule.translatedSource, rule.originalSource, ctx);
+      if (real !== null) return { rule, destination: real };
+    }
+    // A translation of the destination (twice NAT), in the direction it is written.
+    if (
+      rule.originalDestination &&
+      natInterface(rule.realInterface, ingress, ctx) &&
+      natSideHas(rule.originalSource, source, ctx, model) &&
+      natSideHas(rule.originalDestination, destination, ctx, model)
+    ) {
+      if (rule.identity) return { rule, destination, identity: true };
+      const real = translate(
+        destination,
+        rule.originalDestination,
+        rule.translatedDestination,
+        ctx,
+      );
+      if (real !== null) return { rule, destination: real };
+    }
+  }
+  return null;
+}
+
+/** The NAT rule that translates the source of an accepted flow, and the new source. */
+export function sourceNat(
+  ctx: LogicalContext,
+  model: DeviceModel,
+  source: number,
+  destination: number,
+  ingress: readonly string[],
+  egress: readonly string[],
+): { rule: NatRule; address?: string; identity?: boolean } | null {
+  const rules = [...(ctx.natRules ?? [])]
+    .filter((r) => r.enabled)
+    .sort((a, b) => a.order - b.order);
+  for (const rule of rules) {
+    if (!natInterface(rule.realInterface, ingress, ctx)) continue;
+    if (!natInterface(rule.mappedInterface, egress, ctx)) continue;
+    if (!natSideHas(rule.originalSource, source, ctx, model)) continue;
+    if (
+      rule.translatedDestination &&
+      !natSideHas(rule.translatedDestination, destination, ctx, model)
+    )
+      continue;
+    if (rule.identity || !rule.translatedSource) return { rule, identity: true };
+    if (rule.translatedSource.interface) {
+      const out = egress.length === 1 ? egress[0] : undefined;
+      const ip = model.interfaces.find((i) => i.name === out)?.ipv4[0]?.ip;
+      return { rule, ...(ip ? { address: ip } : {}) };
+    }
+    const mapped =
+      rule.type === 'static'
+        ? translate(source, rule.originalSource, rule.translatedSource, ctx)
+        : natSideBase(rule.translatedSource, ctx);
+    return { rule, ...(mapped !== null ? { address: intToIp(mapped) } : {}) };
+  }
+  return null;
+}
+
+/** The security levels of the ASA, when no access list applies to the ingress interface. */
+function securityLevelDecision(
+  ctx: LogicalContext,
+  model: DeviceModel,
+  ingress: readonly string[],
+  egress: readonly string[],
+): FirewallDecision {
+  const level = (names: readonly string[]) =>
+    names.length === 1
+      ? model.interfaces.find((i) => i.name === names[0])?.securityLevel
+      : undefined;
+  const from = level(ingress);
+  const to = level(egress);
+  const base = {
+    kind: 'security-level' as const,
+    ...(from !== undefined ? { from } : {}),
+    ...(to !== undefined ? { to } : {}),
+  };
+  if (from === undefined || to === undefined) return { ...base, pass: null };
+  const same = ctx.sameSecurity;
+  if (ingress[0] === egress[0]) return { ...base, pass: !!same?.intraInterface };
+  if (from === to) return { ...base, pass: !!same?.interInterface };
+  return { ...base, pass: from > to };
+}
+
 // ---- The lookup ----------------------------------------------------------------------
 
 function interfaceContext(model: DeviceModel, name: string): string | undefined {
@@ -618,7 +786,19 @@ export function lookupFirewall(
 
   // 2. The VIP: the destination changes before the routing and the policies.
   const vipHit = findVip(ctx, originalDestination, flow.protocol, flow.port, ingress.interfaces);
-  const destination = vipHit ? vipHit.mapped : originalDestination;
+  const natHit = vipHit
+    ? null
+    : destinationNat(ctx, model, source, originalDestination, ingress.interfaces);
+  const destination = vipHit ? vipHit.mapped : natHit ? natHit.destination : originalDestination;
+  const nat: NonNullable<FirewallLookup['nat']> = {};
+  if (natHit) {
+    nat.destination = {
+      rule: natHit.rule,
+      destination: intToIp(natHit.destination),
+      ...(natHit.identity ? { identity: true } : {}),
+    };
+  }
+  const withNat = () => (nat.destination || nat.source ? { nat } : {});
   const port = vipHit?.port ?? flow.port;
   if (vipHit && vipHit.port !== undefined && vipHit.port !== flow.port)
     notes.push({ code: 'vip-port', names: [String(flow.port), String(vipHit.port)] });
@@ -643,6 +823,7 @@ export function lookupFirewall(
         egress: { interfaces: [], how: 'none' },
         decision: { kind: 'local-in', interface: local },
         ...(vip ? { vip } : {}),
+        ...withNat(),
       });
     }
     egress = { interfaces: [], how: 'none' };
@@ -679,6 +860,7 @@ export function lookupFirewall(
           egress: { ...egress, route },
           decision: { kind: 'no-route' },
           ...(vip ? { vip } : {}),
+          ...withNat(),
         });
       }
       if (route.routes.every((r) => r.blackhole)) {
@@ -687,6 +869,7 @@ export function lookupFirewall(
           egress: { ...egress, route },
           decision: { kind: 'blackhole' },
           ...(vip ? { vip } : {}),
+          ...withNat(),
         });
       }
       egress = { interfaces: route.interfaces, how: 'route', route };
@@ -719,33 +902,48 @@ export function lookupFirewall(
   )
     notes.push({ code: 'egress-several', names: egress.interfaces });
 
-  // 4. The policies, in their real order.
+  // 4. The policies, in their real order: first those of the way in, then (ASA) those of the
+  // way out, only for what the first let through.
   const steps: PolicyStep[] = [];
   const uncertain: FirewallPolicy[] = [];
   let decision: FirewallDecision | null = null;
-  const policies = [...ctx.policies].sort((a, b) => a.order - b.order);
-  for (const policy of policies) {
-    const step = evaluatePolicy(
-      policy,
-      ctx,
-      model,
-      {
-        source,
-        destination,
-        protocol: flow.protocol,
-        ...(port !== undefined ? { port } : {}),
-        ...(flow.sourcePort !== undefined ? { sourcePort: flow.sourcePort } : {}),
-      },
-      ingress.interfaces,
-      egress.interfaces,
-      vipHit ? { vip: vipHit.vip, mapped: vipHit.mapped } : undefined,
-    );
-    steps.push(step);
-    if (step.result === 'maybe') uncertain.push(policy);
-    if (step.result === 'yes') {
-      decision = { kind: 'policy', policy };
-      break;
+  const flowValues = {
+    source,
+    destination,
+    protocol: flow.protocol,
+    ...(port !== undefined ? { port } : {}),
+    ...(flow.sourcePort !== undefined ? { sourcePort: flow.sourcePort } : {}),
+  };
+  const evaluate = (list: FirewallPolicy[]): FirewallPolicy | null => {
+    for (const policy of list) {
+      const step = evaluatePolicy(
+        policy,
+        ctx,
+        model,
+        flowValues,
+        ingress.interfaces,
+        egress.interfaces,
+        vipHit ? { vip: vipHit.vip, mapped: vipHit.mapped } : undefined,
+      );
+      steps.push(step);
+      if (step.result === 'maybe') uncertain.push(policy);
+      if (step.result === 'yes') return policy;
     }
+    return null;
+  };
+  const sorted = [...ctx.policies].sort((a, b) => a.order - b.order);
+  const inbound = sorted.filter((p) => p.stage !== 'out');
+  const outbound = sorted.filter((p) => p.stage === 'out');
+  const hit = evaluate(inbound);
+  if (hit) decision = { kind: 'policy', policy: hit };
+  if (!decision && ctx.implicit === 'security-level') {
+    // Without a rule for the ingress interface (nor a global one), the security levels decide.
+    const bound = inbound.some(
+      (p) =>
+        p.srcintf.length === 0 ||
+        interfaceCheck('srcintf', p.srcintf, ingress.interfaces, ctx).result !== 'no',
+    );
+    if (!bound) decision = securityLevelDecision(ctx, model, ingress.interfaces, egress.interfaces);
   }
   if (!decision) {
     // Interfaces of the same zone with "intrazone allow" talk without a policy.
@@ -758,10 +956,28 @@ export function lookupFirewall(
     );
     decision = zone ? { kind: 'intrazone', zone: zone.name } : { kind: 'implicit-deny' };
   }
+  if (verdictOf(decision) === 'accept' && outbound.length > 0) {
+    const bound = outbound.filter(
+      (p) =>
+        p.dstintf.length === 0 ||
+        interfaceCheck('dstintf', p.dstintf, egress.interfaces, ctx).result !== 'no',
+    );
+    if (bound.length > 0) {
+      const out = evaluate(bound);
+      if (!out) decision = { kind: 'implicit-deny' };
+      else if (out.action === 'deny') decision = { kind: 'policy', policy: out };
+    }
+  }
+  // 5. The source NAT of an accepted flow (NAT table).
+  if (verdictOf(decision) === 'accept' && ctx.natRules) {
+    const snat = sourceNat(ctx, model, source, destination, ingress.interfaces, egress.interfaces);
+    if (snat) nat.source = snat;
+  }
   return result({
     ingress,
     egress,
     ...(vip ? { vip } : {}),
+    ...withNat(),
     steps,
     uncertain,
     decision,
@@ -774,6 +990,8 @@ function verdictOf(decision: FirewallDecision): Verdict {
       return decision.policy.action === 'deny' ? 'deny' : 'accept';
     case 'intrazone':
       return 'accept';
+    case 'security-level':
+      return decision.pass === null ? 'unknown' : decision.pass ? 'accept' : 'deny';
     case 'implicit-deny':
     case 'no-route':
     case 'blackhole':

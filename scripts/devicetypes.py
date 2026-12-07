@@ -21,7 +21,8 @@ from pathlib import Path
 
 import yaml
 
-# The series the app reads: FortiGate, FortiWiFi, FortiSwitch; Catalyst and Cisco Small Business.
+# The series the app reads: FortiGate, FortiWiFi, FortiSwitch; Catalyst, Cisco Small Business,
+# ASA and the Firepower that run it.
 SERIES = {
     "Fortinet": [r"FG-", r"FGR-", r"FWF-", r"FS-", r"fortigate-"],
     "Cisco": [
@@ -35,6 +36,13 @@ SERIES = {
         r"SG550X",
         r"CBS250-",
         r"CBS350-",
+        r"ASA55",
+        r"FPR1010",
+        r"FPR11",
+        r"FPR21",
+        r"FPR31",
+        r"FPR41",
+        r"FPR42",
     ],
 }
 
@@ -110,6 +118,10 @@ def main() -> None:
             if not ports:
                 continue
             key = str(data.get("part_number") or path.stem).upper()
+            # The part numbers of the ASA in the library are not uniform (ASA5516X-K8, ASA5525):
+            # the model is what show version writes, with -X.
+            if path.stem.startswith("ASA"):
+                key = str(data["model"]).upper()
             entry = {
                 "name": f"{data['manufacturer']} {data['model']}",
                 "u": data.get("u_height", 1),

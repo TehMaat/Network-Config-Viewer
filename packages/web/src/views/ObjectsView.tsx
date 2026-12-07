@@ -48,9 +48,22 @@ function usageText(use: ObjectUse, t: TFunction): string {
       return t('objects.use.policy', { id: use.id });
     case 'sdwan-rule':
       return t('objects.use.sdwanRule', { id: use.id });
+    case 'nat':
+      return t('objects.use.nat', { id: use.id });
+    case 'acl':
+      return t('objects.use.acl', { id: use.id });
     default:
       return use.name;
   }
+}
+
+/** The objects of a VDOM without those written inside the rules (ASA inline addresses). */
+export function visibleObjects(context: LogicalContext) {
+  return {
+    addresses: context.addresses.filter((a) => !a.inline),
+    services: context.services.filter((s) => !s.inline),
+    serviceGroups: context.serviceGroups.filter((g) => !g.inline),
+  };
 }
 
 /** The rows of one kind of objects, as the table and the Excel file show them. */
@@ -70,9 +83,11 @@ export function objectRows(kind: ObjectKind, context: LogicalContext, t: TFuncti
     builtin,
     src,
   });
+  // Addresses and services written in the rules themselves (ASA) are not objects.
+  const lists = visibleObjects(context);
   switch (kind) {
     case 'addresses':
-      return context.addresses.map((a: AddressObject) =>
+      return lists.addresses.map((a: AddressObject) =>
         row(
           a.name,
           t(`objects.addressType.${a.type}`, { defaultValue: a.type }),
@@ -99,11 +114,11 @@ export function objectRows(kind: ObjectKind, context: LogicalContext, t: TFuncti
         ),
       );
     case 'services':
-      return context.services.map((s: ServiceObject) =>
+      return lists.services.map((s: ServiceObject) =>
         row(s.name, s.category ?? '', serviceText(s).join(' '), s.comment, !!s.builtin, s.src),
       );
     case 'serviceGroups':
-      return context.serviceGroups.map((g: ServiceGroup) =>
+      return lists.serviceGroups.map((g: ServiceGroup) =>
         row(g.name, t('objects.group'), g.members.join(', '), g.comment, false, g.src),
       );
     case 'vips':
@@ -192,11 +207,12 @@ export function ObjectsView({ context }: { context: LogicalContext }) {
   );
 
   const current = rows.find((r) => r.name === selected) ?? null;
+  const lists = visibleObjects(context);
   const counts: Record<ObjectKind, number> = {
-    addresses: context.addresses.length,
+    addresses: lists.addresses.length,
     groups: context.addressGroups.length,
-    services: context.services.length,
-    serviceGroups: context.serviceGroups.length,
+    services: lists.services.length,
+    serviceGroups: lists.serviceGroups.length,
     vips: context.vips.length,
     ippools: context.ippools.length,
   };

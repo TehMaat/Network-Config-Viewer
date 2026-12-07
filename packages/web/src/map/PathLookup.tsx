@@ -25,7 +25,13 @@ import {
 import type { TFunction } from 'i18next';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FirewallResult, FlowForm, policyLabel, SwitchResult } from '../views/FlowLookup';
+import {
+  FirewallResult,
+  FlowForm,
+  policyLabel,
+  securityLevelText,
+  SwitchResult,
+} from '../views/FlowLookup';
 import type { MapTrace } from '../state/infra';
 import { DeviceViewContext, sourceRange, useDeviceView, type DeviceViewApi } from '../views/source';
 
@@ -389,6 +395,8 @@ function decisionText(hop: PathHop, t: TFunction): string {
       case 'local-in':
       case 'local-out':
         return t(`pathLookup.decision.${d.kind}`, { interface: d.interface });
+      case 'security-level':
+        return securityLevelText(d, t);
       default:
         return t(`pathLookup.decision.${d.kind}`);
     }

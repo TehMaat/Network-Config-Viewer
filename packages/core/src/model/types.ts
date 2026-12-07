@@ -135,6 +135,13 @@ export interface Interface extends Element {
   allowAccess?: string[];
   addressingMode?: string;
   remoteIp?: Ipv4Address;
+  /**
+   * Logical name of the interface on firewalls that name them apart from the port (Cisco ASA
+   * "nameif"): rules, routes and NAT use it. The interface is also a zone of that name.
+   */
+  nameif?: string;
+  /** Cisco ASA: 0-100; without access lists, traffic passes from a higher to a lower level. */
+  securityLevel?: number;
 }
 
 // ---- Access lists and object groups (switches) ---------------------------------------
@@ -326,6 +333,11 @@ export interface AddressObject extends Element {
   comment?: string;
   /** Predefined object, not written in the file. */
   builtin?: boolean;
+  /**
+   * Written inside a rule or a group, not defined on its own ("host 192.0.2.1" in an ASA
+   * access list): never unused, never a duplicate, not in the lists of objects.
+   */
+  inline?: boolean;
 }
 
 export interface AddressGroup extends Element {
@@ -359,12 +371,16 @@ export interface ServiceObject extends Element {
   category?: string;
   comment?: string;
   builtin?: boolean;
+  /** Written inside a rule or a group ("tcp eq 443"): see AddressObject.inline. */
+  inline?: boolean;
 }
 
 export interface ServiceGroup extends Element {
   name: string;
   members: string[];
   comment?: string;
+  /** Written inside a rule ("tcp-udp eq 53"): see AddressObject.inline. */
+  inline?: boolean;
 }
 
 export interface Zone extends Element {
@@ -380,8 +396,22 @@ export interface FirewallPolicy extends Element {
   name?: string;
   uuid?: string;
   enabled: boolean;
+  /** Interfaces or zones the flow comes in from; empty: any. */
   srcintf: string[];
+  /** Interfaces or zones the flow goes out of; empty: any. */
   dstintf: string[];
+  /**
+   * When the rule is evaluated: "in" (the default) when the flow comes in, as the FortiOS
+   * policies and the inbound access lists of an ASA; "out" when it goes out (outbound access
+   * lists), only for the flows the "in" rules let through.
+   */
+  stage?: 'in' | 'out';
+  /** The rulebase the rule belongs to: the name of the ASA access list. */
+  ruleset?: string;
+  /** Where the rulebase is applied, as written: "in interface outside", "global". */
+  binding?: string;
+  /** The rule as written, for the rules that are one line: it tells it apart between versions. */
+  text?: string;
   srcaddr: string[];
   dstaddr: string[];
   srcaddrNegate: boolean;
@@ -414,6 +444,47 @@ export interface Vip extends Element {
   extport?: string;
   mappedport?: string;
   comment?: string;
+}
+
+/** A side of a NAT rule: names of addresses or services, or the interface address. */
+export interface NatSide {
+  /** Names of addresses (or of services for the service side); empty: any. */
+  names: string[];
+  /** The address of the interface the flow goes out of (PAT on the interface). */
+  interface?: boolean;
+}
+
+/**
+ * A NAT rule of a firewall with NAT in its own ordered table (#45): ASA object and twice NAT,
+ * and later the NAT rulebases of the other vendors. FortiOS keeps its VIPs and IP pools.
+ */
+export interface NatRule extends Element {
+  /** Position in the evaluation order (1 = first evaluated). */
+  order: number;
+  /**
+   * ASA: "manual" (twice NAT, section 1), "auto" (object NAT, section 2), "after-auto"
+   * (section 3). The other vendors use "manual".
+   */
+  section: 'manual' | 'auto' | 'after-auto';
+  /** static (both ways, one to one), dynamic (outbound only, many to one or to a pool). */
+  type: 'static' | 'dynamic';
+  /** The object the rule is defined in (ASA object NAT). */
+  object?: string;
+  /** Interface (or zone) of the real addresses, and of the translated ones; absent: any. */
+  realInterface?: string;
+  mappedInterface?: string;
+  originalSource: NatSide;
+  /** Absent: the source is not translated. */
+  translatedSource?: NatSide;
+  originalDestination?: NatSide;
+  translatedDestination?: NatSide;
+  originalService?: string;
+  translatedService?: string;
+  /** Translated to itself: the rule only keeps other rules away ("identity NAT"). */
+  identity?: boolean;
+  enabled: boolean;
+  description?: string;
+  text: string;
 }
 
 export interface IpPool extends Element {
@@ -536,6 +607,15 @@ export interface LogicalContext {
   objectGroups: ObjectGroup[];
   /** FortiOS central NAT: NAT is in its own tables, not in the policies (#20). */
   centralNat?: boolean;
+  /** NAT rules in their own ordered table (ASA). */
+  natRules?: NatRule[];
+  /**
+   * What decides when no rule applies to the interface the flow comes in from: "deny" (the
+   * default) or "security-level" (ASA: from a higher to a lower level the flow passes).
+   */
+  implicit?: 'deny' | 'security-level';
+  /** ASA "same-security-traffic permit": between interfaces of the same level, and within one. */
+  sameSecurity?: { interInterface: boolean; intraInterface: boolean };
 }
 
 export interface StackMember extends Element {
@@ -704,9 +784,12 @@ export interface DeviceModel {
   warnings: ModelWarning[];
 }
 
-/** A FortiGate, not a switch: a FortiSwitch is a Fortinet switch (#41). */
+/** The systems of firewalls: their rules are policies, and the map draws them as firewalls. */
+export const FIREWALL_OS: readonly OsId[] = ['fortios', 'asa'];
+
+/** A firewall, not a switch: a FortiSwitch is a Fortinet switch (#41). */
 export function isFirewall(model: Pick<DeviceModel, 'vendor' | 'os'>): boolean {
-  return model.vendor === 'fortinet' && model.os !== 'fortiswitchos';
+  return FIREWALL_OS.includes(model.os);
 }
 
 export function emptyRouting(): Routing {

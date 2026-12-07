@@ -74,6 +74,20 @@ const ciscoVersion: ReadFn = (r) => {
       r.state.hostname ??= m[1]!;
       r.state.uptime ??= m[2]!.trim();
       read = true;
+    } else if ((m = /^Cisco Adaptive Security Appliance Software Version\s+(\S+)/.exec(line))) {
+      r.state.version ??= m[1]!;
+      read = true;
+    } else if ((m = /^(\S+) up (\d+ (?:days?|hours?|mins?|secs?).*)$/.exec(line))) {
+      // ASA: "FW-BR4 up 41 days 3 hours".
+      r.state.hostname ??= m[1]!;
+      r.state.uptime ??= m[2]!.trim();
+      read = true;
+    } else if ((m = /^Hardware:\s+([^,\s]+),/.exec(line))) {
+      r.state.model ??= m[1]!;
+      read = true;
+    } else if ((m = /^Serial Number:\s*(\S+)/.exec(line))) {
+      if (!r.state.serials.includes(m[1]!)) r.state.serials.push(m[1]!);
+      read = true;
     } else if ((m = /^Cisco IOS XE Software, Version\s+(\S+)/.exec(line))) {
       r.state.version ??= m[1]!;
       read = true;
@@ -1064,7 +1078,121 @@ const fortiSwitchPoe: ReadFn = (r) => {
   return read;
 };
 
+// ---- Cisco ASA (#45, part 1) ----------------------------------------------------------
+
+/** "show interface ip brief" (ASA) and "show ip interface brief" (IOS): status of the ports. */
+const ipInterfaceBrief: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m =
+      /^(\S+)\s+(\S+)\s+(?:YES|NO)\s+\S+\s+(up|down|administratively down|deleted)\s+(up|down)\s*$/.exec(
+        r.lines[i]!,
+      );
+    if (!m || m[1] === 'Interface') continue;
+    const admin = m[3]!;
+    const status: PortStatus =
+      admin === 'administratively down' || admin === 'deleted'
+        ? 'disabled'
+        : admin === 'up' && m[4] === 'up'
+          ? 'up'
+          : 'down';
+    r.state.ports.push({
+      name: iface(m[1]!),
+      status,
+      statusText: `${admin}/${m[4]}`,
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/**
+ * "show route" of the ASA: networks with their mask, the interface by its logical name
+ * ("outside"), which the routing resolves to the port.
+ */
+const asaRoutes: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    const m =
+      /^([A-Z][A-Za-z0-9]*\*?(?: [A-Z0-9]{1,2})?)\s+(\d+\.\d+\.\d+\.\d+) (\d+\.\d+\.\d+\.\d+)\s+(?:\[(\d+)\/(\d+)\] via (\S+?),\s*(?:\S+,\s*)?(\S+)|is directly connected,\s*(\S+))\s*$/.exec(
+        line,
+      );
+    if (!m) continue;
+    const len = m[3]!
+      .split('.')
+      .reduce((n, o) => n + (Number(o) >>> 0).toString(2).replace(/0/g, '').length, 0);
+    const code = m[1]!.replace('*', '').trim();
+    r.state.routes.push({
+      code,
+      prefix: `${m[2]}/${len}`,
+      ...(m[4] ? { distance: Number(m[4]), metric: Number(m[5]) } : {}),
+      ...(m[6] ? { gateway: m[6] } : {}),
+      interface: m[7] ?? m[8]!,
+      selected: true,
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/** "show crypto ipsec sa": the security associations of every crypto map entry and peer. */
+const asaIpsecSa: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  let current: { map: string; seq: string; start: number } | null = null;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    let m: RegExpExecArray | null;
+    if ((m = /^\s*Crypto map tag:\s*([^,\s]+),\s*seq num:\s*(\d+)/.exec(line))) {
+      current = { map: m[1]!, seq: m[2]!, start: i };
+      continue;
+    }
+    if (current && (m = /^\s*current_peer:\s*(\S+)/.exec(line))) {
+      const name = `${current.map} ${current.seq}`;
+      let end = i;
+      let tx: number | undefined;
+      let rx: number | undefined;
+      for (let j = i + 1; j <= b && j <= i + 12; j++) {
+        const t = /#pkts encaps:\s*(\d+)/.exec(r.lines[j]!);
+        const d = /#pkts decaps:\s*(\d+)/.exec(r.lines[j]!);
+        if (t) tx = Number(t[1]);
+        if (d) {
+          rx = Number(d[1]);
+          end = j;
+        }
+      }
+      const existing = r.state.tunnels.find((t) => t.instance === name);
+      if (existing) {
+        existing.selectorsTotal++;
+        existing.selectorsUp++;
+        existing.src = [...existing.src, ...span(current.start, end)];
+      } else {
+        r.state.tunnels.push({
+          name,
+          instance: name,
+          remote: m[1]!,
+          selectorsTotal: 1,
+          selectorsUp: 1,
+          ...(rx !== undefined ? { rxPackets: rx } : {}),
+          ...(tx !== undefined ? { txPackets: tx } : {}),
+          src: span(current.start, end),
+        });
+      }
+      read = true;
+    }
+  }
+  return read;
+};
+
 const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
+  'show interface ip brief': ipInterfaceBrief,
+  'show route': asaRoutes,
+  'show crypto ipsec sa': asaIpsecSa,
   'show version': ciscoVersion,
   'show inventory': ciscoInventory,
   'show interfaces status': ciscoInterfacesStatus,

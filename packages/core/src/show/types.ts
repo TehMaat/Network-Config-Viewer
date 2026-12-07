@@ -28,6 +28,10 @@ export type ShowCommandId =
   | 'show ip arp'
   | 'show arp'
   | 'show power inline'
+  // Cisco ASA (#45, part 1); "show ip interface brief" of IOS has the same columns.
+  | 'show interface ip brief'
+  | 'show route'
+  | 'show crypto ipsec sa'
   | 'get system status'
   | 'get system interface physical'
   | 'get vpn ipsec tunnel summary'

@@ -18,6 +18,7 @@ import {
   type ModelWarningCode,
 } from '@ncv/core';
 import type { TFunction } from 'i18next';
+import { natRows } from '../views/NatView';
 import { OBJECT_KINDS, objectRows } from '../views/ObjectsView';
 import {
   bindingText,
@@ -173,12 +174,14 @@ function firewallSheets(model: DeviceModel, state: DeviceState | null, t: TFunct
     for (const z of c.zones) for (const i of z.interfaces) zoneOf.set(i, z.name);
     for (const m of c.sdwan?.members ?? []) if (m.zone) zoneOf.set(m.interface, `SD-WAN ${m.zone}`);
   }
+  const nameif = model.interfaces.some((i) => i.nameif !== undefined);
   const sheets: Sheet[] = [
     {
       name: t('export.sheet.interfaces'),
       columns: [
         t('ports.col.port'),
         t('interfaces.col.alias'),
+        ...(nameif ? [t('interfaces.col.nameif'), t('interfaces.col.securityLevel')] : []),
         t('interfaces.col.kind'),
         t('ports.col.ip'),
         t('interfaces.col.role'),
@@ -193,6 +196,7 @@ function firewallSheets(model: DeviceModel, state: DeviceState | null, t: TFunct
       rows: model.interfaces.map((i) => [
         i.name,
         i.alias,
+        ...(nameif ? [i.nameif, i.securityLevel] : []),
         t(`ports.kind.${i.kind}`),
         ip(i) || (i.dhcpClient ? (i.addressingMode ?? 'dhcp').toUpperCase() : ''),
         i.role,
@@ -235,6 +239,7 @@ function firewallSheets(model: DeviceModel, state: DeviceState | null, t: TFunct
     // With several VDOMs every sheet of a VDOM has its name.
     const suffix = model.contexts.length > 1 ? ` ${context.name}` : '';
     sheets.push(policiesSheet(model, context, t, suffix));
+    if (context.natRules?.length) sheets.push(natSheet(context, t, suffix));
     sheets.push(objectsSheet(context, t, suffix));
     sheets.push(routesSheet(model, context, t, suffix));
     const liveRoutes = liveRoutesSheet(state, context, t, suffix);
@@ -256,12 +261,14 @@ function policiesSheet(
     if (w.context !== context.name || w.line === undefined) continue;
     warnings.set(w.line, [...(warnings.get(w.line) ?? []), w.code]);
   }
+  // Rules written as lines (ASA): the access list, where it applies and the line itself.
+  const lines = context.policies.some((p) => p.ruleset);
   return {
     name: t('export.sheet.policies') + suffix,
     columns: [
       t('policies.col.order'),
       'ID',
-      t('policies.col.name'),
+      ...(lines ? [t('policies.col.ruleset'), t('policies.stage')] : [t('policies.col.name')]),
       t('policies.col.srcintf'),
       t('policies.col.dstintf'),
       t('policies.col.srcaddr'),
@@ -272,13 +279,19 @@ function policiesSheet(
       t('policies.col.log'),
       t('policies.col.status'),
       t('policies.col.warnings'),
+      ...(lines ? [t('policies.text')] : []),
     ],
     rows: context.policies.map((p) => [
       p.order,
       p.id,
-      p.name,
-      p.srcintf.join(', '),
-      p.dstintf.join(', '),
+      ...(lines
+        ? [
+            `${p.ruleset ?? ''}${p.binding ? ` (${p.binding})` : ''}`,
+            p.stage ? t(`policies.stages.${p.stage}`) : '',
+          ]
+        : [p.name]),
+      p.srcintf.join(', ') || 'any',
+      p.dstintf.join(', ') || 'any',
       `${p.srcaddrNegate ? '!' : ''}${p.srcaddr.join(', ')}`,
       `${p.dstaddrNegate ? '!' : ''}${p.dstaddr.join(', ')}`,
       p.service.join(', '),
@@ -287,6 +300,39 @@ function policiesSheet(
       p.logtraffic,
       p.enabled ? '' : t('policies.disabled'),
       (warnings.get(p.src[0]?.[0] ?? -1) ?? []).map((w) => t(`policies.warning.${w}`)).join(', '),
+      ...(lines ? [p.text] : []),
+    ]),
+  };
+}
+
+function natSheet(context: LogicalContext, t: TFunction, suffix: string): Sheet {
+  return {
+    name: t('export.sheet.nat') + suffix,
+    columns: [
+      t('nat.col.order'),
+      t('nat.col.section'),
+      t('nat.col.type'),
+      t('nat.col.interfaces'),
+      t('nat.col.originalSource'),
+      t('nat.col.translatedSource'),
+      t('nat.col.originalDestination'),
+      t('nat.col.translatedDestination'),
+      t('nat.col.service'),
+      t('nat.col.description'),
+      t('nat.col.text'),
+    ],
+    rows: natRows(context, t).map((r) => [
+      r.order,
+      r.section,
+      r.type,
+      r.interfaces,
+      r.originalSource,
+      r.translatedSource,
+      r.originalDestination,
+      r.translatedDestination,
+      r.service,
+      r.description,
+      r.rule.text,
     ]),
   };
 }

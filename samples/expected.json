@@ -136,6 +136,14 @@
     "hostname": "SW-HQ-ACC3",
     "stack": 2
   },
+  "cisco-asa/fw-br4-asa5508-9.16.txt": {
+    "kind": "config",
+    "vendor": "cisco",
+    "os": "asa",
+    "version": "9.16(4)",
+    "model": "ASA5508",
+    "hostname": "FW-BR4"
+  },
   "show/sw-hq-core_show-version.txt": {
     "kind": "show",
     "vendor": "cisco",
@@ -317,5 +325,19 @@
     "build": "0632",
     "model": "FortiGate-60F",
     "hostname": "FGT-BR1"
+  },
+  "show/fw-br4_sessione.txt": {
+    "kind": "show",
+    "vendor": "cisco",
+    "os": "asa",
+    "version": "9.16(4)",
+    "model": "ASA5508",
+    "hostname": "FW-BR4",
+    "commands": [
+      "show version",
+      "show interface ip brief",
+      "show route",
+      "show crypto ipsec sa"
+    ]
   }
 }

@@ -9,7 +9,7 @@
 // next device cannot be known, on a loop and after a maximum number of steps.
 
 import type { Infrastructure, Link, LinkEnd, LinkKind } from '../correlate/types';
-import { intToIp, ipToInt, prefixBounds } from '../model/ip';
+import { intToIp, ipToInt, parsePrefix, prefixBounds, prefixContains } from '../model/ip';
 import { isFirewall, type DeviceModel, type Interface, type LogicalContext } from '../model/types';
 import type { DeviceState } from '../show/types';
 import { lookupSwitch, type SwitchLookup } from './acl';
@@ -257,6 +257,21 @@ class Client {
           list.push({ device: d.key, context: ctx.name, interface: vip.extintf ?? '' });
           this.vips.set(ext, list);
         }
+        // The mapped addresses of static NAT rules (ASA) are reached from outside like VIPs.
+        for (const rule of ctx.natRules ?? []) {
+          if (rule.type !== 'static' || rule.identity || !rule.enabled) continue;
+          for (const name of rule.translatedSource?.names ?? []) {
+            const a = ctx.addresses.find((x) => x.name === name);
+            const ext = a?.subnet?.prefix === 32 ? ipToInt(a.subnet.ip) : null;
+            if (ext === null || ext === undefined) continue;
+            const list = this.vips.get(ext) ?? [];
+            const iface = rule.mappedInterface
+              ? (model.interfaces.find((i) => i.nameif === rule.mappedInterface)?.name ?? '')
+              : '';
+            list.push({ device: d.key, context: ctx.name, interface: iface });
+            this.vips.set(ext, list);
+          }
+        }
       }
     }
     for (const link of infra.links) {
@@ -365,10 +380,11 @@ function nextOf(
   client: Client,
   device: Device,
   context: string,
-  egress: string,
+  egressName: string,
   gateway: string | undefined,
   destination: number,
 ): Next[] {
+  let egress = egressName;
   const iface = device.model.interfaces.find((i) => i.name === egress);
   // The destination is in a network of the interface: reached, unless it is an address of
   // another device of the client in that network.
@@ -405,9 +421,23 @@ function nextOf(
       }));
     }
   }
-  // An IPsec tunnel: the device on the other side of its links.
+  // An IPsec tunnel: the device on the other side of its links. A policy-based tunnel (ASA
+  // crypto map) is not an interface: the flow leaves by the interface of the tunnel, and the
+  // tunnel whose selectors hold the destination takes it.
   const ctx = contextModel(device, context);
-  if (ctx?.ipsec.some((t) => t.name === egress)) {
+  const tunnel =
+    ctx?.ipsec.find((t) => t.name === egress)?.name ??
+    ctx?.ipsec.find(
+      (t) =>
+        t.interface === egress &&
+        !device.model.interfaces.some((i) => i.name === t.name) &&
+        t.phase2.some((p) => {
+          const prefix = p.dstSubnet ? parsePrefix(p.dstSubnet) : null;
+          return prefix !== null && prefixContains(prefix, destination);
+        }),
+    )?.name;
+  if (tunnel) {
+    egress = tunnel;
     const ends: { owner: Owner; link: Link }[] = [];
     for (const l of client.infra.links) {
       if (l.kind !== 'ipsec' && l.kind !== 'shortcut') continue;
@@ -419,8 +449,13 @@ function nextOf(
         const peer = client.devices.get(there.node);
         if (!peer) continue;
         const peerContext = there.context ?? FIRST_CONTEXT(peer.model);
-        const name = there.tunnel?.replace(/_\d+$/, '') ?? tunnelOn(peer, peerContext, there);
+        let name = there.tunnel?.replace(/_\d+$/, '') ?? tunnelOn(peer, peerContext, there);
         if (!name) continue;
+        // A policy-based tunnel of the peer: the flow comes in from its interface.
+        if (!peer.model.interfaces.some((i) => i.name === name)) {
+          const t = contextModel(peer, peerContext)?.ipsec.find((x) => x.name === name);
+          if (t?.interface) name = t.interface;
+        }
         if (ends.some((e) => e.owner.device === there.node && e.owner.interface === name)) continue;
         ends.push({
           owner: { device: there.node, context: peerContext, interface: name },
@@ -563,6 +598,7 @@ function firewallStep(
     after.destination = lookup.vip.destination;
     if (lookup.vip.port !== undefined) after.port = lookup.vip.port;
   }
+  if (lookup.nat?.destination) after.destination = lookup.nat.destination.destination;
   let exits: { interface: string; gateway?: string }[];
   if (d.kind === 'local-out') {
     // The device's own flow: no policy, the route chooses the way.
@@ -584,8 +620,9 @@ function firewallStep(
           ? 'no'
           : 'maybe'
         : 'maybe';
-  // The reverse path check, where the flow comes in from a link.
-  if (flow.ingress && link) {
+  // The reverse path check, where the flow comes in from a link: FortiOS does it by default; on
+  // an ASA it is off unless "ip verify reverse-path" asks for it.
+  if (flow.ingress && link && device.model.os === 'fortios') {
     const rpf = reversePathCheck(device.model, context, flow.source, flow.ingress, device.state);
     if (rpf === 'no') {
       notes.push({ code: 'rpf-fails', names: [flow.ingress] });
@@ -614,6 +651,12 @@ function firewallStep(
       after = { ...after, source: address };
       notes.push({ code: 'snat', names: [address] });
     }
+  }
+  // The source NAT of a NAT table (ASA).
+  const snat = lookup.nat?.source;
+  if (snat?.address) {
+    after = { ...after, source: snat.address };
+    notes.push({ code: 'snat', names: [snat.address] });
   }
   const e = lookup.egress;
   const sdwanGateway = (i: string) =>
@@ -787,13 +830,15 @@ function backward(walk: Walk, way: FlowPath): FlowPath[] {
   const lastHop = way.hops[last]!;
   // The answer leaves the destination: it comes in to the last device from where the flow left.
   const arrival = way.end.kind === 'device' ? undefined : lastHop.egress;
-  const after = lastHop.firewall?.vip
-    ? {
-        ...lastHop.flow,
-        destination: lastHop.firewall.vip.destination,
-        ...(lastHop.firewall.vip.port !== undefined ? { port: lastHop.firewall.vip.port } : {}),
-      }
-    : lastHop.flow;
+  const after = lastHop.firewall?.nat?.destination
+    ? { ...lastHop.flow, destination: lastHop.firewall.nat.destination.destination }
+    : lastHop.firewall?.vip
+      ? {
+          ...lastHop.flow,
+          destination: lastHop.firewall.vip.destination,
+          ...(lastHop.firewall.vip.port !== undefined ? { port: lastHop.firewall.vip.port } : {}),
+        }
+      : lastHop.flow;
   const answer = answerOf(after);
   back(walk, way, out, [], new Set(), {
     device: lastHop.device,
@@ -858,7 +903,11 @@ function back(
     // The translations of the way there undone: the answer goes back to the original addresses.
     let flow: Flow = { ...at.flow };
     delete flow.ingress;
-    if (there.firewall?.vip || there.notes.some((n) => n.code === 'snat')) {
+    if (
+      there.firewall?.vip ||
+      (there.firewall?.nat?.destination && !there.firewall.nat.destination.identity) ||
+      there.notes.some((n) => n.code === 'snat')
+    ) {
       flow = { ...flow, source: there.flow.destination, destination: there.flow.source };
       if (there.flow.port !== undefined) flow.sourcePort = there.flow.port;
       hop.notes.push({ code: 'nat-undone' });

@@ -179,7 +179,15 @@ export function serviceText(service: ServiceObject): string[] {
 
 /** Where every object of a VDOM is used: policies, groups, SD-WAN rules, other objects. */
 export interface ObjectUse {
-  kind: 'policy' | 'address-group' | 'service-group' | 'sdwan-rule' | 'zone' | 'static-route';
+  kind:
+    | 'policy'
+    | 'address-group'
+    | 'service-group'
+    | 'sdwan-rule'
+    | 'zone'
+    | 'static-route'
+    | 'nat'
+    | 'acl';
   name: string;
   /** Policy ID, rule ID, or the name of the group. */
   id: string;
@@ -201,8 +209,33 @@ export function objectUsage(ctx: LogicalContext): Map<string, ObjectUse[]> {
       ...p.srcintf,
       ...p.dstintf,
       ...p.poolname,
+      // Rules written as lines (ASA): the protocol groups and the objects are in the text.
+      ...(p.text ? p.text.split(/\s+/) : []),
     ])) {
       add(name, use);
+    }
+  }
+  for (const r of ctx.natRules ?? []) {
+    const use: ObjectUse = { kind: 'nat', name: r.object ?? '', id: String(r.order) };
+    const sides = [
+      r.originalSource,
+      r.translatedSource,
+      r.originalDestination,
+      r.translatedDestination,
+    ];
+    for (const name of new Set([
+      ...(r.object ? [r.object] : []),
+      ...sides.flatMap((s) => (s && !s.interface ? s.names : [])),
+      ...[r.originalService, r.translatedService].filter((s): s is string => !!s),
+    ])) {
+      add(name, use);
+    }
+  }
+  // Access lists not applied as firewall rules (ASA crypto ACLs, route maps).
+  if (ctx.policies.some((p) => p.ruleset)) {
+    for (const acl of ctx.acls) {
+      const use: ObjectUse = { kind: 'acl', name: acl.name, id: acl.name };
+      for (const name of new Set(acl.entries.flatMap((e) => e.text.split(/\s+/)))) add(name, use);
     }
   }
   for (const g of ctx.addressGroups) {

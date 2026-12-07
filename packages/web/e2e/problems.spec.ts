@@ -9,8 +9,8 @@ import { loadFiles, openApp, SAMPLES_DIR, samplePath, selectFile } from './helpe
 // and the gateway of a VLAN on another device.
 
 /** Every configuration and file of shows of the samples: the whole example client. */
-const ALL = ['fortigate', 'fortiswitch', 'cisco-ios', 'cisco-sb', 'show'].flatMap((dir) =>
-  readdirSync(join(SAMPLES_DIR, dir)).map((f) => `${dir}/${f}`),
+const ALL = ['fortigate', 'fortiswitch', 'cisco-ios', 'cisco-sb', 'cisco-asa', 'show'].flatMap(
+  (dir) => readdirSync(join(SAMPLES_DIR, dir)).map((f) => `${dir}/${f}`),
 );
 
 async function openClient(page: Page, files = ALL) {
@@ -152,9 +152,9 @@ test('shows the VPN of the client: tunnels, comparison and ADVPN', async ({ page
   await page.getByTestId('nav-vpn').click();
   await expect(page.getByTestId('vpn-view')).toBeVisible();
   await expect(page.getByTestId('vpn-summary')).toHaveText(
-    '6 tunnel IPsec tra gli apparati, 1 scorciatoia ADVPN negli show',
+    '7 tunnel IPsec tra gli apparati, 1 scorciatoia ADVPN negli show',
   );
-  await expect(page.getByTestId('table-vpn-tunnels')).toHaveAttribute('data-rows', '7');
+  await expect(page.getByTestId('table-vpn-tunnels')).toHaveAttribute('data-rows', '8');
   const tunnel = (...texts: string[]) => {
     let row = page.getByTestId('row-vpn-tunnels');
     for (const text of texts) row = row.filter({ hasText: text });
@@ -168,6 +168,10 @@ test('shows the VPN of the client: tunnels, comparison and ADVPN', async ({ page
     '9 parametri coerenti',
   );
   await expect(tunnel('Scorciatoia ADVPN')).toContainText('FGT-BR1');
+  // The crypto map of the ASA against the route-based tunnel of the head office (#47).
+  await expect(tunnel('FW-BR4', 'OUTSIDE_MAP 10').getByTestId('vpn-comparison')).toHaveText(
+    '8 parametri coerenti',
+  );
 
   // The detail is the one of the map.
   await tunnel('FGT-BR2', 'HUB-WAN2').click();

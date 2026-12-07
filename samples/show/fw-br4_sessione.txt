@@ -1,0 +1,86 @@
+FW-BR4# show version
+
+Cisco Adaptive Security Appliance Software Version 9.16(4)
+SSP Operating System Version 2.10(1.162)
+Device Manager Version 7.18(1)
+
+Compiled on Thu 14-Sep-23 16:02 GMT by builders
+System image file is "disk0:/asa9-16-4-lfbff-k8.SPA"
+Config file at boot was "startup-config"
+
+FW-BR4 up 41 days 3 hours
+
+Hardware:   ASA5508, 8192 MB RAM, CPU Atom C2000 series 2000 MHz, 1 CPU (8 cores)
+Internal ATA Compact Flash, 8192MB
+BIOS Flash M25P64 @ 0xfed01000, 16384KB
+
+ 1: Ext: GigabitEthernet1/1  : address is 00a0.c9ff.0001, irq 255
+ 2: Ext: GigabitEthernet1/2  : address is 00a0.c9ff.0002, irq 255
+ 3: Ext: GigabitEthernet1/3  : address is 00a0.c9ff.0003, irq 255
+
+Licensed features for this platform:
+Maximum Physical Interfaces       : Unlimited      perpetual
+Maximum VLANs                     : 150            perpetual
+
+Serial Number: JAD000000AA
+Configuration last modified by admin at 10:15:42.000 CET Mon Nov 30 2026
+
+FW-BR4# show interface ip brief
+Interface                  IP-Address      OK? Method Status                Protocol
+GigabitEthernet1/1         192.0.2.50      YES CONFIG up                    up
+GigabitEthernet1/2         unassigned      YES unset  up                    up
+GigabitEthernet1/2.10      10.24.10.1      YES CONFIG up                    up
+GigabitEthernet1/2.20      10.24.20.1      YES CONFIG up                    up
+GigabitEthernet1/3         10.24.30.1      YES CONFIG up                    up
+GigabitEthernet1/4         unassigned      YES unset  administratively down down
+GigabitEthernet1/5         unassigned      YES unset  administratively down down
+GigabitEthernet1/6         unassigned      YES unset  administratively down down
+GigabitEthernet1/7         unassigned      YES unset  administratively down down
+GigabitEthernet1/8         unassigned      YES unset  administratively down down
+Management1/1              10.24.99.1      YES CONFIG up                    up
+
+FW-BR4# show route
+
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2, V - VPN
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, + - replicated route
+       SI - Static InterVRF, BI - BGP InterVRF
+Gateway of last resort is 192.0.2.49 to network 0.0.0.0
+
+S*       0.0.0.0 0.0.0.0 [1/0] via 192.0.2.49, outside
+C        10.24.10.0 255.255.255.0 is directly connected, inside
+L        10.24.10.1 255.255.255.255 is directly connected, inside
+C        10.24.20.0 255.255.255.0 is directly connected, guest
+L        10.24.20.1 255.255.255.255 is directly connected, guest
+C        10.24.30.0 255.255.255.0 is directly connected, dmz
+L        10.24.30.1 255.255.255.255 is directly connected, dmz
+S        10.24.40.0 255.255.255.0 [1/0] via 10.24.10.254, inside
+C        10.24.99.0 255.255.255.0 is directly connected, management
+L        10.24.99.1 255.255.255.255 is directly connected, management
+C        192.0.2.48 255.255.255.248 is directly connected, outside
+L        192.0.2.50 255.255.255.255 is directly connected, outside
+
+FW-BR4# show crypto ipsec sa
+interface: outside
+    Crypto map tag: OUTSIDE_MAP, seq num: 10, local addr: 192.0.2.50
+
+      access-list VPN-HQ extended permit ip 10.24.10.0 255.255.255.0 10.10.0.0 255.255.0.0
+      local ident (addr/mask/prot/port): (10.24.10.0/255.255.255.0/0/0)
+      remote ident (addr/mask/prot/port): (10.10.0.0/255.255.0.0/0/0)
+      current_peer: 203.0.113.2
+
+      #pkts encaps: 15204, #pkts encrypt: 15204, #pkts digest: 15204
+      #pkts decaps: 14881, #pkts decrypt: 14881, #pkts verify: 14881
+      #pkts compressed: 0, #pkts decompressed: 0
+      #send errors: 0, #recv errors: 0
+
+      local crypto endpt.: 192.0.2.50/500, remote crypto endpt.: 203.0.113.2/500
+      path mtu 1500, ipsec overhead 74(44), media mtu 1500
+      current outbound spi: 0A1B2C3D
+      current inbound spi : 4E5F6A7B
+
+FW-BR4# 

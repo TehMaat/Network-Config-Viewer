@@ -92,6 +92,7 @@
 | Test automatici | Su GitHub Actions a ogni pull request: lint, tipi, test, build, immagine Docker e test nel browser sul container, su Chromium, Firefox e WebKit, anche dopo il riavvio del container. Su `main`, con tutto verde, la CI crea il tag e la release della versione con le note del registro; non si pubblicano pacchetti, immagini o pagine |
 | Metodo di lavoro | Ogni proposta viene analizzata e diventa un'issue; si lavora solo dopo l'okay. Registro delle modifiche in `CHANGELOG.md`, documentazione sempre aggiornata, Semantic Versioning: ogni pull request unita è una versione, rilasciata dalla CI con tag e note del registro. Regole complete in [`CLAUDE.md`](../CLAUDE.md) |
 | Lingue delle docs | README e docs per chi usa l'app in inglese e in italiano (`docs/en/`, `docs/it/`), con gli screenshot nelle due lingue; questo studio resta in italiano, come documento di lavoro (#23) |
+| Firewall con regole a righe e NAT a parte ([#47](https://github.com/TehMaat/Network-Config-Viewer/issues/47)) | Il modello neutro resta quello del FortiGate, reso generico: le access list applicate di un ASA (e poi le regole degli altri firewall) diventano `FirewallPolicy` con la fase (ingresso o uscita), l'access list, dove si applica e la riga; interfacce senza nome nella regola valgono «any». Il NAT scritto a parte diventa `NatRule` nell'ordine reale (manuale, automatico, after-auto), con le due parti tradotte e l'identity NAT. Il contesto dice cosa succede senza regola: `implicit` è il deny del FortiGate o i **security level** dell'ASA (con `same-security-traffic`). Gli indirizzi scritti nelle regole sono oggetti `inline`, che non compaiono tra gli oggetti e non si contano nella pulizia. Lookup, policy lookup tra le sedi, pulizia e confronto lavorano su questo modello e non sul vendor. Le crypto map diventano tunnel IPsec basati su policy, con i nomi delle proposte di FortiOS per confrontare le due estremità. Il controllo del percorso inverso resta solo per FortiOS: sull'ASA va chiesto con `ip verify reverse-path` |
 
 ## 3. Architettura
 
@@ -854,7 +855,10 @@ Issue [#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20), in sei 
 - **Risultato**: risposte del tipo "questo traffico passa?", report di pulizia e rack del cliente documentati.
 
 ### Fase 4: altri firewall e conversione verso FortiGate
-- Issue madre [#45](https://github.com/TehMaat/Network-Config-Viewer/issues/45), da approvare.
+- Issue madre [#45](https://github.com/TehMaat/Network-Config-Viewer/issues/45), approvata: una issue, un branch e una versione minor per ogni parte, nell'ordine.
+  1. **Modello generico e lettore Cisco ASA** ([#47](https://github.com/TehMaat/Network-Config-Viewer/issues/47), versione 0.14.0): nameif e security level, access list come regole, NAT a parte, oggetti inline, crypto map e VTI come tunnel, show dell'ASA; lookup, policy lookup tra le sedi, pulizia e confronto generici; una filiale con un ASA negli esempi, collegata alla sede con un tunnel statico;
+  2. poi Check Point, Sophos, Juniper SRX, pfSense e OPNsense, Ubiquiti EdgeRouter;
+  3. poi la conversione verso FortiGate (VIP e IP pool di default, central NAT solo come scelta), con la config proposta salvata nel cliente come versione da vedere e confrontare, e infine FortiManager.
 - Lettori ASA, Check Point, Sophos e Juniper, poi pfSense, OPNsense e Ubiquiti EdgeRouter, con le stesse viste e presenti nella mappa.
 - Conversione verso FortiGate (FortiOS e FortiManager) con verifica integrata; lettura dei template CLI FortiManager.
 - **Risultato**: config FortiGate generata, verificata e accompagnata dal report.

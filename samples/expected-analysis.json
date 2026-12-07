@@ -1,5 +1,110 @@
 {
   "lookups": {
+    "Da Internet al web della DMZ della filiale 4: un-NAT dell’indirizzo pubblico (ASA)": {
+      "device": "FW-BR4",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.51",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 1",
+        "ingress": "GigabitEthernet1/1 (route)",
+        "unNat": "2 → 10.24.30.10",
+        "egress": "GigabitEthernet1/3 (route)",
+        "steps": [
+          "1 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 4 verso Internet, con il PAT sull’interfaccia (ASA)": {
+      "device": "FW-BR4",
+      "flow": {
+        "source": "10.24.10.20",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 6",
+        "ingress": "GigabitEthernet1/2.10 (route)",
+        "sourceNat": "3 → 192.0.2.50",
+        "egress": "GigabitEthernet1/1 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 4 verso la sede, senza NAT (ASA)": {
+      "device": "FW-BR4",
+      "flow": {
+        "source": "10.24.10.20",
+        "destination": "10.10.10.5",
+        "protocol": 6,
+        "port": 445
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 5",
+        "ingress": "GigabitEthernet1/2.10 (route)",
+        "unNat": "1 → 10.10.10.5 (identity)",
+        "sourceNat": "1 → - (identity)",
+        "egress": "GigabitEthernet1/1 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 4 verso il web della DMZ: la regola che lo permette è oscurata (ASA)": {
+      "device": "FW-BR4",
+      "flow": {
+        "source": "10.24.20.30",
+        "destination": "10.24.30.10",
+        "protocol": 6,
+        "port": 80
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "policy 13",
+        "ingress": "GigabitEthernet1/2.20 (route)",
+        "egress": "GigabitEthernet1/3 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 no",
+          "10 no",
+          "11 no",
+          "12 no",
+          "13 yes"
+        ],
+        "notes": []
+      }
+    },
     "Ospiti della sede verso Internet: la policy route li manda su wan2": {
       "device": "FGT-HQ",
       "context": "OFFICE",
@@ -28,7 +133,9 @@
           "10 no",
           "11 no",
           "12 no",
-          "13 no"
+          "13 no",
+          "14 no",
+          "15 no"
         ],
         "notes": []
       }
@@ -275,6 +382,38 @@
     }
   },
   "paths": {
+    "Sede verso la filiale 4, nel tunnel verso l’ASA": {
+      "flow": {
+        "source": "10.10.10.20",
+        "destination": "10.24.10.20",
+        "protocol": 6,
+        "port": 445
+      },
+      "start": {
+        "device": "fgt-hq",
+        "context": "OFFICE"
+      },
+      "starts": [
+        "fgt-hq/OFFICE (given)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-HQ/OFFICE - > VPN-BR4: yes policy 14",
+            "FW-BR4 GigabitEthernet1/1 > GigabitEthernet1/2.10: yes policy 3 via ipsec verified",
+            "= delivered GigabitEthernet1/2.10"
+          ],
+          "back": [
+            [
+              "FW-BR4 GigabitEthernet1/2.10 > GigabitEthernet1/1: yes [session]",
+              "FGT-HQ/OFFICE VPN-BR4 > VL10-DATA: yes via ipsec verified [session]",
+              "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
     "Filiale 1 verso il server di posta della sede, sui due tunnel dell’overlay": {
       "flow": {
         "source": "10.21.10.5",
@@ -575,6 +714,19 @@
     }
   },
   "cleanup": {
+    "cisco-asa/fw-br4-asa5508-9.16.txt": {
+      "notJudged": 1,
+      "findings": [
+        "error policy-shadowed (default) policy 16 ← 13",
+        "warning policy-shadowed (default) policy 9 ← 6",
+        "info object-duplicate (default) address DMZ-WEB01 ← DMZ-WEB01-BIS",
+        "info object-unused (default) address LAN-VECCHIA",
+        "info object-unused (default) address DMZ-WEB01-BIS",
+        "info policy-partly-covered (default) policy 14 ← 12, 13",
+        "info policy-partly-covered (default) policy 15 ← 12, 13",
+        "info policy-partly-covered (default) policy 21 ← 4, 11, 12, 13, 19"
+      ]
+    },
     "cisco-ios/sw-br1-acc-c2960x-ios-15.2-stack.txt": {
       "notJudged": 0,
       "findings": []

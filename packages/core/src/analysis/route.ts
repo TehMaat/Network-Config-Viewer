@@ -44,9 +44,14 @@ function showRoutes(model: DeviceModel, contextName: string, state: DeviceState 
   if (!state) return [];
   const multi = model.contexts.length > 1;
   const names = new Set(model.interfaces.map((i) => i.name));
+  // ASA: the shows name the interfaces by their logical name ("outside").
+  const nameifs = new Map(
+    model.interfaces.filter((i) => i.nameif).map((i) => [i.nameif!, i.name] as const),
+  );
   // ADVPN shortcuts and dial-up peers are instances of a tunnel: "ADVPN-WAN1_0".
   const base = (name: string) => {
     if (names.has(name)) return name;
+    if (nameifs.has(name)) return nameifs.get(name)!;
     const m = /^(.+)_\d+$/.exec(name);
     return m && names.has(m[1]!) ? m[1]! : name;
   };

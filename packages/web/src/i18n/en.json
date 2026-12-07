@@ -214,7 +214,8 @@
     "fortiswitch": "FortiSwitch",
     "wifi": "Wi-Fi",
     "cleanup": "Cleanup",
-    "compare": "Compare"
+    "compare": "Compare",
+    "nat": "NAT"
   },
   "table": {
     "filter": "Filter the table",
@@ -253,7 +254,8 @@
       "policies": "policies",
       "addresses": "addresses",
       "vips": "VIPs",
-      "tunnels": "IPsec tunnels"
+      "tunnels": "IPsec tunnels",
+      "natRules": "NAT rules"
     },
     "features": "Features in use",
     "warnings": "To check",
@@ -591,7 +593,9 @@
       "role": "Role",
       "parent": "Parent interface or members",
       "zone": "Zone",
-      "access": "Administrative access"
+      "access": "Administrative access",
+      "nameif": "Name (nameif)",
+      "securityLevel": "Security level"
     },
     "zones": "Zones",
     "intrazone": "traffic inside the zone: {{value}}",
@@ -611,7 +615,8 @@
       "action": "Action",
       "log": "Log",
       "status": "State",
-      "warnings": "Warnings"
+      "warnings": "Warnings",
+      "ruleset": "Access list"
     },
     "warning": {
       "policy-disabled": "disabled",
@@ -637,7 +642,14 @@
     "profiles": "Security profiles",
     "comments": "Comments",
     "title": "{{id}} · {{name}}",
-    "nat": "NAT"
+    "nat": "NAT",
+    "orderHelpAcl": "The ASA evaluates first the access list applied inbound to the interface, then the global one, line by line: the first one that matches decides. When the ingress interface has no access list (and there is no global one), the security levels decide. Accepted traffic then goes through the outbound access list, if there is one.",
+    "stage": "Stage",
+    "stages": {
+      "in": "inbound",
+      "out": "outbound"
+    },
+    "text": "Line"
   },
   "objects": {
     "kind": {
@@ -681,7 +693,9 @@
     "usedBy": "Used by",
     "use": {
       "policy": "policy {{id}}",
-      "sdwanRule": "SD-WAN rule {{id}}"
+      "sdwanRule": "SD-WAN rule {{id}}",
+      "nat": "NAT {{id}}",
+      "acl": "ACL {{id}}"
     }
   },
   "vpn": {
@@ -851,7 +865,8 @@
       "vpn": "VPN",
       "sdwanMembers": "SD-WAN members",
       "sdwanHealth": "SD-WAN health checks",
-      "sdwanRules": "SD-WAN rules"
+      "sdwanRules": "SD-WAN rules",
+      "nat": "NAT"
     },
     "col": {
       "macType": "Type",
@@ -1581,7 +1596,12 @@
       "local-in": "The destination is an address of the FortiGate ({{interface}}): local-in policies and administrative access decide, which this lookup does not follow.",
       "local-out": "The source is an address of the FortiGate ({{interface}}): traffic from the FortiGate itself does not go through the policies.",
       "no-route": "No route to the destination: the traffic is dropped.",
-      "blackhole": "The route to the destination is a blackhole: the traffic is dropped."
+      "blackhole": "The route to the destination is a blackhole: the traffic is dropped.",
+      "security-level-pass": "No access list for the ingress interface: the security levels decide, and from {{from}} to {{to}} the traffic passes.",
+      "security-level-deny": "No access list for the ingress interface: the security levels decide, and from {{from}} to {{to}} the traffic is blocked.",
+      "security-level-same-pass": "No access list for the ingress interface: both interfaces have the same security level ({{level}}) and same-security-traffic permits it.",
+      "security-level-same-deny": "No access list for the ingress interface: both interfaces have the same security level ({{level}}) and without same-security-traffic the traffic is blocked.",
+      "security-level-unknown": "No access list for the ingress interface: the security levels decide, but those of both interfaces are not known."
     },
     "switchDecision": {
       "acl": "ACL {{name}} {{direction}} on {{interface}} blocks it.",
@@ -1600,7 +1620,9 @@
       "ingress": "In",
       "egress": "Out",
       "vip": "VIP",
-      "acls": "ACLs on the way"
+      "acls": "ACLs on the way",
+      "natDestination": "Destination NAT",
+      "natSource": "Source NAT"
     },
     "how": {
       "given": "given by you",
@@ -1716,7 +1738,11 @@
       "pbr-maybe": "Policy routing route-map {{names}} may apply to this flow: the outgoing interface may be another one.",
       "missing-acl": "ACL {{names}} is applied but not defined in the config: on IOS it filters nothing."
     },
-    "help2": "FQDNs, users, Internet Services and schedules cannot be known offline: the rules that use them are \"maybe\" and never decide the answer."
+    "help2": "FQDNs, users, Internet Services and schedules cannot be known offline: the rules that use them are \"maybe\" and never decide the answer.",
+    "natDestination": "NAT rule {{order}}: the destination becomes {{ip}}",
+    "natSource": "NAT rule {{order}}: the source becomes {{ip}}",
+    "natSourcePool": "NAT rule {{order}}: the source becomes an address of the pool",
+    "natIdentity": "NAT rule {{order}}: the addresses stay the same (identity NAT)"
   },
   "cleanup": {
     "intro": "Rules that are never used or that can go without changing anything, useless or duplicated objects, broken groups. It serves above all before a migration, so as not to carry over what is not needed.",
@@ -1897,7 +1923,8 @@
       "object-group": "Object group",
       "managed-switch": "FortiSwitch",
       "ssid": "SSID",
-      "access-point": "FortiAP"
+      "access-point": "FortiAP",
+      "nat": "NAT rule"
     },
     "position": "position in the order",
     "openA": "Open in the older version",
@@ -1953,12 +1980,13 @@
       "local-in": "The destination is an address of the FortiGate ({{interface}}).",
       "local-out": "The source is an address of the FortiGate ({{interface}}): it leaves without a policy.",
       "no-route": "No route to the destination.",
-      "blackhole": "The route to the destination is a blackhole."
+      "blackhole": "The route to the destination is a blackhole.",
+      "security-level": "The security levels decide."
     },
     "note": {
       "rpf-fails": "No route to the source goes through {{name}}: the reverse path check of FortiOS drops the flow.",
       "rpf-maybe": "In the config no route to the source goes through {{name}}, but the device learns routes with BGP or OSPF: the reverse path check is to be verified.",
-      "snat": "The policy translates the source: the devices after it see {{name}}.",
+      "snat": "Source NAT: the devices after it see {{name}}.",
       "local-out": "It starts from the device itself: only the routes count.",
       "session": "The session of the way there lets the answer pass.",
       "no-session": "The way there does not cross this FortiGate: without its session the answer is dropped.",
@@ -2173,5 +2201,36 @@
       "sfp": "SFP cage",
       "qsfp": "QSFP cage"
     }
+  },
+  "nat": {
+    "interface": "interface IP",
+    "identity": "same (identity)",
+    "section": {
+      "manual": "manual",
+      "auto": "automatic (object)",
+      "after-auto": "manual, after the automatic ones"
+    },
+    "type": {
+      "static": "static",
+      "dynamic": "dynamic"
+    },
+    "col": {
+      "order": "Order",
+      "section": "Section",
+      "type": "Type",
+      "interfaces": "Interfaces (real → mapped)",
+      "originalSource": "Source",
+      "translatedSource": "Translated source",
+      "originalDestination": "Destination",
+      "translatedDestination": "Translated destination",
+      "service": "Service",
+      "description": "Description",
+      "text": "Line"
+    },
+    "inactive": "inactive",
+    "orderHelp": "The NAT rules are evaluated in this order: first the manual ones, then those defined in the objects (static first, then from the smallest networks), last the manual ones written \"after-auto\". The first one that matches translates the addresses.",
+    "none": "No NAT rules.",
+    "title": "NAT rule {{order}}",
+    "object": "Defined in the object {{name}}."
   }
 }
