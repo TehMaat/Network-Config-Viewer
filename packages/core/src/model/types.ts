@@ -502,6 +502,16 @@ export interface NatRule extends Element {
   /** Interface (or zone) of the real addresses, and of the translated ones; absent: any. */
   realInterface?: string;
   mappedInterface?: string;
+  /** Sophos: the name of the rule. */
+  name?: string;
+  /**
+   * Sophos: the rule applies only to flows that come in from one of these interfaces, and go
+   * out of one of those; absent: any.
+   */
+  ingressInterfaces?: string[];
+  egressInterfaces?: string[];
+  /** Sophos "linked NAT": the rule applies only to the flows that firewall rule accepts. */
+  linkedPolicy?: string;
   originalSource: NatSide;
   /** Absent: the source is not translated. */
   translatedSource?: NatSide;
@@ -570,6 +580,11 @@ export interface IpsecTunnel extends Element {
   keylife?: number;
   /** The Check Point VPN community the tunnel comes from: rules limited to it use it. */
   community?: string;
+  /**
+   * A policy-based tunnel whose traffic is in a zone of its own (Sophos "VPN"): the flows its
+   * selectors carry come in from and go out of the tunnel, named as the tunnel, in that zone.
+   */
+  zone?: string;
   phase2: IpsecPhase2[];
 }
 
@@ -672,6 +687,13 @@ export interface LogicalContext {
    * its layer in "ruleset". Absent: one list of rules, as FortiOS and ASA.
    */
   layers?: PolicyLayer[];
+  /**
+   * What the rules see of a destination the NAT has translated: the translated address (the
+   * default), or the original one (Sophos: the address before the NAT, with the zone after it).
+   */
+  ruleDestination?: 'original';
+  /** One NAT rule per connection (Sophos): the rule that translates the destination also translates the source. */
+  natOneRule?: boolean;
 }
 
 export interface StackMember extends Element {
@@ -841,7 +863,7 @@ export interface DeviceModel {
 }
 
 /** The systems of firewalls: their rules are policies, and the map draws them as firewalls. */
-export const FIREWALL_OS: readonly OsId[] = ['fortios', 'asa', 'gaia'];
+export const FIREWALL_OS: readonly OsId[] = ['fortios', 'asa', 'gaia', 'sfos'];
 
 /** A firewall, not a switch: a FortiSwitch is a Fortinet switch (#41). */
 export function isFirewall(model: Pick<DeviceModel, 'vendor' | 'os'>): boolean {

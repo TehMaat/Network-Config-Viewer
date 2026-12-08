@@ -1,0 +1,904 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration APIVersion="2000.1" IPS_CAT_VER="1">
+  <AdminSettings transactionid="">
+    <HostnameSettings>
+      <HostName>FW-BR6</HostName>
+      <HostNameDesc>Filiale 6</HostNameDesc>
+    </HostnameSettings>
+    <WebAdminSettings>
+      <Certificate>ApplianceCertificate</Certificate>
+      <HTTPSport>4444</HTTPSport>
+      <UserPortalHTTPSPort>443</UserPortalHTTPSPort>
+    </WebAdminSettings>
+  </AdminSettings>
+  <SNMPAgentConfiguration transactionid="">
+    <Enabled>Enable</Enabled>
+    <Name>FW-BR6</Name>
+    <Location>Filiale 6 - armadio di rete</Location>
+    <ContactPerson>rete@example.org</ContactPerson>
+  </SNMPAgentConfiguration>
+  <DNS transactionid="">
+    <IPv4Settings>
+      <ObtainDNSFrom>Static</ObtainDNSFrom>
+      <DNS1>10.10.100.53</DNS1>
+    </IPv4Settings>
+  </DNS>
+  <Zone transactionid="">
+    <Name>LAN</Name>
+    <Type>LAN</Type>
+    <Description></Description>
+    <ApplianceAccess>
+      <AdminServices>
+        <HTTPS>Enable</HTTPS>
+        <SSH>Enable</SSH>
+      </AdminServices>
+      <NetworkServices>
+        <DNS>Enable</DNS>
+        <Ping>Enable</Ping>
+      </NetworkServices>
+    </ApplianceAccess>
+  </Zone>
+  <Zone transactionid="">
+    <Name>WAN</Name>
+    <Type>WAN</Type>
+    <Description></Description>
+    <ApplianceAccess>
+      <AdminServices>
+        <HTTPS>Disable</HTTPS>
+        <SSH>Disable</SSH>
+      </AdminServices>
+      <NetworkServices>
+        <DNS>Disable</DNS>
+        <Ping>Disable</Ping>
+      </NetworkServices>
+    </ApplianceAccess>
+  </Zone>
+  <Zone transactionid="">
+    <Name>DMZ</Name>
+    <Type>DMZ</Type>
+    <Description></Description>
+    <ApplianceAccess>
+      <AdminServices>
+        <HTTPS>Disable</HTTPS>
+        <SSH>Disable</SSH>
+      </AdminServices>
+      <NetworkServices>
+        <DNS>Disable</DNS>
+        <Ping>Enable</Ping>
+      </NetworkServices>
+    </ApplianceAccess>
+  </Zone>
+  <Zone transactionid="">
+    <Name>VPN</Name>
+    <Type>VPN</Type>
+    <Description></Description>
+    <ApplianceAccess>
+      <AdminServices>
+        <HTTPS>Disable</HTTPS>
+        <SSH>Disable</SSH>
+      </AdminServices>
+      <NetworkServices>
+        <DNS>Disable</DNS>
+        <Ping>Enable</Ping>
+      </NetworkServices>
+    </ApplianceAccess>
+  </Zone>
+  <Zone transactionid="">
+    <Name>GUEST</Name>
+    <Type>LAN</Type>
+    <Description>Rete ospiti</Description>
+    <ApplianceAccess>
+      <AdminServices>
+        <HTTPS>Disable</HTTPS>
+        <SSH>Disable</SSH>
+      </AdminServices>
+      <NetworkServices>
+        <DNS>Enable</DNS>
+        <Ping>Enable</Ping>
+      </NetworkServices>
+    </ApplianceAccess>
+  </Zone>
+  <Interface transactionid="">
+    <IPv4Configuration>Enable</IPv4Configuration>
+    <IPv6Configuration>Disable</IPv6Configuration>
+    <Hardware>Port1</Hardware>
+    <Name>Port1</Name>
+    <NetworkZone>LAN</NetworkZone>
+    <IPv4Assignment>Static</IPv4Assignment>
+    <IPAddress>10.26.10.1</IPAddress>
+    <Netmask>255.255.255.0</Netmask>
+    <InterfaceSpeed>Auto Negotiate</InterfaceSpeed>
+    <MTU>1500</MTU>
+    <MACAddress>Default</MACAddress>
+    <Description>Uffici</Description>
+  </Interface>
+  <Interface transactionid="">
+    <IPv4Configuration>Enable</IPv4Configuration>
+    <IPv6Configuration>Disable</IPv6Configuration>
+    <Hardware>Port2</Hardware>
+    <Name>Port2</Name>
+    <NetworkZone>WAN</NetworkZone>
+    <IPv4Assignment>Static</IPv4Assignment>
+    <IPAddress>192.0.2.82</IPAddress>
+    <Netmask>255.255.255.248</Netmask>
+    <GatewayName>WAN-GW</GatewayName>
+    <GatewayAddress>192.0.2.81</GatewayAddress>
+    <InterfaceSpeed>Auto Negotiate</InterfaceSpeed>
+    <MTU>1500</MTU>
+    <MACAddress>Default</MACAddress>
+    <Description>Internet</Description>
+  </Interface>
+  <Interface transactionid="">
+    <IPv4Configuration>Disable</IPv4Configuration>
+    <IPv6Configuration>Disable</IPv6Configuration>
+    <Hardware>Port3</Hardware>
+    <Name>Port3</Name>
+    <NetworkZone>None</NetworkZone>
+    <InterfaceSpeed>Auto Negotiate</InterfaceSpeed>
+    <MTU>1500</MTU>
+    <MACAddress>Default</MACAddress>
+    <Description></Description>
+  </Interface>
+  <Interface transactionid="">
+    <IPv4Configuration>Disable</IPv4Configuration>
+    <IPv6Configuration>Disable</IPv6Configuration>
+    <Hardware>Port4</Hardware>
+    <Name>Port4</Name>
+    <NetworkZone>None</NetworkZone>
+    <InterfaceSpeed>Auto Negotiate</InterfaceSpeed>
+    <MTU>1500</MTU>
+    <MACAddress>Default</MACAddress>
+    <Description></Description>
+  </Interface>
+  <Interface transactionid="">
+    <IPv4Configuration>Disable</IPv4Configuration>
+    <IPv6Configuration>Disable</IPv6Configuration>
+    <Hardware>Port5</Hardware>
+    <Name>Port5</Name>
+    <NetworkZone>None</NetworkZone>
+    <InterfaceSpeed>Auto Negotiate</InterfaceSpeed>
+    <MTU>1500</MTU>
+    <MACAddress>Default</MACAddress>
+    <Description>Libera</Description>
+  </Interface>
+  <VLAN transactionid="">
+    <Zone>GUEST</Zone>
+    <Interface>Port1</Interface>
+    <Hardware>Port1.20</Hardware>
+    <Name>Port1.20</Name>
+    <VLANID>20</VLANID>
+    <IPv4Configuration>Enable</IPv4Configuration>
+    <IPv6Configuration>Disable</IPv6Configuration>
+    <IPv4Assignment>Static</IPv4Assignment>
+    <IPAddress>10.26.20.1</IPAddress>
+    <Netmask>255.255.255.0</Netmask>
+  </VLAN>
+  <LAG transactionid="">
+    <Hardware>LAG-DMZ</Hardware>
+    <Name>LAG-DMZ</Name>
+    <MemberInterface>
+      <Interface>Port3</Interface>
+      <Interface>Port4</Interface>
+    </MemberInterface>
+    <Mode>802.3ad(LACP)</Mode>
+    <NetworkZone>DMZ</NetworkZone>
+    <IPAssignment>Static</IPAssignment>
+    <IPv4Configuration>Enable</IPv4Configuration>
+    <IPv4Address>10.26.30.1</IPv4Address>
+    <Netmask>255.255.255.0</Netmask>
+    <MTU>1500</MTU>
+    <XmitHashPolicy>Layer2</XmitHashPolicy>
+  </LAG>
+  <Alias transactionid="">
+    <Name>Port2:0</Name>
+    <Hardware>Port2:0</Hardware>
+    <Interface>Port2</Interface>
+    <IPFamily>IPv4</IPFamily>
+    <IPAddress>192.0.2.83</IPAddress>
+    <Netmask>255.255.255.248</Netmask>
+  </Alias>
+  <UnicastRoute transactionid="">
+    <IPFamily>IPv4</IPFamily>
+    <DestinationIP>10.26.40.0</DestinationIP>
+    <Netmask>255.255.255.0</Netmask>
+    <Gateway>10.26.30.254</Gateway>
+    <Interface>LAG-DMZ</Interface>
+    <Distance>0</Distance>
+    <AdministrativeDistance>1</AdministrativeDistance>
+  </UnicastRoute>
+  <IPHost transactionid="">
+    <Name>LAN-BR6</Name>
+    <IPFamily>IPv4</IPFamily>
+    <HostType>Network</HostType>
+    <IPAddress>10.26.10.0</IPAddress>
+    <Subnet>255.255.255.0</Subnet>
+    <Description>Uffici della filiale 6</Description>
+  </IPHost>
+  <IPHost transactionid="">
+    <Name>NET-OSPITI-BR6</Name>
+    <IPFamily>IPv4</IPFamily>
+    <HostType>Network</HostType>
+    <IPAddress>10.26.20.0</IPAddress>
+    <Subnet>255.255.255.0</Subnet>
+  </IPHost>
+  <IPHost transactionid="">
+    <Name>LAN-HQ</Name>
+    <IPFamily>IPv4</IPFamily>
+    <HostType>Network</HostType>
+    <IPAddress>10.10.0.0</IPAddress>
+    <Subnet>255.255.0.0</Subnet>
+    <Description>Reti della sede</Description>
+  </IPHost>
+  <IPHost transactionid="">
+    <Name>SRV-WEB01-BR6</Name>
+    <IPFamily>IPv4</IPFamily>
+    <HostType>IP</HostType>
+    <IPAddress>10.26.30.10</IPAddress>
+    <Description>Server web della DMZ</Description>
+  </IPHost>
+  <IPHost transactionid="">
+    <Name>SRV-WEB01-BR6-BIS</Name>
+    <IPFamily>IPv4</IPFamily>
+    <HostType>IP</HostType>
+    <IPAddress>10.26.30.10</IPAddress>
+    <Description>Doppione rimasto da una migrazione</Description>
+  </IPHost>
+  <IPHost transactionid="">
+    <Name>PUB-WEB01-BR6</Name>
+    <IPFamily>IPv4</IPFamily>
+    <HostType>IP</HostType>
+    <IPAddress>192.0.2.83</IPAddress>
+    <Description>Indirizzo pubblico del server web</Description>
+  </IPHost>
+  <IPHost transactionid="">
+    <Name>IP-OSPITI-BR6</Name>
+    <IPFamily>IPv4</IPFamily>
+    <HostType>IP</HostType>
+    <IPAddress>192.0.2.84</IPAddress>
+    <Description>Indirizzo pubblico degli ospiti</Description>
+  </IPHost>
+  <IPHost transactionid="">
+    <Name>RANGE-STAMPANTI</Name>
+    <IPFamily>IPv4</IPFamily>
+    <HostType>IPRange</HostType>
+    <StartIPAddress>10.26.10.200</StartIPAddress>
+    <EndIPAddress>10.26.10.210</EndIPAddress>
+  </IPHost>
+  <IPHost transactionid="">
+    <Name>RETE-VECCHIA-BR6</Name>
+    <IPFamily>IPv4</IPFamily>
+    <HostType>Network</HostType>
+    <IPAddress>10.99.6.0</IPAddress>
+    <Subnet>255.255.255.0</Subnet>
+  </IPHost>
+  <IPHostGroup transactionid="">
+    <Name>GRP-RETI-INTERNE-BR6</Name>
+    <IPFamily>IPv4</IPFamily>
+    <Description>Reti interne della filiale e della sede</Description>
+    <HostList>
+      <Host>LAN-BR6</Host>
+      <Host>NET-OSPITI-BR6</Host>
+      <Host>LAN-HQ</Host>
+    </HostList>
+  </IPHostGroup>
+  <Services transactionid="">
+    <Name>HTTP</Name>
+    <Type>TCPorUDP</Type>
+    <ServiceDetails>
+      <ServiceDetail>
+        <SourcePort>1:65535</SourcePort>
+        <DestinationPort>80</DestinationPort>
+        <Protocol>TCP</Protocol>
+      </ServiceDetail>
+    </ServiceDetails>
+  </Services>
+  <Services transactionid="">
+    <Name>HTTPS</Name>
+    <Type>TCPorUDP</Type>
+    <ServiceDetails>
+      <ServiceDetail>
+        <SourcePort>1:65535</SourcePort>
+        <DestinationPort>443</DestinationPort>
+        <Protocol>TCP</Protocol>
+      </ServiceDetail>
+    </ServiceDetails>
+  </Services>
+  <Services transactionid="">
+    <Name>DNS</Name>
+    <Type>TCPorUDP</Type>
+    <ServiceDetails>
+      <ServiceDetail>
+        <SourcePort>1:65535</SourcePort>
+        <DestinationPort>53</DestinationPort>
+        <Protocol>TCP</Protocol>
+      </ServiceDetail>
+      <ServiceDetail>
+        <SourcePort>1:65535</SourcePort>
+        <DestinationPort>53</DestinationPort>
+        <Protocol>UDP</Protocol>
+      </ServiceDetail>
+    </ServiceDetails>
+  </Services>
+  <Services transactionid="">
+    <Name>SSH</Name>
+    <Type>TCPorUDP</Type>
+    <ServiceDetails>
+      <ServiceDetail>
+        <SourcePort>1:65535</SourcePort>
+        <DestinationPort>22</DestinationPort>
+        <Protocol>TCP</Protocol>
+      </ServiceDetail>
+    </ServiceDetails>
+  </Services>
+  <Services transactionid="">
+    <Name>FTP</Name>
+    <Type>TCPorUDP</Type>
+    <ServiceDetails>
+      <ServiceDetail>
+        <SourcePort>1:65535</SourcePort>
+        <DestinationPort>21</DestinationPort>
+        <Protocol>TCP</Protocol>
+      </ServiceDetail>
+    </ServiceDetails>
+  </Services>
+  <Services transactionid="">
+    <Name>STAMPA</Name>
+    <Type>TCPorUDP</Type>
+    <ServiceDetails>
+      <ServiceDetail>
+        <SourcePort>1:65535</SourcePort>
+        <DestinationPort>9100</DestinationPort>
+        <Protocol>TCP</Protocol>
+      </ServiceDetail>
+    </ServiceDetails>
+  </Services>
+  <Services transactionid="">
+    <Name>TCP-ALTE-BR6</Name>
+    <Type>TCPorUDP</Type>
+    <ServiceDetails>
+      <ServiceDetail>
+        <SourcePort>1:65535</SourcePort>
+        <DestinationPort>8000:8100</DestinationPort>
+        <Protocol>TCP</Protocol>
+      </ServiceDetail>
+    </ServiceDetails>
+  </Services>
+  <Services transactionid="">
+    <Name>PING</Name>
+    <Type>ICMP</Type>
+    <ServiceDetails>
+      <ServiceDetail>
+        <ICMPType>Echo Request</ICMPType>
+        <ICMPCode>Any Code</ICMPCode>
+      </ServiceDetail>
+    </ServiceDetails>
+  </Services>
+  <ServiceGroup transactionid="">
+    <Name>SVC-WEB</Name>
+    <Description>Navigazione</Description>
+    <ServiceList>
+      <Service>HTTP</Service>
+      <Service>HTTPS</Service>
+      <Service>DNS</Service>
+    </ServiceList>
+  </ServiceGroup>
+  <FirewallRule transactionid="">
+    <Name>Sede-verso-Filiale6</Name>
+    <Description>Dalla sede, nel tunnel VPN-SEDE</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>Top</Position>
+    <PolicyType>Network</PolicyType>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>VPN</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>LAN</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <SourceNetworks>
+        <Network>LAN-HQ</Network>
+      </SourceNetworks>
+      <DestinationNetworks>
+        <Network>LAN-BR6</Network>
+      </DestinationNetworks>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Filiale6-verso-Sede</Name>
+    <Description></Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <PolicyType>Network</PolicyType>
+    <After>
+      <Name>Sede-verso-Filiale6</Name>
+    </After>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>LAN</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>VPN</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <SourceNetworks>
+        <Network>LAN-BR6</Network>
+      </SourceNetworks>
+      <DestinationNetworks>
+        <Network>LAN-HQ</Network>
+      </DestinationNetworks>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Stampa-dalla-sede</Name>
+    <Description>Stampanti degli uffici</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <PolicyType>Network</PolicyType>
+    <After>
+      <Name>Filiale6-verso-Sede</Name>
+    </After>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>VPN</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>LAN</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <SourceNetworks>
+        <Network>LAN-HQ</Network>
+      </SourceNetworks>
+      <DestinationNetworks>
+        <Network>RANGE-STAMPANTI</Network>
+      </DestinationNetworks>
+      <Services>
+        <Service>STAMPA</Service>
+      </Services>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Uffici-verso-Internet</Name>
+    <Description></Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <PolicyType>Network</PolicyType>
+    <After>
+      <Name>Stampa-dalla-sede</Name>
+    </After>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>LAN</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>WAN</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <SourceNetworks>
+        <Network>LAN-BR6</Network>
+      </SourceNetworks>
+      <Services>
+        <Service>SVC-WEB</Service>
+      </Services>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Ospiti-verso-Internet</Name>
+    <Description></Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <PolicyType>Network</PolicyType>
+    <After>
+      <Name>Uffici-verso-Internet</Name>
+    </After>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>GUEST</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>WAN</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <SourceNetworks>
+        <Network>NET-OSPITI-BR6</Network>
+      </SourceNetworks>
+      <Services>
+        <Service>SVC-WEB</Service>
+      </Services>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Ospiti-niente-reti-interne</Name>
+    <Description></Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <PolicyType>Network</PolicyType>
+    <After>
+      <Name>Ospiti-verso-Internet</Name>
+    </After>
+    <NetworkPolicy>
+      <Action>Drop</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>GUEST</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>LAN</Zone>
+        <Zone>DMZ</Zone>
+        <Zone>VPN</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Internet-verso-web</Name>
+    <Description>Server web pubblicato con il DNAT</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <PolicyType>Network</PolicyType>
+    <After>
+      <Name>Ospiti-niente-reti-interne</Name>
+    </After>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>WAN</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>DMZ</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <DestinationNetworks>
+        <Network>PUB-WEB01-BR6</Network>
+      </DestinationNetworks>
+      <Services>
+        <Service>HTTPS</Service>
+      </Services>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Uffici-verso-DMZ</Name>
+    <Description></Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <PolicyType>Network</PolicyType>
+    <After>
+      <Name>Internet-verso-web</Name>
+    </After>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>LAN</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>DMZ</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <SourceNetworks>
+        <Network>LAN-BR6</Network>
+      </SourceNetworks>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Uffici-verso-web</Name>
+    <Description></Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <PolicyType>Network</PolicyType>
+    <After>
+      <Name>Uffici-verso-DMZ</Name>
+    </After>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>LAN</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>DMZ</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <SourceNetworks>
+        <Network>LAN-BR6</Network>
+      </SourceNetworks>
+      <DestinationNetworks>
+        <Network>SRV-WEB01-BR6</Network>
+      </DestinationNetworks>
+      <Services>
+        <Service>HTTPS</Service>
+      </Services>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Amministratori-SSH</Name>
+    <Description>Solo il gruppo degli amministratori</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <PolicyType>User</PolicyType>
+    <After>
+      <Name>Uffici-verso-web</Name>
+    </After>
+    <UserPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>VPN</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>DMZ</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <SourceNetworks>
+        <Network>LAN-HQ</Network>
+      </SourceNetworks>
+      <DestinationNetworks>
+        <Network>SRV-WEB01-BR6</Network>
+      </DestinationNetworks>
+      <Services>
+        <Service>SSH</Service>
+      </Services>
+      <Identity>
+        <Member>Amministratori</Member>
+      </Identity>
+      <MatchIdentity>Enable</MatchIdentity>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </UserPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Prova-FTP</Name>
+    <Description>Prova del fornitore, da togliere</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Disable</Status>
+    <Position>After</Position>
+    <PolicyType>Network</PolicyType>
+    <After>
+      <Name>Amministratori-SSH</Name>
+    </After>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SkipLocalDestined>Disable</SkipLocalDestined>
+      <SourceZones>
+        <Zone>LAN</Zone>
+      </SourceZones>
+      <DestinationZones>
+        <Zone>WAN</Zone>
+      </DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <SourceNetworks>
+        <Network>LAN-BR6</Network>
+      </SourceNetworks>
+      <Services>
+        <Service>FTP</Service>
+      </Services>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule transactionid="">
+    <Name>Portale-clienti</Name>
+    <Description>Protezione del server web (WAF)</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <PolicyType>HTTPBased</PolicyType>
+    <After>
+      <Name>Prova-FTP</Name>
+    </After>
+    <HTTPBasedPolicy>
+      <HostedAddress>Port2:0</HostedAddress>
+      <ListenPort>8443</ListenPort>
+      <Domains>
+        <Domain>portale.example.org</Domain>
+      </Domains>
+    </HTTPBasedPolicy>
+  </FirewallRule>
+  <FirewallRuleGroup transactionid="">
+    <Name>Traffico VPN</Name>
+    <Description/>
+    <SecurityPolicyList>
+      <SecurityPolicy>Sede-verso-Filiale6</SecurityPolicy>
+      <SecurityPolicy>Filiale6-verso-Sede</SecurityPolicy>
+      <SecurityPolicy>Stampa-dalla-sede</SecurityPolicy>
+    </SecurityPolicyList>
+    <Policytype>Any</Policytype>
+  </FirewallRuleGroup>
+  <FirewallRuleGroup transactionid="">
+    <Name>Server DMZ</Name>
+    <Description/>
+    <SecurityPolicyList>
+      <SecurityPolicy>Internet-verso-web</SecurityPolicy>
+      <SecurityPolicy>Uffici-verso-DMZ</SecurityPolicy>
+      <SecurityPolicy>Uffici-verso-web</SecurityPolicy>
+      <SecurityPolicy>Amministratori-SSH</SecurityPolicy>
+    </SecurityPolicyList>
+    <Policytype>Any</Policytype>
+  </FirewallRuleGroup>
+  <NATRule transactionid="">
+    <Name>NAT-Ospiti</Name>
+    <Description>Gli ospiti escono con un indirizzo loro</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>Top</Position>
+    <LinkedFirewallrule>Ospiti-verso-Internet</LinkedFirewallrule>
+    <TranslatedDestination>Original</TranslatedDestination>
+    <TranslatedService>Original</TranslatedService>
+    <OverrideInterfaceNATPolicy>Disable</OverrideInterfaceNATPolicy>
+    <TranslatedSource>IP-OSPITI-BR6</TranslatedSource>
+    <HealthCheck>Disable</HealthCheck>
+    <NATMethod>0</NATMethod>
+  </NATRule>
+  <NATRule transactionid="">
+    <Name>Niente-NAT-verso-Sede</Name>
+    <Description>Il traffico verso la sede resta com'è</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <After>
+      <Name>NAT-Ospiti</Name>
+    </After>
+    <LinkedFirewallrule>None</LinkedFirewallrule>
+    <TranslatedDestination>Original</TranslatedDestination>
+    <TranslatedService>Original</TranslatedService>
+    <OverrideInterfaceNATPolicy>Disable</OverrideInterfaceNATPolicy>
+    <TranslatedSource>Original</TranslatedSource>
+    <OriginalSourceNetworks>
+      <Network>LAN-BR6</Network>
+    </OriginalSourceNetworks>
+    <OriginalDestinationNetworks>
+      <Network>LAN-HQ</Network>
+    </OriginalDestinationNetworks>
+    <HealthCheck>Disable</HealthCheck>
+    <NATMethod>0</NATMethod>
+  </NATRule>
+  <NATRule transactionid="">
+    <Name>DNAT-web</Name>
+    <Description>Server web pubblicato</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <After>
+      <Name>Niente-NAT-verso-Sede</Name>
+    </After>
+    <LinkedFirewallrule>None</LinkedFirewallrule>
+    <TranslatedDestination>SRV-WEB01-BR6</TranslatedDestination>
+    <TranslatedService>Original</TranslatedService>
+    <OverrideInterfaceNATPolicy>Disable</OverrideInterfaceNATPolicy>
+    <TranslatedSource>Original</TranslatedSource>
+    <OriginalDestinationNetworks>
+      <Network>PUB-WEB01-BR6</Network>
+    </OriginalDestinationNetworks>
+    <OriginalServices>
+      <Service>HTTPS</Service>
+    </OriginalServices>
+    <InboundInterfaces>
+      <Interface>Port2</Interface>
+    </InboundInterfaces>
+    <HealthCheck>Disable</HealthCheck>
+    <NATMethod>0</NATMethod>
+  </NATRule>
+  <NATRule transactionid="">
+    <Name>SNAT-Internet</Name>
+    <Description>Tutto il resto verso Internet con l'indirizzo di Port2</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <Position>After</Position>
+    <After>
+      <Name>DNAT-web</Name>
+    </After>
+    <LinkedFirewallrule>None</LinkedFirewallrule>
+    <TranslatedDestination>Original</TranslatedDestination>
+    <TranslatedService>Original</TranslatedService>
+    <OverrideInterfaceNATPolicy>Disable</OverrideInterfaceNATPolicy>
+    <TranslatedSource>MASQ</TranslatedSource>
+    <OutboundInterfaces>
+      <Interface>Port2</Interface>
+    </OutboundInterfaces>
+    <HealthCheck>Disable</HealthCheck>
+    <NATMethod>0</NATMethod>
+  </NATRule>
+  <VPNProfile transactionid="">
+    <Name>PROFILO-SEDE</Name>
+    <Description>Come il FortiGate della sede</Description>
+    <KeyExchange>IKEv2</KeyExchange>
+    <AuthenticationMode>MainMode</AuthenticationMode>
+    <KeyNegotiationTries>3</KeyNegotiationTries>
+    <Phase1>
+      <EncryptionAlgorithm1>AES256</EncryptionAlgorithm1>
+      <AuthenticationAlgorithm1>SHA2_256</AuthenticationAlgorithm1>
+      <DHGroups>
+        <DHGroup>14(DH2048)</DHGroup>
+      </DHGroups>
+      <KeyLife>28800</KeyLife>
+    </Phase1>
+    <Phase2>
+      <EncryptionAlgorithm1>AES256</EncryptionAlgorithm1>
+      <AuthenticationAlgorithm1>SHA2_256</AuthenticationAlgorithm1>
+      <PFSGroup>14(DH2048)</PFSGroup>
+      <KeyLife>3600</KeyLife>
+    </Phase2>
+    <DeadPeerDetection>Enable</DeadPeerDetection>
+  </VPNProfile>
+  <VPNIPSecConnection transactionid="">
+    <Configuration>
+      <Name>VPN-SEDE</Name>
+      <Description>Verso il FortiGate della sede</Description>
+      <ConnectionType>SiteToSite</ConnectionType>
+      <Policy>PROFILO-SEDE</Policy>
+      <ActionOnVPNRestart>Initiate</ActionOnVPNRestart>
+      <AuthenticationType>PresharedKey</AuthenticationType>
+      <PresharedKey>RVNFTVBJTyBTSU5URVRJQ08gLSBOT04gUkVBTEUgLSBGVy1CUjYtdnBuLXNlZGU=</PresharedKey>
+      <SubnetFamily>IPv4</SubnetFamily>
+      <EndpointFamily>IPv4</EndpointFamily>
+      <LocalWANPort>Port2</LocalWANPort>
+      <RemoteHost>203.0.113.2</RemoteHost>
+      <LocalSubnet>LAN-BR6</LocalSubnet>
+      <RemoteNetwork>
+        <Network>LAN-HQ</Network>
+      </RemoteNetwork>
+      <UserAuthenticationMode>Disable</UserAuthenticationMode>
+    </Configuration>
+  </VPNIPSecConnection>
+  <SDWANPolicyRoute transactionid="">
+    <Name>Ospiti-su-WAN</Name>
+    <IPFamily>IPv4</IPFamily>
+    <IncomingInterface>Port1.20</IncomingInterface>
+    <PrimaryGateway>WAN-GW</PrimaryGateway>
+  </SDWANPolicyRoute>
+  <LocalServiceACL transactionid="">
+    <RuleName>Gestione-da-sede</RuleName>
+    <IPFamily>IPv4</IPFamily>
+    <SourceZone>VPN</SourceZone>
+    <Hosts>
+      <Host>LAN-HQ</Host>
+    </Hosts>
+    <Services>
+      <Service>HTTPS</Service>
+      <Service>SSH</Service>
+    </Services>
+    <Action>accept</Action>
+  </LocalServiceACL>
+  <NTPServer transactionid="">
+    <NTPServer>pool.example.org</NTPServer>
+  </NTPServer>
+</Configuration>

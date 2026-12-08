@@ -6,6 +6,7 @@ import { buildCiscoModel } from './cisco';
 import { buildFortiosModel } from './fortios';
 import { buildFortiswitchModel } from './fortiswitch';
 import { buildGaiaModel } from './gaia';
+import { buildSophosModel } from './sophos';
 
 export { buildAsaModel } from './asa';
 export {
@@ -19,6 +20,8 @@ export {
   type PolicyPartInput,
 } from './checkpoint';
 export { buildGaiaModel, clishWords } from './gaia';
+export { buildSophosModel } from './sophos';
+export { parseXml, XmlError, type XmlElement } from './xml';
 export { JsonError, parseJson, type JsonDocument, type JsonValue } from './json';
 export { buildCiscoModel, parseAclEntry, poeCapable, type DriverInput } from './cisco';
 export { DriverContext, findWord, type SymbolKind } from './context';
@@ -36,6 +39,7 @@ export const MODEL_OS: readonly OsId[] = [
   'cisco-sb',
   'asa',
   'gaia',
+  'sfos',
 ];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
@@ -49,6 +53,8 @@ export interface ModelHints {
   version?: string;
   model?: string;
   hostname?: string;
+  /** The id of the file, for drivers that point to characters of it (Sophos). */
+  file?: string;
 }
 
 export function modelHints(detection: Detection): ModelHints {
@@ -79,6 +85,7 @@ export function buildModel(
     ...(hints.version ? { version: hints.version } : {}),
     ...(hints.model ? { model: hints.model } : {}),
     ...(hints.hostname ? { hostname: hints.hostname } : {}),
+    ...(hints.file ? { file: hints.file } : {}),
   };
   switch (os) {
     case 'ios':
@@ -93,6 +100,8 @@ export function buildModel(
       return buildAsaModel(input);
     case 'gaia':
       return buildGaiaModel(input);
+    case 'sfos':
+      return buildSophosModel(input);
     default:
       return null;
   }

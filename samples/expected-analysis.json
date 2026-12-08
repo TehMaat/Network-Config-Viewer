@@ -211,6 +211,105 @@
         "notes": []
       }
     },
+    "Da Internet al web della filiale 6: DNAT, poi la regola sulla destinazione originale (Sophos)": {
+      "device": "FW-BR6",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.83",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 7",
+        "ingress": "Port2 (route)",
+        "unNat": "3 → 10.26.30.10",
+        "egress": "LAG-DMZ (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 6 verso la sede, nella zona VPN e senza NAT (Sophos)": {
+      "device": "FW-BR6",
+      "flow": {
+        "source": "10.26.10.20",
+        "destination": "10.10.10.5",
+        "protocol": 6,
+        "port": 445
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 2",
+        "ingress": "Port1 (route)",
+        "unNat": "2 → 10.10.10.5 (identity)",
+        "sourceNat": "2 → - (identity)",
+        "egress": "VPN-SEDE (route)",
+        "steps": [
+          "1 no",
+          "2 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 6 verso Internet: il NAT legato alla regola (Sophos)": {
+      "device": "FW-BR6",
+      "flow": {
+        "source": "10.26.20.30",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 5",
+        "ingress": "Port1.20 (route)",
+        "sourceNat": "1 → 192.0.2.84",
+        "egress": "Port2 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 6 verso Internet: MASQ sull’indirizzo di Port2 (Sophos)": {
+      "device": "FW-BR6",
+      "flow": {
+        "source": "10.26.10.20",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 4",
+        "ingress": "Port1 (route)",
+        "sourceNat": "4 → 192.0.2.82",
+        "egress": "Port2 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 yes"
+        ],
+        "notes": []
+      }
+    },
     "Ospiti della sede verso Internet: la policy route li manda su wan2": {
       "device": "FGT-HQ",
       "context": "OFFICE",
@@ -243,7 +342,9 @@
           "14 no",
           "15 no",
           "16 no",
-          "17 no"
+          "17 no",
+          "18 no",
+          "19 no"
         ],
         "notes": []
       }
@@ -548,6 +649,38 @@
             [
               "fw-br5 eth2.10 > eth1: yes [session]",
               "FGT-HQ/OFFICE VPN-BR5 > VL10-DATA: yes via ipsec verified [session]",
+              "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Sede verso la filiale 6, nel tunnel della zona VPN di Sophos": {
+      "flow": {
+        "source": "10.10.10.20",
+        "destination": "10.26.10.20",
+        "protocol": 6,
+        "port": 445
+      },
+      "start": {
+        "device": "fgt-hq",
+        "context": "OFFICE"
+      },
+      "starts": [
+        "fgt-hq/OFFICE (given)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-HQ/OFFICE - > VPN-BR6: yes policy 18",
+            "FW-BR6 VPN-SEDE > Port1: yes policy 1 via ipsec verified",
+            "= delivered Port1"
+          ],
+          "back": [
+            [
+              "FW-BR6 Port1 > VPN-SEDE: yes [session]",
+              "FGT-HQ/OFFICE VPN-BR6 > VL10-DATA: yes via ipsec verified [session]",
               "= delivered VL10-DATA"
             ]
           ]
@@ -953,6 +1086,19 @@
         "info object-unused (OFFICE) address-group GRP-DNS",
         "info object-unused (OFFICE) service SYSLOG-TLS",
         "info policy-disabled (OFFICE) policy 9"
+      ]
+    },
+    "sophos/fw-br6-sfos-20.0-Entities.xml": {
+      "notJudged": 1,
+      "findings": [
+        "warning policy-shadowed (root) policy 3 ← 1",
+        "warning policy-shadowed (root) policy 9 ← 8",
+        "info object-duplicate (root) address SRV-WEB01-BR6 ← SRV-WEB01-BR6-BIS",
+        "info object-unused (root) address SRV-WEB01-BR6-BIS",
+        "info object-unused (root) address RETE-VECCHIA-BR6",
+        "info object-unused (root) address-group GRP-RETI-INTERNE-BR6",
+        "info object-unused (root) service TCP-ALTE-BR6",
+        "info policy-disabled (root) policy 11"
       ]
     },
     "checkpoint/fw-br5-gaia-r81.20.txt": {

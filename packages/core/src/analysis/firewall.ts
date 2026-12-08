@@ -664,6 +664,19 @@ function natInterface(
   return candidates.every((c) => aliases(ctx, c).has(name));
 }
 
+/** Sophos: the flow comes in from (goes out of) one of the interfaces listed; none: any. */
+function natInterfaces(
+  names: readonly string[] | undefined,
+  candidates: readonly string[],
+  ctx: LogicalContext,
+): boolean {
+  if (!names || names.length === 0 || candidates.length === 0) return true;
+  return candidates.every((c) => {
+    const a = aliases(ctx, c);
+    return names.some((n) => a.has(n));
+  });
+}
+
 function translate(
   ip: number,
   from: NatSide | undefined,
@@ -687,6 +700,8 @@ export function destinationNat(
     .filter((r) => r.enabled)
     .sort((a, b) => a.order - b.order);
   for (const rule of rules) {
+    // Sophos linked NAT only translates the source of what its firewall rule accepts.
+    if (rule.linkedPolicy) continue;
     // The reverse of a static translation of the source: the mapped address is reached.
     if (
       rule.type === 'static' &&
@@ -705,6 +720,7 @@ export function destinationNat(
     if (
       rule.originalDestination &&
       natInterface(rule.realInterface, ingress, ctx) &&
+      natInterfaces(rule.ingressInterfaces, ingress, ctx) &&
       natSideHas(rule.originalSource, source, ctx, model) &&
       natSideHas(rule.originalDestination, destination, ctx, model)
     ) {
@@ -721,7 +737,12 @@ export function destinationNat(
   return null;
 }
 
-/** The NAT rule that translates the source of an accepted flow, and the new source. */
+type SourceNat = { rule: NatRule; address?: string; identity?: boolean };
+
+/**
+ * The NAT rule that translates the source of an accepted flow, and the new source. "policy" is
+ * the rule that accepted the flow: Sophos linked NAT rules apply only to its flows.
+ */
 export function sourceNat(
   ctx: LogicalContext,
   model: DeviceModel,
@@ -729,30 +750,70 @@ export function sourceNat(
   destination: number,
   ingress: readonly string[],
   egress: readonly string[],
-): { rule: NatRule; address?: string; identity?: boolean } | null {
+  policy?: FirewallPolicy,
+): SourceNat | null {
   const rules = [...(ctx.natRules ?? [])]
     .filter((r) => r.enabled)
     .sort((a, b) => a.order - b.order);
   for (const rule of rules) {
+    if (rule.linkedPolicy && rule.linkedPolicy !== policy?.name) continue;
+    // One rule per connection: a rule that translates the destination would have done it.
+    if (ctx.natOneRule && rule.translatedDestination) continue;
     if (!natInterface(rule.realInterface, ingress, ctx)) continue;
     if (!natInterface(rule.mappedInterface, egress, ctx)) continue;
+    if (!natInterfaces(rule.ingressInterfaces, ingress, ctx)) continue;
+    if (!natInterfaces(rule.egressInterfaces, egress, ctx)) continue;
     if (!natSideHas(rule.originalSource, source, ctx, model)) continue;
     // The real destination: translated (ASA twice NAT), or as written when it is not translated.
     const realDestination = rule.translatedDestination ?? rule.originalDestination;
     if (realDestination && !natSideHas(realDestination, destination, ctx, model)) continue;
-    if (rule.identity || !rule.translatedSource) return { rule, identity: true };
-    if (rule.translatedSource.interface) {
-      const out = egress.length === 1 ? egress[0] : undefined;
-      const ip = model.interfaces.find((i) => i.name === out)?.ipv4[0]?.ip;
-      return { rule, ...(ip ? { address: ip } : {}) };
-    }
-    const mapped =
-      rule.type === 'static'
-        ? translate(source, rule.originalSource, rule.translatedSource, ctx)
-        : natSideBase(rule.translatedSource, ctx);
-    return { rule, ...(mapped !== null ? { address: intToIp(mapped) } : {}) };
+    return translatedSource(rule, ctx, model, source, egress);
   }
   return null;
+}
+
+/** The source a rule gives to a flow; a rule that does not translate it is an identity NAT. */
+function translatedSource(
+  rule: NatRule,
+  ctx: LogicalContext,
+  model: DeviceModel,
+  source: number,
+  egress: readonly string[],
+): SourceNat {
+  if (rule.identity || !rule.translatedSource) return { rule, identity: true };
+  if (rule.translatedSource.interface) {
+    const out = egress.length === 1 ? egress[0] : undefined;
+    const ip = model.interfaces.find((i) => i.name === out)?.ipv4[0]?.ip;
+    return { rule, ...(ip ? { address: ip } : {}) };
+  }
+  const mapped =
+    rule.type === 'static'
+      ? translate(source, rule.originalSource, rule.translatedSource, ctx)
+      : natSideBase(rule.translatedSource, ctx);
+  return { rule, ...(mapped !== null ? { address: intToIp(mapped) } : {}) };
+}
+
+/**
+ * A policy-based tunnel with a zone of its own (Sophos VPN zone) that carries the flow on that
+ * interface: its selectors hold the local address on one side and the remote one on the other.
+ */
+function zoneTunnel(
+  ctx: LogicalContext,
+  interfaces: readonly string[],
+  local: number,
+  remote: number,
+): string | undefined {
+  const holds = (subnet: string | undefined, ip: number) => {
+    const p = subnet ? parsePrefix(subnet) : null;
+    return p !== null && prefixContains(p, ip);
+  };
+  return ctx.ipsec.find(
+    (t) =>
+      t.zone !== undefined &&
+      t.interface !== undefined &&
+      interfaces.includes(t.interface) &&
+      t.phase2.some((p) => holds(p.srcSubnet, local) && holds(p.dstSubnet, remote)),
+  )?.name;
 }
 
 /** The security levels of the ASA, when no access list applies to the ingress interface. */
@@ -853,6 +914,9 @@ export function lookupFirewall(
     };
   }
   const withNat = () => (nat.destination || nat.source ? { nat } : {});
+  // A flow out of a policy-based tunnel with a zone comes in from the tunnel (Sophos VPN zone).
+  const fromTunnel = zoneTunnel(ctx, ingress.interfaces, destination, source);
+  if (fromTunnel) ingress = { ...ingress, interfaces: [fromTunnel] };
   const port = vipHit?.port ?? flow.port;
   if (vipHit && vipHit.port !== undefined && vipHit.port !== flow.port)
     notes.push({ code: 'vip-port', names: [String(flow.port), String(vipHit.port)] });
@@ -949,6 +1013,9 @@ export function lookupFirewall(
       }
     }
   }
+  // A flow into a policy-based tunnel with a zone goes out of the tunnel (Sophos VPN zone).
+  const intoTunnel = zoneTunnel(ctx, egress.interfaces, source, destination);
+  if (intoTunnel) egress = { ...egress, interfaces: [intoTunnel] };
   if (
     egress.interfaces.length > 1 &&
     egress.how !== 'sdwan-rule' &&
@@ -963,7 +1030,8 @@ export function lookupFirewall(
   let decision: FirewallDecision | null = null;
   const flowValues = {
     source,
-    destination,
+    // Sophos: the rules see the destination before the NAT, and the zone after it.
+    destination: ctx.ruleDestination === 'original' && natHit ? originalDestination : destination,
     protocol: flow.protocol,
     ...(port !== undefined ? { port } : {}),
     ...(flow.sourcePort !== undefined ? { sourcePort: flow.sourcePort } : {}),
@@ -1028,8 +1096,23 @@ export function lookupFirewall(
   }
   // 5. The source NAT of an accepted flow (NAT table).
   if (verdictOf(decision) === 'accept' && ctx.natRules) {
-    const snat = sourceNat(ctx, model, source, destination, ingress.interfaces, egress.interfaces);
-    if (snat) nat.source = snat;
+    const decided = decision.kind === 'policy' ? decision.policy : undefined;
+    if (ctx.natOneRule && natHit) {
+      // The rule that translated the destination also says what happens to the source.
+      if (natHit.identity || natHit.rule.translatedSource)
+        nat.source = translatedSource(natHit.rule, ctx, model, source, egress.interfaces);
+    } else {
+      const snat = sourceNat(
+        ctx,
+        model,
+        source,
+        destination,
+        ingress.interfaces,
+        egress.interfaces,
+        decided,
+      );
+      if (snat) nat.source = snat;
+    }
   }
   return result({
     ingress,

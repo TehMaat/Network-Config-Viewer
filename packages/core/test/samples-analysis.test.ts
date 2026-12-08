@@ -92,6 +92,26 @@ const CASES: Case[] = [
     flow: tcp('10.25.20.30', '198.51.100.80', 22),
   },
   {
+    name: 'Da Internet al web della filiale 6: DNAT, poi la regola sulla destinazione originale (Sophos)',
+    device: 'FW-BR6',
+    flow: tcp('198.51.100.200', '192.0.2.83', 443),
+  },
+  {
+    name: 'Uffici della filiale 6 verso la sede, nella zona VPN e senza NAT (Sophos)',
+    device: 'FW-BR6',
+    flow: tcp('10.26.10.20', '10.10.10.5', 445),
+  },
+  {
+    name: 'Ospiti della filiale 6 verso Internet: il NAT legato alla regola (Sophos)',
+    device: 'FW-BR6',
+    flow: tcp('10.26.20.30', '198.51.100.80', 443),
+  },
+  {
+    name: 'Uffici della filiale 6 verso Internet: MASQ sull’indirizzo di Port2 (Sophos)',
+    device: 'FW-BR6',
+    flow: tcp('10.26.10.20', '198.51.100.80', 443),
+  },
+  {
     name: 'Ospiti della sede verso Internet: la policy route li manda su wan2',
     device: 'FGT-HQ',
     context: 'OFFICE',
@@ -173,6 +193,11 @@ const PATHS: PathCase[] = [
   {
     name: 'Sede verso la filiale 5, nel tunnel verso la community di Check Point',
     flow: tcp('10.10.10.20', '10.25.10.20', 445),
+    start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
+    name: 'Sede verso la filiale 6, nel tunnel della zona VPN di Sophos',
+    flow: tcp('10.10.10.20', '10.26.10.20', 445),
     start: { device: 'fgt-hq', context: 'OFFICE' },
   },
   {
@@ -349,7 +374,7 @@ describe('Analyses of the samples', () => {
     }
     const cleanup: Record<string, unknown> = {};
     for (const rel of sampleFiles()) {
-      if (!/^(fortigate|cisco-ios|cisco-sb|cisco-asa)\//.test(rel)) continue;
+      if (!/^(fortigate|cisco-ios|cisco-sb|cisco-asa|sophos)\//.test(rel)) continue;
       const model = sampleModel(rel);
       cleanup[rel] = cleanupSummary(cleanupReport(model, readSampleText(rel).split(/\r?\n/)));
     }

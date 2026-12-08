@@ -365,5 +365,12 @@
   "checkpoint/show_package-2026-11-30_09-15-02/Standard_objects.json": {
     "kind": "policy",
     "vendor": "checkpoint"
+  },
+  "sophos/fw-br6-sfos-20.0-Entities.xml": {
+    "kind": "config",
+    "vendor": "sophos",
+    "os": "sfos",
+    "version": "20.0",
+    "hostname": "FW-BR6"
   }
 }

@@ -30,6 +30,7 @@ export function sampleFilesByName() {
     'cisco-sb',
     'cisco-asa',
     'checkpoint',
+    'sophos',
     'show',
     'versioni',
   ]) {

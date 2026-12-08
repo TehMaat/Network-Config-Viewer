@@ -130,6 +130,7 @@ export function PoliciesView({
   // Rules written as lines (ASA access lists): the access list instead of the name.
   const layered = (context.layers?.length ?? 0) > 0;
   const lineRules = !layered && context.policies.some((p) => p.ruleset);
+  const sectioned = layered || context.policies.some((p) => p.section);
   const data = useMemo(() => {
     let rows = context.policies;
     if (onlyWarnings) rows = rows.filter((p) => warningsOf(p).length > 0 || marksOf(p).length > 0);
@@ -183,11 +184,16 @@ export function PoliciesView({
               header: t('policies.col.layer'),
               accessorFn: (p: FirewallPolicy) => p.ruleset ?? '',
             } as ColumnDef<FirewallPolicy, unknown>,
+          ]
+        : []),
+      // The sections of Check Point, the rule groups of Sophos (#54).
+      ...(sectioned
+        ? [
             {
               id: 'section',
               header: t('policies.col.section'),
               accessorFn: (p: FirewallPolicy) => p.section ?? '',
-            },
+            } as ColumnDef<FirewallPolicy, unknown>,
           ]
         : []),
       ...(lineRules
@@ -321,7 +327,7 @@ export function PoliciesView({
     ],
     // warningsOf reads warnings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, mode, matches, warnings, marks, lookup, steps, decided],
+    [t, mode, matches, warnings, marks, lookup, steps, decided, layered, lineRules, sectioned],
   );
 
   const policy = context.policies.find((p) => p.id === selected) ?? null;
@@ -386,7 +392,9 @@ export function PoliciesView({
             ? 'policies.orderHelpLayers'
             : lineRules
               ? 'policies.orderHelpAcl'
-              : 'policies.orderHelp',
+              : context.ruleDestination === 'original'
+                ? 'policies.orderHelpOriginal'
+                : 'policies.orderHelp',
         )}
       </Text>
       <DataTable
