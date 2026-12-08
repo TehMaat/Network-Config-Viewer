@@ -6,12 +6,12 @@ Non ci sono e non devono mai esserci configurazioni reali di clienti: la repo è
 
 ## Cosa c'è
 
-Le config descrivono una rete immaginaria: una sede, cinque filiali, un campus e un datacenter, collegati da un overlay ADVPN con BGP e da tunnel statici tra la sede, il datacenter, la filiale 4, che ha un Cisco ASA, e la filiale 5, che ha un gateway Check Point. Sono una rete sola: l'app li mette insieme nella mappa dell'infrastruttura (#15). Hanno anche un problema voluto per ogni controllo di coerenza, descritti [più sotto](#problemi-voluti).
+Le config descrivono una rete immaginaria: una sede, sei filiali, un campus e un datacenter, collegati da un overlay ADVPN con BGP e da tunnel statici tra la sede, il datacenter, la filiale 4, che ha un Cisco ASA, la filiale 5, che ha un gateway Check Point, e la filiale 6, che ha un Sophos Firewall. Sono una rete sola: l'app li mette insieme nella mappa dell'infrastruttura (#15). Hanno anche un problema voluto per ogni controllo di coerenza, descritti [più sotto](#problemi-voluti).
 
 | Cartella | File | Apparato | Sistema |
 |---|---|---|---|
 | `fortigate/` | `fgt-br1-60f-fortios-7.0.conf` | FortiGate 60F, filiale 1 | FortiOS 7.0 |
-| | `fgt-hq-100f-fortios-7.2-vdom.conf` | FortiGate 100F, sede, hub ADVPN, **VDOM multiple**, HA, OSPF verso il centro stella, policy route, servizi personalizzati, policy da controllare (disattivata, senza log, gestione aperta a tutti), tunnel statico VPN-DC verso il datacenter | FortiOS 7.2 |
+| | `fgt-hq-100f-fortios-7.2-vdom.conf` | FortiGate 100F, sede, hub ADVPN, **VDOM multiple**, HA, OSPF verso il centro stella, policy route, servizi personalizzati, policy da controllare (disattivata, senza log, gestione aperta a tutti), tunnel statico VPN-DC verso il datacenter, tunnel VPN-BR4, VPN-BR5 e VPN-BR6 verso le filiali con l'ASA, il Check Point e il Sophos | FortiOS 7.2 |
 | | `fgt-br2-60f-fortios-7.4.conf` | FortiGate 60F, filiale 2, con la porta dmz ancora all'indirizzo di fabbrica e il tunnel WAN2 senza proposte in comune con l'hub | FortiOS 7.4 |
 | | `fgt-campus-200f-fortios-7.6.conf` | FortiGate 200F con **due FortiSwitch 248E-POE gestiti in coppia MCLAG** (ICL sulle porte 47 e 48, FortiLink sulla 49, trunk MCLAG verso gli switch delle aule sulla 45, porte 50–52 di riserva spente) e **quattro FortiAP 231F** con due SSID (aziendale con RADIUS e ospiti), certificato e messaggio su più righe, VPN verso la sede con la versione IKE di default e BGP sull'overlay | FortiOS 7.6 |
 | | `fgt-dc-120g-fortios-8.0-vdom.conf` | FortiGate 120G, datacenter, **VDOM multiple**, eBGP verso due provider, tunnel statico VPN-HQ verso la sede, policy e oggetti da pulire | FortiOS 8.0 |
@@ -27,6 +27,7 @@ Le config descrivono una rete immaginaria: una sede, cinque filiali, un campus e
 | `cisco-asa/` | `fw-br4-asa5508-9.16.txt` | Cisco ASA 5508-X, filiale 4 (#47): interfacce con **nameif e security level** (outside, inside e guest su sottointerfacce, dmz), access list applicate in ingresso e globale, object NAT statico e dinamico, twice NAT identity verso la sede, una regola after-auto, **crypto map** verso FGT-HQ, regole e oggetti da pulire | ASA 9.16 |
 | `checkpoint/` | `fw-br5-gaia-r81.20.txt` | gateway Check Point della filiale 5 (#49), config di Gaia (`show configuration`): interfacce con VLAN su eth2, **bond** di eth3 ed eth4, rotte statiche (anche blackhole), location SNMP e una riga che l'app non conosce | Gaia R81.20 |
 | | `show_package-2026-11-30_09-15-02/` | la policy del gateway come la scrive **ShowPolicyPackage**, in cinque file JSON su una riga: il layer Network con le sezioni e la regola 6 che apre il **layer in linea** Ospiti (6.1 e 6.2), una regola con la colonna **VPN** sulla community verso FGT-HQ, NAT automatico statico e hide dagli oggetti, una regola NAT manuale prima di quelle automatiche (niente NAT verso la sede) e una dopo (gli ospiti dietro un indirizzo loro), la **community a stella** verso la sede, regole installate solo su un altro gateway (fw-lab) e regole e oggetti da pulire | R81.20 |
+| `sophos/` | `fw-br6-sfos-20.0-Entities.xml` | Sophos Firewall della filiale 6 (#54), l'`Entities.xml` dell'esportazione scritto su più righe: zone LAN, WAN, DMZ, VPN e GUEST, una VLAN degli ospiti, un **LAG** verso la DMZ, un alias su Port2, una rotta statica e il gateway della WAN; regole di rete e una **regola utente** in due **gruppi di regole**, posizionate con After; una regola WAF e una rotta SD-WAN che l'app non interpreta; NAT con una regola **legata** alla regola degli ospiti, il no-NAT verso la sede, il **DNAT** del server web e il **MASQ** su Port2; una VPN IPsec da sede a sede verso FGT-HQ; regole e oggetti da pulire | SFOS 20.0 |
 | `show/` | `sw-hq-core_show-version.txt` | `show version` del 9300, con prompt | IOS-XE |
 | | `sw-hq-core_show-cdp-lldp-neighbors.txt` | due comandi nello stesso file | IOS-XE |
 | | `fgt-hq_get-system-status.txt` | `get system status` del FortiGate di sede | FortiOS |
@@ -93,6 +94,8 @@ Per la pulizia delle regole (#20, parte 2) gli esempi hanno almeno un caso per o
 | Oggetto duplicato e non usato | FW-BR4 | DMZ-WEB01-BIS ha lo stesso indirizzo di DMZ-WEB01; LAN-VECCHIA non è usato da nessuna regola |
 | Regola Check Point oscurata | fw-br5, layer Network, regola 8 | "Uffici-verso-web" è già permessa dalla regola 7, che apre il server web a tutti |
 | Oggetto duplicato e non usato | fw-br5 | SRV-WEB01-BR5-BIS ha lo stesso indirizzo di SRV-WEB01-BR5; RETE-VECCHIA non è usato da nessuna regola. TCP-ALTE è usato solo da una regola installata su fw-lab: per fw-br5 non c'è |
+| Regole Sophos oscurate | FW-BR6, regole 3 e 9 | "Stampa-dalla-sede" è già permessa dalla regola 1, che apre tutta la LAN alla sede; "Uffici-verso-web" dalla regola 8, che apre tutta la DMZ agli uffici |
+| Oggetti duplicati e non usati | FW-BR6 | SRV-WEB01-BR6-BIS ha lo stesso indirizzo di SRV-WEB01-BR6; RETE-VECCHIA-BR6, GRP-RETI-INTERNE-BR6 e TCP-ALTE-BR6 non sono usati da nessuna regola; la regola Prova-FTP è disattivata |
 
 ## Flussi di prova
 
@@ -108,6 +111,8 @@ Per il policy lookup (#20) i flussi di prova sugli esempi, con le risposte attes
 | Uffici della filiale 4 verso Internet, `10.24.10.20` → `198.51.100.80` TCP 443 | FW-BR4 | passa con la regola 6; la regola NAT 3 fa il PAT sull'indirizzo di outside, `192.0.2.50` |
 | Uffici della filiale 4 verso la sede, `10.24.10.20` → `10.10.10.5` TCP 445 | FW-BR4 | passa con la regola 5, senza NAT: il twice NAT identity viene prima del PAT |
 | Da Internet al web della filiale 5, `198.51.100.200` → `192.0.2.68` TCP 443 | fw-br5 | passa: il NAT statico automatico di SRV-WEB01-BR5 riporta l'indirizzo a `10.25.30.10`, decide la regola 7 |
+| Da Internet al web della filiale 6, `198.51.100.200` → `192.0.2.83` TCP 443 | FW-BR6 | passa: prima il DNAT-web porta l'indirizzo a `10.26.30.10`, poi decide la regola 7, scritta sull'indirizzo pubblico, verso la zona DMZ |
+| Ospiti della filiale 6 verso Internet, `10.26.20.30` → `198.51.100.80` TCP 443 | FW-BR6 | passa con la regola 5 ed esce con `192.0.2.84`, l'indirizzo della regola NAT legata a lei |
 | Uffici della filiale 5 verso la sede, `10.25.10.20` → `10.10.10.5` TCP 445 | fw-br5 | passa con la regola 3, nella community VPN-SEDE, senza NAT: la regola manuale viene prima dell'hide automatico |
 | Ospiti della filiale 5 verso Internet, `10.25.20.30` → `198.51.100.80` TCP 443 e 22 | fw-br5 | la regola 6 apre il layer in linea Ospiti: HTTPS passa con la 6.2, dietro `192.0.2.67`; SSH non ha una regola e lo blocca la cleanup del layer |
 | Ospiti del centro stella verso la sede, `10.10.70.20` → `10.10.10.5` TCP 443 | SW-HQ-CORE | bloccato dalla voce 20 di ACL-OSPITI-IN su Vlan70, dopo il policy routing verso il FortiGate |
@@ -127,6 +132,7 @@ Per il policy lookup tra le sedi (#30) ci sono anche i flussi seguiti da un appa
 | Filiale 1 verso Internet, `10.21.10.5` → `198.51.100.80` TCP 443 | FGT-BR1 | esce dal cliente, da wan1 o da wan2 |
 | Sede verso la filiale 4, `10.10.10.20` → `10.24.10.20` TCP 445 | FGT-HQ, VDOM OFFICE | passa e torna: tunnel VPN-BR4 della sede, crypto map OUTSIDE_MAP 10 dell'ASA, regola 3 di OUTSIDE_IN |
 | Sede verso la filiale 5, `10.10.10.20` → `10.25.10.20` TCP 445 | FGT-HQ, VDOM OFFICE | passa e torna: tunnel VPN-BR5 della sede, community VPN-SEDE del gateway Check Point, regola 4 |
+| Sede verso la filiale 6, `10.10.10.20` → `10.26.10.20` TCP 445 | FGT-HQ, VDOM OFFICE | passa e torna: tunnel VPN-BR6 della sede, VPN VPN-SEDE del Sophos, che entra dalla zona VPN, regola 1 |
 
 Dopo una modifica voluta a un driver, alla correlazione, al lookup, alla pulizia, al confronto o a un esempio, i risultati attesi si rigenerano con `NCV_UPDATE_EXPECTED=1 npx vitest run packages/core/test/samples-model.test.ts packages/core/test/correlate.test.ts packages/core/test/samples-analysis.test.ts` e le differenze si controllano a mano prima del commit.
 
@@ -147,6 +153,7 @@ La sintassi segue quella reale, ma non tutto è verificato su un apparato vero:
 - le config e gli output dei comandi dei **FortiSwitch** (FortiSwitchOS 7.6: `diagnose switch physical-ports summary`, `diagnose switch mac-address list`, `get switch lldp neighbors-summary` e `neighbors-detail`, `get switch poe inline-status`) seguono la documentazione pubblica, senza un output reale di riferimento: anche questi formati sono da verificare;
 - la config e gli show dell'**ASA** seguono la sintassi della 9.16 senza un apparato di riferimento;
 - la config di **Gaia** e i file JSON della policy di **Check Point** seguono la documentazione pubblica della R81.20 e dell'API di gestione, senza un export reale di riferimento: i file veri hanno molti più campi;
+- l'**Entities.xml** di Sophos segue l'API XML di Sophos Firewall senza un export reale di riferimento: i nomi di alcuni elementi (porte, VLAN, LAG, rotte, NAT, VPN) sono da verificare;
 - le config sono più corte di quelle reali: mancano molte sezioni con i valori di default.
 
 Quando un parser sbaglia su una config reale, le righe che danno problemi (con i valori sensibili cambiati a mano) servono a correggere sia il parser sia questi esempi.

@@ -63,7 +63,8 @@
   "vendor": {
     "fortinet": "Fortinet",
     "cisco": "Cisco",
-    "checkpoint": "Check Point"
+    "checkpoint": "Check Point",
+    "sophos": "Sophos"
   },
   "os": {
     "fortios": "FortiOS",
@@ -74,7 +75,8 @@
     "asa": "Cisco ASA",
     "cisco-sb": "Cisco Small Business",
     "none": "Not determined",
-    "gaia": "Check Point Gaia"
+    "gaia": "Check Point Gaia",
+    "sfos": "Sophos Firewall (SFOS)"
   },
   "detection": {
     "title": "Recognition",
@@ -146,6 +148,11 @@
     },
     "checkpoint": {
       "json": "JSON with uid and types of the Check Point Management API"
+    },
+    "sophos": {
+      "xml": "Entities.xml of the export: Configuration element with APIVersion and Sophos Firewall entities",
+      "api-version": "APIVersion attribute of the Configuration element",
+      "hostname": "HostName element"
     }
   },
   "file": {
@@ -667,7 +674,8 @@
     "text": "Line",
     "applyLayer": "opens layer {{layer}}",
     "vpn": "VPN",
-    "orderHelpLayers": "Check Point evaluates the ordered layers one after the other, and the traffic must be accepted by all of them. In each layer the first matching rule decides; an \"Apply Layer\" rule hands the traffic to its inline layer. When no rule of the layer matches, its implicit cleanup rule decides."
+    "orderHelpLayers": "Check Point evaluates the ordered layers one after the other, and the traffic must be accepted by all of them. In each layer the first matching rule decides; an \"Apply Layer\" rule hands the traffic to its inline layer. When no rule of the layer matches, its implicit cleanup rule decides.",
+    "orderHelpOriginal": "Sophos Firewall evaluates the rules from top to bottom: the first one that matches decides. It applies the DNAT before the rules; the rules match the original destination, before the DNAT, and the zone the traffic leaves by after the DNAT. Traffic that matches no rule is dropped."
   },
   "objects": {
     "kind": {
@@ -2248,13 +2256,16 @@
       "translatedDestination": "Translated destination",
       "service": "Service",
       "description": "Description",
-      "text": "Line"
+      "text": "Line",
+      "name": "Name"
     },
     "inactive": "inactive",
     "orderHelp": "The NAT rules are evaluated in this order: first the manual ones, then those defined in the objects (static first, then from the smallest networks), last the manual ones written \"after-auto\". The first one that matches translates the addresses.",
     "none": "No NAT rules.",
     "title": "NAT rule {{order}}",
-    "object": "Defined in the object {{name}}."
+    "object": "Defined in the object {{name}}.",
+    "orderHelpOneRule": "The NAT rules are evaluated from top to bottom and only the first one that matches applies to a flow, both for the destination (before the firewall rules) and for the source. A rule linked to a firewall rule applies only to the traffic that rule accepts.",
+    "linked": "Linked to the firewall rule {{name}}: it applies only to the traffic that rule accepts."
   },
   "policyFiles": {
     "title": "Policy",

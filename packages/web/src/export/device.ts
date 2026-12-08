@@ -301,12 +301,15 @@ function policiesSheet(
   }
   // Rules written as lines (ASA): the access list, where it applies and the line itself.
   const lines = context.policies.some((p) => p.ruleset);
+  // The rule groups of Sophos (#54).
+  const sections = context.policies.some((p) => p.section);
   return {
     name: t('export.sheet.policies') + suffix,
     columns: [
       t('policies.col.order'),
       'ID',
       ...(lines ? [t('policies.col.ruleset'), t('policies.stage')] : [t('policies.col.name')]),
+      ...(sections ? [t('policies.col.section')] : []),
       t('policies.col.srcintf'),
       t('policies.col.dstintf'),
       t('policies.col.srcaddr'),
@@ -328,6 +331,7 @@ function policiesSheet(
             p.stage ? t(`policies.stages.${p.stage}`) : '',
           ]
         : [p.name]),
+      ...(sections ? [p.section ?? ''] : []),
       p.srcintf.join(', ') || 'any',
       p.dstintf.join(', ') || 'any',
       `${p.srcaddrNegate ? '!' : ''}${p.srcaddr.join(', ')}`,
@@ -344,12 +348,14 @@ function policiesSheet(
 }
 
 function natSheet(context: LogicalContext, t: TFunction, suffix: string): Sheet {
+  const named = (context.natRules ?? []).some((r) => r.name);
+  const oneList = context.natOneRule === true;
   return {
     name: t('export.sheet.nat') + suffix,
     columns: [
       t('nat.col.order'),
-      t('nat.col.section'),
-      t('nat.col.type'),
+      ...(named ? [t('nat.col.name')] : []),
+      ...(oneList ? [] : [t('nat.col.section'), t('nat.col.type')]),
       t('nat.col.interfaces'),
       t('nat.col.originalSource'),
       t('nat.col.translatedSource'),
@@ -361,8 +367,8 @@ function natSheet(context: LogicalContext, t: TFunction, suffix: string): Sheet 
     ],
     rows: natRows(context, t).map((r) => [
       r.order,
-      r.section,
-      r.type,
+      ...(named ? [r.name] : []),
+      ...(oneList ? [] : [r.section, r.type]),
       r.interfaces,
       r.originalSource,
       r.translatedSource,

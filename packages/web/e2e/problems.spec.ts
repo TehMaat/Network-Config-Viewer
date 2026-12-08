@@ -147,9 +147,9 @@ test('shows the VPN of the client: tunnels, comparison and ADVPN', async ({ page
   await page.getByTestId('nav-vpn').click();
   await expect(page.getByTestId('vpn-view')).toBeVisible();
   await expect(page.getByTestId('vpn-summary')).toHaveText(
-    '8 tunnel IPsec tra gli apparati, 1 scorciatoia ADVPN negli show',
+    '9 tunnel IPsec tra gli apparati, 1 scorciatoia ADVPN negli show',
   );
-  await expect(page.getByTestId('table-vpn-tunnels')).toHaveAttribute('data-rows', '9');
+  await expect(page.getByTestId('table-vpn-tunnels')).toHaveAttribute('data-rows', '10');
   const tunnel = (...texts: string[]) => {
     let row = page.getByTestId('row-vpn-tunnels');
     for (const text of texts) row = row.filter({ hasText: text });

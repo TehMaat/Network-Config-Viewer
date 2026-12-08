@@ -25,7 +25,7 @@ async function exampleClient(page: Page, request: APIRequestContext) {
   }
   await openApp(page);
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(36);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(37);
 }
 
 // Every screenshot in Italian and in English (docs/img/screenshot/<lang>/), in the light theme
@@ -91,6 +91,15 @@ for (const [lang, locale, colorScheme] of [
         path: `${DOCS_IMG}screenshot/${lang}/checkpoint-${theme}.png`,
         style,
       });
+    });
+
+    test('Sophos NAT linked to the rules', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await selectFile(page, 'fw-br6-sfos-20.0-Entities.xml');
+      await page.getByTestId('tab-nat').click();
+      await page.locator('[data-testid="row-nat"][data-id="1"]').click();
+      await expect(page.getByTestId('nat-linked')).toBeVisible();
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/sophos-${theme}.png`, style });
     });
 
     test('Cleanup report', async ({ page, request }) => {
@@ -181,7 +190,7 @@ for (const [lang, locale, colorScheme] of [
     test('map of the infrastructure', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(17);
+      await expect(page.getByTestId('map-device')).toHaveCount(18);
       // A problem of the list: the LAG between the core and an access switch, with the two
       // protocols that do not agree.
       await page.locator('[data-testid="row-problems"][data-id^="lag-mode|"]').click();
@@ -194,7 +203,7 @@ for (const [lang, locale, colorScheme] of [
     test('map changed by hand', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(17);
+      await expect(page.getByTestId('map-device')).toHaveCount(18);
       // The cable added by hand towards the switch of the old warehouse, no longer there.
       await page.locator('[data-testid="row-problems"]').filter({ hasText: 'SW-HQ-MAG' }).click();
       await expect(page.getByTestId('map-link-manual')).toBeVisible();
@@ -208,7 +217,7 @@ for (const [lang, locale, colorScheme] of [
     test('flow across the sites', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(17);
+      await expect(page.getByTestId('map-device')).toHaveCount(18);
       // Branch 1 to the mail server of the head office, on the two tunnels of the overlay.
       await page.getByTestId('path-open').click();
       await page.getByTestId('flow-source').fill('10.21.10.5');

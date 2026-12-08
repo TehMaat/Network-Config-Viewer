@@ -29,6 +29,7 @@ const OS_IDS: OsId[] = [
   'asa',
   'cisco-sb',
   'gaia',
+  'sfos',
 ];
 const KINDS: FileKind[] = ['config', 'show', 'policy', 'unknown'];
 /** Systems recognised in this version but not interpreted yet. */

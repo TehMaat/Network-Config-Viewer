@@ -1,7 +1,7 @@
-export type Vendor = 'fortinet' | 'cisco' | 'checkpoint';
+export type Vendor = 'fortinet' | 'cisco' | 'checkpoint' | 'sophos';
 
 export type OsId =
-  'fortios' | 'fortiswitchos' | 'ios' | 'ios-xe' | 'nx-os' | 'asa' | 'cisco-sb' | 'gaia';
+  'fortios' | 'fortiswitchos' | 'ios' | 'ios-xe' | 'nx-os' | 'asa' | 'cisco-sb' | 'gaia' | 'sfos';
 
 /**
  * "policy": a part of the policy of a firewall kept apart from its configuration (Check Point
@@ -40,6 +40,9 @@ export type EvidenceRule =
   | 'gaia.syntax'
   | 'gaia.hostname'
   | 'checkpoint.json'
+  | 'sophos.xml'
+  | 'sophos.api-version'
+  | 'sophos.hostname'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'
@@ -86,6 +89,7 @@ export interface Detection {
 
 export function vendorOf(os: OsId): Vendor {
   if (os === 'gaia') return 'checkpoint';
+  if (os === 'sfos') return 'sophos';
   return os === 'fortios' || os === 'fortiswitchos' ? 'fortinet' : 'cisco';
 }
 

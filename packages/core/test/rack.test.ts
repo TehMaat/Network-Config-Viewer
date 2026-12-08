@@ -147,8 +147,8 @@ describe('Fronts from the NetBox devicetype-library (#43)', () => {
 
   it('has the models of the examples; the families of the Small Business stay generic', () => {
     for (const { hostname, model: m } of inputs) {
-      // A Gaia configuration does not say the model of the appliance (#49).
-      if (m.os === 'gaia') continue;
+      // A Gaia configuration and an Entities.xml do not say the model of the appliance.
+      if (m.os === 'gaia' || m.os === 'sfos') continue;
       const generic = /\//.test(m.model ?? '');
       expect(!!deviceType(m.model), `${hostname} ${m.model}`).toBe(!generic);
     }

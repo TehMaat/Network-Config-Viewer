@@ -52,6 +52,8 @@ export interface DriverInput {
   version?: string;
   model?: string;
   hostname?: string;
+  /** The id of the file (the drivers that point to characters of it). */
+  file?: string;
 }
 
 const IGNORED_TOP = [

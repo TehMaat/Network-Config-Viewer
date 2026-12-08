@@ -10,11 +10,19 @@ export const sampleBytes = (rel: string) => readFileSync(samplePath(rel));
 
 /** Every configuration, file of shows and policy of the samples: the whole example client. */
 export const clientFiles = (): string[] =>
-  ['fortigate', 'fortiswitch', 'cisco-ios', 'cisco-sb', 'cisco-asa', 'checkpoint', 'show'].flatMap(
-    (dir) =>
-      readdirSync(join(SAMPLES_DIR, dir), { recursive: true, withFileTypes: true })
-        .filter((f) => f.isFile())
-        .map((f) => relative(SAMPLES_DIR, join(f.parentPath, f.name))),
+  [
+    'fortigate',
+    'fortiswitch',
+    'cisco-ios',
+    'cisco-sb',
+    'cisco-asa',
+    'checkpoint',
+    'sophos',
+    'show',
+  ].flatMap((dir) =>
+    readdirSync(join(SAMPLES_DIR, dir), { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile())
+      .map((f) => relative(SAMPLES_DIR, join(f.parentPath, f.name))),
   );
 
 export interface Expected {

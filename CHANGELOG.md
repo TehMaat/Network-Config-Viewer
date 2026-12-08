@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-08
+
+### New
+- **Sophos Firewall** (#54): the `Entities.xml` of the export (Backup & firmware → Import export), on its own or in the .tar of the export, is read with zones, ports, VLANs, LAGs, aliases, static routes and the gateway of the WAN, the network and user firewall rules in the order Sophos evaluates them with the rule groups as sections, the NAT rules with their name, interfaces and linked firewall rule, objects, services and site-to-site IPsec VPNs. The button of a rule selects exactly its element in the XML. WAF rules and SD-WAN routes are shown as not interpreted.
+- **Flow lookup, cleanup and comparison on Sophos Firewall** (#54): the lookup applies the DNAT first, then the firewall rules on the original destination and on the zone after the DNAT, down to the implicit drop, then the source NAT (MASQ, an address, no NAT), with one NAT rule per flow and linked NAT rules applying only to the traffic of their rule. The traffic of the IPsec VPNs is in the VPN zone, also in the path between the sites. Shadowed rules and unused objects are found as on the other firewalls; two versions are compared rule by rule.
+- **NAT tab**: the rules show their name, when they have one, and every inbound and outbound interface; the Excel export follows.
+- **Examples** (#54): branch 6 with a Sophos Firewall, linked to the head office by a static tunnel.
+
 ## [0.15.1] - 2026-12-07
 
 ### Fixed

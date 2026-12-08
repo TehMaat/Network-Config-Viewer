@@ -451,10 +451,11 @@ function nextOf(
         const peerContext = there.context ?? FIRST_CONTEXT(peer.model);
         let name = there.tunnel?.replace(/_\d+$/, '') ?? tunnelOn(peer, peerContext, there);
         if (!name) continue;
-        // A policy-based tunnel of the peer: the flow comes in from its interface.
+        // A policy-based tunnel of the peer: the flow comes in from its interface, unless the
+        // tunnel is in a zone of its own (Sophos), where the rules see it by its name.
         if (!peer.model.interfaces.some((i) => i.name === name)) {
           const t = contextModel(peer, peerContext)?.ipsec.find((x) => x.name === name);
-          if (t?.interface) name = t.interface;
+          if (t?.interface && !t.zone) name = t.interface;
         }
         if (ends.some((e) => e.owner.device === there.node && e.owner.interface === name)) continue;
         ends.push({

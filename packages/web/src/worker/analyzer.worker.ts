@@ -70,7 +70,7 @@ function structureData(
   structure: Structure,
   hints: ModelHints,
 ): StructureData {
-  const base = buildModel(lines, structure.tree, hints);
+  const base = buildModel(lines, structure.tree, { ...hints, file: id });
   // A Check Point gateway: its configuration with the policy installed on it (#49).
   const parts = (partsOf.get(id) ?? []).flatMap((p) => {
     const part = policyPartOf(p);

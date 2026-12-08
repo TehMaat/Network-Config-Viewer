@@ -1309,10 +1309,10 @@
       "vip"
     ],
     "warnings": [
-      "policy-disabled OFFICE 597",
-      "policy-any-any OFFICE 597",
-      "policy-no-log OFFICE 611",
-      "policy-all-management OFFICE 611"
+      "policy-disabled OFFICE 627",
+      "policy-any-any OFFICE 627",
+      "policy-no-log OFFICE 641",
+      "policy-all-management OFFICE 641"
     ],
     "interfaces": {
       "kinds": {
@@ -1320,12 +1320,12 @@
         "management": 1,
         "physical": 7,
         "subinterface": 6,
-        "tunnel": 5,
+        "tunnel": 6,
         "vdom-link": 2
       },
       "byContext": {
         "DMZ": 2,
-        "OFFICE": 17,
+        "OFFICE": 18,
         "root": 3
       },
       "shutdown": 0,
@@ -1386,7 +1386,7 @@
         "zones": [
           "OVERLAY: ADVPN-WAN1 ADVPN-WAN2"
         ],
-        "addresses": "15 + 1 built in",
+        "addresses": "16 + 1 built in",
         "addressGroups": [
           "GRP-CORPORATE 6",
           "GRP-DNS 2"
@@ -1412,7 +1412,9 @@
           "14. #14 Sede-verso-Filiale4 VL10-DATA>VPN-BR4 LAN-HQ>LAN-BR4 ALL accept log all",
           "15. #15 Filiale4-verso-Sede VPN-BR4>VL10-DATA,VL100-SRV LAN-BR4>LAN-HQ ALL accept log all",
           "16. #16 Sede-verso-Filiale5 VL10-DATA>VPN-BR5 LAN-HQ>LAN-BR5 ALL accept log all",
-          "17. #17 Filiale5-verso-Sede VPN-BR5>VL10-DATA,VL100-SRV LAN-BR5>LAN-HQ ALL accept log all"
+          "17. #17 Filiale5-verso-Sede VPN-BR5>VL10-DATA,VL100-SRV LAN-BR5>LAN-HQ ALL accept log all",
+          "18. #18 Sede-verso-Filiale6 VL10-DATA>VPN-BR6 LAN-HQ>LAN-BR6 ALL accept log all",
+          "19. #19 Filiale6-verso-Sede VPN-BR6>VL10-DATA,VL100-SRV LAN-BR6>LAN-HQ ALL accept log all"
         ],
         "vips": [
           "VIP-MAIL-SMTP 203.0.113.3 > 10.10.100.25"
@@ -1427,7 +1429,8 @@
             "172.16.10.0/24 vlod0 10.254.0.2 ad 10",
             "10.40.0.0/16 VPN-DC ad 10",
             "10.24.10.0/24 VPN-BR4 ad 10",
-            "10.25.10.0/24 VPN-BR5 ad 10"
+            "10.25.10.0/24 VPN-BR5 ad 10",
+            "10.26.10.0/24 VPN-BR6 ad 10"
           ],
           "policyRoutes": [
             "VL50-GUEST 10.10.50.0/24 -> 0.0.0.0/0 via 198.51.100.9 wan2"
@@ -1448,7 +1451,8 @@
           "ADVPN-WAN2 dynamic ike2 wan2 sender phase2 1",
           "VPN-DC static ike2 wan1 203.0.113.130 phase2 1",
           "VPN-BR4 static ike2 wan1 192.0.2.50 phase2 1",
-          "VPN-BR5 static ike2 wan1 192.0.2.66 phase2 1"
+          "VPN-BR5 static ike2 wan1 192.0.2.66 phase2 1",
+          "VPN-BR6 static ike2 wan1 192.0.2.82 phase2 1"
         ],
         "sdwan": null
       },
@@ -1478,11 +1482,11 @@
         "sdwan": null
       }
     ],
-    "references": 131,
+    "references": 144,
     "coverage": {
-      "total": 876,
-      "understood": 766,
-      "ignored": 52,
+      "total": 934,
+      "understood": 821,
+      "ignored": 55,
       "unknown": 58
     }
   },
@@ -1647,6 +1651,100 @@
       "understood": 331,
       "ignored": 9,
       "unknown": 4
+    }
+  },
+  "sophos/fw-br6-sfos-20.0-Entities.xml": {
+    "hostname": "FW-BR6",
+    "version": "20.0",
+    "management": "10.26.10.1 Port1",
+    "features": [
+      "ipsec",
+      "lag",
+      "nat",
+      "static-routes"
+    ],
+    "warnings": [
+      "policy-disabled root 688"
+    ],
+    "interfaces": {
+      "kinds": {
+        "lag": 1,
+        "physical": 5,
+        "subinterface": 1
+      },
+      "byContext": {
+        "": 7
+      },
+      "shutdown": 0,
+      "lags": [
+        "LAG-DMZ: Port3 Port4"
+      ],
+      "layer3": [
+        "Port1 10.26.10.1/24",
+        "Port2 192.0.2.82/29 192.0.2.83/29",
+        "Port1.20 10.26.20.1/24",
+        "LAG-DMZ 10.26.30.1/24"
+      ],
+      "vlans": [
+        "Port1.20 20 on Port1"
+      ]
+    },
+    "contexts": [
+      {
+        "name": "root",
+        "zones": [
+          "LAN: Port1",
+          "WAN: Port2",
+          "DMZ: LAG-DMZ",
+          "VPN: VPN-SEDE",
+          "GUEST: Port1.20"
+        ],
+        "addresses": "10 + 0 built in",
+        "addressGroups": [
+          "GRP-RETI-INTERNE-BR6 3"
+        ],
+        "services": "3 + 6 built in",
+        "serviceGroups": [
+          "SVC-WEB 3"
+        ],
+        "policies": [
+          "1. #1 Sede-verso-Filiale6 VPN>LAN LAN-HQ>LAN-BR6 Any accept log all",
+          "2. #2 Filiale6-verso-Sede LAN>VPN LAN-BR6>LAN-HQ Any accept log all",
+          "3. #3 Stampa-dalla-sede VPN>LAN LAN-HQ>RANGE-STAMPANTI STAMPA accept log all",
+          "4. #4 Uffici-verso-Internet LAN>WAN LAN-BR6>Any SVC-WEB accept log all",
+          "5. #5 Ospiti-verso-Internet GUEST>WAN NET-OSPITI-BR6>Any SVC-WEB accept log all",
+          "6. #6 Ospiti-niente-reti-interne GUEST>LAN,DMZ,VPN Any>Any Any deny log all",
+          "7. #7 Internet-verso-web WAN>DMZ Any>PUB-WEB01-BR6 HTTPS accept log all",
+          "8. #8 Uffici-verso-DMZ LAN>DMZ LAN-BR6>Any Any accept log all",
+          "9. #9 Uffici-verso-web LAN>DMZ LAN-BR6>SRV-WEB01-BR6 HTTPS accept log all",
+          "10. #10 Amministratori-SSH VPN>DMZ LAN-HQ>SRV-WEB01-BR6 SSH accept log all",
+          "11. #11 Prova-FTP LAN>WAN LAN-BR6>Any FTP accept disabled log all"
+        ],
+        "vips": [],
+        "ippools": [],
+        "routing": {
+          "statics": [
+            "0.0.0.0/0 Port2 192.0.2.81",
+            "10.26.40.0/24 LAG-DMZ 10.26.30.254 ad 1"
+          ],
+          "policyRoutes": [],
+          "ospf": [],
+          "bgp": null,
+          "routeMaps": [],
+          "prefixLists": []
+        },
+        "ipsec": [
+          "VPN-SEDE static ike2 Port2 203.0.113.2 phase2 1"
+        ],
+        "sdwan": null
+      }
+    ],
+    "references": 72,
+    "coverage": {
+      "total": 904,
+      "understood": 845,
+      "ignored": 35,
+      "unknown": 24
     }
   },
   "versioni/fgt-br1-60f-fortios-7.0_2025-05-12.conf": {

@@ -63,7 +63,8 @@
   "vendor": {
     "fortinet": "Fortinet",
     "cisco": "Cisco",
-    "checkpoint": "Check Point"
+    "checkpoint": "Check Point",
+    "sophos": "Sophos"
   },
   "os": {
     "fortios": "FortiOS",
@@ -74,7 +75,8 @@
     "asa": "Cisco ASA",
     "cisco-sb": "Cisco Small Business",
     "none": "Non determinato",
-    "gaia": "Check Point Gaia"
+    "gaia": "Check Point Gaia",
+    "sfos": "Sophos Firewall (SFOS)"
   },
   "detection": {
     "title": "Riconoscimento",
@@ -146,6 +148,11 @@
     },
     "checkpoint": {
       "json": "JSON con uid e tipi della Management API di Check Point"
+    },
+    "sophos": {
+      "xml": "file Entities.xml dell'esportazione: elemento Configuration con APIVersion e voci di Sophos Firewall",
+      "api-version": "attributo APIVersion dell'elemento Configuration",
+      "hostname": "elemento HostName"
     }
   },
   "file": {
@@ -667,7 +674,8 @@
     "text": "Riga",
     "applyLayer": "apre il layer {{layer}}",
     "vpn": "VPN",
-    "orderHelpLayers": "Check Point valuta i layer ordinati uno dopo l'altro e il traffico deve essere accettato da tutti. In ogni layer la prima regola che corrisponde decide; una regola «Apply Layer» passa il traffico al suo inline layer. Se nessuna regola del layer corrisponde, decide la sua regola di pulizia implicita."
+    "orderHelpLayers": "Check Point valuta i layer ordinati uno dopo l'altro e il traffico deve essere accettato da tutti. In ogni layer la prima regola che corrisponde decide; una regola «Apply Layer» passa il traffico al suo inline layer. Se nessuna regola del layer corrisponde, decide la sua regola di pulizia implicita.",
+    "orderHelpOriginal": "Sophos Firewall valuta le regole dall'alto in basso: la prima che corrisponde decide. Prima delle regole applica il DNAT; le regole confrontano la destinazione originale, prima del DNAT, e la zona in cui il traffico esce dopo il DNAT. Il traffico che non corrisponde a nessuna regola è scartato."
   },
   "objects": {
     "kind": {
@@ -2248,13 +2256,16 @@
       "translatedDestination": "Destinazione tradotta",
       "service": "Servizio",
       "description": "Descrizione",
-      "text": "Riga"
+      "text": "Riga",
+      "name": "Nome"
     },
     "inactive": "disattivata",
     "orderHelp": "Le regole NAT si valutano in quest'ordine: prima le manuali, poi quelle definite negli oggetti (le statiche prima, poi dalle reti più piccole), infine le manuali scritte «after-auto». La prima che corrisponde traduce gli indirizzi.",
     "none": "Nessuna regola NAT.",
     "title": "Regola NAT {{order}}",
-    "object": "Definita nell'oggetto {{name}}."
+    "object": "Definita nell'oggetto {{name}}.",
+    "orderHelpOneRule": "Le regole NAT si valutano dall'alto in basso e per ogni traffico vale solo la prima che corrisponde, sia per la destinazione (prima delle regole firewall) sia per la sorgente. Una regola legata a una regola firewall vale solo per il traffico accettato da quella regola.",
+    "linked": "Legata alla regola firewall {{name}}: vale solo per il traffico che quella regola accetta."
   },
   "policyFiles": {
     "title": "Policy",
