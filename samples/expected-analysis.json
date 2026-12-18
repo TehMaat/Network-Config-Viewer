@@ -811,6 +811,209 @@
         "notes": []
       }
     },
+    "Da Internet al web della filiale 10: port forward con la porta cambiata (EdgeOS)": {
+      "device": "ER-BR10",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.146",
+        "protocol": 6,
+        "port": 8443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 1",
+        "ingress": "eth0 (route)",
+        "unNat": "1 → 10.31.30.10",
+        "egress": "eth1 (route)",
+        "steps": [
+          "1 yes"
+        ],
+        "notes": [
+          "nat-port"
+        ]
+      }
+    },
+    "Posta da Internet al relay della filiale 10: NAT di destinazione scritto a mano (EdgeOS)": {
+      "device": "ER-BR10",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.147",
+        "protocol": 6,
+        "port": 25
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 22",
+        "ingress": "eth0 (route)",
+        "unNat": "2 → 10.31.30.20",
+        "egress": "eth1 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "11 no",
+          "12 no",
+          "13 no",
+          "14 no",
+          "15 no",
+          "16 no",
+          "17 no",
+          "18 no",
+          "19 no",
+          "20 no",
+          "21 no",
+          "22 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 10 verso la sede, nella VTI (EdgeOS)": {
+      "device": "ER-BR10",
+      "flow": {
+        "source": "10.31.10.20",
+        "destination": "10.10.10.5",
+        "protocol": 6,
+        "port": 445
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 14",
+        "ingress": "switch0 (route)",
+        "egress": "vti0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "11 no",
+          "12 no",
+          "13 no",
+          "14 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 10 verso gli uffici: la regola verso le reti private (EdgeOS)": {
+      "device": "ER-BR10",
+      "flow": {
+        "source": "10.31.20.30",
+        "destination": "10.31.10.20",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "policy 5",
+        "ingress": "switch0.20 (route)",
+        "egress": "switch0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 10 verso il DNS del router: le regole local (EdgeOS)": {
+      "device": "ER-BR10",
+      "flow": {
+        "source": "10.31.20.30",
+        "destination": "10.31.20.1",
+        "protocol": 17,
+        "port": 53
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 8",
+        "ingress": "switch0.20 (route)",
+        "egress": " (none)",
+        "steps": [
+          "8 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 10 verso l’SSH del router: la default-action delle regole local (EdgeOS)": {
+      "device": "ER-BR10",
+      "flow": {
+        "source": "10.31.20.30",
+        "destination": "10.31.20.1",
+        "protocol": 6,
+        "port": 22
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "policy 10",
+        "ingress": "switch0.20 (route)",
+        "egress": " (none)",
+        "steps": [
+          "8 no",
+          "9 no",
+          "10 yes"
+        ],
+        "notes": []
+      }
+    },
+    "IKE dalla sede al router della filiale 10 (EdgeOS)": {
+      "device": "ER-BR10",
+      "flow": {
+        "source": "203.0.113.2",
+        "destination": "192.0.2.146",
+        "protocol": 17,
+        "port": 500
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 26",
+        "ingress": "eth0 (route)",
+        "egress": " (none)",
+        "steps": [
+          "24 no",
+          "25 no",
+          "26 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Risposta del web della DMZ agli uffici della filiale 10: le regole vedono anche le risposte (EdgeOS)": {
+      "device": "ER-BR10",
+      "flow": {
+        "source": "10.31.30.10",
+        "destination": "10.31.10.20",
+        "protocol": 6,
+        "port": 51000,
+        "sourcePort": 443,
+        "reply": true
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "policy 2",
+        "ingress": "eth1 (route)",
+        "egress": "switch0 (route)",
+        "steps": [
+          "1 no",
+          "2 yes"
+        ],
+        "notes": []
+      }
+    },
     "Ospiti della sede verso Internet: la policy route li manda su wan2": {
       "device": "FGT-HQ",
       "context": "OFFICE",
@@ -851,7 +1054,9 @@
           "22 no",
           "23 no",
           "24 no",
-          "25 no"
+          "25 no",
+          "26 no",
+          "27 no"
         ],
         "notes": []
       }
@@ -1285,6 +1490,90 @@
               "fw-br9 igc1 > VPN-SEDE: yes [session]",
               "FGT-HQ/OFFICE VPN-BR9 > VL10-DATA: yes via ipsec verified [session]",
               "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Sede verso la filiale 10, nella VTI dell’EdgeRouter": {
+      "flow": {
+        "source": "10.10.10.20",
+        "destination": "10.31.10.20",
+        "protocol": 6,
+        "port": 445
+      },
+      "start": {
+        "device": "fgt-hq",
+        "context": "OFFICE"
+      },
+      "starts": [
+        "fgt-hq/OFFICE (given)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-HQ/OFFICE - > VPN-BR10: yes policy 26",
+            "ER-BR10 vti0 > switch0: yes policy 16 via ipsec verified",
+            "= delivered switch0"
+          ],
+          "back": [
+            [
+              "ER-BR10 switch0 > vti0: yes policy 14 [session]",
+              "FGT-HQ/OFFICE VPN-BR10 > VL10-DATA: yes via ipsec verified [session]",
+              "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Da Internet al web della filiale 10, con la porta cambiata dal port forward": {
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.146",
+        "protocol": 6,
+        "port": 8443
+      },
+      "starts": [
+        "er-br10/root (destination)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "ER-BR10 eth0 > eth1: yes policy 1",
+            "= delivered eth1"
+          ],
+          "back": [
+            [
+              "ER-BR10 eth1 > eth0: yes policy 3 [session, nat-undone]",
+              "= delivered eth0"
+            ]
+          ]
+        }
+      ]
+    },
+    "Uffici della filiale 10 verso il web della DMZ: passa, ma la regola della DMZ ferma le risposte": {
+      "flow": {
+        "source": "10.31.10.20",
+        "destination": "10.31.30.10",
+        "protocol": 6,
+        "port": 443
+      },
+      "starts": [
+        "er-br10/root (source)"
+      ],
+      "routes": [
+        {
+          "outcome": "one-way",
+          "forward": [
+            "ER-BR10 - > eth1: yes policy 11",
+            "= delivered eth1"
+          ],
+          "back": [
+            [
+              "ER-BR10 eth1 > -: no policy 2 [session, reply-blocked]",
+              "= blocked"
             ]
           ]
         }
@@ -1799,6 +2088,18 @@
         "info policy-disabled (root) policy 11"
       ]
     },
+    "ubiquiti/er-br10-er4-edgeos-2.0.txt": {
+      "notJudged": 1,
+      "findings": [
+        "warning policy-no-log (root) policy 8",
+        "warning policy-no-log (root) policy 9",
+        "warning policy-shadowed (root) policy 12 ← 11",
+        "warning policy-no-log (root) policy 26",
+        "warning policy-no-log (root) policy 27",
+        "info object-unused (root) address-group VECCHI_SERVER",
+        "info policy-disabled (root) policy 6"
+      ]
+    },
     "checkpoint/fw-br5-gaia-r81.20.txt": {
       "notJudged": 0,
       "findings": [
@@ -1830,6 +2131,14 @@
       "changed interface GigabitEthernet3/0/48 · description: SW-HQ-ACC2-Gi1/1/2 → SW-HQ-ACC1-Gi1/1/2",
       "added interface Port-channel12",
       "changed ospf 1 · interfaces: name=Loopback0 area=0 passive=true, name=Vlan60 area=0 passive=true, name=Vlan70 area=0 passive=true, name=Vlan900 area=0 passive=false cost=10 → name=Loopback0 area=0 passive=true, name=Vlan60 area=0 passive=true, name=Vlan70 area=0 passive=true, name=Vlan99 area=0 passive=true, name=Vlan900 area=0 passive=false cost=10 · networks: prefix=10.10.60.0/24 area=0, prefix=10.10.70.0/24 area=0, prefix=10.10.254.0/29 area=0 → prefix=10.10.60.0/24 area=0, prefix=10.10.70.0/24 area=0, prefix=10.10.99.0/24 area=0, prefix=10.10.254.0/29 area=0"
+    ],
+    "versioni/er-br10-er4-edgeos-2.0_2025-09-15.boot → ubiquiti/er-br10-er4-edgeos-2.0.txt": [
+      "changed device ER-BR10 · location: Filiale 10 → Filiale 10, armadio di piano · version: 2.0.9-hotfix.6 → —",
+      "changed interface eth0 · ipv4: 192.0.2.146/29 → 192.0.2.146/29, 192.0.2.147/29",
+      "changed policy GUEST_IN: drop from any to group RETI_PRIVATE · dstaddr: 10.0.0.0/8 → RETI_PRIVATE · text: drop from any to 10.0.0.0/8 → drop from any to group RETI_PRIVATE",
+      "added policy LAN_IN: accept tcp from any to 10.31.30.10 port 443",
+      "added policy WAN_IN: accept tcp from any to 10.31.30.20 port 25",
+      "added nat destination on eth0 tcp from any to 192.0.2.147 port 25 -> 10.31.30.20"
     ]
   }
 }

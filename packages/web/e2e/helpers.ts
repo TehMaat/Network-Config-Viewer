@@ -21,6 +21,7 @@ export const clientFiles = (): string[] =>
     'juniper',
     'pfsense',
     'opnsense',
+    'ubiquiti',
     'show',
   ].flatMap((dir) =>
     readdirSync(join(SAMPLES_DIR, dir), { recursive: true, withFileTypes: true })

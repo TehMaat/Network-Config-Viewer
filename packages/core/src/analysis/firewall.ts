@@ -56,7 +56,11 @@ export type PolicyField =
   | 'service'
   | 'schedule'
   | 'users'
-  | 'vpn';
+  | 'vpn'
+  /** The states of the connection the rule matches (EdgeOS "state", #63). */
+  | 'state'
+  /** The NAT rule that must have translated the flow (EdgeOS port forward, #63). */
+  | 'translated';
 
 export interface PolicyCheck {
   field: PolicyField;
@@ -93,10 +97,17 @@ export interface LookupNote {
 export type FirewallDecision =
   | { kind: 'policy'; policy: FirewallPolicy }
   | { kind: 'implicit-deny' }
-  /** No rule matches and the default policy permits everything (Junos "permit-all"). */
-  | { kind: 'implicit-accept' }
+  /**
+   * No rule matches and the default policy permits everything (Junos "permit-all"); with
+   * "noRuleset", the interface has no rules at all and lets everything through (EdgeOS).
+   */
+  | { kind: 'implicit-accept'; noRuleset?: boolean }
   | { kind: 'intrazone'; zone: string }
-  | { kind: 'local-in'; interface: string }
+  /**
+   * The flow is for the device itself; with "noRuleset", the interface has no rules for the
+   * device (EdgeOS "local") and lets it through.
+   */
+  | { kind: 'local-in'; interface: string; noRuleset?: boolean }
   | { kind: 'local-out'; interface: string }
   | { kind: 'no-route' }
   | { kind: 'blackhole' }
@@ -399,6 +410,9 @@ function evaluatePolicy(
     protocol: number;
     port?: number;
     sourcePort?: number;
+    reply?: boolean;
+    /** The NAT rule that translated the destination. */
+    natRule?: string;
   },
   ingress: readonly string[],
   egress: readonly string[],
@@ -450,6 +464,24 @@ function evaluatePolicy(
   if (users.length > 0)
     checks.push({ field: 'users', result: 'maybe', why: ['users'], names: users });
   if (policy.vpn && policy.vpn.length > 0) checks.push(vpnCheck(policy.vpn, ctx, flow));
+  if (policy.natRule) {
+    checks.push({
+      field: 'translated',
+      result: flow.natRule === policy.natRule ? 'yes' : 'no',
+      why: [],
+      names: [policy.natRule],
+    });
+  }
+  if (policy.state && policy.state.length > 0) {
+    // A new connection, or the answer of one already open.
+    const wanted = flow.reply ? 'established' : 'new';
+    checks.push({
+      field: 'state',
+      result: policy.state.includes(wanted) ? 'yes' : 'no',
+      why: [],
+      names: [...policy.state],
+    });
+  }
   return { policy, result: allOf(checks.map((c) => c.result)), checks };
 }
 
@@ -995,10 +1027,32 @@ export function lookupFirewall(
   } else {
     const local = ownAddress(model, ctx.name, destinationText);
     if (local) {
+      const none: InterfaceChoice = { interfaces: [], how: 'none' };
+      const steps: PolicyStep[] = [];
+      const uncertain: FirewallPolicy[] = [];
+      const hit = localRules(
+        ctx,
+        model,
+        flow,
+        source,
+        destination,
+        port,
+        ingress,
+        steps,
+        uncertain,
+      );
       return result({
         ingress,
-        egress: { interfaces: [], how: 'none' },
-        decision: { kind: 'local-in', interface: local },
+        egress: none,
+        decision: hit
+          ? { kind: 'policy', policy: hit }
+          : {
+              kind: 'local-in',
+              interface: local,
+              ...(ctx.replyRules && steps.length === 0 ? { noRuleset: true } : {}),
+            },
+        steps,
+        uncertain,
         ...(vip ? { vip } : {}),
         ...withNat(),
       });
@@ -1094,6 +1148,8 @@ export function lookupFirewall(
     protocol: flow.protocol,
     ...(port !== undefined ? { port } : {}),
     ...(flow.sourcePort !== undefined ? { sourcePort: flow.sourcePort } : {}),
+    ...(flow.reply ? { reply: true } : {}),
+    ...(natHit?.rule.name ? { natRule: natHit.rule.name } : {}),
   };
   const evaluate = (list: FirewallPolicy[]): FirewallPolicy | null => {
     for (const policy of list) {
@@ -1113,7 +1169,8 @@ export function lookupFirewall(
     return null;
   };
   const sorted = [...ctx.policies].sort((a, b) => a.order - b.order);
-  const inbound = sorted.filter((p) => p.stage !== 'out');
+  // The rules for the device itself (EdgeOS "local") never see a flow that passes through.
+  const inbound = sorted.filter((p) => p.stage !== 'out' && p.stage !== 'local');
   const outbound = sorted.filter((p) => p.stage === 'out');
   if (ctx.layers && ctx.layers.length > 0) {
     decision = layeredDecision(ctx.layers, inbound, evaluate);
@@ -1142,7 +1199,7 @@ export function lookupFirewall(
     decision = zone
       ? { kind: 'intrazone', zone: zone.name }
       : ctx.implicit === 'accept'
-        ? { kind: 'implicit-accept' }
+        ? { kind: 'implicit-accept', ...(ctx.replyRules ? { noRuleset: true } : {}) }
         : { kind: 'implicit-deny' };
   }
   if (verdictOf(decision) === 'accept' && outbound.length > 0) {
@@ -1191,6 +1248,45 @@ export function lookupFirewall(
 }
 
 /**
+ * A flow for the device itself: the rules of the interface it comes in from for the device
+ * (EdgeOS "local", #63), in their order. Without such rules, nothing more is known.
+ */
+function localRules(
+  ctx: LogicalContext,
+  model: DeviceModel,
+  flow: Flow,
+  source: number,
+  destination: number,
+  port: number | undefined,
+  ingress: InterfaceChoice,
+  steps: PolicyStep[],
+  uncertain: FirewallPolicy[],
+): FirewallPolicy | null {
+  const rules = ctx.policies
+    .filter(
+      (p) =>
+        p.stage === 'local' &&
+        interfaceCheck('srcintf', p.srcintf, ingress.interfaces, ctx).result !== 'no',
+    )
+    .sort((a, b) => a.order - b.order);
+  const values = {
+    source,
+    destination,
+    protocol: flow.protocol,
+    ...(port !== undefined ? { port } : {}),
+    ...(flow.sourcePort !== undefined ? { sourcePort: flow.sourcePort } : {}),
+    ...(flow.reply ? { reply: true } : {}),
+  };
+  for (const policy of rules) {
+    const step = evaluatePolicy(policy, ctx, model, values, ingress.interfaces, []);
+    steps.push(step);
+    if (step.result === 'maybe') uncertain.push(policy);
+    if (step.result === 'yes') return policy;
+  }
+  return null;
+}
+
+/**
  * Check Point layers: the ordered layers one after the other, each must accept the flow. In a
  * layer the first matching rule decides; a rule that applies an inline layer hands the flow to
  * that layer; when nothing matches, the cleanup action of the layer decides.
@@ -1232,6 +1328,8 @@ function verdictOf(decision: FirewallDecision): Verdict {
     case 'intrazone':
     case 'implicit-accept':
       return 'accept';
+    case 'local-in':
+      return decision.noRuleset ? 'accept' : 'unknown';
     case 'security-level':
       return decision.pass === null ? 'unknown' : decision.pass ? 'accept' : 'deny';
     case 'implicit-deny':

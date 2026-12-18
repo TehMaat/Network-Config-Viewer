@@ -404,6 +404,8 @@ export interface Zone extends Element {
   intrazone?: string;
 }
 
+export type ConnectionState = 'new' | 'established' | 'related' | 'invalid';
+
 export interface FirewallPolicy extends Element {
   id: number;
   /** Position in the evaluation order (1 = first evaluated), not the ID. */
@@ -418,9 +420,20 @@ export interface FirewallPolicy extends Element {
   /**
    * When the rule is evaluated: "in" (the default) when the flow comes in, as the FortiOS
    * policies and the inbound access lists of an ASA; "out" when it goes out (outbound access
-   * lists), only for the flows the "in" rules let through.
+   * lists), only for the flows the "in" rules let through; "local" for the traffic to the
+   * device itself (EdgeOS "firewall local"), outside the lookup of the flows passing through.
    */
-  stage?: 'in' | 'out';
+  stage?: 'in' | 'out' | 'local';
+  /**
+   * The states of the connection the rule matches (EdgeOS "state established enable"): a new
+   * flow is "new", an answer is "established"; absent: every state.
+   */
+  state?: ConnectionState[];
+  /**
+   * The rule matches only the flows whose destination the NAT rule of this name translated
+   * (the automatic rules of an EdgeOS port forward, #63).
+   */
+  natRule?: string;
   /** The rulebase the rule belongs to: the name of the ASA access list. */
   ruleset?: string;
   /** Where the rulebase is applied, as written: "in interface outside", "global". */
@@ -723,6 +736,12 @@ export interface LogicalContext {
    * (the default, ASA outbound access lists) or "accept" (pf passes out what came in, #60).
    */
   outboundDefault?: 'accept';
+  /**
+   * The answers of a connection do not pass with its session alone: they go through the rules
+   * of the interfaces again, where the rules with the state "established" let them through
+   * (EdgeOS, #63).
+   */
+  replyRules?: boolean;
 }
 
 export interface StackMember extends Element {
@@ -902,6 +921,7 @@ export const FIREWALL_OS: readonly OsId[] = [
   'junos',
   'pfsense',
   'opnsense',
+  'edgeos',
 ];
 
 /** A firewall, not a switch: a FortiSwitch is a Fortinet switch (#41). */

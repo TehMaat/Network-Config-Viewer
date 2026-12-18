@@ -486,6 +486,9 @@ function Notes({ notes }: { notes: (LookupNote | SwitchNote)[] }) {
 
 /** "12 · name"; a rule written as a line (ASA) has its access list instead of a name. */
 export const policyLabel = (p: FirewallPolicy) => {
+  // EdgeOS: the ruleset and the number of the rule, as the vendor writes them (#63).
+  if (p.label === undefined && p.ruleset && p.name && /^(?:\d+|default-action)$/.test(p.name))
+    return `${p.ruleset} ${p.name}`;
   // Check Point: the layer and the number of the rule, as the vendor shows them (#49).
   const layered = p.label !== undefined;
   const number = layered ? `${p.ruleset ? `${p.ruleset} ` : ''}${p.label}` : String(p.id);
@@ -513,6 +516,8 @@ export function policyReasons(
         const port = lookup.vip?.port ?? lookup.nat?.destination?.port ?? lookup.flow.port;
         return `${t(`lookup.protocols.${['6', '17', '1', '0'].includes(String(lookup.flow.protocol)) ? lookup.flow.protocol : 'other'}`)}${port !== undefined ? `/${port}` : ''}`;
       }
+      case 'state':
+        return t(lookup.flow.reply ? 'lookup.state.established' : 'lookup.state.new');
       default:
         return '';
     }
@@ -532,6 +537,10 @@ export function policyReasons(
         return negated(policy.serviceNegate, policy.service);
       case 'vpn':
         return (policy.vpn ?? []).join(', ');
+      case 'state':
+        return (policy.state ?? []).join(', ');
+      case 'translated':
+        return policy.natRule ?? '';
       default:
         return '';
     }
@@ -583,13 +592,19 @@ export function FirewallResult({
       break;
     case 'local-in':
     case 'local-out':
-      text = t(`lookup.decision.${d.kind}`, { interface: d.interface });
+      text = t(
+        `lookup.decision.${d.kind}${d.kind === 'local-in' && d.noRuleset ? '-no-ruleset' : ''}`,
+        { interface: d.interface },
+      );
       break;
     case 'security-level':
       text = securityLevelText(d, t);
       break;
     case 'layer-cleanup':
       text = t(`lookup.decision.layer-cleanup-${d.action}`, { layer: d.layer });
+      break;
+    case 'implicit-accept':
+      text = t(`lookup.decision.implicit-accept${d.noRuleset ? '-no-ruleset' : ''}`);
       break;
     default:
       text = t(`lookup.decision.${d.kind}`);

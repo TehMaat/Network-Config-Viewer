@@ -32,8 +32,9 @@ const siteNode = (page: Page, name: string) =>
   page.locator(`[data-testid="map-site-node"][data-site="${name}"]`);
 const filterRow = (page: Page, test: string, name: string) =>
   page.locator(`[data-testid="${test}"][data-site="${name}"]`);
+// "Filiale 1" is not "Filiale 10".
 const header = (page: Page, name: string) =>
-  page.getByTestId('site-header').filter({ hasText: name });
+  page.getByTestId('site-header').filter({ hasText: new RegExp(`${name}(?!\\d)`) });
 const hwRow = (page: Page, name: string) =>
   page.getByTestId('row-site-hardware').filter({ hasText: name });
 

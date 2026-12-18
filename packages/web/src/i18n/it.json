@@ -67,7 +67,8 @@
     "sophos": "Sophos",
     "juniper": "Juniper",
     "netgate": "Netgate",
-    "deciso": "Deciso"
+    "deciso": "Deciso",
+    "ubiquiti": "Ubiquiti"
   },
   "os": {
     "fortios": "FortiOS",
@@ -82,7 +83,8 @@
     "sfos": "Sophos Firewall (SFOS)",
     "junos": "Juniper Junos",
     "pfsense": "pfSense",
-    "opnsense": "OPNsense"
+    "opnsense": "OPNsense",
+    "edgeos": "Ubiquiti EdgeOS"
   },
   "detection": {
     "title": "Riconoscimento",
@@ -173,6 +175,12 @@
     },
     "opnsense": {
       "xml": "file config.xml del backup: elemento radice opnsense"
+    },
+    "edgeos": {
+      "set": "comandi set di show configuration commands (firewall name, interfaces ethernet, service nat, vpn ipsec…)",
+      "braces": "file config.boot del backup: gerarchia con le graffe (firewall {, interfaces {…)",
+      "version": "riga Release version in fondo al config.boot",
+      "hostname": "riga host-name in system"
     }
   },
   "file": {
@@ -693,7 +701,8 @@
     "stage": "Fase",
     "stages": {
       "in": "ingresso",
-      "out": "uscita"
+      "out": "uscita",
+      "local": "verso l'apparato"
     },
     "text": "Riga",
     "applyLayer": "apre il layer {{layer}}",
@@ -701,7 +710,10 @@
     "orderHelpLayers": "Check Point valuta i layer ordinati uno dopo l'altro e il traffico deve essere accettato da tutti. In ogni layer la prima regola che corrisponde decide; una regola «Apply Layer» passa il traffico al suo inline layer. Se nessuna regola del layer corrisponde, decide la sua regola di pulizia implicita.",
     "orderHelpOriginal": "Sophos Firewall valuta le regole dall'alto in basso: la prima che corrisponde decide. Prima delle regole applica il DNAT; le regole confrontano la destinazione originale, prima del DNAT, e la zona in cui il traffico esce dopo il DNAT. Il traffico che non corrisponde a nessuna regola è scartato.",
     "orderHelpZones": "L'SRX valuta prima le policy della coppia di zone da cui il traffico entra e in cui esce, dall'alto in basso, poi le policy globali: la prima che corrisponde decide. Il NAT statico e quello di destinazione vengono prima, e le policy vedono la destinazione e la porta tradotte. Il traffico che non corrisponde a nessuna segue la default-policy (deny-all se non è scritta).",
-    "orderHelpInterfaces": "Le regole valgono sull'interfaccia da cui il traffico entra, dall'alto in basso: prima quelle automatiche, poi le floating con quick, quelle dei gruppi di interfacce e quelle dell'interfaccia; la prima che corrisponde decide. Le floating senza quick vengono dopo e decide l'ultima che corrisponde. Il port forward e il NAT 1:1 vengono prima, e le regole vedono la destinazione e la porta tradotte. Il traffico che non corrisponde a nessuna è bloccato; ciò che entra può uscire, perché le regole in uscita non ci sono."
+    "orderHelpInterfaces": "Le regole valgono sull'interfaccia da cui il traffico entra, dall'alto in basso: prima quelle automatiche, poi le floating con quick, quelle dei gruppi di interfacce e quelle dell'interfaccia; la prima che corrisponde decide. Le floating senza quick vengono dopo e decide l'ultima che corrisponde. Il port forward e il NAT 1:1 vengono prima, e le regole vedono la destinazione e la porta tradotte. Il traffico che non corrisponde a nessuna è bloccato; ciò che entra può uscire, perché le regole in uscita non ci sono.",
+    "state": "Stato della connessione",
+    "natRule": "Solo per il NAT",
+    "orderHelpRulesets": "Ogni interfaccia applica i suoi ruleset: in a ciò che entra, out a ciò che esce, local a ciò che è diretto al router. In un ruleset le regole valgono in ordine di numero, la prima che corrisponde decide e, se nessuna corrisponde, decide la default-action (drop se non è scritta). Un'interfaccia senza ruleset lascia passare tutto. Le regole vedono anche le risposte: per farle passare serve una regola con state established. Il port forward e il NAT di destinazione vengono prima, e le regole vedono la destinazione e la porta tradotte; le regole automatiche del port forward valgono solo per le connessioni che ha tradotto."
   },
   "objects": {
     "kind": {
@@ -1675,7 +1687,9 @@
       "security-level-unknown": "Nessuna access list per l'interfaccia d'ingresso: decidono i security level, ma non si conoscono quelli di entrambe le interfacce.",
       "layer-cleanup-deny": "Nessuna regola del layer {{layer}} corrisponde: lo blocca la sua regola di pulizia implicita.",
       "layer-cleanup-accept": "Nessuna regola del layer {{layer}} corrisponde: lo lascia passare la sua regola di pulizia implicita.",
-      "implicit-accept": "Nessuna policy corrisponde, ma la default-policy è permit-all: il traffico passa."
+      "implicit-accept": "Nessuna policy corrisponde, ma la default-policy è permit-all: il traffico passa.",
+      "implicit-accept-no-ruleset": "L'interfaccia d'ingresso non ha un ruleset in: il traffico passa senza regole.",
+      "local-in-no-ruleset": "La destinazione è un indirizzo del router ({{interface}}) e l'interfaccia d'ingresso non ha un ruleset local: passa senza regole."
     },
     "switchDecision": {
       "acl": "Lo blocca l'ACL {{name}} {{direction}} su {{interface}}.",
@@ -1754,7 +1768,9 @@
       "destinationPort": "porta di destinazione",
       "icmpType": "tipo ICMP",
       "option": "opzione",
-      "vpn": "VPN"
+      "vpn": "VPN",
+      "state": "stato della connessione",
+      "translated": "NAT"
     },
     "no": {
       "status": "disattivata",
@@ -1763,7 +1779,9 @@
       "srcaddr": "{{flow}} non è in {{rule}}",
       "dstaddr": "{{flow}} non è in {{rule}}",
       "service": "{{flow}} non è in {{rule}}",
-      "vpn": "non passa nei tunnel di {{rule}}"
+      "vpn": "non passa nei tunnel di {{rule}}",
+      "state": "connessione {{flow}}, la regola vale per {{rule}}",
+      "translated": "non tradotto da {{rule}}"
     },
     "aclNo": {
       "protocol": "protocollo diverso",
@@ -1821,7 +1839,11 @@
     "natDestinationPort": "regola NAT {{order}}: la destinazione diventa {{ip}}, porta {{port}}",
     "natSource": "regola NAT {{order}}: la sorgente diventa {{ip}}",
     "natSourcePool": "regola NAT {{order}}: la sorgente diventa un indirizzo del pool",
-    "natIdentity": "regola NAT {{order}}: gli indirizzi restano quelli (identity NAT)"
+    "natIdentity": "regola NAT {{order}}: gli indirizzi restano quelli (identity NAT)",
+    "state": {
+      "new": "nuova",
+      "established": "risposta"
+    }
   },
   "cleanup": {
     "intro": "Regole che non vengono mai usate o che si possono togliere senza cambiare niente, oggetti inutili o duplicati, gruppi rotti. Serve soprattutto prima di una migrazione, per non portarsi dietro quello che non serve.",
@@ -2061,7 +2083,9 @@
       "no-route": "Nessuna rotta verso la destinazione.",
       "blackhole": "La rotta verso la destinazione è un blackhole.",
       "security-level": "Decidono i security level.",
-      "implicit-accept": "Nessuna policy corrisponde: passa con la default-policy permit-all."
+      "implicit-accept": "Nessuna policy corrisponde: passa con la default-policy permit-all.",
+      "implicit-accept-no-ruleset": "Nessun ruleset sull'interfaccia: passa senza regole.",
+      "local-in-no-ruleset": "La destinazione è un indirizzo del router ({{interface}}), senza ruleset local."
     },
     "note": {
       "rpf-fails": "Nessuna rotta verso la sorgente passa da {{name}}: il controllo del percorso inverso di FortiOS scarta il flusso.",
@@ -2072,7 +2096,8 @@
       "no-session": "L'andata non passa da questo FortiGate: senza la sua sessione la risposta viene scartata.",
       "asymmetric": "La risposta arriva da {{name}}, ma l'andata era uscita da {{other}}: senza una sessione su quell'interfaccia viene scartata.",
       "nat-undone": "La risposta torna agli indirizzi originali, prima del VIP o del NAT.",
-      "start-several": "La sorgente è in una rete di più apparati ({{list}}): si segue da ognuno. Se è un indirizzo sovrapposto, scegli da dove parte."
+      "start-several": "La sorgente è in una rete di più apparati ({{list}}): si segue da ognuno. Se è un indirizzo sovrapposto, scegli da dove parte.",
+      "reply-blocked": "Su questo apparato le regole vedono anche le risposte: la regola {{other}} di {{name}} la scarta."
     },
     "link": {
       "next-hop": "next hop senza collegamento sulla mappa",

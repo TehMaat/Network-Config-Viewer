@@ -1,5 +1,5 @@
 export type Vendor =
-  'fortinet' | 'cisco' | 'checkpoint' | 'sophos' | 'juniper' | 'netgate' | 'deciso';
+  'fortinet' | 'cisco' | 'checkpoint' | 'sophos' | 'juniper' | 'netgate' | 'deciso' | 'ubiquiti';
 
 export type OsId =
   | 'fortios'
@@ -13,7 +13,8 @@ export type OsId =
   | 'sfos'
   | 'junos'
   | 'pfsense'
-  | 'opnsense';
+  | 'opnsense'
+  | 'edgeos';
 
 /**
  * "policy": a part of the policy of a firewall kept apart from its configuration (Check Point
@@ -23,7 +24,8 @@ export type FileKind = 'config' | 'show' | 'policy' | 'unknown';
 
 /**
  * How the text is split into blocks for folding and navigation. "set": one command per line,
- * "set a b c value" (Junos "display set"), grouped by the words they begin with (#57).
+ * "set a b c value" (Junos "display set", EdgeOS "show configuration commands"), grouped by
+ * the words they begin with (#57); also the hierarchy with braces of the same trees.
  */
 export type SyntaxFamily = 'fortios' | 'indent' | 'set' | 'show' | 'plain';
 
@@ -66,6 +68,10 @@ export type EvidenceRule =
   | 'opnsense.xml'
   | 'pfsense.hostname'
   | 'pfsense.encrypted'
+  | 'edgeos.set'
+  | 'edgeos.braces'
+  | 'edgeos.version'
+  | 'edgeos.hostname'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'
@@ -116,6 +122,7 @@ export function vendorOf(os: OsId): Vendor {
   if (os === 'junos') return 'juniper';
   if (os === 'pfsense') return 'netgate';
   if (os === 'opnsense') return 'deciso';
+  if (os === 'edgeos') return 'ubiquiti';
   return os === 'fortios' || os === 'fortiswitchos' ? 'fortinet' : 'cisco';
 }
 
@@ -124,10 +131,10 @@ export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFam
   if (kind === 'policy') return 'plain';
   if (kind === 'unknown' && !os && !vendor) return 'plain';
   if (os === 'fortios' || os === 'fortiswitchos') return 'fortios';
-  if (os === 'junos') return 'set';
+  if (os === 'junos' || os === 'edgeos') return 'set';
   if (os) return 'indent';
   if (vendor === 'fortinet') return 'fortios';
   if (vendor === 'cisco' || vendor === 'checkpoint') return 'indent';
-  if (vendor === 'juniper') return 'set';
+  if (vendor === 'juniper' || vendor === 'ubiquiti') return 'set';
   return 'plain';
 }

@@ -183,11 +183,12 @@ test('shows tunnels, routes and BGP sessions of a FortiGate with VDOMs', async (
   await page.getByTestId('tab-vpn').click();
   // The dial-up tunnels of the hub, one instance per spoke, and the static ones to the
   // datacenter (#15), to the ASA of branch 4 (#47), to the Check Point of branch 5 (#49) and
-  // to the Sophos of branch 6 (#54), to the SRX of branch 7 (#57) and to the pfSense and
-  // OPNsense of branches 8 and 9 (#60).
+  // to the Sophos of branch 6 (#54), to the SRX of branch 7 (#57), to the pfSense and
+  // OPNsense of branches 8 and 9 (#60) and to the EdgeRouter of branch 10 (#63).
   await expect(page.getByTestId('tunnel-live')).toHaveText([
     '3 su, 0 giù',
     '1 su, 1 giù',
+    '1 su, 0 giù',
     '1 su, 0 giù',
     '1 su, 0 giù',
     '1 su, 0 giù',

@@ -1,0 +1,66 @@
+Welcome to EdgeOS
+
+By logging in, accessing, or using the Ubiquiti product, you
+acknowledge that you have read and understood the Ubiquiti
+License Agreement (available in the Web UI at, by default,
+http://192.168.1.1) and agree to be bound by its terms.
+
+admin@ER-BR10:~$ show version
+Version:      v2.0.9-hotfix.7
+Build ID:     5622731
+Build on:     06/15/23 08:57
+Copyright:    2012-2023 Ubiquiti, Inc.
+HW model:     EdgeRouter 4
+HW S/N:       0000000BR10A
+Uptime:       09:41:12 up 41 days,  3:12,  1 user,  load average: 0.08, 0.05, 0.01
+admin@ER-BR10:~$ show interfaces
+Codes: S - State, L - Link, u - Up, D - Down, A - Admin Down
+Interface    IP Address                        S/L  Description
+---------    ----------                        ---  -----------
+eth0         192.0.2.146/29                    u/u  Internet
+             192.0.2.147/29
+eth1         10.31.30.1/24                     u/u  DMZ
+eth2         -                                 u/u  Uffici, switch di piano
+eth3         -                                 u/D  Uffici, stampanti
+lo           127.0.0.1/8                       u/u
+             ::1/128
+switch0      10.31.10.1/24                     u/u  Uffici
+switch0.20   10.31.20.1/24                     u/u  Ospiti
+vti0         169.254.10.2/30                   u/u  VPN verso la sede
+admin@ER-BR10:~$ show ip route
+Codes: K - kernel, C - connected, S - static, R - RIP, B - BGP
+       O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       > - selected route, * - FIB route, p - stale info
+
+IP Route Table for VRF "default"
+S    *> 0.0.0.0/0 [1/0] via 192.0.2.145, eth0
+S    *> 10.10.0.0/16 [1/0] is directly connected, vti0
+C    *> 10.31.10.0/24 is directly connected, switch0
+C    *> 10.31.20.0/24 is directly connected, switch0.20
+C    *> 10.31.30.0/24 is directly connected, eth1
+C    *> 127.0.0.0/8 is directly connected, lo
+C    *> 169.254.10.0/30 is directly connected, vti0
+C    *> 192.0.2.144/29 is directly connected, eth0
+admin@ER-BR10:~$ show vpn ipsec sa
+Peer ID / IP                            Local ID / IP
+------------                            -------------
+203.0.113.2                             192.0.2.146
+
+    Description: VPN-SEDE
+
+    Tunnel  State  Bytes Out/In   Encrypt  Hash    NAT-T  A-Time  L-Time  Proto
+    ------  -----  -------------  -------  ----    -----  ------  ------  -----
+    vti     up     4.1M/3.8M      aes256   sha256  no     1240    3600    all
+
+admin@ER-BR10:~$ show arp
+IP Address                HW type     Flags       HW Address            Mask     Device
+192.0.2.145               ether       0x2         00:00:5e:00:53:a1     *        eth0
+10.31.10.20               ether       0x2         00:00:5e:00:53:b1     *        switch0
+10.31.10.31               ether       0x2         00:00:5e:00:53:b2     *        switch0
+10.31.20.30               ether       0x2         00:00:5e:00:53:c1     *        switch0.20
+10.31.30.10               ether       0x2         00:00:5e:00:53:d1     *        eth1
+10.31.30.20               ether       0x2         00:00:5e:00:53:d2     *        eth1
+admin@ER-BR10:~$ exit
+logout

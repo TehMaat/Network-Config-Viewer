@@ -436,5 +436,33 @@
       "swanctl --list-sas",
       "arp -an"
     ]
+  },
+  "ubiquiti/er-br10-er4-edgeos-2.0.txt": {
+    "kind": "config",
+    "vendor": "ubiquiti",
+    "os": "edgeos",
+    "hostname": "ER-BR10"
+  },
+  "versioni/er-br10-er4-edgeos-2.0_2025-09-15.boot": {
+    "kind": "config",
+    "vendor": "ubiquiti",
+    "os": "edgeos",
+    "version": "2.0.9-hotfix.6",
+    "hostname": "ER-BR10"
+  },
+  "show/er-br10_sessione.txt": {
+    "kind": "show",
+    "vendor": "ubiquiti",
+    "os": "edgeos",
+    "version": "2.0.9-hotfix.7",
+    "model": "EdgeRouter 4",
+    "hostname": "ER-BR10",
+    "commands": [
+      "show version",
+      "show interfaces",
+      "show ip route",
+      "show vpn ipsec sa",
+      "show arp"
+    ]
   }
 }

@@ -67,7 +67,8 @@
     "sophos": "Sophos",
     "juniper": "Juniper",
     "netgate": "Netgate",
-    "deciso": "Deciso"
+    "deciso": "Deciso",
+    "ubiquiti": "Ubiquiti"
   },
   "os": {
     "fortios": "FortiOS",
@@ -82,7 +83,8 @@
     "sfos": "Sophos Firewall (SFOS)",
     "junos": "Juniper Junos",
     "pfsense": "pfSense",
-    "opnsense": "OPNsense"
+    "opnsense": "OPNsense",
+    "edgeos": "Ubiquiti EdgeOS"
   },
   "detection": {
     "title": "Recognition",
@@ -173,6 +175,12 @@
     },
     "opnsense": {
       "xml": "config.xml file of the backup: root element opnsense"
+    },
+    "edgeos": {
+      "set": "set commands of show configuration commands (firewall name, interfaces ethernet, service nat, vpn ipsec…)",
+      "braces": "config.boot file of the backup: hierarchy with braces (firewall {, interfaces {…)",
+      "version": "Release version line at the end of config.boot",
+      "hostname": "host-name line in system"
     }
   },
   "file": {
@@ -693,7 +701,8 @@
     "stage": "Stage",
     "stages": {
       "in": "inbound",
-      "out": "outbound"
+      "out": "outbound",
+      "local": "to the device"
     },
     "text": "Line",
     "applyLayer": "opens layer {{layer}}",
@@ -701,7 +710,10 @@
     "orderHelpLayers": "Check Point evaluates the ordered layers one after the other, and the traffic must be accepted by all of them. In each layer the first matching rule decides; an \"Apply Layer\" rule hands the traffic to its inline layer. When no rule of the layer matches, its implicit cleanup rule decides.",
     "orderHelpOriginal": "Sophos Firewall evaluates the rules from top to bottom: the first one that matches decides. It applies the DNAT before the rules; the rules match the original destination, before the DNAT, and the zone the traffic leaves by after the DNAT. Traffic that matches no rule is dropped.",
     "orderHelpZones": "The SRX evaluates first the policies of the pair of zones the traffic comes in from and goes out to, from top to bottom, then the global policies: the first one that matches decides. Static and destination NAT come before, and the policies see the translated destination and port. Traffic that matches none follows the default-policy (deny-all when it is not written).",
-    "orderHelpInterfaces": "The rules apply on the interface the traffic comes in from, from top to bottom: first the automatic ones, then the floating ones with quick, those of the interface groups and those of the interface; the first one that matches decides. Floating rules without quick come after, and the last one that matches decides. Port forwards and 1:1 NAT come before, and the rules see the translated destination and port. Traffic that matches none is blocked; what comes in can go out, because there are no outbound rules."
+    "orderHelpInterfaces": "The rules apply on the interface the traffic comes in from, from top to bottom: first the automatic ones, then the floating ones with quick, those of the interface groups and those of the interface; the first one that matches decides. Floating rules without quick come after, and the last one that matches decides. Port forwards and 1:1 NAT come before, and the rules see the translated destination and port. Traffic that matches none is blocked; what comes in can go out, because there are no outbound rules.",
+    "state": "Connection state",
+    "natRule": "Only for the NAT",
+    "orderHelpRulesets": "Each interface applies its rulesets: in to what comes in, out to what goes out, local to what is addressed to the router. In a ruleset the rules apply in order of number, the first that matches decides and, when none matches, the default-action decides (drop when it is not written). An interface without rulesets lets everything through. The rules see the answers too: a rule with state established lets them through. The port forward and the destination NAT come first, and the rules see the translated destination and port; the automatic rules of the port forward only apply to the connections it translated."
   },
   "objects": {
     "kind": {
@@ -1675,7 +1687,9 @@
       "security-level-unknown": "No access list for the ingress interface: the security levels decide, but those of both interfaces are not known.",
       "layer-cleanup-deny": "No rule of layer {{layer}} matches: its implicit cleanup rule blocks it.",
       "layer-cleanup-accept": "No rule of layer {{layer}} matches: its implicit cleanup rule lets it through.",
-      "implicit-accept": "No policy matches, but the default-policy is permit-all: the traffic passes."
+      "implicit-accept": "No policy matches, but the default-policy is permit-all: the traffic passes.",
+      "implicit-accept-no-ruleset": "The ingress interface has no in ruleset: the traffic passes without rules.",
+      "local-in-no-ruleset": "The destination is an address of the router ({{interface}}) and the ingress interface has no local ruleset: it passes without rules."
     },
     "switchDecision": {
       "acl": "ACL {{name}} {{direction}} on {{interface}} blocks it.",
@@ -1754,7 +1768,9 @@
       "destinationPort": "destination port",
       "icmpType": "ICMP type",
       "option": "option",
-      "vpn": "VPN"
+      "vpn": "VPN",
+      "state": "connection state",
+      "translated": "NAT"
     },
     "no": {
       "status": "disabled",
@@ -1763,7 +1779,9 @@
       "srcaddr": "{{flow}} is not in {{rule}}",
       "dstaddr": "{{flow}} is not in {{rule}}",
       "service": "{{flow}} is not in {{rule}}",
-      "vpn": "not carried by the tunnels of {{rule}}"
+      "vpn": "not carried by the tunnels of {{rule}}",
+      "state": "{{flow}} connection, the rule applies to {{rule}}",
+      "translated": "not translated by {{rule}}"
     },
     "aclNo": {
       "protocol": "other protocol",
@@ -1821,7 +1839,11 @@
     "natDestinationPort": "NAT rule {{order}}: the destination becomes {{ip}}, port {{port}}",
     "natSource": "NAT rule {{order}}: the source becomes {{ip}}",
     "natSourcePool": "NAT rule {{order}}: the source becomes an address of the pool",
-    "natIdentity": "NAT rule {{order}}: the addresses stay the same (identity NAT)"
+    "natIdentity": "NAT rule {{order}}: the addresses stay the same (identity NAT)",
+    "state": {
+      "new": "new",
+      "established": "answer"
+    }
   },
   "cleanup": {
     "intro": "Rules that are never used or that can go without changing anything, useless or duplicated objects, broken groups. It serves above all before a migration, so as not to carry over what is not needed.",
@@ -2061,7 +2083,9 @@
       "no-route": "No route to the destination.",
       "blackhole": "The route to the destination is a blackhole.",
       "security-level": "The security levels decide.",
-      "implicit-accept": "No policy matches: it passes with the default-policy permit-all."
+      "implicit-accept": "No policy matches: it passes with the default-policy permit-all.",
+      "implicit-accept-no-ruleset": "No ruleset on the interface: it passes without rules.",
+      "local-in-no-ruleset": "The destination is an address of the router ({{interface}}), without a local ruleset."
     },
     "note": {
       "rpf-fails": "No route to the source goes through {{name}}: the reverse path check of FortiOS drops the flow.",
@@ -2072,7 +2096,8 @@
       "no-session": "The way there does not cross this FortiGate: without its session the answer is dropped.",
       "asymmetric": "The answer comes in from {{name}}, but the way there went out of {{other}}: without a session on that interface it is dropped.",
       "nat-undone": "The answer goes back to the original addresses, before the VIP or the NAT.",
-      "start-several": "The source is in a network of more than one device ({{list}}): it is followed from each. If it is an overlapping address, choose where it starts."
+      "start-several": "The source is in a network of more than one device ({{list}}): it is followed from each. If it is an overlapping address, choose where it starts.",
+      "reply-blocked": "On this device the rules see the answers too: rule {{other}} of {{name}} drops it."
     },
     "link": {
       "next-hop": "next hop without a link on the map",

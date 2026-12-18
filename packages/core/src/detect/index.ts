@@ -1,5 +1,6 @@
 import { detectCheckpointJson, detectGaia } from './checkpoint';
 import { detectAsa, detectCiscoSb, detectCiscoSyntax, detectIos, detectNxos } from './cisco';
+import { detectEdgeos } from './edgeos';
 import { detectFortiosHeader, detectFortiosSyntax } from './fortios';
 import { detectJunos } from './junos';
 import { detectPfsense } from './pfsense';
@@ -18,6 +19,8 @@ const CONFIG_DETECTORS = [
   detectGaia,
   detectSophos,
   detectPfsense,
+  // Before Junos: both write "set" commands, and some of them are the same.
+  detectEdgeos,
   detectJunos,
   detectNxos,
   detectIos,
