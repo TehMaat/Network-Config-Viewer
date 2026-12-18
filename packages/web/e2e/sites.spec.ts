@@ -81,7 +81,10 @@ test('hides a site and closes another into one node, and opens them for a proble
   expect(saved).toContain('filiale-2');
 
   // A link of the closed site chosen in the list opens the site on the map.
-  await page.getByTestId('row-links').filter({ hasText: 'LAG' }).first().click();
+  // The list is virtual: filtered first, so the row is drawn and stays where it is.
+  const lag = 'lag:fgt-hq/office/lag-core|sw-hq-core/default/port-channel1';
+  await page.getByTestId('filter-links').fill('lag-core');
+  await page.locator(`[data-testid="row-links"][data-id="${lag}"]`).click();
   await expect(device(page, 'FGT-HQ')).toBeVisible();
   await expect(page.getByTestId('map-link-panel')).toHaveAttribute('data-kind', 'lag');
 
