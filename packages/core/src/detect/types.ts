@@ -1,7 +1,16 @@
-export type Vendor = 'fortinet' | 'cisco' | 'checkpoint' | 'sophos';
+export type Vendor = 'fortinet' | 'cisco' | 'checkpoint' | 'sophos' | 'juniper';
 
 export type OsId =
-  'fortios' | 'fortiswitchos' | 'ios' | 'ios-xe' | 'nx-os' | 'asa' | 'cisco-sb' | 'gaia' | 'sfos';
+  | 'fortios'
+  | 'fortiswitchos'
+  | 'ios'
+  | 'ios-xe'
+  | 'nx-os'
+  | 'asa'
+  | 'cisco-sb'
+  | 'gaia'
+  | 'sfos'
+  | 'junos';
 
 /**
  * "policy": a part of the policy of a firewall kept apart from its configuration (Check Point
@@ -9,8 +18,11 @@ export type OsId =
  */
 export type FileKind = 'config' | 'show' | 'policy' | 'unknown';
 
-/** How the text is split into blocks for folding and navigation. */
-export type SyntaxFamily = 'fortios' | 'indent' | 'show' | 'plain';
+/**
+ * How the text is split into blocks for folding and navigation. "set": one command per line,
+ * "set a b c value" (Junos "display set"), grouped by the words they begin with (#57).
+ */
+export type SyntaxFamily = 'fortios' | 'indent' | 'set' | 'show' | 'plain';
 
 /**
  * The rule that produced a detected value. The user interface turns it into a sentence
@@ -43,6 +55,10 @@ export type EvidenceRule =
   | 'sophos.xml'
   | 'sophos.api-version'
   | 'sophos.hostname'
+  | 'junos.set'
+  | 'junos.braces'
+  | 'junos.version'
+  | 'junos.hostname'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'
@@ -90,6 +106,7 @@ export interface Detection {
 export function vendorOf(os: OsId): Vendor {
   if (os === 'gaia') return 'checkpoint';
   if (os === 'sfos') return 'sophos';
+  if (os === 'junos') return 'juniper';
   return os === 'fortios' || os === 'fortiswitchos' ? 'fortinet' : 'cisco';
 }
 
@@ -98,8 +115,10 @@ export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFam
   if (kind === 'policy') return 'plain';
   if (kind === 'unknown' && !os && !vendor) return 'plain';
   if (os === 'fortios' || os === 'fortiswitchos') return 'fortios';
+  if (os === 'junos') return 'set';
   if (os) return 'indent';
   if (vendor === 'fortinet') return 'fortios';
   if (vendor === 'cisco' || vendor === 'checkpoint') return 'indent';
+  if (vendor === 'juniper') return 'set';
   return 'plain';
 }

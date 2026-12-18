@@ -31,6 +31,7 @@ export function sampleFilesByName() {
     'cisco-asa',
     'checkpoint',
     'sophos',
+    'juniper',
     'show',
     'versioni',
   ]) {

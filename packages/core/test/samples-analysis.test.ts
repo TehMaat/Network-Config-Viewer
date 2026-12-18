@@ -112,6 +112,36 @@ const CASES: Case[] = [
     flow: tcp('10.26.10.20', '198.51.100.80', 443),
   },
   {
+    name: 'Da Internet al web della filiale 7: destination NAT con la porta, poi la policy sulla porta nuova (Junos)',
+    device: 'FW-BR7',
+    flow: tcp('198.51.100.200', '192.0.2.99', 443),
+  },
+  {
+    name: 'Da Internet all’FTP della filiale 7: static NAT, ma la policy è disattivata (Junos)',
+    device: 'FW-BR7',
+    flow: tcp('198.51.100.200', '192.0.2.100', 21),
+  },
+  {
+    name: 'Uffici della filiale 7 verso la sede, nella zona vpn e senza NAT (Junos)',
+    device: 'FW-BR7',
+    flow: tcp('10.27.10.20', '10.10.10.5', 445),
+  },
+  {
+    name: 'Uffici della filiale 7 verso Internet: source NAT sull’interfaccia (Junos)',
+    device: 'FW-BR7',
+    flow: tcp('10.27.10.20', '198.51.100.80', 443),
+  },
+  {
+    name: 'Server FTP della filiale 7 verso Internet: esce con l’indirizzo dello static NAT (Junos)',
+    device: 'FW-BR7',
+    flow: tcp('10.27.30.20', '198.51.100.80', 443),
+  },
+  {
+    name: 'Ospiti della filiale 7 verso gli uffici: la policy globale li blocca (Junos)',
+    device: 'FW-BR7',
+    flow: tcp('10.27.20.30', '10.27.10.20', 445),
+  },
+  {
     name: 'Ospiti della sede verso Internet: la policy route li manda su wan2',
     device: 'FGT-HQ',
     context: 'OFFICE',
@@ -199,6 +229,15 @@ const PATHS: PathCase[] = [
     name: 'Sede verso la filiale 6, nel tunnel della zona VPN di Sophos',
     flow: tcp('10.10.10.20', '10.26.10.20', 445),
     start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
+    name: 'Sede verso la filiale 7, nel tunnel legato a st0.0 dell’SRX',
+    flow: tcp('10.10.10.20', '10.27.10.20', 445),
+    start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
+    name: 'Da Internet al web della filiale 7, con la porta cambiata dal destination NAT',
+    flow: tcp('198.51.100.200', '192.0.2.99', 443),
   },
   {
     name: 'Filiale 1 verso il server di posta della sede, sui due tunnel dell’overlay',
@@ -374,7 +413,7 @@ describe('Analyses of the samples', () => {
     }
     const cleanup: Record<string, unknown> = {};
     for (const rel of sampleFiles()) {
-      if (!/^(fortigate|cisco-ios|cisco-sb|cisco-asa|sophos)\//.test(rel)) continue;
+      if (!/^(fortigate|cisco-ios|cisco-sb|cisco-asa|sophos|juniper)\//.test(rel)) continue;
       const model = sampleModel(rel);
       cleanup[rel] = cleanupSummary(cleanupReport(model, readSampleText(rel).split(/\r?\n/)));
     }

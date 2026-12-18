@@ -239,12 +239,25 @@ function keptOrder(a: string[], b: string[]): Set<string> {
 function comparePolicies(a: LogicalContext, b: LogicalContext, out: ModelChange[]) {
   const pa = [...a.policies].sort((x, y) => x.order - y.order);
   const pb = [...b.policies].sort((x, y) => x.order - y.order);
-  // Matched by uuid when both versions have it, otherwise by ID.
+  // Matched by uuid when both versions have it, by name where it is the identity of a rule
+  // (Junos), otherwise by ID.
   const useUuid = pa.every((p) => p.uuid) && pb.every((p) => p.uuid);
-  const byLine = !useUuid && [...pa, ...pb].every((p) => p.ruleset && p.text !== undefined);
+  const byName =
+    !useUuid &&
+    a.policyIdentity === 'name' &&
+    b.policyIdentity === 'name' &&
+    [...pa, ...pb].every((p) => p.name);
+  const byLine =
+    !useUuid && !byName && [...pa, ...pb].every((p) => p.ruleset && p.text !== undefined);
   const lines = new Map([...lineKeys(pa), ...lineKeys(pb)]);
   const key = (p: FirewallPolicy) =>
-    byLine ? lines.get(p)! : useUuid ? policyKey(p) : `id:${p.id}`;
+    byLine
+      ? lines.get(p)!
+      : useUuid
+        ? policyKey(p)
+        : byName
+          ? `name:${p.ruleset ?? ''}/${p.name}`
+          : `id:${p.id}`;
   const inB = new Map(pb.map((p) => [key(p), p]));
   const inA = new Map(pa.map((p) => [key(p), p]));
   const common = pa.map(key).filter((k) => inB.has(k));
@@ -268,14 +281,15 @@ function comparePolicies(a: LogicalContext, b: LogicalContext, out: ModelChange[
     }
     // A rule written as a line moves its ID with the lines before it: only its place counts.
     // Check Point rules are numbered by their place and their text is made from the fields.
-    const fields = byLine
-      ? fieldChanges({ ...p, id: undefined }, { ...q, id: undefined })
-      : p.label !== undefined || q.label !== undefined
-        ? fieldChanges(
-            { ...p, id: undefined, label: undefined, text: undefined },
-            { ...q, id: undefined, label: undefined, text: undefined },
-          )
-        : fieldChanges(p, q);
+    const fields =
+      byLine || byName
+        ? fieldChanges({ ...p, id: undefined }, { ...q, id: undefined })
+        : p.label !== undefined || q.label !== undefined
+          ? fieldChanges(
+              { ...p, id: undefined, label: undefined, text: undefined },
+              { ...q, id: undefined, label: undefined, text: undefined },
+            )
+          : fieldChanges(p, q);
     if (!kept.has(key(p))) {
       fields.unshift({ field: 'position', before: String(p.order), after: String(q.order) });
     }

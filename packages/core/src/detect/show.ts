@@ -18,6 +18,10 @@ const FORTI_PROMPT =
 const CISCO_PROMPT =
   /^([A-Za-z0-9][\w.\-/:]*?)(?:\([^)]*\))?[#>]\s?((?:show|sh|sho|terminal|term|more|dir|ping|traceroute|do)\b.*?)\s*$/;
 
+// admin@FW-BR7> show version   |   admin@FW-BR7# run show route   |   root@srx:RE:0% (shell, no)
+const JUNOS_PROMPT =
+  /^[\w.-]+@([A-Za-z0-9][\w.-]*)[>#] ((?:show|request|monitor|ping|traceroute|run|file|set|configure|edit|exit|commit)\b.*?)\s*$/;
+
 /** Finds the lines where a command was typed after a device prompt. */
 export function findPrompts(lines: string[]): Prompt[] {
   const prompts: Prompt[] = [];
@@ -39,6 +43,13 @@ export function findPrompts(lines: string[]): Prompt[] {
       });
       continue;
     }
+    m = JUNOS_PROMPT.exec(line);
+    if (m) {
+      // "run show route" in configuration mode is the operational command.
+      const command = normalize(m[2]!).replace(/^run\s+/, '');
+      prompts.push({ index: i, vendor: 'juniper', hostname: m[1]!, command });
+      continue;
+    }
     m = CISCO_PROMPT.exec(line);
     if (m) {
       prompts.push({ index: i, vendor: 'cisco', hostname: m[1]!, command: normalize(m[2]!) });
@@ -55,6 +66,8 @@ function normalize(command: string): string {
 export function isConfigDump(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
   if (prompt.vendor === 'fortinet') return /^show(\s|$)/.test(cmd);
+  // Junos: "show configuration", also "| display set"; in configuration mode, "show".
+  if (prompt.vendor === 'juniper') return /^show(?:\s+conf\w*\b.*|\s*\|.*)?$/.test(cmd);
   return /^(do\s+)?(show|sh|sho)\s+(run|runn|runni|runnin|running|running-config|start|startup|startup-config)\b/.test(
     cmd,
   );
@@ -82,6 +95,7 @@ export function detectShowWithPrompts(lines: string[], prompts: Prompt[]): Detec
 function isVersionCommand(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
   if (prompt.vendor === 'fortinet') return /^get\s+sys(tem)?\s+stat(us)?\b/.test(cmd);
+  if (prompt.vendor === 'juniper') return /^show\s+ver(s|si|sio|sion)?\b/.test(cmd);
   return /^(do\s+)?(show|sh|sho)\s+ver(s|si|sio|sion)?\b/.test(cmd);
 }
 
@@ -273,6 +287,20 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
     return info;
   }
 
+  // Junos: "Hostname: FW-BR7", "Model: srx340", "Junos: 22.4R3-S2.11".
+  const junos =
+    findLine(lines, /^Junos:\s+(\S+)/, from, to) ??
+    findLine(lines, /^JUNOS Software Release \[([^\]]+)\]/, from, to);
+  if (junos) {
+    set('os', detected<OsId>('junos', rule, junos.index, lines));
+    set('version', detected(junos.match[1]!, rule, junos.index, lines));
+    const model = findLine(lines, /^Model:\s+(\S+)/, from, to);
+    if (model) set('model', detected(junosModel(model.match[1]!), rule, model.index, lines));
+    const host = findLine(lines, /^Hostname:\s+(\S+)/, from, to);
+    if (host) set('hostname', detected(host.match[1]!, rule, host.index, lines));
+    return info;
+  }
+
   const xe = findLine(lines, /^Cisco IOS XE Software, Version\s+(\S+)/, from, to);
   const ios = findLine(lines, /^Cisco IOS Software\b.*?Version\s+([^,\s]+)/, from, to);
   const nxos = findLine(lines, /^\s*(?:NXOS|system):\s+version\s+(\S+)/, from, to);
@@ -317,4 +345,9 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
     if (members > 1) set('stack', detected(members, rule, second, lines) as Detected<number>);
   }
   return info;
+}
+
+/** "srx340" as Junos writes it, "SRX340" as the model is named. */
+export function junosModel(text: string): string {
+  return /^(srx|ex|mx|qfx|vsrx)/i.test(text) ? text.toUpperCase() : text;
 }

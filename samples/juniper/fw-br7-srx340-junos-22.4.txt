@@ -1,0 +1,201 @@
+## Last commit: 2026-11-27 16:42:18 CET by admin
+set version 22.4R3-S2.11
+set system host-name FW-BR7
+set system root-authentication encrypted-password "$6$ESEMPIO$SintetIcoNonRealeFW-BR7.root.ESEMPIO.SINTETICO.NON.REALE"
+set system login user admin uid 2001
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$ESEMPIO$SintetIcoNonRealeFW-BR7.admin.ESEMPIO.SINTETICO.NON.REALE"
+set system services ssh
+set system services netconf ssh
+set system services web-management https system-generated-certificate
+set system services web-management https interface fxp0.0
+set system domain-name example.org
+set system time-zone Europe/Rome
+set system name-server 10.10.100.53
+set system ntp server 10.10.100.123
+set system syslog host 10.10.100.50 any notice
+set system syslog file messages any notice
+set snmp location "Filiale 7 - armadio di rete"
+set snmp community ESEMPIO-RO authorization read-only
+set chassis aggregated-devices ethernet device-count 1
+set chassis alarm management-ethernet link-down ignore
+set security log mode stream
+set security log stream SYSLOG-SEDE host 10.10.100.50
+set security screen ids-option UNTRUST-SCREEN icmp ping-death
+set security screen ids-option UNTRUST-SCREEN tcp syn-flood
+set security ike proposal IKE-AES256-SHA256 authentication-method pre-shared-keys
+set security ike proposal IKE-AES256-SHA256 dh-group group14
+set security ike proposal IKE-AES256-SHA256 authentication-algorithm sha-256
+set security ike proposal IKE-AES256-SHA256 encryption-algorithm aes-256-cbc
+set security ike proposal IKE-AES256-SHA256 lifetime-seconds 28800
+set security ike policy IKE-POL-SEDE proposals IKE-AES256-SHA256
+set security ike policy IKE-POL-SEDE pre-shared-key ascii-text "$9$ESEMPIO.SINTETICO.NON.REALE.FW-BR7.VPN-SEDE"
+set security ike gateway GW-SEDE ike-policy IKE-POL-SEDE
+set security ike gateway GW-SEDE address 203.0.113.2
+set security ike gateway GW-SEDE dead-peer-detection probe-idle-tunnel
+set security ike gateway GW-SEDE external-interface ge-0/0/0.0
+set security ike gateway GW-SEDE version v2-only
+set security ipsec proposal IPSEC-AES256-SHA256 protocol esp
+set security ipsec proposal IPSEC-AES256-SHA256 authentication-algorithm hmac-sha-256-128
+set security ipsec proposal IPSEC-AES256-SHA256 encryption-algorithm aes-256-cbc
+set security ipsec proposal IPSEC-AES256-SHA256 lifetime-seconds 3600
+set security ipsec policy IPSEC-POL-SEDE perfect-forward-secrecy keys group14
+set security ipsec policy IPSEC-POL-SEDE proposals IPSEC-AES256-SHA256
+set security ipsec vpn VPN-SEDE bind-interface st0.0
+set security ipsec vpn VPN-SEDE ike gateway GW-SEDE
+set security ipsec vpn VPN-SEDE ike proxy-identity local 10.27.10.0/24
+set security ipsec vpn VPN-SEDE ike proxy-identity remote 10.10.0.0/16
+set security ipsec vpn VPN-SEDE ike ipsec-policy IPSEC-POL-SEDE
+set security ipsec vpn VPN-SEDE establish-tunnels immediately
+set security address-book global address LAN-BR7 10.27.10.0/24
+set security address-book global address OSPITI-BR7 10.27.20.0/24
+set security address-book global address DMZ-BR7 10.27.30.0/24
+set security address-book global address SRV-WEB01-BR7 10.27.30.10/32
+set security address-book global address SRV-FTP01-BR7 10.27.30.20/32
+set security address-book global address SRV-WEB01-BR7-BIS 10.27.30.10/32
+set security address-book global address LAN-HQ 10.10.0.0/16
+set security address-book global address SRV-DNS-HQ 10.10.100.53/32
+set security address-book global address RETE-VECCHIA-BR7 10.27.90.0/24
+set security address-book global address SITO-PARTNER dns-name partner.example.org
+set security address-book global address-set GRP-RETI-INTERNE-BR7 address LAN-BR7
+set security address-book global address-set GRP-RETI-INTERNE-BR7 address DMZ-BR7
+set security nat source rule-set SNAT-VERSO-INTERNET from zone trust
+set security nat source rule-set SNAT-VERSO-INTERNET from zone guest
+set security nat source rule-set SNAT-VERSO-INTERNET from zone dmz
+set security nat source rule-set SNAT-VERSO-INTERNET to zone untrust
+set security nat source rule-set SNAT-VERSO-INTERNET rule NO-NAT-SEDE match source-address 10.27.10.0/24
+set security nat source rule-set SNAT-VERSO-INTERNET rule NO-NAT-SEDE match destination-address 10.10.0.0/16
+set security nat source rule-set SNAT-VERSO-INTERNET rule NO-NAT-SEDE then source-nat off
+set security nat source rule-set SNAT-VERSO-INTERNET rule PAT-INTERNET match source-address 0.0.0.0/0
+set security nat source rule-set SNAT-VERSO-INTERNET rule PAT-INTERNET match destination-address 0.0.0.0/0
+set security nat source rule-set SNAT-VERSO-INTERNET rule PAT-INTERNET then source-nat interface
+set security nat destination pool POOL-WEB01 address 10.27.30.10/32
+set security nat destination pool POOL-WEB01 address port 8443
+set security nat destination rule-set DNAT-DA-INTERNET from zone untrust
+set security nat destination rule-set DNAT-DA-INTERNET rule DNAT-WEB match destination-address 192.0.2.99/32
+set security nat destination rule-set DNAT-DA-INTERNET rule DNAT-WEB match destination-port 443
+set security nat destination rule-set DNAT-DA-INTERNET rule DNAT-WEB match protocol tcp
+set security nat destination rule-set DNAT-DA-INTERNET rule DNAT-WEB then destination-nat pool POOL-WEB01
+set security nat static rule-set STATIC-DA-INTERNET from zone untrust
+set security nat static rule-set STATIC-DA-INTERNET rule STATIC-FTP match destination-address 192.0.2.100/32
+set security nat static rule-set STATIC-DA-INTERNET rule STATIC-FTP then static-nat prefix 10.27.30.20/32
+set security nat proxy-arp interface ge-0/0/0.0 address 192.0.2.99/32
+set security nat proxy-arp interface ge-0/0/0.0 address 192.0.2.100/32
+set security policies from-zone trust to-zone untrust policy Uffici-verso-Internet match source-address LAN-BR7
+set security policies from-zone trust to-zone untrust policy Uffici-verso-Internet match destination-address any
+set security policies from-zone trust to-zone untrust policy Uffici-verso-Internet match application junos-http
+set security policies from-zone trust to-zone untrust policy Uffici-verso-Internet match application junos-https
+set security policies from-zone trust to-zone untrust policy Uffici-verso-Internet match application junos-dns-udp
+set security policies from-zone trust to-zone untrust policy Uffici-verso-Internet then permit
+set security policies from-zone trust to-zone untrust policy Uffici-verso-Internet then log session-close
+set security policies from-zone trust to-zone vpn policy Filiale7-verso-Sede match source-address LAN-BR7
+set security policies from-zone trust to-zone vpn policy Filiale7-verso-Sede match destination-address LAN-HQ
+set security policies from-zone trust to-zone vpn policy Filiale7-verso-Sede match application any
+set security policies from-zone trust to-zone vpn policy Filiale7-verso-Sede then permit
+set security policies from-zone trust to-zone vpn policy Filiale7-verso-Sede then log session-close
+set security policies from-zone vpn to-zone trust policy Sede-verso-Filiale7 match source-address LAN-HQ
+set security policies from-zone vpn to-zone trust policy Sede-verso-Filiale7 match destination-address LAN-BR7
+set security policies from-zone vpn to-zone trust policy Sede-verso-Filiale7 match application any
+set security policies from-zone vpn to-zone trust policy Sede-verso-Filiale7 then permit
+set security policies from-zone vpn to-zone trust policy Sede-verso-Filiale7 then log session-close
+set security policies from-zone vpn to-zone trust policy Stampa-dalla-sede match source-address LAN-HQ
+set security policies from-zone vpn to-zone trust policy Stampa-dalla-sede match destination-address LAN-BR7
+set security policies from-zone vpn to-zone trust policy Stampa-dalla-sede match application TCP-9100
+set security policies from-zone vpn to-zone trust policy Stampa-dalla-sede then permit
+set security policies from-zone vpn to-zone trust policy Stampa-dalla-sede then log session-close
+set security policies from-zone untrust to-zone dmz policy Web-da-Internet match source-address any
+set security policies from-zone untrust to-zone dmz policy Web-da-Internet match destination-address SRV-WEB01-BR7
+set security policies from-zone untrust to-zone dmz policy Web-da-Internet match application TCP-8443
+set security policies from-zone untrust to-zone dmz policy Web-da-Internet then permit
+set security policies from-zone untrust to-zone dmz policy Web-da-Internet then log session-close
+set security policies from-zone untrust to-zone dmz policy FTP-da-Internet match source-address any
+set security policies from-zone untrust to-zone dmz policy FTP-da-Internet match destination-address SRV-FTP01-BR7
+set security policies from-zone untrust to-zone dmz policy FTP-da-Internet match application junos-ftp
+set security policies from-zone untrust to-zone dmz policy FTP-da-Internet then permit
+set security policies from-zone untrust to-zone dmz policy FTP-da-Internet then log session-close
+deactivate security policies from-zone untrust to-zone dmz policy FTP-da-Internet
+set security policies from-zone trust to-zone dmz policy Uffici-verso-DMZ match source-address LAN-BR7
+set security policies from-zone trust to-zone dmz policy Uffici-verso-DMZ match destination-address DMZ-BR7
+set security policies from-zone trust to-zone dmz policy Uffici-verso-DMZ match application any
+set security policies from-zone trust to-zone dmz policy Uffici-verso-DMZ then permit
+set security policies from-zone trust to-zone dmz policy Uffici-verso-web match source-address LAN-BR7
+set security policies from-zone trust to-zone dmz policy Uffici-verso-web match destination-address SRV-WEB01-BR7
+set security policies from-zone trust to-zone dmz policy Uffici-verso-web match application TCP-8443
+set security policies from-zone trust to-zone dmz policy Uffici-verso-web then permit
+set security policies from-zone trust to-zone dmz policy Uffici-verso-web then log session-close
+set security policies from-zone dmz to-zone untrust policy DMZ-verso-Internet match source-address DMZ-BR7
+set security policies from-zone dmz to-zone untrust policy DMZ-verso-Internet match destination-address any
+set security policies from-zone dmz to-zone untrust policy DMZ-verso-Internet match application junos-https
+set security policies from-zone dmz to-zone untrust policy DMZ-verso-Internet match application junos-dns-udp
+set security policies from-zone dmz to-zone untrust policy DMZ-verso-Internet then permit
+set security policies from-zone dmz to-zone untrust policy DMZ-verso-Internet then log session-close
+set security policies from-zone guest to-zone untrust policy Ospiti-verso-Internet match source-address OSPITI-BR7
+set security policies from-zone guest to-zone untrust policy Ospiti-verso-Internet match destination-address any
+set security policies from-zone guest to-zone untrust policy Ospiti-verso-Internet match application junos-http
+set security policies from-zone guest to-zone untrust policy Ospiti-verso-Internet match application junos-https
+set security policies from-zone guest to-zone untrust policy Ospiti-verso-Internet match application junos-dns-udp
+set security policies from-zone guest to-zone untrust policy Ospiti-verso-Internet then permit
+set security policies from-zone guest to-zone untrust policy Ospiti-verso-Internet then log session-close
+set security policies global policy Ospiti-niente-reti-interne match source-address OSPITI-BR7
+set security policies global policy Ospiti-niente-reti-interne match destination-address LAN-BR7
+set security policies global policy Ospiti-niente-reti-interne match destination-address DMZ-BR7
+set security policies global policy Ospiti-niente-reti-interne match destination-address LAN-HQ
+set security policies global policy Ospiti-niente-reti-interne match application any
+set security policies global policy Ospiti-niente-reti-interne match from-zone guest
+set security policies global policy Ospiti-niente-reti-interne then deny
+set security policies global policy Ospiti-niente-reti-interne then log session-init
+set security policies default-policy deny-all
+set security zones security-zone trust host-inbound-traffic system-services ping
+set security zones security-zone trust host-inbound-traffic system-services ssh
+set security zones security-zone trust host-inbound-traffic system-services https
+set security zones security-zone trust host-inbound-traffic protocols ospf
+set security zones security-zone trust interfaces ge-0/0/1.0
+set security zones security-zone guest host-inbound-traffic system-services dhcp
+set security zones security-zone guest host-inbound-traffic system-services ping
+set security zones security-zone guest interfaces ge-0/0/2.20
+set security zones security-zone dmz interfaces ae0.0
+set security zones security-zone untrust screen UNTRUST-SCREEN
+set security zones security-zone untrust host-inbound-traffic system-services ike
+set security zones security-zone untrust host-inbound-traffic system-services ping
+set security zones security-zone untrust interfaces ge-0/0/0.0
+set security zones security-zone vpn interfaces st0.0
+set interfaces ge-0/0/0 description "WAN - provider fibra"
+set interfaces ge-0/0/0 unit 0 family inet address 192.0.2.98/29
+set interfaces ge-0/0/1 description "LAN uffici - SW-BR7-ACC"
+set interfaces ge-0/0/1 unit 0 family inet address 10.27.10.1/24
+set interfaces ge-0/0/2 description "Ospiti - AP"
+set interfaces ge-0/0/2 vlan-tagging
+set interfaces ge-0/0/2 unit 20 description "VLAN ospiti"
+set interfaces ge-0/0/2 unit 20 vlan-id 20
+set interfaces ge-0/0/2 unit 20 family inet address 10.27.20.1/24
+set interfaces ge-0/0/3 description "DMZ - membro di ae0"
+set interfaces ge-0/0/3 gigether-options 802.3ad ae0
+set interfaces ge-0/0/4 description "DMZ - membro di ae0"
+set interfaces ge-0/0/4 gigether-options 802.3ad ae0
+set interfaces ge-0/0/5 description riserva
+set interfaces ge-0/0/5 disable
+set interfaces ae0 description "DMZ - SW-BR7-DMZ"
+set interfaces ae0 aggregated-ether-options lacp active
+set interfaces ae0 unit 0 family inet address 10.27.30.1/24
+set interfaces fxp0 unit 0 family inet address 10.27.99.2/24
+set interfaces lo0 unit 0 family inet address 10.27.255.1/32
+set interfaces st0 unit 0 description "Tunnel verso FGT-HQ"
+set interfaces st0 unit 0 family inet
+set routing-options static route 0.0.0.0/0 next-hop 192.0.2.97
+set routing-options static route 10.10.0.0/16 next-hop st0.0
+set routing-options static route 10.27.90.0/24 discard
+deactivate routing-options static route 10.27.90.0/24
+set routing-options router-id 10.27.255.1
+set protocols ospf area 0.0.0.0 interface ge-0/0/1.0 passive
+set protocols ospf area 0.0.0.0 interface lo0.0 passive
+set protocols lldp interface ge-0/0/1
+set protocols lldp interface ae0
+set applications application TCP-8443 protocol tcp
+set applications application TCP-8443 destination-port 8443
+set applications application TCP-9100 protocol tcp
+set applications application TCP-9100 destination-port 9100
+set applications application TCP-ALTE-BR7 protocol tcp
+set applications application TCP-ALTE-BR7 destination-port 10000-20000
+set firewall family inet filter PROTEGGI-RE term SSH-DALLA-SEDE from source-address 10.10.0.0/16
+set firewall family inet filter PROTEGGI-RE term SSH-DALLA-SEDE from protocol tcp
+set firewall family inet filter PROTEGGI-RE term SSH-DALLA-SEDE then accept

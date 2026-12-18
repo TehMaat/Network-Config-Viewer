@@ -257,18 +257,30 @@ class Client {
           list.push({ device: d.key, context: ctx.name, interface: vip.extintf ?? '' });
           this.vips.set(ext, list);
         }
-        // The mapped addresses of static NAT rules (ASA) are reached from outside like VIPs.
+        // The mapped addresses of static NAT rules (ASA, Junos) and the public addresses of
+        // Junos destination NAT are reached from outside like VIPs.
+        const interfaceOf = (name: string | undefined) =>
+          name
+            ? (model.interfaces.find((i) => i.nameif === name)?.name ??
+              ctx.zones.find((z) => z.name === name)?.interfaces[0] ??
+              '')
+            : '';
         for (const rule of ctx.natRules ?? []) {
-          if (rule.type !== 'static' || rule.identity || !rule.enabled) continue;
-          for (const name of rule.translatedSource?.names ?? []) {
+          if (rule.identity || !rule.enabled) continue;
+          const reached =
+            rule.type === 'static'
+              ? { names: rule.translatedSource?.names ?? [], on: rule.mappedInterface }
+              : rule.direction === 'destination'
+                ? { names: rule.originalDestination?.names ?? [], on: rule.ingressInterfaces?.[0] }
+                : null;
+          if (!reached) continue;
+          for (const name of reached.names) {
             const a = ctx.addresses.find((x) => x.name === name);
             const ext = a?.subnet?.prefix === 32 ? ipToInt(a.subnet.ip) : null;
             if (ext === null || ext === undefined) continue;
             const list = this.vips.get(ext) ?? [];
-            const iface = rule.mappedInterface
-              ? (model.interfaces.find((i) => i.nameif === rule.mappedInterface)?.name ?? '')
-              : '';
-            list.push({ device: d.key, context: ctx.name, interface: iface });
+            if (list.some((o) => o.device === d.key && o.context === ctx.name)) continue;
+            list.push({ device: d.key, context: ctx.name, interface: interfaceOf(reached.on) });
             this.vips.set(ext, list);
           }
         }
@@ -425,16 +437,23 @@ function nextOf(
   // crypto map) is not an interface: the flow leaves by the interface of the tunnel, and the
   // tunnel whose selectors hold the destination takes it.
   const ctx = contextModel(device, context);
+  const selects = (t: LogicalContext['ipsec'][number]) =>
+    t.phase2.some((p) => {
+      const prefix = p.dstSubnet ? parsePrefix(p.dstSubnet) : null;
+      return prefix !== null && prefixContains(prefix, destination);
+    });
+  // A Junos tunnel interface (st0.0) carries the VPNs bound to it: by their selectors when
+  // there are more than one.
+  const bound = ctx?.ipsec.filter((t) => t.bindInterface === egress) ?? [];
   const tunnel =
     ctx?.ipsec.find((t) => t.name === egress)?.name ??
+    (bound.length > 1 ? (bound.find(selects) ?? bound[0]) : bound[0])?.name ??
     ctx?.ipsec.find(
       (t) =>
         t.interface === egress &&
+        !t.bindInterface &&
         !device.model.interfaces.some((i) => i.name === t.name) &&
-        t.phase2.some((p) => {
-          const prefix = p.dstSubnet ? parsePrefix(p.dstSubnet) : null;
-          return prefix !== null && prefixContains(prefix, destination);
-        }),
+        selects(t),
     )?.name;
   if (tunnel) {
     egress = tunnel;
@@ -452,10 +471,12 @@ function nextOf(
         let name = there.tunnel?.replace(/_\d+$/, '') ?? tunnelOn(peer, peerContext, there);
         if (!name) continue;
         // A policy-based tunnel of the peer: the flow comes in from its interface, unless the
-        // tunnel is in a zone of its own (Sophos), where the rules see it by its name.
+        // tunnel is in a zone of its own (Sophos), where the rules see it by its name. A Junos
+        // VPN: from the tunnel interface it is bound to.
         if (!peer.model.interfaces.some((i) => i.name === name)) {
           const t = contextModel(peer, peerContext)?.ipsec.find((x) => x.name === name);
-          if (t?.interface && !t.zone) name = t.interface;
+          if (t?.bindInterface) name = t.bindInterface;
+          else if (t?.interface && !t.zone) name = t.interface;
         }
         if (ends.some((e) => e.owner.device === there.node && e.owner.interface === name)) continue;
         ends.push({
@@ -599,7 +620,10 @@ function firewallStep(
     after.destination = lookup.vip.destination;
     if (lookup.vip.port !== undefined) after.port = lookup.vip.port;
   }
-  if (lookup.nat?.destination) after.destination = lookup.nat.destination.destination;
+  if (lookup.nat?.destination) {
+    after.destination = lookup.nat.destination.destination;
+    if (lookup.nat.destination.port !== undefined) after.port = lookup.nat.destination.port;
+  }
   let exits: { interface: string; gateway?: string }[];
   if (d.kind === 'local-out') {
     // The device's own flow: no policy, the route chooses the way.
@@ -831,8 +855,13 @@ function backward(walk: Walk, way: FlowPath): FlowPath[] {
   const lastHop = way.hops[last]!;
   // The answer leaves the destination: it comes in to the last device from where the flow left.
   const arrival = way.end.kind === 'device' ? undefined : lastHop.egress;
-  const after = lastHop.firewall?.nat?.destination
-    ? { ...lastHop.flow, destination: lastHop.firewall.nat.destination.destination }
+  const natDestination = lastHop.firewall?.nat?.destination;
+  const after = natDestination
+    ? {
+        ...lastHop.flow,
+        destination: natDestination.destination,
+        ...(natDestination.port !== undefined ? { port: natDestination.port } : {}),
+      }
     : lastHop.firewall?.vip
       ? {
           ...lastHop.flow,

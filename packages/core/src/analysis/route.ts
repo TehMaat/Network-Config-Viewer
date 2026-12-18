@@ -67,7 +67,10 @@ function showRoutes(model: DeviceModel, contextName: string, state: DeviceState 
       ...(r.gateway ? { gateway: r.gateway } : {}),
       origin: 'show',
       type: r.code,
-      ...(r.interface && /^null0$/i.test(r.interface) ? { blackhole: true } : {}),
+      // Cisco Null0, Junos "Discard" and "Reject".
+      ...(r.interface && /^(?:null0|discard|reject)$/i.test(r.interface)
+        ? { blackhole: true }
+        : {}),
       src: r.src,
       ...(r.file ? { file: r.file } : {}),
     });

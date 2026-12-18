@@ -512,6 +512,11 @@ export interface NatRule extends Element {
   egressInterfaces?: string[];
   /** Sophos "linked NAT": the rule applies only to the flows that firewall rule accepts. */
   linkedPolicy?: string;
+  /**
+   * The only side the rule translates, for firewalls with a table for each (Junos source and
+   * destination NAT); absent: as the rule is written (ASA twice NAT, Sophos).
+   */
+  direction?: 'source' | 'destination';
   originalSource: NatSide;
   /** Absent: the source is not translated. */
   translatedSource?: NatSide;
@@ -578,6 +583,11 @@ export interface IpsecTunnel extends Element {
   natTraversal?: string;
   /** Phase 1 key life, in seconds. */
   keylife?: number;
+  /**
+   * The tunnel interface a route-based tunnel is bound to, when it is not named as the tunnel
+   * (Junos "bind-interface st0.0"): routes, zones and addresses use it.
+   */
+  bindInterface?: string;
   /** The Check Point VPN community the tunnel comes from: rules limited to it use it. */
   community?: string;
   /**
@@ -677,9 +687,10 @@ export interface LogicalContext {
   natRules?: NatRule[];
   /**
    * What decides when no rule applies to the interface the flow comes in from: "deny" (the
-   * default) or "security-level" (ASA: from a higher to a lower level the flow passes).
+   * default), "security-level" (ASA: from a higher to a lower level the flow passes) or
+   * "accept" (Junos "default-policy permit-all").
    */
-  implicit?: 'deny' | 'security-level';
+  implicit?: 'deny' | 'security-level' | 'accept';
   /** ASA "same-security-traffic permit": between interfaces of the same level, and within one. */
   sameSecurity?: { interInterface: boolean; intraInterface: boolean };
   /**
@@ -694,6 +705,11 @@ export interface LogicalContext {
   ruleDestination?: 'original';
   /** One NAT rule per connection (Sophos): the rule that translates the destination also translates the source. */
   natOneRule?: boolean;
+  /**
+   * The rules are known by their name in their rulebase (Junos, where the ID is only their
+   * place): two versions match them by name.
+   */
+  policyIdentity?: 'name';
 }
 
 export interface StackMember extends Element {
@@ -763,7 +779,9 @@ export type ModelWarningCode =
   | 'policy-disabled'
   | 'policy-no-log'
   | 'policy-any-any'
-  | 'policy-all-management';
+  | 'policy-all-management'
+  /** A Junos configuration with braces: only "display set" is read (#57). */
+  | 'junos-braces';
 
 export interface ModelWarning {
   code: ModelWarningCode;
@@ -863,7 +881,7 @@ export interface DeviceModel {
 }
 
 /** The systems of firewalls: their rules are policies, and the map draws them as firewalls. */
-export const FIREWALL_OS: readonly OsId[] = ['fortios', 'asa', 'gaia', 'sfos'];
+export const FIREWALL_OS: readonly OsId[] = ['fortios', 'asa', 'gaia', 'sfos', 'junos'];
 
 /** A firewall, not a switch: a FortiSwitch is a Fortinet switch (#41). */
 export function isFirewall(model: Pick<DeviceModel, 'vendor' | 'os'>): boolean {

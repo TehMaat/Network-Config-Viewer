@@ -24,7 +24,14 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     ],
   },
   { id: 'show ip arp', words: [['show', 'ip', 'arp']] },
-  { id: 'show arp', words: [['show', 'arp']] },
+  {
+    id: 'show arp',
+    // Junos: "show arp no-resolve", without the names.
+    words: [
+      ['show', 'arp'],
+      ['show', 'arp', 'no-resolve'],
+    ],
+  },
   { id: 'show power inline', words: [['show', 'power', 'inline']] },
   // Cisco ASA (#45, part 1).
   {
@@ -93,6 +100,18 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     id: 'diagnose switch physical-ports summary',
     words: [['diagnose', 'switch', 'physical-ports', 'summary']],
   },
+  // Juniper Junos (#45, part 4).
+  { id: 'show chassis hardware', words: [['show', 'chassis', 'hardware']] },
+  { id: 'show interfaces terse', words: [['show', 'interfaces', 'terse']] },
+  {
+    id: 'show security ipsec security-associations',
+    // "detail" names the VPN of each security association.
+    words: [
+      ['show', 'security', 'ipsec', 'security-associations'],
+      ['show', 'security', 'ipsec', 'security-associations', 'detail'],
+    ],
+  },
+  { id: 'show bgp summary', words: [['show', 'bgp', 'summary']] },
 ];
 
 /** The canonical command for a command as typed, or undefined when no reader knows it. */

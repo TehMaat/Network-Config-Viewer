@@ -310,6 +310,165 @@
         "notes": []
       }
     },
+    "Da Internet al web della filiale 7: destination NAT con la porta, poi la policy sulla porta nuova (Junos)": {
+      "device": "FW-BR7",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.99",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 5",
+        "ingress": "ge-0/0/0.0 (route)",
+        "unNat": "2 → 10.27.30.10",
+        "egress": "ae0.0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 yes"
+        ],
+        "notes": [
+          "nat-port"
+        ]
+      }
+    },
+    "Da Internet all’FTP della filiale 7: static NAT, ma la policy è disattivata (Junos)": {
+      "device": "FW-BR7",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.100",
+        "protocol": 6,
+        "port": 21
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "implicit-deny",
+        "ingress": "ge-0/0/0.0 (route)",
+        "unNat": "1 → 10.27.30.20",
+        "egress": "ae0.0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 no",
+          "10 no",
+          "11 no"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 7 verso la sede, nella zona vpn e senza NAT (Junos)": {
+      "device": "FW-BR7",
+      "flow": {
+        "source": "10.27.10.20",
+        "destination": "10.10.10.5",
+        "protocol": 6,
+        "port": 445
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 2",
+        "ingress": "ge-0/0/1.0 (route)",
+        "egress": "st0.0 (route)",
+        "steps": [
+          "1 no",
+          "2 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 7 verso Internet: source NAT sull’interfaccia (Junos)": {
+      "device": "FW-BR7",
+      "flow": {
+        "source": "10.27.10.20",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 1",
+        "ingress": "ge-0/0/1.0 (route)",
+        "sourceNat": "4 → 192.0.2.98",
+        "egress": "ge-0/0/0.0 (route)",
+        "steps": [
+          "1 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Server FTP della filiale 7 verso Internet: esce con l’indirizzo dello static NAT (Junos)": {
+      "device": "FW-BR7",
+      "flow": {
+        "source": "10.27.30.20",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 9",
+        "ingress": "ae0.0 (route)",
+        "sourceNat": "1 → 192.0.2.100",
+        "egress": "ge-0/0/0.0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 7 verso gli uffici: la policy globale li blocca (Junos)": {
+      "device": "FW-BR7",
+      "flow": {
+        "source": "10.27.20.30",
+        "destination": "10.27.10.20",
+        "protocol": 6,
+        "port": 445
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "policy 11",
+        "ingress": "ge-0/0/2.20 (route)",
+        "egress": "ge-0/0/1.0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 no",
+          "10 no",
+          "11 yes"
+        ],
+        "notes": []
+      }
+    },
     "Ospiti della sede verso Internet: la policy route li manda su wan2": {
       "device": "FGT-HQ",
       "context": "OFFICE",
@@ -344,7 +503,9 @@
           "16 no",
           "17 no",
           "18 no",
-          "19 no"
+          "19 no",
+          "20 no",
+          "21 no"
         ],
         "notes": []
       }
@@ -682,6 +843,64 @@
               "FW-BR6 Port1 > VPN-SEDE: yes [session]",
               "FGT-HQ/OFFICE VPN-BR6 > VL10-DATA: yes via ipsec verified [session]",
               "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Sede verso la filiale 7, nel tunnel legato a st0.0 dell’SRX": {
+      "flow": {
+        "source": "10.10.10.20",
+        "destination": "10.27.10.20",
+        "protocol": 6,
+        "port": 445
+      },
+      "start": {
+        "device": "fgt-hq",
+        "context": "OFFICE"
+      },
+      "starts": [
+        "fgt-hq/OFFICE (given)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-HQ/OFFICE - > VPN-BR7: yes policy 20",
+            "FW-BR7 st0.0 > ge-0/0/1.0: yes policy 3 via ipsec verified",
+            "= delivered ge-0/0/1.0"
+          ],
+          "back": [
+            [
+              "FW-BR7 ge-0/0/1.0 > st0.0: yes [session]",
+              "FGT-HQ/OFFICE VPN-BR7 > VL10-DATA: yes via ipsec verified [session]",
+              "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Da Internet al web della filiale 7, con la porta cambiata dal destination NAT": {
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.99",
+        "protocol": 6,
+        "port": 443
+      },
+      "starts": [
+        "fw-br7/root (destination)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FW-BR7 ge-0/0/0.0 > ae0.0: yes policy 5",
+            "= delivered ae0.0"
+          ],
+          "back": [
+            [
+              "FW-BR7 ae0.0 > ge-0/0/0.0: yes [session, nat-undone]",
+              "= delivered ge-0/0/0.0"
             ]
           ]
         }
@@ -1086,6 +1305,23 @@
         "info object-unused (OFFICE) address-group GRP-DNS",
         "info object-unused (OFFICE) service SYSLOG-TLS",
         "info policy-disabled (OFFICE) policy 9"
+      ]
+    },
+    "juniper/fw-br7-srx340-junos-22.4.txt": {
+      "notJudged": 0,
+      "findings": [
+        "warning policy-shadowed (root) policy 4 ← 3",
+        "warning policy-no-log (root) policy 7",
+        "warning policy-shadowed (root) policy 8 ← 7",
+        "info object-duplicate (root) address SRV-WEB01-BR7 ← SRV-WEB01-BR7-BIS",
+        "info object-unused (root) address SRV-WEB01-BR7-BIS",
+        "info object-unused (root) address SRV-DNS-HQ",
+        "info object-unused (root) address RETE-VECCHIA-BR7",
+        "info object-unused (root) address SITO-PARTNER",
+        "info object-unused (root) address-group GRP-RETI-INTERNE-BR7",
+        "info policy-disabled (root) policy 6",
+        "info policy-partly-covered (root) policy 11 ← 10",
+        "info object-unused (root) service TCP-ALTE-BR7"
       ]
     },
     "sophos/fw-br6-sfos-20.0-Entities.xml": {
