@@ -139,7 +139,13 @@ export function NatView({ context }: { context: LogicalContext }) {
   return (
     <Stack gap="md" p="md" data-testid="view-nat">
       <Text size="xs" c="dimmed">
-        {t(context.natOneRule ? 'nat.orderHelpOneRule' : 'nat.orderHelp')}
+        {t(
+          context.natOneRule
+            ? 'nat.orderHelpOneRule'
+            : (context.natRules ?? []).some((r) => r.direction)
+              ? 'nat.orderHelpJunos'
+              : 'nat.orderHelp',
+        )}
       </Text>
       <DataTable
         name="nat"

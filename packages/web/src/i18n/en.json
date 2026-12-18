@@ -64,7 +64,8 @@
     "fortinet": "Fortinet",
     "cisco": "Cisco",
     "checkpoint": "Check Point",
-    "sophos": "Sophos"
+    "sophos": "Sophos",
+    "juniper": "Juniper"
   },
   "os": {
     "fortios": "FortiOS",
@@ -76,7 +77,8 @@
     "cisco-sb": "Cisco Small Business",
     "none": "Not determined",
     "gaia": "Check Point Gaia",
-    "sfos": "Sophos Firewall (SFOS)"
+    "sfos": "Sophos Firewall (SFOS)",
+    "junos": "Juniper Junos"
   },
   "detection": {
     "title": "Recognition",
@@ -153,6 +155,12 @@
       "xml": "Entities.xml of the export: Configuration element with APIVersion and Sophos Firewall entities",
       "api-version": "APIVersion attribute of the Configuration element",
       "hostname": "HostName element"
+    },
+    "junos": {
+      "set": "set commands of show configuration | display set (version, system, interfaces, security…)",
+      "braces": "hierarchy with braces of show configuration (system { host-name …; })",
+      "version": "set version line",
+      "hostname": "set system host-name line"
     }
   },
   "file": {
@@ -317,7 +325,8 @@
     "policy-all-management_other": "{{count}} policies open a management service (SSH, Telnet, SNMP, RDP, VNC) to any source.",
     "mac-table-missing": "MAC table not loaded: load the output of show mac address-table to see the devices on every port.",
     "ports-without-mac_one": "{{count}} configured port, not shut down, has learnt no MAC: maybe it is not used. The MAC table is a snapshot: MACs age out (usually after 300 seconds) and a device that is off or silent may not appear.",
-    "ports-without-mac_other": "{{count}} configured ports, not shut down, have learnt no MAC: maybe they are not used. The MAC table is a snapshot: MACs age out (usually after 300 seconds) and a device that is off or silent may not appear."
+    "ports-without-mac_other": "{{count}} configured ports, not shut down, have learnt no MAC: maybe they are not used. The MAC table is a snapshot: MACs age out (usually after 300 seconds) and a device that is off or silent may not appear.",
+    "junos-braces": "The configuration is in the format with braces: the app reads only the one with commands. On the SRX, export it with show configuration | display set."
   },
   "coverage": {
     "title": "Reading coverage",
@@ -675,7 +684,8 @@
     "applyLayer": "opens layer {{layer}}",
     "vpn": "VPN",
     "orderHelpLayers": "Check Point evaluates the ordered layers one after the other, and the traffic must be accepted by all of them. In each layer the first matching rule decides; an \"Apply Layer\" rule hands the traffic to its inline layer. When no rule of the layer matches, its implicit cleanup rule decides.",
-    "orderHelpOriginal": "Sophos Firewall evaluates the rules from top to bottom: the first one that matches decides. It applies the DNAT before the rules; the rules match the original destination, before the DNAT, and the zone the traffic leaves by after the DNAT. Traffic that matches no rule is dropped."
+    "orderHelpOriginal": "Sophos Firewall evaluates the rules from top to bottom: the first one that matches decides. It applies the DNAT before the rules; the rules match the original destination, before the DNAT, and the zone the traffic leaves by after the DNAT. Traffic that matches no rule is dropped.",
+    "orderHelpZones": "The SRX evaluates first the policies of the pair of zones the traffic comes in from and goes out to, from top to bottom, then the global policies: the first one that matches decides. Static and destination NAT come before, and the policies see the translated destination and port. Traffic that matches none follows the default-policy (deny-all when it is not written)."
   },
   "objects": {
     "kind": {
@@ -1629,7 +1639,8 @@
       "security-level-same-deny": "No access list for the ingress interface: both interfaces have the same security level ({{level}}) and without same-security-traffic the traffic is blocked.",
       "security-level-unknown": "No access list for the ingress interface: the security levels decide, but those of both interfaces are not known.",
       "layer-cleanup-deny": "No rule of layer {{layer}} matches: its implicit cleanup rule blocks it.",
-      "layer-cleanup-accept": "No rule of layer {{layer}} matches: its implicit cleanup rule lets it through."
+      "layer-cleanup-accept": "No rule of layer {{layer}} matches: its implicit cleanup rule lets it through.",
+      "implicit-accept": "No policy matches, but the default-policy is permit-all: the traffic passes."
     },
     "switchDecision": {
       "acl": "ACL {{name}} {{direction}} on {{interface}} blocks it.",
@@ -1767,10 +1778,12 @@
       "vip-port": "The VIP changes the port too ({{names}}): the service of the policies is compared with the new port.",
       "no-routing": "The switch does not route: the flow only goes through its ports. Give the incoming interface to see the ACLs it meets.",
       "pbr-maybe": "Policy routing route-map {{names}} may apply to this flow: the outgoing interface may be another one.",
-      "missing-acl": "ACL {{names}} is applied but not defined in the config: on IOS it filters nothing."
+      "missing-acl": "ACL {{names}} is applied but not defined in the config: on IOS it filters nothing.",
+      "nat-port": "The destination NAT also changes the port ({{names}}): the service of the policies is matched against the new port."
     },
     "help2": "FQDNs, users, Internet Services and schedules cannot be known offline: the rules that use them are \"maybe\" and never decide the answer.",
     "natDestination": "NAT rule {{order}}: the destination becomes {{ip}}",
+    "natDestinationPort": "NAT rule {{order}}: the destination becomes {{ip}}, port {{port}}",
     "natSource": "NAT rule {{order}}: the source becomes {{ip}}",
     "natSourcePool": "NAT rule {{order}}: the source becomes an address of the pool",
     "natIdentity": "NAT rule {{order}}: the addresses stay the same (identity NAT)"
@@ -2012,7 +2025,8 @@
       "local-out": "The source is an address of the FortiGate ({{interface}}): it leaves without a policy.",
       "no-route": "No route to the destination.",
       "blackhole": "The route to the destination is a blackhole.",
-      "security-level": "The security levels decide."
+      "security-level": "The security levels decide.",
+      "implicit-accept": "No policy matches: it passes with the default-policy permit-all."
     },
     "note": {
       "rpf-fails": "No route to the source goes through {{name}}: the reverse path check of FortiOS drops the flow.",
@@ -2265,7 +2279,8 @@
     "title": "NAT rule {{order}}",
     "object": "Defined in the object {{name}}.",
     "orderHelpOneRule": "The NAT rules are evaluated from top to bottom and only the first one that matches applies to a flow, both for the destination (before the firewall rules) and for the source. A rule linked to a firewall rule applies only to the traffic that rule accepts.",
-    "linked": "Linked to the firewall rule {{name}}: it applies only to the traffic that rule accepts."
+    "linked": "Linked to the firewall rule {{name}}: it applies only to the traffic that rule accepts.",
+    "orderHelpJunos": "Junos applies static and destination NAT first, before the routing and the policies, then source NAT to the accepted traffic. In each type the most specific rule sets come first (interface, zone, routing instance), and in a rule set the first rule that matches applies. Static NAT works both ways."
   },
   "policyFiles": {
     "title": "Policy",

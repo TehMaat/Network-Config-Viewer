@@ -177,7 +177,7 @@ const cisco: StreamParser<CiscoState> = {
   tokenTable,
 };
 
-const PROMPT = /^[A-Za-z0-9][\w.\-/:]*(?:\([^)]*\))?(?: \([^)\s]+\))?\s?[#>$]/;
+const PROMPT = /^(?:[\w.-]+@)?[A-Za-z0-9][\w.\-/:]*(?:\([^)]*\))?(?: \([^)\s]+\))?\s?[#>$]/;
 
 const show: StreamParser<Record<string, never>> = {
   name: 'show',
@@ -196,7 +196,59 @@ const show: StreamParser<Record<string, never>> = {
   tokenTable,
 };
 
+interface SetState {
+  /** Words read on the line: the verb, then the path of the hierarchy. */
+  words: number;
+}
+
+const SET_VERB = /^(set|deactivate|activate|delete|protect|unprotect)(?![\w-])/;
+const JUNOS_INTERFACE =
+  /^(?:ge|xe|et|fe|mge|ae|reth|fab|fxp|em|me|st|lo|irb|vlan)(?:-\d+\/\d+\/\d+|\d+)(?:\.\d+)?(?![\w/-])/;
+const JUNOS_ATOM =
+  /^(permit|deny|reject|any|any-ipv4|any-ipv6|off|interface|disable|inactive|permit-all|deny-all)(?![\w-])/;
+
+/** Junos "display set": the verb, the first words of the hierarchy, then the values. */
+const junosSet: StreamParser<SetState> = {
+  name: 'set',
+  startState: () => ({ words: 0 }),
+  token(stream, state) {
+    if (stream.sol()) state.words = 0;
+    if (stream.eatSpace()) return null;
+    if (stream.sol() || state.words === 0) {
+      if (stream.peek() === '#' || stream.match(/^\/\*/, false)) {
+        stream.skipToEnd();
+        return 'comment';
+      }
+    }
+    if (stream.peek() === '"') {
+      stream.next();
+      while (!stream.eol()) {
+        const ch = stream.next();
+        if (ch === '\\') stream.next();
+        else if (ch === '"') break;
+      }
+      state.words++;
+      return 'string';
+    }
+    if (state.words === 0 && stream.match(SET_VERB)) {
+      state.words++;
+      return stream.current() === 'set' ? 'keyword' : 'negation';
+    }
+    state.words++;
+    if (stream.match(JUNOS_INTERFACE)) return 'type';
+    if (stream.match(IPV4) || stream.match(IPV6)) return 'number';
+    if (stream.match(NUMBER)) return 'number';
+    if (stream.match(JUNOS_ATOM)) return 'atom';
+    if (state.words <= 3 && stream.match(/^[\w-]+(?![\w./:-])/)) return 'property';
+    if (!stream.match(WORD)) stream.next();
+    return null;
+  },
+  languageData: { commentTokens: { line: '#' } },
+  tokenTable,
+};
+
 const languages: Partial<Record<SyntaxFamily, Extension>> = {
+  set: StreamLanguage.define(junosSet),
   fortios: StreamLanguage.define(fortios),
   indent: StreamLanguage.define(cisco),
   show: StreamLanguage.define(show),
