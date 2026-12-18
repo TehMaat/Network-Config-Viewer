@@ -52,7 +52,7 @@ describe('Junos detection', () => {
   it('recognises "display set" with its version and hostname', () => {
     const d = detect(splitLines(TEXT));
     expect(d.kind.value).toBe('config');
-    expect(d.vendor.value).toBe('juniper');
+    expect(d.vendor?.value).toBe('juniper');
     expect(d.os?.value).toBe('junos');
     expect(d.syntax).toBe('set');
     expect(d.version?.value).toBe('22.4R3-S2.11');
@@ -228,7 +228,7 @@ describe('Junos shows', () => {
   it('finds the prompts and the device', () => {
     const d = detect(lines);
     expect(d.kind.value).toBe('show');
-    expect(d.vendor.value).toBe('juniper');
+    expect(d.vendor?.value).toBe('juniper');
     expect(d.os?.value).toBe('junos');
     expect(d.model?.value).toBe('SRX340');
     expect(hostname).toBe('FW-BR7');
