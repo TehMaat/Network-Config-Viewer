@@ -23,6 +23,7 @@ import { findBgp, findShortcuts, findTunnels } from './vpn';
 
 export * from './types';
 export * from './edits';
+export * from './scope';
 export { vlanGateways, type RemoteGateway } from './gateways';
 export { linkId } from './links';
 export { siteCode, siteFromLocation } from './sites';

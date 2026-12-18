@@ -13,6 +13,7 @@ import {
 } from '@mantine/core';
 import {
   IconAlertTriangle,
+  IconBuilding,
   IconCloudX,
   IconFileText,
   IconFileUnknown,
@@ -27,7 +28,7 @@ import {
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
-import type { Infrastructure } from '@ncv/core';
+import { siteProblems, type Infrastructure } from '@ncv/core';
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { baseName, formatOrigin, formatPath } from '../format';
@@ -54,6 +55,9 @@ interface Props {
   rackOpen: boolean;
   onOpenRack(): void;
   rackCount: number;
+  /** The page of a site that is open, by id (#56). */
+  siteOpen: string | null;
+  onOpenSite(id: string): void;
   deviceOf: ShowLinks['deviceOf'];
   selectedId: string | null;
   processing: boolean;
@@ -82,6 +86,8 @@ export function FileList({
   rackOpen,
   onOpenRack,
   rackCount,
+  siteOpen,
+  onOpenSite,
   deviceOf,
   selectedId,
   processing,
@@ -263,18 +269,22 @@ export function FileList({
             data-site={section.title ?? ''}
           >
             {section.title !== null && (
-              <Text
-                size="xs"
-                fw={700}
-                c="dimmed"
-                tt="uppercase"
-                px="sm"
-                pt="xs"
-                pb={2}
+              // The name of the site opens its page (#56).
+              <UnstyledButton
+                className={`ncv-site-header${siteOpen === section.id ? ' ncv-site-header-active' : ''}`}
+                onClick={() => section.id && onOpenSite(section.id)}
+                title={t('site.open')}
                 data-testid="site-header"
+                data-active={siteOpen === section.id ? 'yes' : 'no'}
               >
-                {section.title || t('map.noSite')}
-              </Text>
+                <Group gap={6} wrap="nowrap" px="sm" pt="xs" pb={2}>
+                  <IconBuilding size={12} aria-hidden />
+                  <Text size="xs" fw={700} c="dimmed" tt="uppercase" truncate="end">
+                    {section.title || t('map.noSite')}
+                  </Text>
+                  <ProblemDot problems={siteProblems(infra, section.id)} />
+                </Group>
+              </UnstyledButton>
             )}
             {section.devices.map(({ group, shows }) => (
               <Box

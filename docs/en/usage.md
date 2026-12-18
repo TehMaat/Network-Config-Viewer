@@ -64,7 +64,8 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - managed FortiSwitches, linked to their FortiGate by FortiLink, the two switches of an MCLAG pair joined by the ICL, and the FortiAPs as a group under the FortiGate;
   - layers that turn on and off; a click on a link shows the two sides side by side, parameter by parameter, with buttons that open the config or the show at the line, and a click on a device opens its views;
   - with the shows, the real state of both sides: ports, tunnels, BGP sessions, SD-WAN health checks;
-  - under the map, the list of links with filter and Excel export; in each device's views, the other end of ports, tunnels and BGP sessions leads to the other device.
+  - under the map, the list of links with filter and Excel export; in each device's views, the other end of ports, tunnels and BGP sessions leads to the other device;
+  - the **Sites** button chooses which sites to see: a hidden site disappears with its links (a notice under the map says how many are left out), a closed site becomes a single box with the number of devices and problems, and the links towards the other sites start from it. A site is also closed from its box on the map and opened again with a double click; the choice is saved for each customer. When a link, a problem or a path goes through a hidden or closed site, the site opens by itself.
 - **Checks a customer's devices against each other** and reports what doesn't add up, with the severity (error, warning, information), the reason, how to fix it and the lines of both sides:
   - IPsec tunnels (IKE version, authentication, proposals and DH groups, selectors, PFS, ADVPN roles), BGP sessions (AS, neighbor, session down), trunks (mode, native and allowed VLANs), LAGs, MTU, OSPF, duplicate IPs and overlapping subnets between sites, announced routes missing from the routing table, descriptions conflicting with LLDP and CDP, ports with LLDP and CDP off, ADVPN, ports of a managed FortiSwitch set differently by the FortiGate and in the switch's own config (VLANs, port on or off);
   - a value that comes from a default not confirmed yet never gives an error, only a "to check" warning;
@@ -77,6 +78,11 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - inferred links are confirmed, discarded (and restored) or corrected;
   - a manual link to a device that isn't there any more stays, and is reported;
   - without an open customer the changes stay in the tab, and go into the customer with the files.
+- **Has a page for every site**, which opens from the name of the site in the list on the left, from its box on the map or from the Sites button. It has four tabs:
+  - **Map**: the site on its own, with the same positions as on the customer's map; the other sites it talks to are closed boxes, and from there their page opens;
+  - **Racks**: the racks of the site;
+  - **Hardware**: the list of what is in the site (devices, nodes added by hand, generic rack items) with type, model, system, rack and problems. Devices are ticked and moved together to another site, and a node without a config is added already in the site. Devices without a site are at the top, to assign one by one or all together. A moved device that is still in a rack of its old site is reported, both here and in the racks, with the buttons to take it out of the rack or bring it back to its site;
+  - **Problems**: only those of the site, which open the map on the spot.
 - **Exports the map** to draw.io, to retouch, and as a PNG or SVG image, with the layers turned on.
 - **Composes the customer's racks**, in the Racks view under the map in the list on the left: every site has one rack or more, and the changes stay in the customer, in `rack.json`, without ever touching the configs:
   - in its units go the devices of the customer, also the FortiSwitches managed by the FortiGate and every member of a stack, and generic items: patch panels with 24 or 48 sockets, cable managers, shelves, UPS, PDU, blank panels. An item goes only where there is room: never out of the rack nor on top of another one;
@@ -168,6 +174,27 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/map-manual-dark.png">
     <img src="../img/screenshot/en/map-manual-light.png" width="720" alt="The map of the example customer with links added by hand: the one towards the switch of the old warehouse, which isn't there any more, is reported">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/map-sites-collapsed-dark.png">
+    <img src="../img/screenshot/en/map-sites-collapsed-light.png" width="720" alt="The map of the example customer with the branches closed: each branch is a box with the number of devices and problems, and the tunnels towards the head office start from there">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/site-map-dark.png">
+    <img src="../img/screenshot/en/site-map-light.png" width="720" alt="The page of branch 1 of the example customer: the map of the site, with the head office and branch 2 as closed boxes">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/site-hardware-dark.png">
+    <img src="../img/screenshot/en/site-hardware-light.png" width="720" alt="The hardware of the head office of the example customer: devices, nodes and rack items with model, rack and problems, and a switch ticked to move to another site">
   </picture>
 </p>
 

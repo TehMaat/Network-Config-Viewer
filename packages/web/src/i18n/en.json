@@ -1006,7 +1006,8 @@
       "segment": "shared subnet",
       "manual": "added by hand",
       "missing": "no longer in the client",
-      "ap-group": "managed access points"
+      "ap-group": "managed access points",
+      "site": "closed site"
     },
     "state": {
       "up": "up",
@@ -1149,7 +1150,25 @@
       "move": "Drag the devices to move them: their position stays in the map of the client."
     },
     "manual": "by hand",
-    "confirmed": "confirmed by hand"
+    "confirmed": "confirmed by hand",
+    "siteSummary": "{{devices}} in the site, {{links}}",
+    "sitesFilter": {
+      "button": "Sites: {{shown}} of {{total}}",
+      "buttonClosed": "Sites: {{shown}} of {{total}}, {{closed}} closed",
+      "help": "Clear the tick to hide a site. A closed site is a single box, with the links towards the other sites.",
+      "showAll": "Show all",
+      "closeAll": "Close all",
+      "openAll": "Open all",
+      "close": "Close the site",
+      "open": "Open the site on the map",
+      "hiddenLinks_one": "{{count}} link towards hidden sites",
+      "hiddenLinks_other": "{{count}} links towards hidden sites"
+    },
+    "siteNode": {
+      "kind": "Closed site",
+      "nodes_one": "{{count}} node",
+      "nodes_other": "{{count}} nodes"
+    }
   },
   "problems": {
     "title": "Problems",
@@ -2124,7 +2143,8 @@
       "outside": "Outside the rack: {{names}}",
       "overlap": "In the same units: {{names}}",
       "missing-device": "Not among the loaded configurations: {{names}}",
-      "not-in-type": "{{names}}: the configuration has ports the model does not have ({{ports}}). Is the model right?"
+      "not-in-type": "{{names}}: the configuration has ports the model does not have ({{ports}}). Is the model right?",
+      "other-site": "{{names}} is now in the site {{site}}: take it out of this rack or put it back in this site."
     },
     "add": {
       "title": "Add an item",
@@ -2289,5 +2309,50 @@
     "noDevice": "No gateway: load the Gaia show configuration of the gateway, or write its hostname above if the policy names it differently.",
     "device": "Goes with {{name}}",
     "invalid": "The file is not valid JSON: {{message}}"
+  },
+  "site": {
+    "open": "Open the page of the site",
+    "missing": "This site is no longer there: it was renamed, or its devices were moved.",
+    "toMap": "Map of the client",
+    "kind": "Site",
+    "summary": "{{devices}}, {{racks}}",
+    "tab": {
+      "map": "Map",
+      "rack": "Racks",
+      "hardware": "Hardware",
+      "problems": "Problems"
+    },
+    "hw": {
+      "title": "Hardware of the site",
+      "help": "Devices, managed switches and access points, nodes added by hand and the items of the racks. A click on a device opens it; tick them to move them to another site.",
+      "managed": "Managed by the FortiGate",
+      "select": "Choose {{name}}",
+      "col": {
+        "name": "Name",
+        "type": "Type",
+        "model": "Model",
+        "system": "System",
+        "managedBy": "Managed by",
+        "rack": "Rack",
+        "note": "Serial, management, notes",
+        "problems": "Problems"
+      },
+      "unassignedTitle_one": "{{count}} device without a site",
+      "unassignedTitle_other": "{{count}} devices without a site",
+      "unassignedText": "Neither the SNMP location, nor the hostname, nor the cables say where they are. If they are in {{site}}, put them here.",
+      "assign": "Put in {{site}}",
+      "assignAll": "Put all in {{site}}",
+      "inOurRack": "{{device}} is in the rack {{rack}} of this site, but it is now in {{site}}.",
+      "inOtherRack": "{{device}} is in this site, but it is still in the rack {{rack}} of {{site}}.",
+      "unrack": "Take out of the rack {{rack}}",
+      "backTo": "Put back in {{site}}",
+      "add": "Add hardware",
+      "selected_one": "{{count}} chosen",
+      "selected_other": "{{count}} chosen",
+      "moveTo": "Site to move them to",
+      "move": "Move to the site",
+      "clear": "Clear the ticks",
+      "empty": "No device in this site."
+    }
   }
 }

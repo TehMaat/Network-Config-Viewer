@@ -227,6 +227,48 @@ for (const [lang, locale, colorScheme] of [
       });
     });
 
+    test('map with the sites closed', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await page.getByTestId('nav-map').click();
+      await expect(page.getByTestId('map-device')).toHaveCount(19);
+      // Every branch closed into one node, the head office open (#56).
+      await page.getByTestId('btn-map-sites-filter').click();
+      await page.getByTestId('btn-sites-close-all').click();
+      await page.locator('[data-testid="map-site-close"][data-site="Sede"]').click();
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('map-site-node')).toHaveCount(9);
+      await page.locator('[data-testid="map-site-node"][data-site="Datacenter"]').click();
+      await expect(page.getByTestId('map-site-panel')).toBeVisible();
+      await page.waitForTimeout(500);
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/map-sites-collapsed-${theme}.png`,
+        style,
+      });
+    });
+
+    test('page of a site: map', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await page.getByTestId('site-header').filter({ hasText: 'Filiale 1' }).click();
+      await page.locator('[data-testid="site-tab"][data-tab="map"]').click();
+      await expect(page.getByTestId('map-device')).toHaveCount(2);
+      await page.locator('[data-testid="map-site-node"][data-site="Sede"]').click();
+      await expect(page.getByTestId('map-site-panel')).toBeVisible();
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/site-map-${theme}.png`, style });
+    });
+
+    test('page of a site: hardware', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await page.getByTestId('site-header').filter({ hasText: 'Sede' }).click();
+      await page.locator('[data-testid="site-tab"][data-tab="hardware"]').click();
+      await expect(page.getByTestId('row-site-hardware')).not.toHaveCount(0);
+      await page.locator('[data-testid="hw-select"][data-name="SW-HQ-ACC3"]').click();
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/site-hardware-${theme}.png`,
+        style,
+      });
+    });
+
     test('flow across the sites', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();

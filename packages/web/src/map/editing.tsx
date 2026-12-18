@@ -518,11 +518,14 @@ export function LinkForm({
 
 export function ExternalForm({
   external,
+  site: siteName,
   infra,
   onClose,
   onEdit,
 }: {
   external?: ManualExternal;
+  /** The site of a new node: the site of the page it is added from (#56). */
+  site?: string;
   infra: Infrastructure;
   onClose(): void;
   onEdit: EditMap;
@@ -530,7 +533,7 @@ export function ExternalForm({
   const { t } = useTranslation();
   const [label, setLabel] = useState(external?.label ?? '');
   const [detail, setDetail] = useState(external?.detail ?? '');
-  const [site, setSite] = useState(external?.site ?? '');
+  const [site, setSite] = useState(external?.site ?? siteName ?? '');
   const names = [...new Set(infra.sites.map((s) => s.name).filter(Boolean))].sort();
   const save = () => {
     if (!label.trim()) return;

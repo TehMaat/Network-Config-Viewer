@@ -1006,7 +1006,8 @@
       "segment": "subnet condivisa",
       "manual": "aggiunto a mano",
       "missing": "non più nel cliente",
-      "ap-group": "access point gestiti"
+      "ap-group": "access point gestiti",
+      "site": "sito chiuso"
     },
     "state": {
       "up": "su",
@@ -1149,7 +1150,25 @@
       "move": "Trascina gli apparati per spostarli: la posizione resta nella mappa del cliente."
     },
     "manual": "a mano",
-    "confirmed": "confermato a mano"
+    "confirmed": "confermato a mano",
+    "siteSummary": "{{devices}} nel sito, {{links}}",
+    "sitesFilter": {
+      "button": "Siti: {{shown}} di {{total}}",
+      "buttonClosed": "Siti: {{shown}} di {{total}}, {{closed}} chiusi",
+      "help": "Togli la spunta per nascondere un sito. Un sito chiuso è un solo riquadro, con i collegamenti verso gli altri siti.",
+      "showAll": "Mostra tutti",
+      "closeAll": "Chiudi tutti",
+      "openAll": "Apri tutti",
+      "close": "Chiudi il sito",
+      "open": "Apri il sito sulla mappa",
+      "hiddenLinks_one": "{{count}} collegamento verso siti nascosti",
+      "hiddenLinks_other": "{{count}} collegamenti verso siti nascosti"
+    },
+    "siteNode": {
+      "kind": "Sito chiuso",
+      "nodes_one": "{{count}} nodo",
+      "nodes_other": "{{count}} nodi"
+    }
   },
   "problems": {
     "title": "Problemi",
@@ -2124,7 +2143,8 @@
       "outside": "Fuori dal rack: {{names}}",
       "overlap": "Nelle stesse unità: {{names}}",
       "missing-device": "Non tra le configurazioni caricate: {{names}}",
-      "not-in-type": "{{names}}: la configurazione ha porte che il modello non ha ({{ports}}). Il modello è giusto?"
+      "not-in-type": "{{names}}: la configurazione ha porte che il modello non ha ({{ports}}). Il modello è giusto?",
+      "other-site": "{{names}} ora è nel sito {{site}}: toglilo da questo rack o rimettilo in questo sito."
     },
     "add": {
       "title": "Aggiungi un elemento",
@@ -2289,5 +2309,50 @@
     "noDevice": "Nessun gateway: carica la show configuration di Gaia del gateway, oppure scrivi il suo hostname qui sopra se nella policy ha un altro nome.",
     "device": "Va con {{name}}",
     "invalid": "Il file non è un JSON valido: {{message}}"
+  },
+  "site": {
+    "open": "Apri la pagina del sito",
+    "missing": "Questo sito non c'è più: è stato rinominato o i suoi apparati sono stati spostati.",
+    "toMap": "Mappa del cliente",
+    "kind": "Sito",
+    "summary": "{{devices}}, {{racks}}",
+    "tab": {
+      "map": "Mappa",
+      "rack": "Rack",
+      "hardware": "Hardware",
+      "problems": "Problemi"
+    },
+    "hw": {
+      "title": "Hardware del sito",
+      "help": "Apparati, switch e access point gestiti, nodi aggiunti a mano ed elementi dei rack. Il clic su un apparato lo apre; si spuntano per spostarli in un altro sito.",
+      "managed": "Gestito dal FortiGate",
+      "select": "Scegli {{name}}",
+      "col": {
+        "name": "Nome",
+        "type": "Tipo",
+        "model": "Modello",
+        "system": "Sistema",
+        "managedBy": "Gestito da",
+        "rack": "Rack",
+        "note": "Seriale, gestione, note",
+        "problems": "Problemi"
+      },
+      "unassignedTitle_one": "{{count}} apparato senza sito",
+      "unassignedTitle_other": "{{count}} apparati senza sito",
+      "unassignedText": "Né la location SNMP, né l'hostname, né i cavi dicono dove stanno. Se sono in {{site}}, mettili qui.",
+      "assign": "Metti in {{site}}",
+      "assignAll": "Metti tutti in {{site}}",
+      "inOurRack": "{{device}} è nel rack {{rack}} di questo sito, ma ora sta in {{site}}.",
+      "inOtherRack": "{{device}} sta in questo sito, ma è ancora nel rack {{rack}} di {{site}}.",
+      "unrack": "Togli dal rack {{rack}}",
+      "backTo": "Rimetti in {{site}}",
+      "add": "Aggiungi hardware",
+      "selected_one": "{{count}} scelto",
+      "selected_other": "{{count}} scelti",
+      "moveTo": "Sito in cui spostarli",
+      "move": "Sposta nel sito",
+      "clear": "Togli le spunte",
+      "empty": "Nessun apparato in questo sito."
+    }
   }
 }

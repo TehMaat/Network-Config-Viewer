@@ -4,7 +4,7 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
-## [0.17.0] - 2026-12-18
+## [0.18.0] - 2026-12-18
 
 ### New
 - **Juniper SRX** (#57): the configuration exported with `show configuration | display set` is read with interfaces and units, VLANs, aggregated Ethernet, static routes (also discard and reject), the global and zone address books, applications, security zones, the policies of each zone pair, the global policies and the default policy, static, destination and source NAT, and route-based IPsec VPNs on `st0`. Deactivated lines are shown as disabled. A configuration in the brace format is recognized and the app asks to export it again with `display set`.
@@ -12,6 +12,16 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 - **Junos show commands** (#57): `show version`, `show chassis hardware`, `show interfaces terse`, `show route`, `show security ipsec security-associations detail`, `show bgp summary`, `show lldp neighbors` and `show arp` go with their SRX and add the model, the state of the ports and tunnels, the routing table and the neighbors.
 - **Flow lookup**: when a destination NAT also changes the port, the result shows the new port and matches the services of the rules against it.
 - **Examples** (#57): branch 7 with a Juniper SRX, linked to the head office by a tunnel on `st0`.
+
+## [0.17.0] - 2026-12-18
+
+### New
+- **Sites on the customer's map** (#56): the Sites button chooses which sites to see. A hidden site disappears with its links, and a notice under the map says how many links are left out; a closed site becomes a single box with the number of devices and problems, and the links towards the other sites start from it, with their details and problems as before. A site is also closed from its box on the map and opened again with a double click. The choice is saved in the browser for each customer, and a site opens by itself when a link, a problem or a path goes through it.
+- **A page for every site** (#56), opened from the name of the site in the list on the left, from its box on the map or from the Sites button, with four tabs: the map of the site on its own, with the same positions as on the customer's map and the other sites it talks to as closed boxes; the racks of the site; the hardware; and the problems of the site.
+- **Hardware of a site** (#56): devices, nodes added by hand and generic rack items with type, model, system, rack, note and problems. Devices are ticked and moved together to another site, a node without a config is added already in the site, and devices without a site are listed at the top to assign them. A device moved to another site that is still in a rack of its old site is reported, in the hardware and in the racks, with buttons to take it out of the rack or bring it back.
+
+### Fixed
+- On the map, a node no longer flickers after a click, and the nodes placed around a site no longer overlap (#56).
 
 ## [0.16.0] - 2026-12-08
 

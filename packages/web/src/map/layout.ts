@@ -27,6 +27,9 @@ export const LAYER_OF: Record<LinkKind, Layer> = {
 
 export const DEVICE_SIZE = { width: 196, height: 60 };
 export const EXTERNAL_SIZE = { width: 180, height: 44 };
+/** A whole site drawn as one node (#56). */
+export const SITE_NODE_SIZE = { width: 210, height: 64 };
+const sizeOf = (e: ExternalNode) => (e.kind === 'site' ? SITE_NODE_SIZE : EXTERNAL_SIZE);
 const PADDING = 28;
 const HEADER = 34;
 const SEGMENT_GAP = 26;
@@ -99,11 +102,11 @@ export function visibleLinks(links: readonly Link[], layers: ReadonlySet<Layer>)
 
 /**
  * External nodes with at least one link shown: the others are not drawn. A node added by hand
- * is always drawn, also before it has a link.
+ * is always drawn, also before it has a link, and so is a site closed into one node (#56).
  */
 export function visibleExternals(infra: Infrastructure, links: readonly Link[]): ExternalNode[] {
   const used = new Set(links.flatMap((l) => [l.a.node, l.b.node]));
-  return infra.externals.filter((e) => used.has(e.id) || e.kind === 'manual');
+  return infra.externals.filter((e) => used.has(e.id) || e.kind === 'manual' || e.kind === 'site');
 }
 
 /** Links that place the nodes of a site from the top down: cables, FortiLink, the FortiAPs. */
@@ -113,6 +116,11 @@ export function computeLayout(
   infra: Infrastructure,
   layers: ReadonlySet<Layer>,
   moved: ReadonlyMap<string, { x: number; y: number }> = new Map(),
+  /**
+   * The whole map, when only a part of it is drawn (#56): the order of the devices from the
+   * firewalls comes from all the cables, so that a site is laid out as on the whole map.
+   */
+  whole: Infrastructure = infra,
 ): MapLayout {
   const nodes = new Map<string, Box>();
   const sites = new Map<string, Box>();
@@ -143,16 +151,16 @@ export function computeLayout(
   const cables = infra.links.filter((l) => CABLE.has(l.kind));
   const depth = new Map<string, number>();
   const queue: string[] = [];
-  for (const d of infra.devices) {
+  for (const d of whole.devices) {
     if (d.type === 'firewall') {
       depth.set(deviceNodeId(d.key), 0);
       queue.push(deviceNodeId(d.key));
     }
   }
   const neighbours = new Map<string, string[]>();
-  for (const l of cables) {
-    const a = endNodeId(infra, l.a.node);
-    const b = endNodeId(infra, l.b.node);
+  for (const l of whole.links.filter((x) => CABLE.has(x.kind))) {
+    const a = endNodeId(whole, l.a.node);
+    const b = endNodeId(whole, l.b.node);
     neighbours.set(a, [...(neighbours.get(a) ?? []), b]);
     neighbours.set(b, [...(neighbours.get(b) ?? []), a]);
   }
@@ -228,16 +236,30 @@ export function computeLayout(
       ...EXTERNAL_SIZE,
     });
   }
+  // The sites drawn as one node (#56) go around it too, wider than the other nodes: the ring
+  // grows until no two nodes touch.
   const others = free.filter((e) => e.kind !== 'internet').sort((a, b) => a.id.localeCompare(b.id));
-  const ring = others.length <= 2 ? 90 : 90 + others.length * 12;
-  others.forEach((e, i) => {
-    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / others.length;
-    nodes.set(externalNodeId(e.id), {
-      x: ring * Math.cos(angle) * 1.4 - EXTERNAL_SIZE.width / 2,
-      y: ring * Math.sin(angle) - EXTERNAL_SIZE.height / 2,
-      ...EXTERNAL_SIZE,
+  const center = [...nodes.values()];
+  const ringAt = (radius: number) =>
+    others.map((e, i) => {
+      const angle = -Math.PI / 2 + (i * 2 * Math.PI) / others.length;
+      const size = sizeOf(e);
+      return {
+        x: radius * Math.cos(angle) * 1.4 - size.width / 2,
+        y: radius * Math.sin(angle) - size.height / 2,
+        ...size,
+      };
     });
-  });
+  const clear = (boxes: Box[]) =>
+    boxes.every((b, i) => boxes.every((c, j) => j <= i || !touch(b, c, 12))) &&
+    boxes.every((b) => center.every((m) => !touch(b, m, 12)));
+  let radius = others.length <= 2 ? 90 : 90 + others.length * 12;
+  let ring = ringAt(radius);
+  while (!clear(ring) && radius < 20_000) {
+    radius += 10;
+    ring = ringAt(radius);
+  }
+  others.forEach((e, i) => nodes.set(externalNodeId(e.id), ring[i]!));
   const middle = [...nodes.values()];
 
   // The sites on a ring around them, the largest first, from the left: the ring is as tight

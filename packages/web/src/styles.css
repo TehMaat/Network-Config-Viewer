@@ -458,6 +458,26 @@ body {
   letter-spacing: 0.06em;
 }
 
+/* The buttons of a site box can be clicked, the box itself lets the clicks through (#56). */
+.ncv-map-site-label button {
+  pointer-events: all;
+}
+
+/* A whole site drawn as one node (#56). */
+.ncv-map-summary {
+  width: 210px;
+  height: 64px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--mantine-color-indigo-4);
+  background: var(--mantine-color-body);
+  background-image: linear-gradient(var(--ncv-map-site-bg), var(--ncv-map-site-bg));
+  box-shadow: var(--mantine-shadow-xs);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
 .ncv-map-device,
 .ncv-map-external {
   background: var(--mantine-color-body);
@@ -564,11 +584,13 @@ body {
   background: var(--mantine-color-blue-filled);
 }
 
-.ncv-map-device {
+.ncv-map-device,
+.ncv-map-summary {
   position: relative;
 }
 
-.ncv-map-device > .ncv-map-problem {
+.ncv-map-device > .ncv-map-problem,
+.ncv-map-summary > .ncv-map-problem {
   position: absolute;
   top: -9px;
   right: -9px;
@@ -987,4 +1009,19 @@ body {
   margin-left: auto;
   flex-shrink: 0;
   color: var(--mantine-color-orange-6);
+}
+
+/* The name of a site in the list of the files opens its page (#56). */
+.ncv-site-header {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.ncv-site-header:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.ncv-site-header-active {
+  background: var(--mantine-color-indigo-light);
 }

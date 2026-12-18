@@ -24,18 +24,23 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useEdgesState,
+  useNodesInitialized,
   useNodesState,
   useReactFlow,
 } from '@xyflow/react';
-import type {
-  PathDeviceOf,
-  Infrastructure,
-  Link,
-  ManualExternal,
-  ManualLink,
-  MapEdits,
-  Problem,
-  Severity,
+import {
+  scopeMap,
+  siteLinks,
+  siteProblems,
+  type PathDeviceOf,
+  type Infrastructure,
+  type Link,
+  type ManualExternal,
+  type ManualLink,
+  type MapEdits,
+  type Problem,
+  type Severity,
+  type SiteSummary,
 } from '@ncv/core';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -67,6 +72,7 @@ import {
   EDGE_TYPES,
   linkStyle,
   NODE_TYPES,
+  siteSummaryText,
   type MapEdge,
   type MapNode,
   type ProblemMark,
@@ -89,6 +95,16 @@ import {
 } from './layout';
 import { LinkPanel, NodePanel } from './panels';
 import { PathButton, PathPanel, traceOf } from './PathLookup';
+import {
+  EMPTY_CHOICE,
+  focusNodes,
+  revealSites,
+  savedSites,
+  saveSites,
+  SitesFilter,
+  SummaryPanel,
+  type SitesChoice,
+} from './sites';
 
 export interface MapViewProps {
   infra: Infrastructure;
@@ -104,6 +120,14 @@ export interface MapViewProps {
   edits?: MapEdits;
   onEdit?: EditMap;
   saveState?: MapSaveState;
+  /** Where the sites shown and closed are remembered, one choice per client (#56). */
+  sitesKey?: string;
+  /** Only this site, by id: the map of its page (#56). */
+  site?: string;
+  /** Inside another page, which has the title and scrolls. */
+  embedded?: boolean;
+  /** Opens the page of a site (#56). */
+  onOpenSite?(siteId: string): void;
 }
 
 /** Where the changes made by hand are: in the client, being written, or only in this tab. */
@@ -173,6 +197,8 @@ function edgeLabel(link: Link, t: ReturnType<typeof useTranslation>['t']): strin
 
 function Canvas({
   infra,
+  whole,
+  summaries,
   layers,
   selection,
   trace,
@@ -180,8 +206,15 @@ function Canvas({
   positions,
   onMove,
   onLayout,
+  onCloseSite,
+  onOpenSite,
 }: {
+  /** The map as it is drawn: the whole map, or a part of it (#56). */
   infra: Infrastructure;
+  /** The whole map, for the order of the devices in their sites. */
+  whole: Infrastructure;
+  /** The sites drawn as one node, by the id of their node. */
+  summaries: ReadonlyMap<string, SiteSummary>;
   layers: ReadonlySet<Layer>;
   selection: Selection;
   /** The way of a flow across the sites, lit on the map (#30). */
@@ -193,6 +226,10 @@ function Canvas({
   onMove?(node: { kind: 'devices' | 'externals'; key: string }, at: { x: number; y: number }): void;
   /** The layout drawn, for the exports. */
   onLayout?(layout: MapLayout): void;
+  /** Closes a site into one node (#56). */
+  onCloseSite?(siteId: string): void;
+  /** Opens the page of a site (#56). */
+  onOpenSite?(siteId: string): void;
 }) {
   const marks = useMemo(() => problemMarks(infra.problems), [infra.problems]);
   const { t } = useTranslation();
@@ -200,7 +237,10 @@ function Canvas({
   const { fitView } = useReactFlow();
   const shown = useMemo(() => visibleLinks(infra.links, layers), [infra.links, layers]);
   const moved = useMemo(() => savedPositions(infra, positions), [infra, positions]);
-  const layout = useMemo(() => computeLayout(infra, layers, moved), [infra, layers, moved]);
+  const layout = useMemo(
+    () => computeLayout(infra, layers, moved, whole),
+    [infra, layers, moved, whole],
+  );
   useEffect(() => onLayout?.(layout), [layout, onLayout]);
 
   const built = useMemo(() => {
@@ -220,7 +260,11 @@ function Canvas({
         id: siteNodeId(site.id),
         type: 'site',
         position: { x: box.x, y: box.y },
-        data: { label: site.name || t('map.noSite') },
+        data: {
+          label: site.name || t('map.noSite'),
+          ...(onCloseSite ? { onClose: () => onCloseSite(site.id) } : {}),
+          ...(onOpenSite && onCloseSite ? { onOpen: () => onOpenSite(site.id) } : {}),
+        },
         style: { width: box.width, height: box.height },
         selectable: false,
         draggable: false,
@@ -257,6 +301,24 @@ function Canvas({
       const inSite = e.site && layout.sites.has(e.site) ? e.site : undefined;
       const at = placed(externalNodeId(e.id), inSite);
       if (!at) continue;
+      const summary = summaries.get(e.id);
+      if (summary) {
+        nodes.push({
+          id: externalNodeId(e.id),
+          type: 'summary',
+          ...at,
+          draggable: false,
+          data: {
+            summary,
+            label: e.label || t('map.noSite'),
+            active: activeNode === e.id || related.has(e.id),
+            ...(marks.devices.has(e.id) ? { problems: marks.devices.get(e.id)! } : {}),
+            ...(onOpenSite ? { onOpen: () => onOpenSite(summary.site.id) } : {}),
+          },
+          ariaLabel: e.label || t('map.noSite'),
+        });
+        continue;
+      }
       nodes.push({
         id: externalNodeId(e.id),
         type: 'external',
@@ -285,24 +347,39 @@ function Canvas({
       };
     });
     return { nodes, edges };
-  }, [infra, layout, shown, selection, trace, t, marks]);
+  }, [infra, layout, shown, selection, trace, t, marks, summaries, onCloseSite, onOpenSite]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<MapNode>(built.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<MapEdge>(built.edges);
   useEffect(() => {
-    setNodes(built.nodes);
+    // The nodes already drawn keep their size: React Flow would hide them to measure them again,
+    // and a double click on a closed site (#56) would end on the pane.
+    setNodes((old) => {
+      const before = new Map(old.map((n) => [n.id, n]));
+      return built.nodes.map((n) => {
+        const measured = before.get(n.id)?.measured;
+        return measured ? ({ ...n, measured } as MapNode) : n;
+      });
+    });
     setEdges(built.edges);
   }, [built, setNodes, setEdges]);
   // A new drawing (other layers, other nodes) is shown whole; a node moved by hand moves nothing
-  // else.
+  // else. The fit waits until every node has its size: a site just closed (#56) is a new node,
+  // and fitting before it is measured would leave part of the drawing out.
   const drawing = `${[...layers].join()}|${[...layout.nodes.keys()].sort().join()}`;
+  const measured = useNodesInitialized();
+  const fitted = useRef('');
   useEffect(() => {
-    const frame = requestAnimationFrame(() => void fitView({ padding: 0.12, duration: 0 }));
+    if (!measured || fitted.current === drawing) return;
+    const frame = requestAnimationFrame(() => {
+      fitted.current = drawing;
+      void fitView({ padding: 0.12, duration: 0 });
+    });
     return () => cancelAnimationFrame(frame);
-  }, [drawing, fitView]);
+  }, [drawing, measured, fitView]);
 
   const dropped = (node: MapNode) => {
-    if (!onMove || node.type === 'site') return;
+    if (!onMove || node.type === 'site' || node.type === 'summary') return;
     const parent = node.parentId
       ? layout.sites.get(node.parentId.slice('site:'.length))
       : undefined;
@@ -332,12 +409,14 @@ function Canvas({
       nodeDragThreshold={4}
       onNodeDragStop={(_, node) => dropped(node)}
       nodesConnectable={false}
+      // A double click opens the page of a closed site (#56): it does not zoom.
+      zoomOnDoubleClick={false}
       elementsSelectable
       proOptions={{ hideAttribution: true }}
       onEdgeClick={(_, edge) => onSelect({ kind: 'link', id: edge.id })}
       onNodeClick={(_, node) => {
         if (node.type === 'device') onSelect({ kind: 'node', id: node.id.slice('device:'.length) });
-        else if (node.type === 'external')
+        else if (node.type === 'external' || node.type === 'summary')
           onSelect({ kind: 'node', id: node.id.slice('ext:'.length) });
       }}
       onPaneClick={() => onSelect(null)}
@@ -417,7 +496,7 @@ function LinksTable({
   );
 }
 
-function ProblemsTable({
+export function ProblemsTable({
   infra,
   modelOf,
   selected,
@@ -496,6 +575,10 @@ export default function MapView({
   edits,
   onEdit,
   saveState,
+  sitesKey = '',
+  site,
+  embedded = false,
+  onOpenSite,
 }: MapViewProps) {
   const { t } = useTranslation();
   // The forms of the changes made by hand.
@@ -530,26 +613,53 @@ export default function MapView({
       Object.keys(edits?.positions?.externals ?? {}).length >
     0;
 
-  // The map as a file: draw.io, PNG and SVG, with the layers shown (#15, part 3).
+  // The sites shown and closed (#56): remembered for every client, and opened again when
+  // something in them is asked for (a problem, a link, the way of a flow).
+  const thisSite = site ? infra.sites.find((s) => s.id === site) : undefined;
+  const [choice, setChoice] = useState<SitesChoice>(() =>
+    site ? EMPTY_CHOICE : revealSites(infra, savedSites(sitesKey), focusNodes(infra, focus)),
+  );
+  useEffect(() => {
+    if (!site) saveSites(sitesKey, choice);
+  }, [site, sitesKey, choice]);
+  const reveal = (nodes: readonly string[]) => {
+    if (!site) setChoice((c) => revealSites(infra, c, nodes));
+  };
+  const scoped = useMemo(() => scopeMap(infra, site ? { site } : choice), [infra, site, choice]);
+  const view = scoped.infra;
+  // On the page of a site, the lists under the map have only what touches it.
+  const listed = useMemo(
+    () =>
+      site
+        ? { ...infra, links: siteLinks(infra, site), problems: siteProblems(infra, site) }
+        : infra,
+    [infra, site],
+  );
+  const closeSite = useCallback(
+    (id: string) => setChoice((c) => ({ ...c, closed: [...c.closed.filter((x) => x !== id), id] })),
+    [setChoice],
+  );
+
+  // The map as a file: draw.io, PNG and SVG, with the layers and the sites shown (#15, part 3).
   const canvas = useRef<HTMLDivElement>(null);
   const [exportFailed, setExportFailed] = useState(false);
-  const fileBase = `${safeFileName(exportName)}-map`;
+  const fileBase = `${safeFileName(exportName)}${thisSite ? `-${safeFileName(thisSite.name || t('map.noSite'))}` : ''}-map`;
   const exportDrawio = () => {
     const layout = drawn.current;
     if (!layout) return;
-    const links = visibleLinks(infra.links, layers);
+    const links = visibleLinks(view.links, layers);
     const labels = new Map<string, string>();
     for (const l of links) {
       const label = edgeLabel(l, t);
       if (label) labels.set(l.id, label);
     }
     const text = drawioXml({
-      infra,
+      infra: view,
       layout,
       links,
-      externals: visibleExternals(infra, links),
+      externals: visibleExternals(view, links),
       labels,
-      title: exportName,
+      title: thisSite ? `${exportName} · ${thisSite.name || t('map.noSite')}` : exportName,
       deviceDetail: (d) =>
         [
           d.model,
@@ -558,7 +668,11 @@ export default function MapView({
         ]
           .filter(Boolean)
           .join(' · '),
-      externalDetail: (e) => e.detail ?? t(`map.external.${e.kind}`),
+      externalDetail: (e) => {
+        const summary = scoped.summaries.get(e.id);
+        if (summary) return siteSummaryText(summary, t);
+        return e.detail ?? t(`map.external.${e.kind}`);
+      },
       noSite: t('map.noSite'),
     });
     saveBlob(new Blob([text], { type: 'application/xml' }), `${fileBase}.drawio`);
@@ -593,6 +707,7 @@ export default function MapView({
   const showTrace = (next: MapTrace | null) => {
     setTrace(next);
     if (!next) return;
+    reveal(next.devices);
     const add = infra.links
       .filter((l) => next.links.includes(l.id))
       .map((l) => LAYER_OF[l.kind])
@@ -610,12 +725,17 @@ export default function MapView({
   // A link or a node that is no longer there (files removed) is no longer selected.
   const current =
     selection?.kind === 'link' ? infra.links.find((l) => l.id === selection.id) : undefined;
+  const summary = selection?.kind === 'node' ? scoped.summaries.get(selection.id) : undefined;
   const node =
     selection?.kind === 'node' &&
     (infra.devices.some((d) => d.key === selection.id) ||
       infra.externals.some((e) => e.id === selection.id))
       ? selection.id
       : null;
+  const selectNode = (id: string) => {
+    reveal([id]);
+    setSelection({ kind: 'node', id });
+  };
   const api = useMemo<DeviceViewApi>(
     () => ({
       showSource: () => undefined,
@@ -626,18 +746,24 @@ export default function MapView({
       peers: [],
       infra,
       gatewaysOf: () => [],
-      openMap: (f: MapFocus) => (f.kind === 'path' ? setTrace(f) : setSelection(f)),
+      openMap: (f: MapFocus) => {
+        if (f.kind === 'path') setTrace(f);
+        else setSelection(f);
+        if (!site) setChoice((c) => revealSites(infra, c, focusNodes(infra, f)));
+      },
     }),
-    [onOpenFile, exportName, infra],
+    [onOpenFile, exportName, infra, site, setChoice],
   );
   const top = useRef<HTMLDivElement>(null);
-  const selectLink = (id: string, reveal = false) => {
+  const selectLink = (id: string, scroll = false) => {
     const link = infra.links.find((l) => l.id === id);
     if (!link) return;
     // Chosen in the list under the map: the page goes back up to the map.
-    if (reveal) top.current?.scrollIntoView({ block: 'start' });
+    if (scroll) top.current?.scrollIntoView({ block: 'start' });
     // A link of a hidden layer: its layer is turned on to show it.
     if (!layers.has(LAYER_OF[link.kind])) setLayers(new Set([...layers, LAYER_OF[link.kind]]));
+    // A link of a hidden or closed site: its sites are opened (#56).
+    reveal([link.a.node, link.b.node]);
     setSelection({ kind: 'link', id });
   };
   // A problem chosen in the list: its link, or its first device, on the map above.
@@ -647,7 +773,7 @@ export default function MapView({
       selectLink(p.link, true);
     } else {
       top.current?.scrollIntoView({ block: 'start' });
-      setSelection({ kind: 'node', id: p.devices[0]! });
+      selectNode(p.devices[0]!);
     }
   };
   const panelProps = {
@@ -657,228 +783,273 @@ export default function MapView({
     onSelectLink: selectLink,
     ...(editing ? { editing } : {}),
   };
-  const devices = infra.devices.length;
+  const devices = site ? view.devices.length : infra.devices.length;
   const sites = infra.sites.filter((s) => s.name).length;
+  const hiddenLinks = scoped.hiddenLinks.filter((l) => layers.has(LAYER_OF[l.kind])).length;
 
-  return (
-    <DeviceViewContext.Provider value={api}>
-      <ScrollArea h="calc(100dvh - var(--app-shell-header-height, 56px))" type="auto">
-        <Stack p="md" gap="sm" data-testid="map-view" ref={top}>
-          <Group justify="space-between" align="flex-end" gap="xs">
-            <Box>
-              <Title order={3}>{t('map.title')}</Title>
-              <Text size="sm" c="dimmed" data-testid="map-summary">
-                {t('map.summary', {
+  const body = (
+    <Stack p={embedded ? 0 : 'md'} gap="sm" data-testid="map-view" data-site={site ?? ''} ref={top}>
+      <Group justify="space-between" align="flex-end" gap="xs">
+        <Box>
+          {!embedded && <Title order={3}>{t('map.title')}</Title>}
+          <Text size="sm" c="dimmed" data-testid="map-summary">
+            {site
+              ? t('map.siteSummary', {
+                  devices: t('map.devices', { count: devices }),
+                  links: t('map.links', { count: listed.links.length }),
+                })
+              : t('map.summary', {
                   devices: t('map.devices', { count: devices }),
                   sites: t('map.sites', { count: sites }),
                   links: t('map.links', { count: infra.links.length }),
                 })}
-              </Text>
-              {infra.problems.length > 0 && (
-                <Text
-                  size="sm"
-                  fw={600}
-                  c={SEVERITY_COLOR[infra.problems[0]!.severity]}
-                  data-testid="map-problems-summary"
-                >
-                  {problemsSummary(infra.problems, t)}
-                </Text>
-              )}
-            </Box>
-            <Chip.Group
-              multiple
-              value={[...layers]}
-              onChange={(value) => setLayers(new Set(value as Layer[]))}
+          </Text>
+          {listed.problems.length > 0 && (
+            <Text
+              size="sm"
+              fw={600}
+              c={SEVERITY_COLOR[listed.problems[0]!.severity]}
+              data-testid="map-problems-summary"
             >
-              <Group gap={6} data-testid="map-layers">
-                {LAYERS.map((layer) => (
-                  <Chip
-                    key={layer}
-                    value={layer}
-                    size="xs"
-                    data-testid="map-layer"
-                    data-layer={layer}
-                  >
-                    {t(`map.layer.${layer}`)}
-                  </Chip>
-                ))}
-              </Group>
-            </Chip.Group>
-          </Group>
-          {devices > 0 && (
-            <Group justify="space-between" gap="xs" data-testid="map-tools">
-              <Group gap={6}>
-                {!pathOpen && <PathButton onClick={openPath} />}
-                {editing && (
-                  <>
-                    <Button
-                      size="xs"
-                      variant="light"
-                      leftSection={<IconPlus size={14} />}
-                      onClick={() => editing.openLink()}
-                      data-testid="btn-map-add-link"
-                    >
-                      {t('mapEdit.tools.addLink')}
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="light"
-                      leftSection={<IconBox size={14} />}
-                      onClick={() => editing.openExternal()}
-                      data-testid="btn-map-add-node"
-                    >
-                      {t('mapEdit.tools.addNode')}
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="light"
-                      leftSection={<IconMapPin size={14} />}
-                      onClick={() => setSitesOpen(true)}
-                      data-testid="btn-map-sites"
-                    >
-                      {t('mapEdit.tools.sites')}
-                    </Button>
-                    {moved && (
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        leftSection={<IconLayoutGrid size={14} />}
-                        onClick={() => onEdit?.(withoutPositions)}
-                        data-testid="btn-map-reset-layout"
-                      >
-                        {t('mapEdit.tools.resetLayout')}
-                      </Button>
-                    )}
-                  </>
-                )}
-                <Menu position="bottom-start" withinPortal>
-                  <Menu.Target>
-                    <Button
-                      size="xs"
-                      variant="light"
-                      leftSection={<IconDownload size={14} />}
-                      data-testid="btn-map-export"
-                    >
-                      {t('mapEdit.tools.export')}
-                    </Button>
-                  </Menu.Target>
-                  <Menu.Dropdown>
-                    <Menu.Item onClick={exportDrawio} data-testid="btn-export-drawio">
-                      {t('mapEdit.export.drawio')}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => void exportPicture('png')}
-                      data-testid="btn-export-png"
-                    >
-                      {t('mapEdit.export.png')}
-                    </Menu.Item>
-                    <Menu.Item
-                      onClick={() => void exportPicture('svg')}
-                      data-testid="btn-export-svg"
-                    >
-                      {t('mapEdit.export.svg')}
-                    </Menu.Item>
-                  </Menu.Dropdown>
-                </Menu>
-                {exportFailed && (
-                  <Text size="xs" c="red" data-testid="map-export-error">
-                    {t('mapEdit.export.error')}
-                  </Text>
-                )}
-              </Group>
-              {saveState && <SaveState state={saveState} />}
-            </Group>
-          )}
-          {devices === 0 ? (
-            <Text c="dimmed" data-testid="map-empty">
-              {t('map.empty')}
+              {problemsSummary(listed.problems, t)}
             </Text>
-          ) : (
-            <Box className="ncv-map-layout">
-              <Paper withBorder className="ncv-map-canvas" ref={canvas}>
-                <ReactFlowProvider>
-                  <Canvas
-                    infra={infra}
-                    layers={layers}
-                    selection={selection}
-                    trace={trace}
-                    onSelect={(s) => {
-                      // A way opened from the VPN of the client goes out with a click on the map.
-                      if (!s && !pathOpen) setTrace(null);
-                      if (s?.kind === 'link') selectLink(s.id);
-                      else setSelection(s);
-                    }}
-                    positions={edits?.positions}
-                    {...(onEdit ? { onMove } : {})}
-                    onLayout={onLayout}
-                  />
-                </ReactFlowProvider>
-              </Paper>
-              <Paper withBorder p="sm" className="ncv-map-panel" data-testid="map-panel">
-                {/* The form of a flow stays open (hidden) while a link or a node is looked at. */}
-                {pathOpen && (
-                  <Box hidden={!!current || !!node}>
-                    <PathPanel
-                      infra={infra}
-                      deviceOf={deviceOf}
-                      onOpenFile={onOpenFile}
-                      onClose={() => setPathOpen(false)}
-                      onTrace={(route) => {
-                        setSelection(null);
-                        showTrace(route ? traceOf(route) : null);
-                      }}
-                      traceLabel={t('pathLookup.showOnMap')}
-                      lights
-                    />
-                  </Box>
-                )}
-                {current ? (
-                  <LinkPanel link={current} {...panelProps} />
-                ) : node ? (
-                  <NodePanel node={node} {...panelProps} />
-                ) : (
-                  !pathOpen && <Legend />
-                )}
-              </Paper>
-            </Box>
           )}
-          {devices > 0 && (
-            <Box data-testid="map-problems">
-              <Title order={5} mb={4}>
-                {t('problems.listTitle')}
-              </Title>
-              <ProblemsTable
+          {hiddenLinks > 0 && (
+            <Text size="sm" c="dimmed" data-testid="map-hidden-links" data-count={hiddenLinks}>
+              {t('map.sitesFilter.hiddenLinks', { count: hiddenLinks })}
+            </Text>
+          )}
+        </Box>
+        <Group gap={6} align="center">
+          {!site && infra.sites.length > 1 && (
+            <SitesFilter
+              sites={infra.sites}
+              choice={choice}
+              onChange={setChoice}
+              {...(onOpenSite ? { onOpenSite } : {})}
+            />
+          )}
+          <Chip.Group
+            multiple
+            value={[...layers]}
+            onChange={(value) => setLayers(new Set(value as Layer[]))}
+          >
+            <Group gap={6} data-testid="map-layers">
+              {LAYERS.map((layer) => (
+                <Chip
+                  key={layer}
+                  value={layer}
+                  size="xs"
+                  data-testid="map-layer"
+                  data-layer={layer}
+                >
+                  {t(`map.layer.${layer}`)}
+                </Chip>
+              ))}
+            </Group>
+          </Chip.Group>
+        </Group>
+      </Group>
+      {devices > 0 && (
+        <Group justify="space-between" gap="xs" data-testid="map-tools">
+          <Group gap={6}>
+            {!pathOpen && !site && <PathButton onClick={openPath} />}
+            {editing && (
+              <>
+                <Button
+                  size="xs"
+                  variant="light"
+                  leftSection={<IconPlus size={14} />}
+                  onClick={() => editing.openLink()}
+                  data-testid="btn-map-add-link"
+                >
+                  {t('mapEdit.tools.addLink')}
+                </Button>
+                <Button
+                  size="xs"
+                  variant="light"
+                  leftSection={<IconBox size={14} />}
+                  onClick={() => editing.openExternal()}
+                  data-testid="btn-map-add-node"
+                >
+                  {t('mapEdit.tools.addNode')}
+                </Button>
+                {!site && (
+                  <Button
+                    size="xs"
+                    variant="light"
+                    leftSection={<IconMapPin size={14} />}
+                    onClick={() => setSitesOpen(true)}
+                    data-testid="btn-map-sites"
+                  >
+                    {t('mapEdit.tools.sites')}
+                  </Button>
+                )}
+                {moved && (
+                  <Button
+                    size="xs"
+                    variant="subtle"
+                    leftSection={<IconLayoutGrid size={14} />}
+                    onClick={() => onEdit?.(withoutPositions)}
+                    data-testid="btn-map-reset-layout"
+                  >
+                    {t('mapEdit.tools.resetLayout')}
+                  </Button>
+                )}
+              </>
+            )}
+            <Menu position="bottom-start" withinPortal>
+              <Menu.Target>
+                <Button
+                  size="xs"
+                  variant="light"
+                  leftSection={<IconDownload size={14} />}
+                  data-testid="btn-map-export"
+                >
+                  {t('mapEdit.tools.export')}
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item onClick={exportDrawio} data-testid="btn-export-drawio">
+                  {t('mapEdit.export.drawio')}
+                </Menu.Item>
+                <Menu.Item onClick={() => void exportPicture('png')} data-testid="btn-export-png">
+                  {t('mapEdit.export.png')}
+                </Menu.Item>
+                <Menu.Item onClick={() => void exportPicture('svg')} data-testid="btn-export-svg">
+                  {t('mapEdit.export.svg')}
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+            {exportFailed && (
+              <Text size="xs" c="red" data-testid="map-export-error">
+                {t('mapEdit.export.error')}
+              </Text>
+            )}
+          </Group>
+          {saveState && <SaveState state={saveState} />}
+        </Group>
+      )}
+      {devices === 0 ? (
+        <Text c="dimmed" data-testid="map-empty">
+          {t('map.empty')}
+        </Text>
+      ) : (
+        <Box className="ncv-map-layout">
+          <Paper withBorder className="ncv-map-canvas" ref={canvas}>
+            <ReactFlowProvider>
+              <Canvas
+                infra={view}
+                whole={infra}
+                summaries={scoped.summaries}
+                layers={layers}
+                selection={selection}
+                trace={trace}
+                onSelect={(s) => {
+                  // A way opened from the VPN of the client goes out with a click on the map.
+                  if (!s && !pathOpen) setTrace(null);
+                  if (s?.kind === 'link') selectLink(s.id);
+                  else setSelection(s);
+                }}
+                positions={edits?.positions}
+                {...(onEdit ? { onMove } : {})}
+                onLayout={onLayout}
+                {...(site ? {} : { onCloseSite: closeSite })}
+                {...(onOpenSite ? { onOpenSite } : {})}
+              />
+            </ReactFlowProvider>
+          </Paper>
+          <Paper withBorder p="sm" className="ncv-map-panel" data-testid="map-panel">
+            {/* The form of a flow stays open (hidden) while a link or a node is looked at. */}
+            {pathOpen && (
+              <Box hidden={!!current || !!node || !!summary}>
+                <PathPanel
+                  infra={infra}
+                  deviceOf={deviceOf}
+                  onOpenFile={onOpenFile}
+                  onClose={() => setPathOpen(false)}
+                  onTrace={(route) => {
+                    setSelection(null);
+                    showTrace(route ? traceOf(route) : null);
+                  }}
+                  traceLabel={t('pathLookup.showOnMap')}
+                  lights
+                />
+              </Box>
+            )}
+            {current ? (
+              <LinkPanel link={current} {...panelProps} />
+            ) : summary ? (
+              <SummaryPanel
+                summary={summary}
                 infra={infra}
-                modelOf={modelOf}
-                selected={problem}
-                onSelect={selectProblem}
+                onSelectDevice={(key) => selectNode(key)}
+                {...(site
+                  ? {}
+                  : {
+                      onExpand: () =>
+                        setChoice({
+                          ...choice,
+                          closed: choice.closed.filter((c) => c !== summary.site.id),
+                        }),
+                    })}
+                {...(onOpenSite ? { onOpenSite } : {})}
+              />
+            ) : node ? (
+              <NodePanel node={node} {...panelProps} />
+            ) : (
+              !pathOpen && <Legend />
+            )}
+          </Paper>
+        </Box>
+      )}
+      {devices > 0 && (
+        <Box data-testid="map-problems">
+          <Title order={5} mb={4}>
+            {t('problems.listTitle')}
+          </Title>
+          <ProblemsTable
+            infra={listed}
+            modelOf={modelOf}
+            selected={problem}
+            onSelect={selectProblem}
+          />
+        </Box>
+      )}
+      {devices > 0 && (
+        <Box>
+          <Title order={5} mb={4}>
+            {t('map.listTitle')}
+          </Title>
+          <LinksTable
+            infra={listed}
+            modelOf={modelOf}
+            selected={current?.id ?? null}
+            onSelect={(id) => selectLink(id, true)}
+          />
+          {onEdit && !site && (
+            <Box mt="sm">
+              <DiscardedLinks
+                infra={infra}
+                title={(l) => `${kindLabel(l.kind, t)}: ${linkTitle(l, infra, modelOf)}`}
+                onEdit={onEdit}
               />
             </Box>
           )}
-          {devices > 0 && (
-            <Box>
-              <Title order={5} mb={4}>
-                {t('map.listTitle')}
-              </Title>
-              <LinksTable
-                infra={infra}
-                modelOf={modelOf}
-                selected={current?.id ?? null}
-                onSelect={(id) => selectLink(id, true)}
-              />
-              {onEdit && (
-                <Box mt="sm">
-                  <DiscardedLinks
-                    infra={infra}
-                    title={(l) => `${kindLabel(l.kind, t)}: ${linkTitle(l, infra, modelOf)}`}
-                    onEdit={onEdit}
-                  />
-                </Box>
-              )}
-            </Box>
-          )}
-        </Stack>
-      </ScrollArea>
+        </Box>
+      )}
+    </Stack>
+  );
+
+  return (
+    <DeviceViewContext.Provider value={api}>
+      {embedded ? (
+        body
+      ) : (
+        <ScrollArea h="calc(100dvh - var(--app-shell-header-height, 56px))" type="auto">
+          {body}
+        </ScrollArea>
+      )}
       {linkForm && onEdit && (
         <LinkForm
           link={linkForm}
@@ -891,6 +1062,7 @@ export default function MapView({
       {externalForm && onEdit && (
         <ExternalForm
           {...(externalForm === 'new' ? {} : { external: externalForm })}
+          {...(externalForm === 'new' && thisSite?.name ? { site: thisSite.name } : {})}
           infra={infra}
           onClose={() => setExternalForm(null)}
           onEdit={onEdit}
