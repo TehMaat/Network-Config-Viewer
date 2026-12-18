@@ -1,11 +1,14 @@
 // The pieces of the map drawn by React Flow (#15): sites, devices, external nodes and links.
 
-import { Badge, Group, Text } from '@mantine/core';
+import { ActionIcon, Badge, Group, Text, Tooltip } from '@mantine/core';
 import {
   IconAccessPoint,
   IconAlertTriangle,
+  IconArrowsMinimize,
   IconBox,
+  IconBuilding,
   IconBuildingBroadcastTower,
+  IconExternalLink,
   IconNetwork,
   IconPlugConnected,
   IconQuestionMark,
@@ -22,7 +25,7 @@ import {
   type NodeProps,
   useStore,
 } from '@xyflow/react';
-import type { ExternalNode, InfraDevice, Link, LinkKind, Severity } from '@ncv/core';
+import type { ExternalNode, InfraDevice, Link, LinkKind, Severity, SiteSummary } from '@ncv/core';
 import { useTranslation } from 'react-i18next';
 
 /** The problems of a device or a link on the map: how many, and the most serious. */
@@ -31,13 +34,34 @@ export interface ProblemMark {
   count: number;
 }
 
-export type SiteNode = Node<{ label: string }, 'site'>;
+export type SiteNode = Node<
+  {
+    label: string;
+    /** Closes the site into one node (#56). */
+    onClose?: () => void;
+    /** Opens the page of the site (#56). */
+    onOpen?: () => void;
+  },
+  'site'
+>;
 export type DeviceNode = Node<
   { device: InfraDevice; active: boolean; problems?: ProblemMark },
   'device'
 >;
 export type ExternalMapNode = Node<{ external: ExternalNode; active: boolean }, 'external'>;
-export type MapNode = SiteNode | DeviceNode | ExternalMapNode;
+/** A whole site drawn as one node (#56). */
+export type SummaryNode = Node<
+  {
+    summary: SiteSummary;
+    label: string;
+    active: boolean;
+    problems?: ProblemMark;
+    /** Opens the page of the site, with a double click. */
+    onOpen?: () => void;
+  },
+  'summary'
+>;
+export type MapNode = SiteNode | DeviceNode | ExternalMapNode | SummaryNode;
 export type MapEdge = Edge<
   {
     link: Link;
@@ -90,13 +114,93 @@ function CenterHandles() {
 }
 
 function SiteBox({ data }: NodeProps<SiteNode>) {
+  const { t } = useTranslation();
   return (
     <div className="ncv-map-site" data-testid="map-site" data-site={data.label}>
-      <Text className="ncv-map-site-label" size="xs" fw={700} tt="uppercase" c="dimmed">
-        {data.label}
-      </Text>
+      <Group className="ncv-map-site-label" gap={4} wrap="nowrap">
+        <Text size="xs" fw={700} tt="uppercase" c="dimmed" truncate="end">
+          {data.label}
+        </Text>
+        {data.onClose && (
+          <Tooltip label={t('map.sitesFilter.close')} openDelay={300}>
+            <ActionIcon
+              className="nodrag nopan"
+              size="xs"
+              variant="subtle"
+              color="gray"
+              aria-label={t('map.sitesFilter.close')}
+              onClick={(e) => {
+                e.stopPropagation();
+                data.onClose?.();
+              }}
+              data-testid="map-site-box-close"
+            >
+              <IconArrowsMinimize size={12} />
+            </ActionIcon>
+          </Tooltip>
+        )}
+        {data.onOpen && (
+          <Tooltip label={t('site.open')} openDelay={300}>
+            <ActionIcon
+              className="nodrag nopan"
+              size="xs"
+              variant="subtle"
+              color="gray"
+              aria-label={t('site.open')}
+              onClick={(e) => {
+                e.stopPropagation();
+                data.onOpen?.();
+              }}
+              data-testid="map-site-box-open"
+            >
+              <IconExternalLink size={12} />
+            </ActionIcon>
+          </Tooltip>
+        )}
+      </Group>
     </div>
   );
+}
+
+function SummaryBox({ data }: NodeProps<SummaryNode>) {
+  const { t } = useTranslation();
+  const { summary } = data;
+  return (
+    <div
+      className={`ncv-map-summary${data.active ? ' ncv-map-active' : ''}`}
+      data-testid="map-site-node"
+      data-site={data.label}
+      data-problems={data.problems?.severity}
+      onDoubleClick={data.onOpen}
+    >
+      <CenterHandles />
+      {data.problems && <ProblemDot mark={data.problems} testId="map-site-node-problems" />}
+      <Group gap={8} wrap="nowrap" miw={0}>
+        <IconBuilding size={20} aria-hidden style={{ flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <Text size="sm" fw={700} truncate="end">
+            {data.label}
+          </Text>
+          <Text size="xs" c="dimmed" truncate="end">
+            {siteSummaryText(summary, t)}
+          </Text>
+        </div>
+      </Group>
+    </div>
+  );
+}
+
+/** "5 apparati · 1 nodo": what a closed site holds. */
+export function siteSummaryText(
+  summary: SiteSummary,
+  t: ReturnType<typeof useTranslation>['t'],
+): string {
+  return [
+    t('map.devices', { count: summary.devices }),
+    summary.nodes > 0 ? t('map.siteNode.nodes', { count: summary.nodes }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function DeviceBox({ data }: NodeProps<DeviceNode>) {
@@ -150,6 +254,7 @@ const EXTERNAL_ICON = {
   manual: IconBox,
   missing: IconAlertTriangle,
   'ap-group': IconAccessPoint,
+  site: IconBuilding,
 } as const;
 
 function ExternalBox({ data }: NodeProps<ExternalMapNode>) {
@@ -178,7 +283,12 @@ function ExternalBox({ data }: NodeProps<ExternalMapNode>) {
   );
 }
 
-export const NODE_TYPES = { site: SiteBox, device: DeviceBox, external: ExternalBox };
+export const NODE_TYPES = {
+  site: SiteBox,
+  device: DeviceBox,
+  external: ExternalBox,
+  summary: SummaryBox,
+};
 
 /** How every kind of link is drawn: colour, dashes and width. */
 const STYLE: Record<LinkKind, { color: string; dash?: string; width: number }> = {

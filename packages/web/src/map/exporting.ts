@@ -109,10 +109,13 @@ export function drawioXml(input: DrawioInput): string {
   }
   for (const e of input.externals) {
     const missing = e.kind === 'missing';
+    // A whole site drawn as one node (#56): like the box of a site.
     const style =
-      `rounded=1;arcSize=50;whiteSpace=wrap;html=1;fontSize=11;fillColor=${e.kind === 'internet' ? '#F1F3F5' : '#FFFFFF'};` +
-      `strokeColor=${missing ? '#E8590C' : e.kind === 'manual' ? '#AE3EC9' : '#ADB5BD'};` +
-      (missing || e.kind === 'neighbor' || e.kind === 'peer' ? 'dashed=1;' : '');
+      e.kind === 'site'
+        ? 'rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=11;fillColor=#F5F7FF;strokeColor=#4C6EF5;dashed=1;'
+        : `rounded=1;arcSize=50;whiteSpace=wrap;html=1;fontSize=11;fillColor=${e.kind === 'internet' ? '#F1F3F5' : '#FFFFFF'};` +
+          `strokeColor=${missing ? '#E8590C' : e.kind === 'manual' ? '#AE3EC9' : '#ADB5BD'};` +
+          (missing || e.kind === 'neighbor' || e.kind === 'peer' ? 'dashed=1;' : '');
     const detail = input.externalDetail(e);
     const site = e.site && layout.sites.has(e.site) ? e.site : undefined;
     vertex(

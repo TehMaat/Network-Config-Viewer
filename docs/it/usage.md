@@ -61,7 +61,8 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - i FortiSwitch gestiti, collegati al loro FortiGate con la FortiLink, i due switch di una coppia MCLAG uniti dall'ICL, e i FortiAP come un gruppo sotto il FortiGate;
   - livelli che si accendono e si spengono; il clic su un collegamento mostra i due lati affiancati, parametro per parametro, con i pulsanti che aprono la config o lo show alla riga, e il clic su un apparato apre le sue viste;
   - con gli show, lo stato reale dei due lati: porte, tunnel, sessioni BGP, health check SD-WAN;
-  - sotto la mappa, l'elenco dei collegamenti con filtro ed export Excel; nelle viste di ogni apparato, l'altro estremo di porte, tunnel e sessioni BGP porta all'altro apparato.
+  - sotto la mappa, l'elenco dei collegamenti con filtro ed export Excel; nelle viste di ogni apparato, l'altro estremo di porte, tunnel e sessioni BGP porta all'altro apparato;
+  - dal pulsante **Siti** si sceglie quali siti vedere: un sito nascosto sparisce con i suoi collegamenti (sotto la mappa un avviso dice quanti ne restano fuori), un sito chiuso diventa un solo riquadro con il numero di apparati e di problemi, e i collegamenti verso gli altri siti partono da lui. Un sito si chiude anche dal suo riquadro sulla mappa e si riapre con un doppio clic; la scelta resta salvata per ogni cliente. Quando un collegamento, un problema o un percorso passa da un sito nascosto o chiuso, il sito si riapre da solo.
 - **Controlla gli apparati di un cliente a vicenda** e segnala quello che non torna, con la gravità (errore, avviso, informazione), il perché, come sistemarlo e le righe dei due lati:
   - tunnel IPsec (versione IKE, autenticazione, proposte e gruppi DH, selettori, PFS, ruoli ADVPN), sessioni BGP (AS, neighbor, sessione giù), trunk (modalità, VLAN nativa e permesse), LAG, MTU, OSPF, IP duplicati e subnet sovrapposte tra siti, rotte annunciate che mancano nella tabella di routing, descrizioni in contrasto con LLDP e CDP, porte con LLDP e CDP spenti, ADVPN, porte di un FortiSwitch gestito impostate in modo diverso dal FortiGate e nella config dello switch (VLAN, porta accesa o spenta);
   - un valore che viene da un default non ancora confermato non dà mai errore, ma un avviso "da verificare";
@@ -74,6 +75,11 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - i collegamenti dedotti si confermano, si scartano (e si ripristinano) o si correggono;
   - un collegamento a mano verso un apparato che non c'è più resta, ed è segnalato;
   - senza un cliente aperto le modifiche restano nella scheda, e vanno nel cliente con i file.
+- **Ha una pagina per ogni sito**, che si apre dal nome del sito nell'elenco a sinistra, dal suo riquadro sulla mappa o dal pulsante Siti. Ha quattro schede:
+  - **Mappa**: il sito da solo, con le stesse posizioni della mappa del cliente; gli altri siti con cui parla sono riquadri chiusi, e da lì si apre la loro pagina;
+  - **Rack**: i rack del sito;
+  - **Hardware**: l'elenco di quello che c'è nel sito (apparati, nodi aggiunti a mano, elementi generici dei rack) con tipo, modello, sistema, rack e problemi. Gli apparati si spuntano e si spostano insieme in un altro sito, e un nodo senza config si aggiunge già nel sito. Gli apparati senza un sito sono in cima, da assegnare uno per uno o tutti insieme. Un apparato spostato che è ancora in un rack del vecchio sito è segnalato, sia qui che nei rack, con i pulsanti per toglierlo dal rack o riportarlo nel suo sito;
+  - **Problemi**: solo quelli del sito, che aprono la mappa sul punto.
 - **Esporta la mappa** in draw.io, da ritoccare, e come immagine PNG o SVG, con i livelli accesi.
 - **Compone i rack del cliente**, nella vista Rack sotto la mappa nell'elenco a sinistra: ogni sito ha uno o più rack, e le modifiche restano nel cliente, in `rack.json`, senza mai toccare le config:
   - nelle loro unità vanno gli apparati del cliente, anche i FortiSwitch gestiti dal FortiGate e ogni membro di uno stack, ed elementi generici: patch panel da 24 o 48 prese, passacavi, mensole, UPS, PDU, pannelli ciechi. Un elemento va solo dove c'è posto: mai fuori dal rack né sopra un altro;
@@ -158,6 +164,27 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/map-manual-dark.png">
     <img src="../img/screenshot/it/map-manual-light.png" width="720" alt="La mappa del cliente di esempio con i collegamenti aggiunti a mano: quello verso lo switch del vecchio magazzino, che non c'è più, è segnalato">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/map-sites-collapsed-dark.png">
+    <img src="../img/screenshot/it/map-sites-collapsed-light.png" width="720" alt="La mappa del cliente di esempio con le filiali chiuse: ogni filiale è un riquadro con il numero di apparati e di problemi, e i tunnel verso la sede partono da lì">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/site-map-dark.png">
+    <img src="../img/screenshot/it/site-map-light.png" width="720" alt="La pagina della filiale 1 del cliente di esempio: la mappa del sito, con la sede e la filiale 2 come riquadri chiusi">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/site-hardware-dark.png">
+    <img src="../img/screenshot/it/site-hardware-light.png" width="720" alt="L'hardware della sede del cliente di esempio: apparati, nodi ed elementi dei rack con modello, rack e problemi, e uno switch spuntato da spostare in un altro sito">
   </picture>
 </p>
 
