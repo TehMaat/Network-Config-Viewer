@@ -49,6 +49,8 @@ import {
   EMPTY_INFRASTRUCTURE,
   managedViewId,
   MAP_ID,
+  parseSiteViewId,
+  siteViewId,
   parseManagedViewId,
   RACK_ID,
   VPN_ID,
@@ -66,6 +68,8 @@ const MapView = lazy(() => import('./map/MapView'));
 const ClientVpnView = lazy(() => import('./map/ClientVpnView'));
 /** The racks of the client (#31). */
 const RackView = lazy(() => import('./rack/RackView'));
+/** The page of a site: its map, racks, hardware and problems (#56). */
+const SiteView = lazy(() => import('./site/SiteView'));
 
 export function App() {
   const { t } = useTranslation();
@@ -307,6 +311,8 @@ export function App() {
   const mapOpen = state.selectedId === MAP_ID;
   const vpnOpen = state.selectedId === VPN_ID;
   const rackOpen = state.selectedId === RACK_ID;
+  // The page of a site (#56).
+  const siteOpen = parseSiteViewId(state.selectedId);
   // The page of a FortiSwitch managed by a FortiGate (#15, part 4).
   const managedOpen = parseManagedViewId(state.selectedId);
   const managedFortigate = managedOpen
@@ -508,6 +514,8 @@ export function App() {
                 rackOpen={rackOpen}
                 onOpenRack={() => select(RACK_ID)}
                 rackCount={(racks.racks.racks ?? []).length}
+                siteOpen={siteOpen}
+                onOpenSite={(id) => select(siteViewId(id))}
                 deviceOf={links.deviceOf}
                 selectedId={state.selectedId}
                 processing={state.pendingBatches.length > 0}
@@ -539,6 +547,36 @@ export function App() {
                 edits={mapEdits.edits}
                 onEdit={mapEdits.update}
                 saveState={mapEdits.state}
+                sitesKey={archive.state.current?.id ?? ''}
+                onOpenSite={(id) => select(siteViewId(id))}
+              />
+            </Suspense>
+          ) : siteOpen ? (
+            <Suspense
+              fallback={
+                <Center h={200}>
+                  <Loader />
+                </Center>
+              }
+            >
+              <SiteView
+                key={siteOpen}
+                infra={infra}
+                site={siteOpen}
+                modelOf={modelOf}
+                deviceOf={deviceOf}
+                stateOf={stateOf}
+                onOpenFile={openFile}
+                exportName={archive.state.current?.name ?? t('map.exportName')}
+                edits={mapEdits.edits}
+                onEdit={mapEdits.update}
+                mapSaveState={mapEdits.state}
+                racks={racks.racks}
+                onRacksChange={racks.update}
+                racksSaveState={racks.state}
+                onOpenDevice={openDevice}
+                onOpenSite={(id) => select(siteViewId(id))}
+                onOpenMap={openMap}
               />
             </Suspense>
           ) : vpnOpen ? (

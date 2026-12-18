@@ -76,10 +76,19 @@ export interface Site {
 
 /**
  * Internet, a provider, a peer, a neighbour that was not loaded, a shared segment; a node added
- * by hand (#15, part 3); a device of a link added by hand that is not in the client any more.
+ * by hand (#15, part 3); a device of a link added by hand that is not in the client any more;
+ * a whole site drawn as one node (#56), only on a map by sites, never in the correlation.
  */
 export type ExternalKind =
-  'internet' | 'provider' | 'peer' | 'neighbor' | 'segment' | 'manual' | 'missing' | 'ap-group';
+  | 'internet'
+  | 'provider'
+  | 'peer'
+  | 'neighbor'
+  | 'segment'
+  | 'manual'
+  | 'missing'
+  | 'ap-group'
+  | 'site';
 
 /** A node that is not a device of the client. */
 export interface ExternalNode {

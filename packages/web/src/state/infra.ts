@@ -25,6 +25,13 @@ export const VPN_ID = '#vpn';
 /** Selection of the racks of the client (#31). */
 export const RACK_ID = '#rack';
 
+/** The page of a site of the client (#56), by the id of the site. */
+export const siteViewId = (site: string) => `#site:${site}`;
+
+export function parseSiteViewId(id: string | null): string | null {
+  return id?.startsWith('#site:') ? id.slice('#site:'.length) : null;
+}
+
 /**
  * The page of a FortiSwitch managed by a FortiGate (#15, part 4): the file of the FortiGate and
  * the serial number of the switch.

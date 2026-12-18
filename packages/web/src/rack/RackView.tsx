@@ -105,6 +105,10 @@ export interface RackViewProps {
   exportName: string;
   /** Opens the views of a device of the client, on a port when there is one. */
   onOpenDevice(key: string, port?: string): void;
+  /** Only the racks of this site, by name: the page of the site (#56). */
+  site?: string;
+  /** Inside another page, which has the title and scrolls. */
+  embedded?: boolean;
 }
 
 /** Where the racks are: in the client, being written, or only in this tab. */
@@ -137,6 +141,8 @@ export default function RackView({
   saveState,
   exportName,
   onOpenDevice,
+  site: onlySite,
+  embedded = false,
 }: RackViewProps) {
   const { t } = useTranslation();
   const all = useMemo(() => racks.racks ?? [], [racks]);
@@ -144,18 +150,20 @@ export default function RackView({
   const siteLabel = (name: string) => (name === NO_SITE ? t('map.noSite') : name);
   // The sites of the map with devices, then those named only by a rack (a site renamed since).
   const sites = useMemo(() => {
+    if (onlySite !== undefined) return [onlySite];
     const names = infra.sites
       .filter((s) => s.devices.length > 0)
       .map((s) => s.name || NO_SITE)
       .concat(all.map((r) => r.site));
     return [...new Set(names)];
-  }, [infra, all]);
+  }, [infra, all, onlySite]);
   const byKey = useMemo(() => new Map(infra.devices.map((d) => [d.key, d])), [infra]);
   const deviceOfItem = (item: RackItem) =>
     item.kind === 'device' && item.device ? byKey.get(hostKey(item.device)) : undefined;
 
   const [site, setSite] = useState<string | null>(lastSeen.site);
-  const currentSite = site && sites.includes(site) ? site : (all[0]?.site ?? sites[0] ?? null);
+  const currentSite =
+    onlySite ?? (site && sites.includes(site) ? site : (all[0]?.site ?? sites[0] ?? null));
   const siteRacks = all.filter((r) => r.site === currentSite);
   const [rackId, setRackId] = useState<string | null>(lastSeen.rack);
   const rack = siteRacks.find((r) => r.id === rackId) ?? siteRacks[0] ?? null;
@@ -189,11 +197,20 @@ export default function RackView({
 
   const hostnames = useMemo(() => infra.devices.map((d) => d.hostname), [infra]);
   const problems = rack
-    ? rackProblems(rack, hostnames, (item) => {
-        const device = deviceOfItem(item);
-        const model = device ? modelOf(device.key) : null;
-        return model ? deviceFront(model, item.member ?? 1).notInType : [];
-      })
+    ? rackProblems(
+        rack,
+        hostnames,
+        (item) => {
+          const device = deviceOfItem(item);
+          const model = device ? modelOf(device.key) : null;
+          return model ? deviceFront(model, item.member ?? 1).notInType : [];
+        },
+        // A device moved to another site on the map, still in this rack (#56).
+        (host) => {
+          const device = byKey.get(hostKey(host));
+          return device ? siteName(device.site) : undefined;
+        },
+      )
     : [];
 
   // The sockets of the patch panels (#32): proposals from the devices of the site of the rack.
@@ -238,7 +255,6 @@ export default function RackView({
           `${panelName(t, p.item)} · ${p.socket.n}${p.socket.label ? ` (${p.socket.label})` : ''}`,
       )
       .join(', ') || undefined;
-  const itemCount = all.reduce((n, r) => n + r.items.length, 0);
 
   const exportPicture = async (format: 'png' | 'svg') => {
     if (!drawing.current || !rack) return;
@@ -252,222 +268,237 @@ export default function RackView({
     }
   };
 
-  return (
-    <ScrollArea h="calc(100dvh - var(--app-shell-header-height, 56px))" type="auto">
-      <Stack p="md" gap="sm" data-testid="rack-view">
-        <Group justify="space-between" align="flex-end" gap="xs">
-          <Box>
-            <Title order={3}>{t('rack.title')}</Title>
-            <Text size="sm" c="dimmed" data-testid="rack-summary">
-              {t('rack.summary', {
-                racks: t('rack.racks', { count: all.length }),
-                items: t('rack.items', { count: itemCount }),
-              })}
-            </Text>
-          </Box>
-          <SaveState state={saveState} />
-        </Group>
-        {sites.length === 0 ? (
-          <Text c="dimmed" data-testid="rack-no-sites">
-            {t('rack.noDevices')}
+  const shownRacks = onlySite !== undefined ? siteRacks : all;
+  const body = (
+    <Stack p={embedded ? 0 : 'md'} gap="sm" data-testid="rack-view">
+      <Group justify="space-between" align="flex-end" gap="xs">
+        <Box>
+          {!embedded && <Title order={3}>{t('rack.title')}</Title>}
+          <Text size="sm" c="dimmed" data-testid="rack-summary">
+            {t('rack.summary', {
+              racks: t('rack.racks', { count: shownRacks.length }),
+              items: t('rack.items', {
+                count: shownRacks.reduce((n, r) => n + r.items.length, 0),
+              }),
+            })}
           </Text>
-        ) : (
-          <>
-            <Group gap={6} data-testid="rack-sites">
-              {sites.map((name) => (
-                <Button
-                  key={name}
-                  size="xs"
-                  variant={name === currentSite ? 'filled' : 'default'}
-                  onClick={() => chooseSite(name)}
-                  data-testid="rack-site"
-                  data-site={name}
-                  data-active={name === currentSite ? 'yes' : 'no'}
-                  rightSection={
-                    <Badge size="xs" variant="light" color="gray" circle>
-                      {all.filter((r) => r.site === name).length}
-                    </Badge>
-                  }
-                >
-                  {siteLabel(name)}
-                </Button>
-              ))}
+        </Box>
+        <SaveState state={saveState} />
+      </Group>
+      {sites.length === 0 ? (
+        <Text c="dimmed" data-testid="rack-no-sites">
+          {t('rack.noDevices')}
+        </Text>
+      ) : (
+        <>
+          <Group
+            gap={6}
+            data-testid="rack-sites"
+            display={onlySite !== undefined ? 'none' : undefined}
+          >
+            {sites.map((name) => (
+              <Button
+                key={name}
+                size="xs"
+                variant={name === currentSite ? 'filled' : 'default'}
+                onClick={() => chooseSite(name)}
+                data-testid="rack-site"
+                data-site={name}
+                data-active={name === currentSite ? 'yes' : 'no'}
+                rightSection={
+                  <Badge size="xs" variant="light" color="gray" circle>
+                    {all.filter((r) => r.site === name).length}
+                  </Badge>
+                }
+              >
+                {siteLabel(name)}
+              </Button>
+            ))}
+          </Group>
+          <Group justify="space-between" gap="xs" wrap="nowrap" align="flex-end">
+            <Tabs value={rack?.id ?? null} onChange={chooseRack} style={{ flex: 1, minWidth: 0 }}>
+              <Tabs.List>
+                {siteRacks.map((r) => (
+                  <Tabs.Tab key={r.id} value={r.id} data-testid="rack-tab" data-rack={r.name}>
+                    {r.name}
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs>
+            <Group gap={6} wrap="nowrap">
+              <Button
+                size="xs"
+                variant="light"
+                leftSection={<IconPlus size={14} />}
+                onClick={() => setCreating(true)}
+                data-testid="btn-rack-new"
+              >
+                {t('rack.new.button')}
+              </Button>
+              {rack && (
+                <Menu position="bottom-end" withinPortal>
+                  <Menu.Target>
+                    <Button
+                      size="xs"
+                      variant="light"
+                      leftSection={<IconDownload size={14} />}
+                      data-testid="btn-rack-export"
+                    >
+                      {t('rack.export.button')}
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Item
+                      onClick={() => void exportPicture('png')}
+                      data-testid="btn-rack-export-png"
+                    >
+                      {t('rack.export.png')}
+                    </Menu.Item>
+                    <Menu.Item
+                      onClick={() => void exportPicture('svg')}
+                      data-testid="btn-rack-export-svg"
+                    >
+                      {t('rack.export.svg')}
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+              )}
             </Group>
-            <Group justify="space-between" gap="xs" wrap="nowrap" align="flex-end">
-              <Tabs value={rack?.id ?? null} onChange={chooseRack} style={{ flex: 1, minWidth: 0 }}>
-                <Tabs.List>
-                  {siteRacks.map((r) => (
-                    <Tabs.Tab key={r.id} value={r.id} data-testid="rack-tab" data-rack={r.name}>
-                      {r.name}
-                    </Tabs.Tab>
-                  ))}
-                </Tabs.List>
-              </Tabs>
-              <Group gap={6} wrap="nowrap">
-                <Button
-                  size="xs"
-                  variant="light"
-                  leftSection={<IconPlus size={14} />}
-                  onClick={() => setCreating(true)}
-                  data-testid="btn-rack-new"
-                >
-                  {t('rack.new.button')}
-                </Button>
-                {rack && (
-                  <Menu position="bottom-end" withinPortal>
-                    <Menu.Target>
-                      <Button
-                        size="xs"
-                        variant="light"
-                        leftSection={<IconDownload size={14} />}
-                        data-testid="btn-rack-export"
-                      >
-                        {t('rack.export.button')}
-                      </Button>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      <Menu.Item
-                        onClick={() => void exportPicture('png')}
-                        data-testid="btn-rack-export-png"
-                      >
-                        {t('rack.export.png')}
-                      </Menu.Item>
-                      <Menu.Item
-                        onClick={() => void exportPicture('svg')}
-                        data-testid="btn-rack-export-svg"
-                      >
-                        {t('rack.export.svg')}
-                      </Menu.Item>
-                    </Menu.Dropdown>
-                  </Menu>
-                )}
-              </Group>
-            </Group>
-            {exportFailed && (
-              <Text size="xs" c="red" data-testid="rack-export-error">
-                {t('rack.export.error')}
+          </Group>
+          {exportFailed && (
+            <Text size="xs" c="red" data-testid="rack-export-error">
+              {t('rack.export.error')}
+            </Text>
+          )}
+          {!rack ? (
+            <Text c="dimmed" data-testid="rack-empty">
+              {t('rack.empty', { site: siteLabel(currentSite ?? NO_SITE) })}
+            </Text>
+          ) : (
+            <>
+              <Text size="sm" c="dimmed">
+                {t('rack.help')}
               </Text>
-            )}
-            {!rack ? (
-              <Text c="dimmed" data-testid="rack-empty">
-                {t('rack.empty', { site: siteLabel(currentSite ?? NO_SITE) })}
-              </Text>
-            ) : (
-              <>
-                <Text size="sm" c="dimmed">
-                  {t('rack.help')}
-                </Text>
-                <Box className="ncv-rack-layout">
-                  <Paper withBorder className="ncv-rack-canvas">
-                    <RackDrawing
-                      ref={drawing}
+              <Box className="ncv-rack-layout">
+                <Paper withBorder className="ncv-rack-canvas">
+                  <RackDrawing
+                    ref={drawing}
+                    rack={rack}
+                    problems={problems}
+                    selected={item?.id ?? null}
+                    selectedSocket={socket}
+                    slot={slot}
+                    modelOf={modelOf}
+                    deviceOfItem={deviceOfItem}
+                    socketLooks={(panel) => socketLooks(t, tools!, panel, tools!.proposals(panel))}
+                    socketOfPort={socketOfPort}
+                    onSelect={(id) => {
+                      select(id);
+                      setSlot(null);
+                    }}
+                    onSocket={(id, n) => {
+                      select(id, n);
+                      setSlot(null);
+                    }}
+                    onSlot={(unit) => {
+                      select(null);
+                      setSlot(unit);
+                    }}
+                    onMove={(id, unit) => onChange((f) => moveItem(f, rack.id, id, unit))}
+                    onPort={(key, port) => onOpenDevice(key, port)}
+                  />
+                </Paper>
+                <Paper withBorder p="sm" className="ncv-rack-panel" data-testid="rack-panel">
+                  {item && item.kind === 'patch-panel' && socket !== null && tools ? (
+                    <SocketPanel
+                      tools={tools}
+                      item={item}
+                      n={socket}
+                      onSocket={(n) => setSocket(n)}
+                      onBack={() => setSocket(null)}
+                      onChange={onChange}
+                      onOpenDevice={onOpenDevice}
+                    />
+                  ) : item ? (
+                    <ItemPanel
+                      key={item.id}
                       rack={rack}
-                      problems={problems}
-                      selected={item?.id ?? null}
-                      selectedSocket={socket}
-                      slot={slot}
+                      item={item}
+                      device={deviceOfItem(item)}
                       modelOf={modelOf}
-                      deviceOfItem={deviceOfItem}
-                      socketLooks={(panel) =>
-                        socketLooks(t, tools!, panel, tools!.proposals(panel))
+                      siteLabel={siteLabel(rack.site)}
+                      onChange={onChange}
+                      onClose={() => select(null)}
+                      onOpenDevice={onOpenDevice}
+                      survey={
+                        item.kind === 'patch-panel' && tools ? (
+                          <SocketsSurvey
+                            tools={tools}
+                            item={item}
+                            onSocket={(n) => setSocket(n)}
+                            onChange={onChange}
+                          />
+                        ) : null
                       }
-                      socketOfPort={socketOfPort}
-                      onSelect={(id) => {
+                    />
+                  ) : (
+                    <RackPanel
+                      key={rack.id}
+                      rack={rack}
+                      racks={racks}
+                      sites={sites}
+                      siteLabel={siteLabel}
+                      devices={infra.devices.filter((d) => siteName(d.site) === rack.site)}
+                      problems={problems}
+                      socketProblems={allSocketProblems
+                        .filter((p) => p.rack === rack.id)
+                        .map((p) => {
+                          const panel = rack.items.find((i) => i.id === p.item);
+                          return {
+                            kind: p.kind,
+                            text: t(`rack.socketProblem.${p.kind}`, {
+                              n: p.n,
+                              panel: panel ? panelName(t, panel) : '',
+                            }),
+                            item: p.item,
+                            n: p.n,
+                          };
+                        })}
+                      onProblem={(id, n) => select(id, n)}
+                      modelOf={modelOf}
+                      slot={slot}
+                      onChange={onChange}
+                      onAdded={(id) => {
                         select(id);
                         setSlot(null);
                       }}
-                      onSocket={(id, n) => {
-                        select(id, n);
-                        setSlot(null);
+                      onRemoved={() => chooseRack(null)}
+                      onMovedSite={(name) => {
+                        remember(name, rack.id);
+                        setSite(name);
+                        setRackId(rack.id);
                       }}
-                      onSlot={(unit) => {
-                        select(null);
-                        setSlot(unit);
-                      }}
-                      onMove={(id, unit) => onChange((f) => moveItem(f, rack.id, id, unit))}
-                      onPort={(key, port) => onOpenDevice(key, port)}
+                      itemName={(i) => itemName(t, i, deviceOfItem(i), modelOf)}
                     />
-                  </Paper>
-                  <Paper withBorder p="sm" className="ncv-rack-panel" data-testid="rack-panel">
-                    {item && item.kind === 'patch-panel' && socket !== null && tools ? (
-                      <SocketPanel
-                        tools={tools}
-                        item={item}
-                        n={socket}
-                        onSocket={(n) => setSocket(n)}
-                        onBack={() => setSocket(null)}
-                        onChange={onChange}
-                        onOpenDevice={onOpenDevice}
-                      />
-                    ) : item ? (
-                      <ItemPanel
-                        key={item.id}
-                        rack={rack}
-                        item={item}
-                        device={deviceOfItem(item)}
-                        modelOf={modelOf}
-                        siteLabel={siteLabel(rack.site)}
-                        onChange={onChange}
-                        onClose={() => select(null)}
-                        onOpenDevice={onOpenDevice}
-                        survey={
-                          item.kind === 'patch-panel' && tools ? (
-                            <SocketsSurvey
-                              tools={tools}
-                              item={item}
-                              onSocket={(n) => setSocket(n)}
-                              onChange={onChange}
-                            />
-                          ) : null
-                        }
-                      />
-                    ) : (
-                      <RackPanel
-                        key={rack.id}
-                        rack={rack}
-                        racks={racks}
-                        sites={sites}
-                        siteLabel={siteLabel}
-                        devices={infra.devices.filter((d) => siteName(d.site) === rack.site)}
-                        problems={problems}
-                        socketProblems={allSocketProblems
-                          .filter((p) => p.rack === rack.id)
-                          .map((p) => {
-                            const panel = rack.items.find((i) => i.id === p.item);
-                            return {
-                              kind: p.kind,
-                              text: t(`rack.socketProblem.${p.kind}`, {
-                                n: p.n,
-                                panel: panel ? panelName(t, panel) : '',
-                              }),
-                              item: p.item,
-                              n: p.n,
-                            };
-                          })}
-                        onProblem={(id, n) => select(id, n)}
-                        modelOf={modelOf}
-                        slot={slot}
-                        onChange={onChange}
-                        onAdded={(id) => {
-                          select(id);
-                          setSlot(null);
-                        }}
-                        onRemoved={() => chooseRack(null)}
-                        onMovedSite={(name) => {
-                          remember(name, rack.id);
-                          setSite(name);
-                          setRackId(rack.id);
-                        }}
-                        itemName={(i) => itemName(t, i, deviceOfItem(i), modelOf)}
-                      />
-                    )}
-                  </Paper>
-                </Box>
-              </>
-            )}
-          </>
-        )}
-      </Stack>
+                  )}
+                </Paper>
+              </Box>
+            </>
+          )}
+        </>
+      )}
+    </Stack>
+  );
+
+  return (
+    <>
+      {embedded ? (
+        body
+      ) : (
+        <ScrollArea h="calc(100dvh - var(--app-shell-header-height, 56px))" type="auto">
+          {body}
+        </ScrollArea>
+      )}
       <NewRackDialog
         opened={creating}
         sites={sites}
@@ -488,7 +519,7 @@ export default function RackView({
           setSlot(null);
         }}
       />
-    </ScrollArea>
+    </>
   );
 }
 
@@ -1106,6 +1137,7 @@ function RackPanel({
               <Text size="sm">
                 {t(`rack.problem.${p.kind}`, {
                   ports: (p.ports ?? []).join(', '),
+                  site: p.site ? siteLabel(p.site) : '',
                   names: p.items
                     .map((id) => rack.items.find((i) => i.id === id))
                     .filter((i): i is RackItem => !!i)

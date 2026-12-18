@@ -360,10 +360,12 @@ export function freeUnit(rack: Pick<Rack, 'units' | 'items'>, height: number): n
 
 /** What does not add up in a rack: items out of it, or on top of each other. */
 export interface RackProblem {
-  kind: 'outside' | 'overlap' | 'missing-device' | 'not-in-type';
+  kind: 'outside' | 'overlap' | 'missing-device' | 'not-in-type' | 'other-site';
   items: string[];
   /** The ports of the configuration that the model of the device does not have (#43). */
   ports?: string[];
+  /** The site the device is in now, when it is not the site of the rack (#56). */
+  site?: string;
 }
 
 /**
@@ -374,6 +376,7 @@ export function rackProblems(
   rack: Rack,
   hostnames?: readonly string[],
   notInType?: (item: RackItem) => string[],
+  siteOf?: (hostname: string) => string | undefined,
 ): RackProblem[] {
   const out: RackProblem[] = [];
   for (const i of rack.items) {
@@ -403,7 +406,37 @@ export function rackProblems(
       if (ports.length > 0) out.push({ kind: 'not-in-type', items: [i.id], ports });
     }
   }
+  if (siteOf) {
+    for (const i of rack.items) {
+      const site = i.kind === 'device' && i.device ? siteOf(i.device) : undefined;
+      if (site !== undefined && site !== rack.site) {
+        out.push({ kind: 'other-site', items: [i.id], site });
+      }
+    }
+  }
   return out;
+}
+
+/**
+ * The devices in a rack of a site they are not in any more (#56): moved to another site on the
+ * map, they are still in the rack of the site they were in. `siteOf` gives the name of the site
+ * of a device as the racks have it, or undefined for a device that is not in the client.
+ */
+export function devicesInOtherSites(
+  file: RackFile,
+  siteOf: (hostname: string) => string | undefined,
+): { rack: Rack; item: RackItem; site: string }[] {
+  return (file.racks ?? []).flatMap((rack) =>
+    rack.items.flatMap((item) => {
+      const site = item.kind === 'device' && item.device ? siteOf(item.device) : undefined;
+      return site !== undefined && site !== rack.site ? [{ rack, item, site }] : [];
+    }),
+  );
+}
+
+/** An item taken out of its rack. */
+export function withoutItem(file: RackFile, rackId: string, itemId: string): RackFile {
+  return withRack(file, rackId, (r) => ({ ...r, items: r.items.filter((i) => i.id !== itemId) }));
 }
 
 /** The items of a device of the client in all the racks: a stack has one per member. */
