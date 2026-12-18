@@ -483,7 +483,7 @@ function vpnSheet(
       ...(live ? [t('vpn.col.live')] : []),
     ],
     rows: context.ipsec.map((x) => {
-      const l = tunnelLive(x.name, state, context.name);
+      const l = tunnelLive(x, state, context.name);
       return [
         x.name,
         t(`vpn.type.${x.type}`, { defaultValue: x.type }),

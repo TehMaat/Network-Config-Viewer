@@ -65,7 +65,9 @@
     "cisco": "Cisco",
     "checkpoint": "Check Point",
     "sophos": "Sophos",
-    "juniper": "Juniper"
+    "juniper": "Juniper",
+    "netgate": "Netgate",
+    "deciso": "Deciso"
   },
   "os": {
     "fortios": "FortiOS",
@@ -78,7 +80,9 @@
     "none": "Non determinato",
     "gaia": "Check Point Gaia",
     "sfos": "Sophos Firewall (SFOS)",
-    "junos": "Juniper Junos"
+    "junos": "Juniper Junos",
+    "pfsense": "pfSense",
+    "opnsense": "OPNsense"
   },
   "detection": {
     "title": "Riconoscimento",
@@ -140,7 +144,7 @@
     "show": {
       "prompt": "prompt del comando",
       "signature": "formato dell'output",
-      "version-output": "output di show version o get system status"
+      "version-output": "output di show version, get system status, cat /etc/version o opnsense-version"
     },
     "none": "nessun indizio riconosciuto",
     "gaia": {
@@ -161,6 +165,14 @@
       "braces": "gerarchia con le graffe di show configuration (system { host-name …; })",
       "version": "riga set version",
       "hostname": "riga set system host-name"
+    },
+    "pfsense": {
+      "xml": "file config.xml del backup: elemento radice pfsense",
+      "hostname": "elemento hostname in system",
+      "encrypted": "backup cifrato: il config.xml è tra le righe BEGIN e END config.xml"
+    },
+    "opnsense": {
+      "xml": "file config.xml del backup: elemento radice opnsense"
     }
   },
   "file": {
@@ -224,7 +236,8 @@
   },
   "encrypted": {
     "title": "Backup cifrato",
-    "message": "Questo backup FortiGate è cifrato con una password: si leggono solo l'intestazione e le informazioni sul modello. Esporta di nuovo il backup senza cifratura per vederne il contenuto."
+    "message": "Questo backup FortiGate è cifrato con una password: si leggono solo l'intestazione e le informazioni sul modello. Esporta di nuovo il backup senza cifratura per vederne il contenuto.",
+    "messageXml": "Questo backup di {{os}} è cifrato con una password: senza la password non si legge nulla. Scarica di nuovo il backup senza cifratura (Diagnostica › Backup e ripristino) per vederne il contenuto."
   },
   "tabs": {
     "summary": "Riepilogo",
@@ -623,7 +636,8 @@
       "zone": "Zona",
       "access": "Accesso amministrativo",
       "nameif": "Nome (nameif)",
-      "securityLevel": "Security level"
+      "securityLevel": "Security level",
+      "logicalName": "Interfaccia"
     },
     "zones": "Zone",
     "intrazone": "traffico nella zona: {{value}}",
@@ -645,6 +659,7 @@
       "status": "Stato",
       "warnings": "Avvisi",
       "ruleset": "Access list",
+      "interface": "Interfaccia",
       "number": "N.",
       "layer": "Layer",
       "section": "Sezione"
@@ -685,7 +700,8 @@
     "vpn": "VPN",
     "orderHelpLayers": "Check Point valuta i layer ordinati uno dopo l'altro e il traffico deve essere accettato da tutti. In ogni layer la prima regola che corrisponde decide; una regola «Apply Layer» passa il traffico al suo inline layer. Se nessuna regola del layer corrisponde, decide la sua regola di pulizia implicita.",
     "orderHelpOriginal": "Sophos Firewall valuta le regole dall'alto in basso: la prima che corrisponde decide. Prima delle regole applica il DNAT; le regole confrontano la destinazione originale, prima del DNAT, e la zona in cui il traffico esce dopo il DNAT. Il traffico che non corrisponde a nessuna regola è scartato.",
-    "orderHelpZones": "L'SRX valuta prima le policy della coppia di zone da cui il traffico entra e in cui esce, dall'alto in basso, poi le policy globali: la prima che corrisponde decide. Il NAT statico e quello di destinazione vengono prima, e le policy vedono la destinazione e la porta tradotte. Il traffico che non corrisponde a nessuna segue la default-policy (deny-all se non è scritta)."
+    "orderHelpZones": "L'SRX valuta prima le policy della coppia di zone da cui il traffico entra e in cui esce, dall'alto in basso, poi le policy globali: la prima che corrisponde decide. Il NAT statico e quello di destinazione vengono prima, e le policy vedono la destinazione e la porta tradotte. Il traffico che non corrisponde a nessuna segue la default-policy (deny-all se non è scritta).",
+    "orderHelpInterfaces": "Le regole valgono sull'interfaccia da cui il traffico entra, dall'alto in basso: prima quelle automatiche, poi le floating con quick, quelle dei gruppi di interfacce e quelle dell'interfaccia; la prima che corrisponde decide. Le floating senza quick vengono dopo e decide l'ultima che corrisponde. Il port forward e il NAT 1:1 vengono prima, e le regole vedono la destinazione e la porta tradotte. Il traffico che non corrisponde a nessuna è bloccato; ciò che entra può uscire, perché le regole in uscita non ci sono."
   },
   "objects": {
     "kind": {

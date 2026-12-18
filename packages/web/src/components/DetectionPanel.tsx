@@ -31,6 +31,8 @@ const OS_IDS: OsId[] = [
   'gaia',
   'sfos',
   'junos',
+  'pfsense',
+  'opnsense',
 ];
 const KINDS: FileKind[] = ['config', 'show', 'policy', 'unknown'];
 /** Systems recognised in this version but not interpreted yet. */

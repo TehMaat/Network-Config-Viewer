@@ -1,0 +1,80 @@
+root@fw-br9:~ # opnsense-version
+OPNsense 25.1.5_5 (amd64)
+root@fw-br9:~ # ifconfig
+igc0: flags=1008843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST,LOWER_UP> metric 0 mtu 1500
+	description: WAN (wan)
+	ether 00:00:5e:00:53:90
+	inet 192.0.2.130 netmask 0xfffffff8 broadcast 192.0.2.135
+	media: Ethernet autoselect (1000baseT <full-duplex>)
+	status: active
+	nd6 options=21<PERFORMNUD,AUTO_LINKLOCAL>
+igc1: flags=1008843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST,LOWER_UP> metric 0 mtu 1500
+	description: LAN (lan)
+	ether 00:00:5e:00:53:91
+	inet 10.29.10.1 netmask 0xffffff00 broadcast 10.29.10.255
+	media: Ethernet autoselect (1000baseT <full-duplex>)
+	status: active
+	nd6 options=21<PERFORMNUD,AUTO_LINKLOCAL>
+igc2: flags=1008843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST,LOWER_UP> metric 0 mtu 1500
+	description: DMZ (opt2)
+	ether 00:00:5e:00:53:92
+	inet 10.29.30.1 netmask 0xffffff00 broadcast 10.29.30.255
+	media: Ethernet autoselect (1000baseT <full-duplex>)
+	status: active
+igc3: flags=8802<BROADCAST,SIMPLEX,MULTICAST> metric 0 mtu 1500
+	ether 00:00:5e:00:53:93
+	media: Ethernet autoselect
+	status: no carrier
+enc0: flags=41<UP,RUNNING> metric 0 mtu 1536
+	groups: enc
+lo0: flags=1008049<UP,LOOPBACK,RUNNING,MULTICAST,LOWER_UP> metric 0 mtu 16384
+	inet 127.0.0.1 netmask 0xff000000
+	groups: lo
+pflog0: flags=100<PROMISC> metric 0 mtu 33152
+	groups: pflog
+pfsync0: flags=0<> metric 0 mtu 1500
+	groups: pfsync
+vlan01: flags=1008843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST,LOWER_UP> metric 0 mtu 1500
+	description: OSPITI (opt1)
+	ether 00:00:5e:00:53:91
+	inet 10.29.20.1 netmask 0xffffff00 broadcast 10.29.20.255
+	groups: vlan
+	vlan: 20 vlanproto: 802.1q vlanpcp: 0 parent interface: igc1
+	media: Ethernet autoselect (1000baseT <full-duplex>)
+	status: active
+root@fw-br9:~ # netstat -rn -f inet
+Routing tables
+
+Internet:
+Destination        Gateway            Flags     Netif Expire
+default            192.0.2.129        UGS        igc0
+10.29.10.0/24      link#2             U          igc1
+10.29.10.1         link#5             UHS         lo0
+10.29.20.0/24      link#9             U        vlan01
+10.29.20.1         link#5             UHS         lo0
+10.29.30.0/24      link#3             U          igc2
+10.29.30.1         link#5             UHS         lo0
+10.29.40.0/24      10.29.10.254       UGS        igc1
+127.0.0.1          link#5             UH          lo0
+192.0.2.128/29     link#1             U          igc0
+192.0.2.130        link#5             UHS         lo0
+root@fw-br9:~ # swanctl --list-sas
+3f6a1c20-0000-4000-8000-000000000901: #2, ESTABLISHED, IKEv2, 5e1e00000000b901_i* 5e1e00000000b902_r
+  local  '192.0.2.130' @ 192.0.2.130[4500]
+  remote '203.0.113.2' @ 203.0.113.2[4500]
+  AES_CBC-256/HMAC_SHA2_256_128/PRF_HMAC_SHA2_256/MODP_2048
+  established 4210s ago, rekeying in 23517s
+  3f6a1c20-0000-4000-8000-000000000931: #7, reqid 1, INSTALLED, TUNNEL, ESP:AES_CBC-256/HMAC_SHA2_256_128/MODP_2048
+    installed 980s ago, rekeying in 2304s, expires in 2620s
+    in  c9e8d7c6,  520114 bytes,  4705 packets,     2s ago
+    out c6d7e8c9,  538470 bytes,  4862 packets,     2s ago
+    local  10.29.10.0/24
+    remote 10.10.0.0/16
+root@fw-br9:~ # arp -an
+? (192.0.2.129) at 00:00:5e:00:53:02 on igc0 expires in 1013 seconds [ethernet]
+? (192.0.2.130) at 00:00:5e:00:53:90 on igc0 permanent [ethernet]
+? (10.29.10.1) at 00:00:5e:00:53:91 on igc1 permanent [ethernet]
+? (10.29.10.20) at 00:00:5e:00:53:40 on igc1 expires in 1150 seconds [ethernet]
+? (10.29.10.254) at 00:00:5e:00:53:4f on igc1 expires in 870 seconds [ethernet]
+? (10.29.20.30) at 00:00:5e:00:53:50 on vlan01 expires in 433 seconds [vlan]
+? (10.29.30.10) at 00:00:5e:00:53:5a on igc2 expires in 1199 seconds [ethernet]

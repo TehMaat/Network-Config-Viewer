@@ -65,7 +65,9 @@
     "cisco": "Cisco",
     "checkpoint": "Check Point",
     "sophos": "Sophos",
-    "juniper": "Juniper"
+    "juniper": "Juniper",
+    "netgate": "Netgate",
+    "deciso": "Deciso"
   },
   "os": {
     "fortios": "FortiOS",
@@ -78,7 +80,9 @@
     "none": "Not determined",
     "gaia": "Check Point Gaia",
     "sfos": "Sophos Firewall (SFOS)",
-    "junos": "Juniper Junos"
+    "junos": "Juniper Junos",
+    "pfsense": "pfSense",
+    "opnsense": "OPNsense"
   },
   "detection": {
     "title": "Recognition",
@@ -140,7 +144,7 @@
     "show": {
       "prompt": "command prompt",
       "signature": "shape of the output",
-      "version-output": "output of show version or get system status"
+      "version-output": "output of show version, get system status, cat /etc/version or opnsense-version"
     },
     "none": "no recognisable clue",
     "gaia": {
@@ -161,6 +165,14 @@
       "braces": "hierarchy with braces of show configuration (system { host-name …; })",
       "version": "set version line",
       "hostname": "set system host-name line"
+    },
+    "pfsense": {
+      "xml": "config.xml file of the backup: root element pfsense",
+      "hostname": "hostname element in system",
+      "encrypted": "encrypted backup: the config.xml is between the BEGIN and END config.xml lines"
+    },
+    "opnsense": {
+      "xml": "config.xml file of the backup: root element opnsense"
     }
   },
   "file": {
@@ -224,7 +236,8 @@
   },
   "encrypted": {
     "title": "Encrypted backup",
-    "message": "This FortiGate backup is encrypted with a password: only the header and the model information can be read. Export the backup again without encryption to see its content."
+    "message": "This FortiGate backup is encrypted with a password: only the header and the model information can be read. Export the backup again without encryption to see its content.",
+    "messageXml": "This {{os}} backup is encrypted with a password: nothing can be read without it. Download the backup again without encryption (Diagnostics › Backup & Restore) to see its content."
   },
   "tabs": {
     "summary": "Summary",
@@ -623,7 +636,8 @@
       "zone": "Zone",
       "access": "Administrative access",
       "nameif": "Name (nameif)",
-      "securityLevel": "Security level"
+      "securityLevel": "Security level",
+      "logicalName": "Interface"
     },
     "zones": "Zones",
     "intrazone": "traffic inside the zone: {{value}}",
@@ -645,6 +659,7 @@
       "status": "State",
       "warnings": "Warnings",
       "ruleset": "Access list",
+      "interface": "Interface",
       "number": "No.",
       "layer": "Layer",
       "section": "Section"
@@ -685,7 +700,8 @@
     "vpn": "VPN",
     "orderHelpLayers": "Check Point evaluates the ordered layers one after the other, and the traffic must be accepted by all of them. In each layer the first matching rule decides; an \"Apply Layer\" rule hands the traffic to its inline layer. When no rule of the layer matches, its implicit cleanup rule decides.",
     "orderHelpOriginal": "Sophos Firewall evaluates the rules from top to bottom: the first one that matches decides. It applies the DNAT before the rules; the rules match the original destination, before the DNAT, and the zone the traffic leaves by after the DNAT. Traffic that matches no rule is dropped.",
-    "orderHelpZones": "The SRX evaluates first the policies of the pair of zones the traffic comes in from and goes out to, from top to bottom, then the global policies: the first one that matches decides. Static and destination NAT come before, and the policies see the translated destination and port. Traffic that matches none follows the default-policy (deny-all when it is not written)."
+    "orderHelpZones": "The SRX evaluates first the policies of the pair of zones the traffic comes in from and goes out to, from top to bottom, then the global policies: the first one that matches decides. Static and destination NAT come before, and the policies see the translated destination and port. Traffic that matches none follows the default-policy (deny-all when it is not written).",
+    "orderHelpInterfaces": "The rules apply on the interface the traffic comes in from, from top to bottom: first the automatic ones, then the floating ones with quick, those of the interface groups and those of the interface; the first one that matches decides. Floating rules without quick come after, and the last one that matches decides. Port forwards and 1:1 NAT come before, and the rules see the translated destination and port. Traffic that matches none is blocked; what comes in can go out, because there are no outbound rules."
   },
   "objects": {
     "kind": {

@@ -19,6 +19,8 @@ export const clientFiles = (): string[] =>
     'checkpoint',
     'sophos',
     'juniper',
+    'pfsense',
+    'opnsense',
     'show',
   ].flatMap((dir) =>
     readdirSync(join(SAMPLES_DIR, dir), { recursive: true, withFileTypes: true })

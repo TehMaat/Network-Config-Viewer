@@ -131,7 +131,9 @@ export function PoliciesView({
   const layered = (context.layers?.length ?? 0) > 0;
   // Junos: rules known by their name, in the rulebase of a pair of zones or the global one.
   const byName = context.policyIdentity === 'name';
-  const lineRules = !layered && !byName && context.policies.some((p) => p.ruleset);
+  // pfSense and OPNsense: the rules of each interface, with their description.
+  const perInterface = context.policyIdentity === 'uuid';
+  const lineRules = !layered && !byName && !perInterface && context.policies.some((p) => p.ruleset);
   const sectioned = layered || context.policies.some((p) => p.section);
   const data = useMemo(() => {
     let rows = context.policies;
@@ -207,11 +209,11 @@ export function PoliciesView({
             } as ColumnDef<FirewallPolicy, unknown>,
           ]
         : [
-            ...(byName
+            ...(byName || perInterface
               ? [
                   {
                     id: 'ruleset',
-                    header: t('policies.col.ruleset'),
+                    header: t(perInterface ? 'policies.col.interface' : 'policies.col.ruleset'),
                     accessorFn: (p: FirewallPolicy) => p.ruleset ?? '',
                   } as ColumnDef<FirewallPolicy, unknown>,
                 ]
@@ -350,6 +352,7 @@ export function PoliciesView({
       layered,
       lineRules,
       byName,
+      perInterface,
       sectioned,
     ],
   );
@@ -420,7 +423,9 @@ export function PoliciesView({
                 ? 'policies.orderHelpOriginal'
                 : byName
                   ? 'policies.orderHelpZones'
-                  : 'policies.orderHelp',
+                  : perInterface
+                    ? 'policies.orderHelpInterfaces'
+                    : 'policies.orderHelp',
         )}
       </Text>
       <DataTable
@@ -535,7 +540,16 @@ function PolicyDetail({
   };
   const layered = (context.layers?.length ?? 0) > 0;
   add(t('policies.col.order'), policy.order);
-  add(t(layered ? 'policies.col.layer' : 'policies.col.ruleset'), rulesetOf(policy));
+  add(
+    t(
+      layered
+        ? 'policies.col.layer'
+        : context.policyIdentity === 'uuid'
+          ? 'policies.col.interface'
+          : 'policies.col.ruleset',
+    ),
+    rulesetOf(policy),
+  );
   add(t('policies.col.section'), policy.section);
   add(t('policies.stage'), policy.stage ? t(`policies.stages.${policy.stage}`) : undefined);
   add(

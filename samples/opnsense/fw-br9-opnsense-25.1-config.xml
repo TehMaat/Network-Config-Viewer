@@ -1,0 +1,630 @@
+<?xml version="1.0"?>
+<opnsense>
+  <theme>opnsense</theme>
+  <sysctl version="1.0.1">
+    <item uuid="3f6a1c20-0000-4000-8000-000000000001">
+      <descr>Disable Indirect Branch Restricted Speculation (Spectre V2)</descr>
+      <tunable>hw.ibrs_disable</tunable>
+      <value>default</value>
+    </item>
+  </sysctl>
+  <system>
+    <optimization>normal</optimization>
+    <hostname>fw-br9</hostname>
+    <domain>esempio.example</domain>
+    <dnsallowoverride>1</dnsallowoverride>
+    <dnsserver>10.10.100.53</dnsserver>
+    <group>
+      <name>admins</name>
+      <description>System Administrators</description>
+      <scope>system</scope>
+      <gid>1999</gid>
+      <member>0</member>
+      <priv>page-all</priv>
+    </group>
+    <user>
+      <name>root</name>
+      <descr>System Administrator</descr>
+      <scope>system</scope>
+      <groupname>admins</groupname>
+      <password>$2y$10$ESEMPIO.SINTETICO.NON.REALE.fw-br9.root.ESEMPIOSINTETICO</password>
+      <uid>0</uid>
+    </user>
+    <timezone>Europe/Rome</timezone>
+    <timeservers>0.opnsense.pool.ntp.org</timeservers>
+    <webgui>
+      <protocol>https</protocol>
+      <ssl-certref>6560b1c2d3e4f</ssl-certref>
+      <port/>
+      <ssl-ciphers/>
+      <interfaces/>
+      <compression/>
+    </webgui>
+    <usevirtualterminal>1</usevirtualterminal>
+    <disablenatreflection>yes</disablenatreflection>
+    <ssh>
+      <group>admins</group>
+      <noauto>1</noauto>
+      <interfaces/>
+      <kex/>
+      <ciphers/>
+      <macs/>
+      <keys/>
+      <keysig/>
+      <enabled>enabled</enabled>
+      <passwordauth>0</passwordauth>
+      <permitrootlogin>1</permitrootlogin>
+    </ssh>
+    <firmware version="1.0.1">
+      <mirror/>
+      <flavour/>
+      <plugins>os-lldpd</plugins>
+      <type/>
+      <subscription/>
+      <reboot>0</reboot>
+    </firmware>
+    <language>it_IT</language>
+  </system>
+  <interfaces>
+    <wan>
+      <enable>1</enable>
+      <if>igc0</if>
+      <descr>WAN</descr>
+      <mtu/>
+      <ipaddr>192.0.2.130</ipaddr>
+      <subnet>29</subnet>
+      <gateway>WAN_GW</gateway>
+      <blockpriv>1</blockpriv>
+      <spoofmac/>
+    </wan>
+    <lan>
+      <enable>1</enable>
+      <if>igc1</if>
+      <descr>LAN</descr>
+      <ipaddr>10.29.10.1</ipaddr>
+      <subnet>24</subnet>
+      <spoofmac/>
+    </lan>
+    <opt1>
+      <enable>1</enable>
+      <if>vlan01</if>
+      <descr>OSPITI</descr>
+      <ipaddr>10.29.20.1</ipaddr>
+      <subnet>24</subnet>
+      <spoofmac/>
+    </opt1>
+    <opt2>
+      <enable>1</enable>
+      <if>igc2</if>
+      <descr>DMZ</descr>
+      <ipaddr>10.29.30.1</ipaddr>
+      <subnet>24</subnet>
+      <spoofmac/>
+    </opt2>
+    <lo0>
+      <internal_dynamic>1</internal_dynamic>
+      <descr>Loopback</descr>
+      <enable>1</enable>
+      <if>lo0</if>
+      <ipaddr>127.0.0.1</ipaddr>
+      <subnet>8</subnet>
+      <type>none</type>
+      <virtual>1</virtual>
+    </lo0>
+  </interfaces>
+  <vlans version="1.0.0">
+    <vlan uuid="3f6a1c20-0000-4000-8000-000000000101">
+      <if>igc1</if>
+      <tag>20</tag>
+      <pcp>0</pcp>
+      <proto/>
+      <descr>Ospiti</descr>
+      <vlanif>vlan01</vlanif>
+    </vlan>
+  </vlans>
+  <ifgroups version="1.0.0">
+    <ifgroupentry uuid="3f6a1c20-0000-4000-8000-000000000111">
+      <ifname>INTERNE</ifname>
+      <members>lan,opt2</members>
+      <nogroup>0</nogroup>
+      <sequence>0</sequence>
+      <descr>Uffici e DMZ</descr>
+    </ifgroupentry>
+  </ifgroups>
+  <staticroutes version="1.0.0">
+    <route uuid="3f6a1c20-0000-4000-8000-000000000121">
+      <network>10.29.40.0/24</network>
+      <gateway>LAB_GW</gateway>
+      <descr>Laboratorio dietro il router</descr>
+      <disabled>0</disabled>
+    </route>
+  </staticroutes>
+  <snmpd>
+    <syslocation>Filiale 9 - armadio di rete</syslocation>
+    <syscontact>it@esempio.example</syscontact>
+    <rocommunity>ESEMPIO-RO</rocommunity>
+  </snmpd>
+  <nat>
+    <outbound>
+      <mode>automatic</mode>
+    </outbound>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000201">
+      <protocol>tcp</protocol>
+      <interface>wan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <descr>Web pubblico della filiale</descr>
+      <tag/>
+      <tagged/>
+      <poolopts/>
+      <associated-rule-id>3f6a1c20-0000-4000-8000-000000000301</associated-rule-id>
+      <target>SRV_WEB01_BR9</target>
+      <local-port>443</local-port>
+      <source>
+        <any>1</any>
+      </source>
+      <destination>
+        <network>wanip</network>
+        <port>443</port>
+      </destination>
+    </rule>
+  </nat>
+  <filter>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000300">
+      <type>block</type>
+      <interface>opt1</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <descr>DNS esterno degli ospiti</descr>
+      <direction>in</direction>
+      <floating>yes</floating>
+      <quick>0</quick>
+      <protocol>udp</protocol>
+      <source>
+        <any>1</any>
+      </source>
+      <destination>
+        <any>1</any>
+        <port>53</port>
+      </destination>
+      <log>1</log>
+    </rule>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000302">
+      <type>pass</type>
+      <interface>INTERNE</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <descr>Ping tra le reti interne</descr>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>icmp</protocol>
+      <icmptype>echoreq</icmptype>
+      <source>
+        <any>1</any>
+      </source>
+      <destination>
+        <any>1</any>
+      </destination>
+    </rule>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000301">
+      <type>pass</type>
+      <interface>wan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <descr>NAT Web pubblico della filiale</descr>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <any>1</any>
+      </source>
+      <destination>
+        <address>SRV_WEB01_BR9</address>
+        <port>443</port>
+      </destination>
+      <log>1</log>
+      <associated-rule-id>3f6a1c20-0000-4000-8000-000000000201</associated-rule-id>
+    </rule>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000303">
+      <type>pass</type>
+      <interface>lan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <descr>Uffici verso la sede</descr>
+      <direction>in</direction>
+      <quick>1</quick>
+      <source>
+        <network>lan</network>
+      </source>
+      <destination>
+        <address>RETI_SEDE</address>
+      </destination>
+      <log>1</log>
+    </rule>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000304">
+      <type>pass</type>
+      <interface>lan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <descr>Uffici verso Internet</descr>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <network>lan</network>
+      </source>
+      <destination>
+        <any>1</any>
+        <port>PORTE_WEB</port>
+      </destination>
+    </rule>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000305">
+      <type>pass</type>
+      <interface>lan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <descr>Uffici verso il web</descr>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <network>lan</network>
+      </source>
+      <destination>
+        <address>SRV_WEB01_BR9</address>
+        <port>443</port>
+      </destination>
+    </rule>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000306">
+      <type>pass</type>
+      <interface>lan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <descr>DNS degli uffici</descr>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>udp</protocol>
+      <source>
+        <network>lan</network>
+      </source>
+      <destination>
+        <any>1</any>
+        <port>53</port>
+      </destination>
+    </rule>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000307">
+      <type>pass</type>
+      <interface>lan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <descr>Prova FTP</descr>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <network>lan</network>
+      </source>
+      <destination>
+        <any>1</any>
+        <port>21</port>
+      </destination>
+      <disabled>1</disabled>
+    </rule>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000308">
+      <type>pass</type>
+      <interface>opt1</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <descr>Ospiti verso Internet</descr>
+      <direction>in</direction>
+      <quick>1</quick>
+      <protocol>tcp</protocol>
+      <source>
+        <network>opt1</network>
+      </source>
+      <destination>
+        <address>RFC1918</address>
+        <not>1</not>
+        <port>PORTE_WEB</port>
+      </destination>
+    </rule>
+    <rule uuid="3f6a1c20-0000-4000-8000-000000000309">
+      <type>pass</type>
+      <interface>enc0</interface>
+      <ipprotocol>inet</ipprotocol>
+      <statetype>keep state</statetype>
+      <descr>Sede verso gli uffici</descr>
+      <direction>in</direction>
+      <quick>1</quick>
+      <source>
+        <address>RETI_SEDE</address>
+      </source>
+      <destination>
+        <network>lan</network>
+      </destination>
+      <log>1</log>
+    </rule>
+  </filter>
+  <unbound>
+    <enable>1</enable>
+  </unbound>
+  <syslog>
+    <reverse/>
+  </syslog>
+  <cert uuid="3f6a1c20-0000-4000-8000-000000000401">
+    <refid>6560b1c2d3e4f</refid>
+    <descr>Web GUI TLS certificate</descr>
+    <crt>RVNFTVBJTyBTSU5URVRJQ08gLSBOT04gUkVBTEUgLSBjZXJ0aWZpY2F0byBkaSBmdy1icjk=</crt>
+    <prv>RVNFTVBJTyBTSU5URVRJQ08gLSBOT04gUkVBTEUgLSBjaGlhdmUgZGkgZnctYnI5</prv>
+  </cert>
+  <OPNsense>
+    <Firewall>
+      <Alias version="1.0.1">
+        <geoip>
+          <url/>
+        </geoip>
+        <aliases>
+          <alias uuid="3f6a1c20-0000-4000-8000-000000000501">
+            <enabled>1</enabled>
+            <name>SRV_WEB01_BR9</name>
+            <type>host</type>
+            <proto/>
+            <interface/>
+            <counters>0</counters>
+            <updatefreq/>
+            <content>10.29.30.10</content>
+            <categories/>
+            <description>Server web della filiale</description>
+          </alias>
+          <alias uuid="3f6a1c20-0000-4000-8000-000000000502">
+            <enabled>1</enabled>
+            <name>SRV_WEB01_BR9_BIS</name>
+            <type>host</type>
+            <proto/>
+            <interface/>
+            <counters>0</counters>
+            <updatefreq/>
+            <content>10.29.30.10</content>
+            <categories/>
+            <description>Copia rimasta da una prova</description>
+          </alias>
+          <alias uuid="3f6a1c20-0000-4000-8000-000000000503">
+            <enabled>1</enabled>
+            <name>RETI_SEDE</name>
+            <type>network</type>
+            <proto/>
+            <interface/>
+            <counters>0</counters>
+            <updatefreq/>
+            <content>10.10.0.0/16</content>
+            <categories/>
+            <description>Reti della sede</description>
+          </alias>
+          <alias uuid="3f6a1c20-0000-4000-8000-000000000504">
+            <enabled>1</enabled>
+            <name>RFC1918</name>
+            <type>network</type>
+            <proto/>
+            <interface/>
+            <counters>0</counters>
+            <updatefreq/>
+            <content>10.0.0.0/8
+172.16.0.0/12
+192.168.0.0/16</content>
+            <categories/>
+            <description>Reti private</description>
+          </alias>
+          <alias uuid="3f6a1c20-0000-4000-8000-000000000505">
+            <enabled>1</enabled>
+            <name>RETE_VECCHIA_BR9</name>
+            <type>network</type>
+            <proto/>
+            <interface/>
+            <counters>0</counters>
+            <updatefreq/>
+            <content>10.29.90.0/24</content>
+            <categories/>
+            <description>Magazzino dismesso</description>
+          </alias>
+          <alias uuid="3f6a1c20-0000-4000-8000-000000000506">
+            <enabled>1</enabled>
+            <name>PORTE_WEB</name>
+            <type>port</type>
+            <proto/>
+            <interface/>
+            <counters>0</counters>
+            <updatefreq/>
+            <content>80
+443</content>
+            <categories/>
+            <description>HTTP e HTTPS</description>
+          </alias>
+          <alias uuid="3f6a1c20-0000-4000-8000-000000000507">
+            <enabled>1</enabled>
+            <name>BLOCCATI_GEO</name>
+            <type>geoip</type>
+            <proto>IPv4</proto>
+            <interface/>
+            <counters>0</counters>
+            <updatefreq/>
+            <content>AQ</content>
+            <categories/>
+            <description>Paesi da cui non si accetta traffico</description>
+          </alias>
+        </aliases>
+      </Alias>
+      <Filter version="1.0.4">
+        <rules>
+          <rule uuid="3f6a1c20-0000-4000-8000-000000000601">
+            <enabled>1</enabled>
+            <statetype>keep</statetype>
+            <sequence>10</sequence>
+            <action>block</action>
+            <quick>1</quick>
+            <interfacenot>0</interfacenot>
+            <interface>wan</interface>
+            <direction>in</direction>
+            <ipprotocol>inet</ipprotocol>
+            <protocol>any</protocol>
+            <source_net>BLOCCATI_GEO</source_net>
+            <source_not>0</source_not>
+            <source_port/>
+            <destination_net>any</destination_net>
+            <destination_not>0</destination_not>
+            <destination_port/>
+            <gateway/>
+            <log>1</log>
+            <categories/>
+            <description>Blocco paesi</description>
+          </rule>
+        </rules>
+        <snatrules/>
+        <npt/>
+        <onetoone/>
+      </Filter>
+    </Firewall>
+    <Gateways version="1.0.0">
+      <gateway_item uuid="3f6a1c20-0000-4000-8000-000000000701">
+        <disabled>0</disabled>
+        <name>WAN_GW</name>
+        <descr>Provider fibra</descr>
+        <interface>wan</interface>
+        <ipprotocol>inet</ipprotocol>
+        <gateway>192.0.2.129</gateway>
+        <defaultgw>1</defaultgw>
+        <fargw>0</fargw>
+        <monitor_disable>1</monitor_disable>
+        <monitor_noroute>0</monitor_noroute>
+        <monitor/>
+        <force_down>0</force_down>
+        <priority>255</priority>
+        <weight>1</weight>
+      </gateway_item>
+      <gateway_item uuid="3f6a1c20-0000-4000-8000-000000000702">
+        <disabled>0</disabled>
+        <name>LAB_GW</name>
+        <descr>Router del laboratorio</descr>
+        <interface>lan</interface>
+        <ipprotocol>inet</ipprotocol>
+        <gateway>10.29.10.254</gateway>
+        <defaultgw>0</defaultgw>
+        <fargw>0</fargw>
+        <monitor_disable>1</monitor_disable>
+        <monitor_noroute>0</monitor_noroute>
+        <monitor/>
+        <force_down>0</force_down>
+        <priority>255</priority>
+        <weight>1</weight>
+      </gateway_item>
+    </Gateways>
+    <IPsec version="1.0.3">
+      <general>
+        <enabled>1</enabled>
+        <preferred_oldsa>0</preferred_oldsa>
+        <disablevpnrules>0</disablevpnrules>
+      </general>
+      <preSharedKeys>
+        <preSharedKey uuid="3f6a1c20-0000-4000-8000-000000000801">
+          <ident>192.0.2.130</ident>
+          <remote_ident>203.0.113.2</remote_ident>
+          <keyType>PSK</keyType>
+          <Key>ESEMPIO-SINTETICO-NON-REALE-fw-br9-vpn-sede</Key>
+          <description>VPN-SEDE</description>
+        </preSharedKey>
+      </preSharedKeys>
+    </IPsec>
+    <Swanctl version="1.0.0">
+      <Connections>
+        <Connection uuid="3f6a1c20-0000-4000-8000-000000000901">
+          <enabled>1</enabled>
+          <proposals>aes256-sha256-modp2048</proposals>
+          <unique>no</unique>
+          <aggressive>0</aggressive>
+          <version>2</version>
+          <mobike>1</mobike>
+          <local_addrs>192.0.2.130</local_addrs>
+          <local_port/>
+          <remote_addrs>203.0.113.2</remote_addrs>
+          <remote_port/>
+          <encap>0</encap>
+          <reauth_time/>
+          <rekey_time>28800</rekey_time>
+          <over_time/>
+          <dpd_delay>10</dpd_delay>
+          <dpd_timeout/>
+          <pools/>
+          <send_certreq>1</send_certreq>
+          <send_cert/>
+          <keyingtries/>
+          <description>VPN-SEDE</description>
+        </Connection>
+      </Connections>
+      <locals>
+        <local uuid="3f6a1c20-0000-4000-8000-000000000911">
+          <enabled>1</enabled>
+          <connection>3f6a1c20-0000-4000-8000-000000000901</connection>
+          <round>0</round>
+          <auth>psk</auth>
+          <id>192.0.2.130</id>
+          <eap_id/>
+          <certs/>
+          <pubkeys/>
+          <description/>
+        </local>
+      </locals>
+      <remotes>
+        <remote uuid="3f6a1c20-0000-4000-8000-000000000921">
+          <enabled>1</enabled>
+          <connection>3f6a1c20-0000-4000-8000-000000000901</connection>
+          <round>0</round>
+          <auth>psk</auth>
+          <id>203.0.113.2</id>
+          <eap_id/>
+          <groups/>
+          <certs/>
+          <cacerts/>
+          <pubkeys/>
+          <description/>
+        </remote>
+      </remotes>
+      <children>
+        <child uuid="3f6a1c20-0000-4000-8000-000000000931">
+          <enabled>1</enabled>
+          <connection>3f6a1c20-0000-4000-8000-000000000901</connection>
+          <reqid/>
+          <esp_proposals>aes256-sha256-modp2048</esp_proposals>
+          <sha256_96>0</sha256_96>
+          <start_action>start</start_action>
+          <close_action>none</close_action>
+          <dpd_action>clear</dpd_action>
+          <mode>tunnel</mode>
+          <policies>1</policies>
+          <local_ts>10.29.10.0/24</local_ts>
+          <remote_ts>10.10.0.0/16</remote_ts>
+          <rekey_time>3600</rekey_time>
+          <description>Uffici verso la sede</description>
+        </child>
+      </children>
+      <Pools/>
+      <VTIs/>
+      <SPDs/>
+    </Swanctl>
+    <lldpd>
+      <general>
+        <enabled>1</enabled>
+        <cdp>0</cdp>
+        <interface>lan,opt2</interface>
+      </general>
+    </lldpd>
+    <wireguard>
+      <general version="0.0.1">
+        <enabled>0</enabled>
+      </general>
+      <server version="1.0.0">
+        <servers/>
+      </server>
+      <client version="1.0.0">
+        <clients/>
+      </client>
+    </wireguard>
+  </OPNsense>
+</opnsense>

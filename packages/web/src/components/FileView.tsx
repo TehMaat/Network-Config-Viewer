@@ -439,7 +439,12 @@ function TextView({
           mt="sm"
           data-testid="encrypted-alert"
         >
-          {t('encrypted.message')}
+          {t(
+            effective.os.value === 'pfsense' || effective.os.value === 'opnsense'
+              ? 'encrypted.messageXml'
+              : 'encrypted.message',
+            { os: t(`os.${effective.os.value}`) },
+          )}
         </Alert>
       )}
       {entry.diagnostics.length > 0 && (

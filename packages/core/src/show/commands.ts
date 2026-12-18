@@ -112,6 +112,35 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     ],
   },
   { id: 'show bgp summary', words: [['show', 'bgp', 'summary']] },
+  // pfSense and OPNsense (#60): the FreeBSD shell.
+  { id: 'cat /etc/version', words: [['cat', '/etc/version']] },
+  { id: 'opnsense-version', words: [['opnsense-version']] },
+  {
+    id: 'netstat -rn',
+    words: [
+      ['netstat', '-rn'],
+      ['netstat', '-nr'],
+      ['netstat', '-4rn'],
+      ['netstat', '-rn4'],
+      ['netstat', '-rn', '-f', 'inet'],
+    ],
+  },
+  { id: 'ifconfig', words: [['ifconfig'], ['ifconfig', '-a']] },
+  {
+    id: 'swanctl --list-sas',
+    words: [
+      ['swanctl', '--list-sas'],
+      ['swanctl', '-l'],
+    ],
+  },
+  {
+    id: 'arp -an',
+    words: [
+      ['arp', '-an'],
+      ['arp', '-na'],
+      ['arp', '-a'],
+    ],
+  },
 ];
 
 /** The canonical command for a command as typed, or undefined when no reader knows it. */

@@ -40,8 +40,10 @@ export function InterfacesView({
   );
   const iface = model.interfaces.find((i) => i.name === selected) ?? null;
   const { state } = useDeviceView();
-  // Interfaces named for the rules (ASA nameif), with a security level.
+  // Interfaces named for the rules (ASA nameif, the interfaces of pfSense), with a security
+  // level on the ASA.
   const nameif = model.interfaces.some((i) => i.nameif !== undefined);
+  const security = model.interfaces.some((i) => i.securityLevel !== undefined);
 
   const columns = useMemo<ColumnDef<Interface, unknown>[]>(
     () => [
@@ -59,14 +61,18 @@ export function InterfacesView({
         ? [
             {
               id: 'nameif',
-              header: t('interfaces.col.nameif'),
+              header: t(security ? 'interfaces.col.nameif' : 'interfaces.col.logicalName'),
               accessorFn: (i: Interface) => i.nameif ?? '',
             } as ColumnDef<Interface, unknown>,
-            {
-              id: 'security',
-              header: t('interfaces.col.securityLevel'),
-              accessorFn: (i: Interface) => i.securityLevel ?? null,
-            } as ColumnDef<Interface, unknown>,
+            ...(security
+              ? [
+                  {
+                    id: 'security',
+                    header: t('interfaces.col.securityLevel'),
+                    accessorFn: (i: Interface) => i.securityLevel ?? null,
+                  } as ColumnDef<Interface, unknown>,
+                ]
+              : []),
           ]
         : [
             {
@@ -196,7 +202,7 @@ export function InterfacesView({
         cell: (c) => <SourceButton src={c.row.original.src} />,
       },
     ],
-    [t, zoneOf, model, state, nameif],
+    [t, zoneOf, model, state, nameif, security],
   );
 
   return (

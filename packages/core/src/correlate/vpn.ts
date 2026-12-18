@@ -86,7 +86,7 @@ export function findTunnels(
           },
         ];
         const target = tunnelTarget(d, t, byKey, index);
-        const stateA = tunnelState(d.key, tunnelLive(t.name, d.state, ctx.name).instances);
+        const stateA = tunnelState(d.key, tunnelLive(t, d.state, ctx.name).instances);
         if (stateA?.status === 'up') {
           sources.push({ kind: 'tunnel-state', device: d.key, evidence: stateA.evidence });
         }
@@ -132,7 +132,7 @@ export function findTunnels(
         }
         let stateB: EndState | undefined;
         if (peer) {
-          let instances = tunnelLive(peer.name, e.state, target.context).instances;
+          let instances = tunnelLive(peer, e.state, target.context).instances;
           // A dial-up tunnel has one instance per peer: the one of this side by its address.
           if (peer.type === 'dynamic')
             instances = instances.filter((x) => !!a.ip && x.remote === a.ip);

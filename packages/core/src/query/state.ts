@@ -2,7 +2,7 @@
 // MAC addresses follow the rules decided in #6.
 
 import { normalizeInterfaceName } from '../model/names';
-import type { DeviceModel, Interface } from '../model/types';
+import type { DeviceModel, Interface, IpsecTunnel } from '../model/types';
 import type {
   ArpEntry,
   DeviceState,
@@ -119,10 +119,21 @@ export function portsWithoutMac(
   return model.interfaces.filter((i) => portLive(i, state).noMac).map((i) => i.name);
 }
 
-/** The real state of a FortiGate tunnel: dial-up tunnels have one instance per peer. */
-export function tunnelLive(name: string, state: DeviceState | null | undefined, context?: string) {
+/**
+ * The real state of a tunnel, by its name or by the name the shows give it: dial-up tunnels of
+ * a FortiGate have one instance per peer.
+ */
+export function tunnelLive(
+  tunnel: string | Pick<IpsecTunnel, 'name' | 'stateName'>,
+  state: DeviceState | null | undefined,
+  context?: string,
+) {
+  const names =
+    typeof tunnel === 'string'
+      ? [tunnel]
+      : [tunnel.name, ...(tunnel.stateName ? [tunnel.stateName] : [])];
   const instances = (state?.tunnels ?? []).filter(
-    (t) => t.name === name && (!context || !t.context || t.context === context),
+    (t) => names.includes(t.name) && (!context || !t.context || t.context === context),
   );
   return {
     instances,

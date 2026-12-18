@@ -57,7 +57,14 @@ export type ShowCommandId =
   | 'show chassis hardware'
   | 'show interfaces terse'
   | 'show security ipsec security-associations'
-  | 'show bgp summary';
+  | 'show bgp summary'
+  // pfSense and OPNsense (#60): commands of the FreeBSD shell.
+  | 'cat /etc/version'
+  | 'opnsense-version'
+  | 'netstat -rn'
+  | 'ifconfig'
+  | 'swanctl --list-sas'
+  | 'arp -an';
 
 /** One command of a file, with the lines of its output. */
 export interface ShowOutput {

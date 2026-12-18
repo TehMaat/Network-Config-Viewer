@@ -147,8 +147,9 @@ describe('Fronts from the NetBox devicetype-library (#43)', () => {
 
   it('has the models of the examples; the families of the Small Business stay generic', () => {
     for (const { hostname, model: m } of inputs) {
-      // A Gaia configuration, an Entities.xml and a Junos "display set" do not say the model.
-      if (m.os === 'gaia' || m.os === 'sfos' || m.os === 'junos') continue;
+      // A Gaia configuration, an Entities.xml, a Junos "display set" and a config.xml do not
+      // say the model.
+      if (['gaia', 'sfos', 'junos', 'pfsense', 'opnsense'].includes(m.os)) continue;
       const generic = /\//.test(m.model ?? '');
       expect(!!deviceType(m.model), `${hostname} ${m.model}`).toBe(!generic);
     }

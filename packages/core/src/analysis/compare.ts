@@ -281,15 +281,16 @@ function comparePolicies(a: LogicalContext, b: LogicalContext, out: ModelChange[
     }
     // A rule written as a line moves its ID with the lines before it: only its place counts.
     // Check Point rules are numbered by their place and their text is made from the fields.
-    const fields =
-      byLine || byName
-        ? fieldChanges({ ...p, id: undefined }, { ...q, id: undefined })
-        : p.label !== undefined || q.label !== undefined
-          ? fieldChanges(
-              { ...p, id: undefined, label: undefined, text: undefined },
-              { ...q, id: undefined, label: undefined, text: undefined },
-            )
-          : fieldChanges(p, q);
+    const positional =
+      byLine || byName || (useUuid && a.policyIdentity === 'uuid' && b.policyIdentity === 'uuid');
+    const fields = positional
+      ? fieldChanges({ ...p, id: undefined }, { ...q, id: undefined })
+      : p.label !== undefined || q.label !== undefined
+        ? fieldChanges(
+            { ...p, id: undefined, label: undefined, text: undefined },
+            { ...q, id: undefined, label: undefined, text: undefined },
+          )
+        : fieldChanges(p, q);
     if (!kept.has(key(p))) {
       fields.unshift({ field: 'position', before: String(p.order), after: String(q.order) });
     }

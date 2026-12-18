@@ -77,13 +77,13 @@ export function VpnView({ context }: { context: LogicalContext }) {
               id: 'live',
               header: t('vpn.col.live'),
               accessorFn: (x: IpsecTunnel) => {
-                const live = tunnelLive(x.name, state, context.name);
+                const live = tunnelLive(x, state, context.name);
                 return live.instances.length === 0
                   ? ''
                   : t('vpn.liveCount', { up: live.up, down: live.down });
               },
               cell: (c: { row: { original: IpsecTunnel } }) => {
-                const live = tunnelLive(c.row.original.name, state, context.name);
+                const live = tunnelLive(c.row.original, state, context.name);
                 if (live.instances.length === 0) return null;
                 return (
                   <Badge
@@ -131,7 +131,7 @@ export function VpnView({ context }: { context: LogicalContext }) {
 function TunnelDetail({ tunnel, contextName }: { tunnel: IpsecTunnel; contextName: string }) {
   const { t } = useTranslation();
   const { state, peers } = useDeviceView();
-  const live = tunnelLive(tunnel.name, state, contextName);
+  const live = tunnelLive(tunnel, state, contextName);
   const flag = (value: boolean) => (value ? t('routing.yes') : t('routing.no'));
   const rows: [string, React.ReactNode][] = [
     [
