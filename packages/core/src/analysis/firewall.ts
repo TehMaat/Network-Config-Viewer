@@ -82,7 +82,8 @@ export type LookupNoteCode =
   | 'policy-route-maybe'
   | 'sdwan-rule-maybe'
   | 'sdwan-choice'
-  | 'vip-port';
+  | 'vip-port'
+  | 'nat-port';
 
 export interface LookupNote {
   code: LookupNoteCode;
@@ -92,6 +93,8 @@ export interface LookupNote {
 export type FirewallDecision =
   | { kind: 'policy'; policy: FirewallPolicy }
   | { kind: 'implicit-deny' }
+  /** No rule matches and the default policy permits everything (Junos "permit-all"). */
+  | { kind: 'implicit-accept' }
   | { kind: 'intrazone'; zone: string }
   | { kind: 'local-in'; interface: string }
   | { kind: 'local-out'; interface: string }
@@ -128,7 +131,7 @@ export interface FirewallLookup {
    * "identity" when the rule keeps the address as it is.
    */
   nat?: {
-    destination?: { rule: NatRule; destination: string; identity?: boolean };
+    destination?: { rule: NatRule; destination: string; identity?: boolean; port?: number };
     source?: { rule: NatRule; address?: string; identity?: boolean };
   };
   /** The policies evaluated, in order, up to the one that decides. */
@@ -688,6 +691,41 @@ function translate(
   return a === null || b === null ? null : b + (ip - a);
 }
 
+/**
+ * Whether the original service of a NAT rule holds the flow. A service that is not an object
+ * of the context (ASA "tcp 443") does not restrict the rule here.
+ */
+function natServiceTri(
+  rule: NatRule,
+  ctx: LogicalContext,
+  protocol: number | undefined,
+  port: number | undefined,
+): Tri {
+  if (!rule.originalService) return 'yes';
+  const services = resolveService(rule.originalService, ctx);
+  if (services.length === 0) return 'yes';
+  if (protocol === undefined) return 'maybe';
+  return anyOf(services.map((s) => serviceTri(s, protocol, port, undefined).result));
+}
+
+/** The port a NAT rule gives to the destination (Junos pool "port", Sophos service): one port. */
+function natPort(rule: NatRule, ctx: LogicalContext, protocol: number | undefined) {
+  if (!rule.translatedService) return undefined;
+  const s = resolveService(rule.translatedService, ctx)[0];
+  if (!s) return undefined;
+  const list = protocol === 17 ? s.udp : s.tcp;
+  const range = list[0]?.dst;
+  return range && range.low === range.high ? range.low : undefined;
+}
+
+export interface DestinationNatHit {
+  rule: NatRule;
+  destination: number;
+  identity?: boolean;
+  /** The new destination port, when the rule changes it. */
+  port?: number;
+}
+
 /** The NAT rule that changes the destination before the rules, and the new destination. */
 export function destinationNat(
   ctx: LogicalContext,
@@ -695,13 +733,18 @@ export function destinationNat(
   source: number,
   destination: number,
   ingress: readonly string[],
-): { rule: NatRule; destination: number; identity?: boolean } | null {
+  protocol?: number,
+  port?: number,
+): DestinationNatHit | null {
   const rules = [...(ctx.natRules ?? [])]
     .filter((r) => r.enabled)
     .sort((a, b) => a.order - b.order);
   for (const rule of rules) {
     // Sophos linked NAT only translates the source of what its firewall rule accepts.
     if (rule.linkedPolicy) continue;
+    // Junos source NAT: it never translates the destination.
+    if (rule.direction === 'source') continue;
+    if (natServiceTri(rule, ctx, protocol, port) === 'no') continue;
     // The reverse of a static translation of the source: the mapped address is reached.
     if (
       rule.type === 'static' &&
@@ -731,7 +774,9 @@ export function destinationNat(
         rule.translatedDestination,
         ctx,
       );
-      if (real !== null) return { rule, destination: real };
+      const newPort = natPort(rule, ctx, protocol);
+      if (real !== null)
+        return { rule, destination: real, ...(newPort !== undefined ? { port: newPort } : {}) };
     }
   }
   return null;
@@ -757,6 +802,8 @@ export function sourceNat(
     .sort((a, b) => a.order - b.order);
   for (const rule of rules) {
     if (rule.linkedPolicy && rule.linkedPolicy !== policy?.name) continue;
+    // Junos destination NAT: it never translates the source.
+    if (rule.direction === 'destination') continue;
     // One rule per connection: a rule that translates the destination would have done it.
     if (ctx.natOneRule && rule.translatedDestination) continue;
     if (!natInterface(rule.realInterface, ingress, ctx)) continue;
@@ -903,7 +950,15 @@ export function lookupFirewall(
   const vipHit = findVip(ctx, originalDestination, flow.protocol, flow.port, ingress.interfaces);
   const natHit = vipHit
     ? null
-    : destinationNat(ctx, model, source, originalDestination, ingress.interfaces);
+    : destinationNat(
+        ctx,
+        model,
+        source,
+        originalDestination,
+        ingress.interfaces,
+        flow.protocol,
+        flow.port,
+      );
   const destination = vipHit ? vipHit.mapped : natHit ? natHit.destination : originalDestination;
   const nat: NonNullable<FirewallLookup['nat']> = {};
   if (natHit) {
@@ -911,15 +966,18 @@ export function lookupFirewall(
       rule: natHit.rule,
       destination: intToIp(natHit.destination),
       ...(natHit.identity ? { identity: true } : {}),
+      ...(natHit.port !== undefined ? { port: natHit.port } : {}),
     };
   }
   const withNat = () => (nat.destination || nat.source ? { nat } : {});
   // A flow out of a policy-based tunnel with a zone comes in from the tunnel (Sophos VPN zone).
   const fromTunnel = zoneTunnel(ctx, ingress.interfaces, destination, source);
   if (fromTunnel) ingress = { ...ingress, interfaces: [fromTunnel] };
-  const port = vipHit?.port ?? flow.port;
+  const port = vipHit?.port ?? natHit?.port ?? flow.port;
   if (vipHit && vipHit.port !== undefined && vipHit.port !== flow.port)
     notes.push({ code: 'vip-port', names: [String(flow.port), String(vipHit.port)] });
+  if (natHit?.port !== undefined && natHit.port !== flow.port)
+    notes.push({ code: 'nat-port', names: [String(flow.port), String(natHit.port)] });
   const vip = vipHit
     ? {
         vip: vipHit.vip,
@@ -1080,7 +1138,11 @@ export function lookupFirewall(
         egress.interfaces.length > 0 &&
         [...ingress.interfaces, ...egress.interfaces].every((i) => z.interfaces.includes(i)),
     );
-    decision = zone ? { kind: 'intrazone', zone: zone.name } : { kind: 'implicit-deny' };
+    decision = zone
+      ? { kind: 'intrazone', zone: zone.name }
+      : ctx.implicit === 'accept'
+        ? { kind: 'implicit-accept' }
+        : { kind: 'implicit-deny' };
   }
   if (verdictOf(decision) === 'accept' && outbound.length > 0) {
     const bound = outbound.filter(
@@ -1165,6 +1227,7 @@ function verdictOf(decision: FirewallDecision): Verdict {
     case 'policy':
       return decision.policy.action === 'deny' ? 'deny' : 'accept';
     case 'intrazone':
+    case 'implicit-accept':
       return 'accept';
     case 'security-level':
       return decision.pass === null ? 'unknown' : decision.pass ? 'accept' : 'deny';

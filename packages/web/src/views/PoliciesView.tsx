@@ -129,7 +129,9 @@ export function PoliciesView({
 
   // Rules written as lines (ASA access lists): the access list instead of the name.
   const layered = (context.layers?.length ?? 0) > 0;
-  const lineRules = !layered && context.policies.some((p) => p.ruleset);
+  // Junos: rules known by their name, in the rulebase of a pair of zones or the global one.
+  const byName = context.policyIdentity === 'name';
+  const lineRules = !layered && !byName && context.policies.some((p) => p.ruleset);
   const sectioned = layered || context.policies.some((p) => p.section);
   const data = useMemo(() => {
     let rows = context.policies;
@@ -205,11 +207,20 @@ export function PoliciesView({
             } as ColumnDef<FirewallPolicy, unknown>,
           ]
         : [
+            ...(byName
+              ? [
+                  {
+                    id: 'ruleset',
+                    header: t('policies.col.ruleset'),
+                    accessorFn: (p: FirewallPolicy) => p.ruleset ?? '',
+                  } as ColumnDef<FirewallPolicy, unknown>,
+                ]
+              : []),
             {
               id: 'name',
               header: t('policies.col.name'),
               accessorFn: (p: FirewallPolicy) => p.name ?? '',
-            },
+            } as ColumnDef<FirewallPolicy, unknown>,
           ]),
       // Check Point rules have no interfaces: the columns would only say "any".
       ...(mode === 'list' && !layered
@@ -327,7 +338,20 @@ export function PoliciesView({
     ],
     // warningsOf reads warnings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, mode, matches, warnings, marks, lookup, steps, decided, layered, lineRules, sectioned],
+    [
+      t,
+      mode,
+      matches,
+      warnings,
+      marks,
+      lookup,
+      steps,
+      decided,
+      layered,
+      lineRules,
+      byName,
+      sectioned,
+    ],
   );
 
   const policy = context.policies.find((p) => p.id === selected) ?? null;
@@ -394,7 +418,9 @@ export function PoliciesView({
               ? 'policies.orderHelpAcl'
               : context.ruleDestination === 'original'
                 ? 'policies.orderHelpOriginal'
-                : 'policies.orderHelp',
+                : byName
+                  ? 'policies.orderHelpZones'
+                  : 'policies.orderHelp',
         )}
       </Text>
       <DataTable

@@ -1,0 +1,128 @@
+admin@FW-BR7> show version
+Hostname: FW-BR7
+Model: srx340
+Junos: 22.4R3-S2.11
+JUNOS Software Release [22.4R3-S2.11]
+
+admin@FW-BR7> show chassis hardware
+Hardware inventory:
+Item             Version  Part number  Serial number     Description
+Chassis                                CV0000AA0071      SRX340
+Routing Engine   REV 0x10 650-065041   CV0000AA0072      RE-SRX340
+FPC 0                                                    FPC
+  PIC 0                                                  8xGE,8xGE SFP Base PIC
+Power Supply 0
+
+admin@FW-BR7> show interfaces terse
+Interface               Admin Link Proto    Local                 Remote
+ge-0/0/0                up    up
+ge-0/0/0.0              up    up   inet     192.0.2.98/29
+gr-0/0/0                up    up
+ip-0/0/0                up    up
+lsq-0/0/0               up    up
+lt-0/0/0                up    up
+mt-0/0/0                up    up
+sp-0/0/0                up    up
+sp-0/0/0.0              up    up   inet
+                                   inet6
+sp-0/0/0.16383          up    up   inet
+ge-0/0/1                up    up
+ge-0/0/1.0              up    up   inet     10.27.10.1/24
+ge-0/0/2                up    up
+ge-0/0/2.20             up    up   inet     10.27.20.1/24
+ge-0/0/2.32767          up    up
+ge-0/0/3                up    up
+ge-0/0/3.0              up    up   aenet    --> ae0.0
+ge-0/0/4                up    up
+ge-0/0/4.0              up    up   aenet    --> ae0.0
+ge-0/0/5                down  down
+ge-0/0/6                up    down
+ge-0/0/7                up    down
+ae0                     up    up
+ae0.0                   up    up   inet     10.27.30.1/24
+fxp0                    up    up
+fxp0.0                  up    up   inet     10.27.99.2/24
+lo0                     up    up
+lo0.0                   up    up   inet     10.27.255.1         --> 0/0
+st0                     up    up
+st0.0                   up    up   inet
+
+admin@FW-BR7> show route
+
+inet.0: 13 destinations, 13 routes (13 active, 0 holddown, 0 hidden)
++ = Active Route, - = Last Active, * = Both
+
+0.0.0.0/0          *[Static/5] 41d 03:12:44
+                    >  to 192.0.2.97 via ge-0/0/0.0
+10.10.0.0/16       *[Static/5] 2d 01:33:10
+                    >  via st0.0
+10.27.10.0/24      *[Direct/0] 41d 03:12:50
+                    >  via ge-0/0/1.0
+10.27.10.1/32      *[Local/0] 41d 03:12:50
+                       Local via ge-0/0/1.0
+10.27.20.0/24      *[Direct/0] 41d 03:12:50
+                    >  via ge-0/0/2.20
+10.27.20.1/32      *[Local/0] 41d 03:12:50
+                       Local via ge-0/0/2.20
+10.27.30.0/24      *[Direct/0] 41d 03:12:48
+                    >  via ae0.0
+10.27.30.1/32      *[Local/0] 41d 03:12:48
+                       Local via ae0.0
+10.27.99.0/24      *[Direct/0] 41d 03:12:52
+                    >  via fxp0.0
+10.27.99.2/32      *[Local/0] 41d 03:12:52
+                       Local via fxp0.0
+10.27.255.1/32     *[Direct/0] 41d 03:12:52
+                    >  via lo0.0
+192.0.2.96/29      *[Direct/0] 41d 03:12:50
+                    >  via ge-0/0/0.0
+192.0.2.98/32      *[Local/0] 41d 03:12:50
+                       Local via ge-0/0/0.0
+
+admin@FW-BR7> show security ipsec security-associations detail
+
+  ID: 131073 Virtual-system: root, VPN Name: VPN-SEDE
+  Local Gateway: 192.0.2.98, Remote Gateway: 203.0.113.2
+  Local Identity: ipv4_subnet(any:0,[0..7]=10.27.10.0/24)
+  Remote Identity: ipv4_subnet(any:0,[0..7]=10.10.0.0/16)
+  Version: IKEv2
+  DF-bit: clear, Copy-Outer-DSCP Disabled, Bind-interface: st0.0
+  Port: 500, Nego#: 1, Fail#: 0, Def-Del#: 0 Flag: 0x600a29
+  Multi-sa, Configured SAs# 1, Negotiated SAs#: 1
+  Tunnel events:
+    Thu Nov 26 2026 08:47:21: IPSec SA negotiation successfully completed (1 times)
+    Thu Nov 26 2026 08:47:21: IKE SA negotiation successfully completed (2 times)
+  Direction: inbound, SPI: 8a1b2c3d, AUX-SPI: 0
+                              , VPN Monitoring: -
+    Hard lifetime: Expires in 2711 seconds
+    Lifesize Remaining:  Unlimited
+    Soft lifetime: Expires in 2132 seconds
+    Mode: Tunnel(0 0), Type: dynamic, State: installed
+    Protocol: ESP, Authentication: hmac-sha256-128, Encryption: aes-cbc (256 bits)
+    Anti-replay service: counter-based enabled, Replay window size: 64
+  Direction: outbound, SPI: 4e5f6a7b, AUX-SPI: 0
+                              , VPN Monitoring: -
+    Hard lifetime: Expires in 2711 seconds
+    Lifesize Remaining:  Unlimited
+    Soft lifetime: Expires in 2132 seconds
+    Mode: Tunnel(0 0), Type: dynamic, State: installed
+    Protocol: ESP, Authentication: hmac-sha256-128, Encryption: aes-cbc (256 bits)
+    Anti-replay service: counter-based enabled, Replay window size: 64
+
+admin@FW-BR7> show lldp neighbors
+Local Interface    Parent Interface    Chassis Id          Port info          System Name
+ge-0/0/1           -                   00:00:5e:00:53:71   Gi1/0/48           SW-BR7-ACC
+ge-0/0/3           ae0                 00:00:5e:00:53:72   Gi1/0/1            SW-BR7-DMZ
+ge-0/0/4           ae0                 00:00:5e:00:53:72   Gi1/0/2            SW-BR7-DMZ
+
+admin@FW-BR7> show arp no-resolve
+MAC Address       Address         Interface                Flags
+00:00:5e:00:53:01 192.0.2.97      ge-0/0/0.0               none
+00:00:5e:00:53:71 10.27.10.2      ge-0/0/1.0               none
+00:00:5e:00:53:81 10.27.10.20     ge-0/0/1.0               none
+00:00:5e:00:53:91 10.27.20.30     ge-0/0/2.20              none
+00:00:5e:00:53:a1 10.27.30.10     ae0.0                    none
+00:00:5e:00:53:a2 10.27.30.20     ae0.0                    none
+Total entries: 6
+
+admin@FW-BR7>

@@ -28,6 +28,7 @@ export function splitShowOutputs(lines: string[]): ShowOutput[] {
         ...(id ? { id } : {}),
         typed: true,
         hostname: p.hostname,
+        vendor: p.vendor,
         // "(global)" and "(vdom)" are modes of the prompt, not VDOMs.
         ...(p.context && p.context !== 'global' && p.context !== 'vdom'
           ? { context: p.context }

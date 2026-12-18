@@ -25,7 +25,7 @@ async function exampleClient(page: Page, request: APIRequestContext) {
   }
   await openApp(page);
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(37);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(39);
 }
 
 // Every screenshot in Italian and in English (docs/img/screenshot/<lang>/), in the light theme
@@ -100,6 +100,19 @@ for (const [lang, locale, colorScheme] of [
       await page.locator('[data-testid="row-nat"][data-id="1"]').click();
       await expect(page.getByTestId('nat-linked')).toBeVisible();
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/sophos-${theme}.png`, style });
+    });
+
+    test('Juniper SRX policies with the destination NAT', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await selectFile(page, 'fw-br7-srx340-junos-22.4.txt');
+      await page.getByTestId('tab-policies').click();
+      await page.getByTestId('flow-open').click();
+      await page.getByTestId('flow-source').fill('198.51.100.200');
+      await page.getByTestId('flow-destination').fill('192.0.2.99');
+      await page.getByTestId('flow-port').fill('443');
+      await page.getByTestId('flow-run').click();
+      await expect(page.getByTestId('flow-nat-destination')).toBeVisible();
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/juniper-${theme}.png`, style });
     });
 
     test('Cleanup report', async ({ page, request }) => {
@@ -190,7 +203,7 @@ for (const [lang, locale, colorScheme] of [
     test('map of the infrastructure', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(18);
+      await expect(page.getByTestId('map-device')).toHaveCount(19);
       // A problem of the list: the LAG between the core and an access switch, with the two
       // protocols that do not agree.
       await page.locator('[data-testid="row-problems"][data-id^="lag-mode|"]').click();
@@ -203,7 +216,7 @@ for (const [lang, locale, colorScheme] of [
     test('map changed by hand', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(18);
+      await expect(page.getByTestId('map-device')).toHaveCount(19);
       // The cable added by hand towards the switch of the old warehouse, no longer there.
       await page.locator('[data-testid="row-problems"]').filter({ hasText: 'SW-HQ-MAG' }).click();
       await expect(page.getByTestId('map-link-manual')).toBeVisible();
@@ -217,13 +230,13 @@ for (const [lang, locale, colorScheme] of [
     test('map with the sites closed', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(18);
+      await expect(page.getByTestId('map-device')).toHaveCount(19);
       // Every branch closed into one node, the head office open (#56).
       await page.getByTestId('btn-map-sites-filter').click();
       await page.getByTestId('btn-sites-close-all').click();
       await page.locator('[data-testid="map-site-close"][data-site="Sede"]').click();
       await page.keyboard.press('Escape');
-      await expect(page.getByTestId('map-site-node')).toHaveCount(8);
+      await expect(page.getByTestId('map-site-node')).toHaveCount(9);
       await page.locator('[data-testid="map-site-node"][data-site="Datacenter"]').click();
       await expect(page.getByTestId('map-site-panel')).toBeVisible();
       await page.waitForTimeout(500);
@@ -259,7 +272,7 @@ for (const [lang, locale, colorScheme] of [
     test('flow across the sites', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(18);
+      await expect(page.getByTestId('map-device')).toHaveCount(19);
       // Branch 1 to the mail server of the head office, on the two tunnels of the overlay.
       await page.getByTestId('path-open').click();
       await page.getByTestId('flow-source').fill('10.21.10.5');

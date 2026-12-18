@@ -340,6 +340,23 @@
       "show crypto ipsec sa"
     ]
   },
+  "show/fw-br7_sessione.txt": {
+    "kind": "show",
+    "vendor": "juniper",
+    "os": "junos",
+    "version": "22.4R3-S2.11",
+    "model": "SRX340",
+    "hostname": "FW-BR7",
+    "commands": [
+      "show version",
+      "show chassis hardware",
+      "show interfaces terse",
+      "show route",
+      "show security ipsec security-associations detail",
+      "show lldp neighbors",
+      "show arp no-resolve"
+    ]
+  },
   "checkpoint/fw-br5-gaia-r81.20.txt": {
     "kind": "config",
     "vendor": "checkpoint",
@@ -372,5 +389,12 @@
     "os": "sfos",
     "version": "20.0",
     "hostname": "FW-BR6"
+  },
+  "juniper/fw-br7-srx340-junos-22.4.txt": {
+    "kind": "config",
+    "vendor": "juniper",
+    "os": "junos",
+    "version": "22.4R3-S2.11",
+    "hostname": "FW-BR7"
   }
 }

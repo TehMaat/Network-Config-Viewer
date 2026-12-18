@@ -436,12 +436,20 @@ function Side({
 function noteText(note: LookupNote | SwitchNote, t: TFunction): string {
   return t(`lookup.notes.${note.code}`, {
     names:
-      note.code === 'vip-port' ? (note.names ?? []).join(' → ') : (note.names ?? []).join(', '),
+      note.code === 'vip-port' || note.code === 'nat-port'
+        ? (note.names ?? []).join(' → ')
+        : (note.names ?? []).join(', '),
   });
 }
 
 /** Notes that only explain the answer; the others say it may be different. */
-const INFO_NOTES = new Set(['ingress-several', 'egress-several', 'sdwan-choice', 'vip-port']);
+const INFO_NOTES = new Set([
+  'ingress-several',
+  'egress-several',
+  'sdwan-choice',
+  'vip-port',
+  'nat-port',
+]);
 
 function Notes({ notes }: { notes: (LookupNote | SwitchNote)[] }) {
   const { t } = useTranslation();
@@ -502,7 +510,7 @@ export function policyReasons(
       case 'dstaddr':
         return lookup.vip?.destination ?? lookup.flow.destination;
       case 'service': {
-        const port = lookup.vip?.port ?? lookup.flow.port;
+        const port = lookup.vip?.port ?? lookup.nat?.destination?.port ?? lookup.flow.port;
         return `${t(`lookup.protocols.${['6', '17', '1', '0'].includes(String(lookup.flow.protocol)) ? lookup.flow.protocol : 'other'}`)}${port !== undefined ? `/${port}` : ''}`;
       }
       default:
@@ -646,10 +654,16 @@ export function FirewallResult({
                 >
                   {nat.destination.identity
                     ? t('lookup.natIdentity', { order: nat.destination.rule.order })
-                    : t('lookup.natDestination', {
-                        order: nat.destination.rule.order,
-                        ip: nat.destination.destination,
-                      })}
+                    : nat.destination.port !== undefined
+                      ? t('lookup.natDestinationPort', {
+                          order: nat.destination.rule.order,
+                          ip: nat.destination.destination,
+                          port: nat.destination.port,
+                        })
+                      : t('lookup.natDestination', {
+                          order: nat.destination.rule.order,
+                          ip: nat.destination.destination,
+                        })}
                 </Text>
                 <SourceButton src={nat.destination.rule.src} />
               </Group>

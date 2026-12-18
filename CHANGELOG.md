@@ -4,6 +4,15 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-18
+
+### New
+- **Juniper SRX** (#57): the configuration exported with `show configuration | display set` is read with interfaces and units, VLANs, aggregated Ethernet, static routes (also discard and reject), the global and zone address books, applications, security zones, the policies of each zone pair, the global policies and the default policy, static, destination and source NAT, and route-based IPsec VPNs on `st0`. Deactivated lines are shown as disabled. A configuration in the brace format is recognized and the app asks to export it again with `display set`.
+- **Flow lookup, cleanup and comparison on Juniper SRX** (#57): the lookup follows Junos: static and destination NAT first, then the policies of the zone pair, the global policies and the default policy, on the translated destination and port, then the source NAT (interface, pool or off), with the rule-sets in the order Junos chooses them. Static NAT also works for the traffic leaving the server. Across the sites, the traffic of a VPN enters and leaves through the zone of its `st0` interface. Two versions are compared policy by policy by name.
+- **Junos show commands** (#57): `show version`, `show chassis hardware`, `show interfaces terse`, `show route`, `show security ipsec security-associations detail`, `show bgp summary`, `show lldp neighbors` and `show arp` go with their SRX and add the model, the state of the ports and tunnels, the routing table and the neighbors.
+- **Flow lookup**: when a destination NAT also changes the port, the result shows the new port and matches the services of the rules against it.
+- **Examples** (#57): branch 7 with a Juniper SRX, linked to the head office by a tunnel on `st0`.
+
 ## [0.17.0] - 2026-12-18
 
 ### New

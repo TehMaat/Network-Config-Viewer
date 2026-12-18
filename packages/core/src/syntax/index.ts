@@ -2,11 +2,13 @@ import { findPrompts } from '../detect/show';
 import type { SyntaxFamily } from '../detect/types';
 import { parseFortios } from './fortios';
 import { parseIndented, type IndentDialect } from './indent';
+import { parseSet } from './set';
 import { newNode, type SyntaxNode, type SyntaxTree } from './types';
 
 export * from './types';
 export { parseFortios, scanQuotes, type QuoteState } from './fortios';
 export * from './wrap';
+export { parseSet, setWords, unquoteWord } from './set';
 export { bannerDelimiter, parseIndented, type IndentDialect } from './indent';
 
 export interface ParseOptions {
@@ -24,6 +26,8 @@ export function parseSyntax(
       return parseFortios(lines);
     case 'indent':
       return parseIndented(lines, options.dialect ?? 'cisco');
+    case 'set':
+      return parseSet(lines);
     case 'show':
       return parseShow(lines);
     default:
@@ -81,6 +85,7 @@ export const MAX_OUTLINE_ENTRIES = 5000;
  * The main blocks of the configuration, for navigation:
  * - FortiOS: "config" blocks (also nested ones) and the VDOMs, but not the single entries;
  * - indentation: the top-level blocks (interfaces, routing, lines, banners...);
+ * - "set" commands: the blocks of the first two levels ("security", "security policies");
  * - command output: one entry per command.
  */
 export function buildOutline(tree: SyntaxTree): Outline {
@@ -107,6 +112,15 @@ export function buildOutline(tree: SyntaxTree): Outline {
       }
     };
     walk(tree.nodes, 0, false);
+  } else if (tree.family === 'set') {
+    const walk = (nodes: SyntaxNode[], depth: number) => {
+      for (const node of nodes) {
+        if (node.kind !== 'block') continue;
+        if (!add(node, depth)) return;
+        if (depth < 1) walk(node.children, depth + 1);
+      }
+    };
+    walk(tree.nodes, 0);
   } else if (tree.family === 'indent' || tree.family === 'show') {
     for (const node of tree.nodes) {
       if (node.kind === 'block' && !add(node, 0)) break;

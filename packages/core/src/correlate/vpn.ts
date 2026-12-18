@@ -310,13 +310,7 @@ export function findBgp(
           ...(bgpE ? { asn: bgpE.asn } : {}),
         };
         if (localIp && !a.ip) a.ip = localIp;
-        const viaTunnel = tunnelBetween(
-          set,
-          d.key,
-          d.ifaceWithAddress(a.ip)?.name,
-          e.key,
-          owner.iface,
-        );
+        const viaTunnel = tunnelBetween(set, d, d.ifaceWithAddress(a.ip)?.name, e, owner.iface);
         set.add({
           id: linkId(
             'bgp',
@@ -348,12 +342,24 @@ function peerState(device: string, peer: NonNullable<ReturnType<typeof bgpPeerLi
   };
 }
 
+/**
+ * Whether the tunnel of a link end is the tunnel interface: the same name, or (Junos) the
+ * interface the VPN is bound to.
+ */
+function carries(d: DeviceInfo, tunnel: string | undefined, iface: string): boolean {
+  if (!tunnel) return false;
+  if (tunnel === iface) return true;
+  return d.model.contexts.some((c) =>
+    c.ipsec.some((t) => t.name === tunnel && t.bindInterface === iface),
+  );
+}
+
 /** The IPsec link between the tunnel interfaces that carry a BGP session. */
 function tunnelBetween(
   set: LinkSet,
-  a: string,
+  a: DeviceInfo,
   tunnelA: string | undefined,
-  b: string,
+  b: DeviceInfo,
   ifaceB: OwnedAddress['iface'],
 ): Link | undefined {
   if (ifaceB.kind !== 'tunnel' || !tunnelA) return undefined;
@@ -362,14 +368,14 @@ function tunnelBetween(
     .find(
       (l) =>
         l.kind === 'ipsec' &&
-        ((l.a.node === a &&
-          l.a.tunnel === tunnelA &&
-          l.b.node === b &&
-          l.b.tunnel === ifaceB.name) ||
-          (l.b.node === a &&
-            l.b.tunnel === tunnelA &&
-            l.a.node === b &&
-            l.a.tunnel === ifaceB.name)),
+        ((l.a.node === a.key &&
+          carries(a, l.a.tunnel, tunnelA) &&
+          l.b.node === b.key &&
+          carries(b, l.b.tunnel, ifaceB.name)) ||
+          (l.b.node === a.key &&
+            carries(a, l.b.tunnel, tunnelA) &&
+            l.a.node === b.key &&
+            carries(b, l.a.tunnel, ifaceB.name))),
     );
 }
 

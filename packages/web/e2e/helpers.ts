@@ -18,6 +18,7 @@ export const clientFiles = (): string[] =>
     'cisco-asa',
     'checkpoint',
     'sophos',
+    'juniper',
     'show',
   ].flatMap((dir) =>
     readdirSync(join(SAMPLES_DIR, dir), { recursive: true, withFileTypes: true })

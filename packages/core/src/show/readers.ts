@@ -1,6 +1,7 @@
 // One reader for every command and format. Readers are tolerant: a line they do not
 // recognise is skipped, never guessed. Values keep the lines of the show they come from.
 
+import { junosModel } from '../detect/show';
 import { isIpv4 } from '../model/ip';
 import { normalizeInterfaceName, normalizeMac } from '../model/names';
 import type {
@@ -1189,6 +1190,266 @@ const asaIpsecSa: ReadFn = (r) => {
   return read;
 };
 
+// ---- Juniper Junos -------------------------------------------------------------------
+
+/** "Hostname: FW-BR7", "Model: srx340", "Junos: 22.4R3-S2.11". */
+const junosVersion: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    let m: RegExpExecArray | null;
+    if ((m = /^Hostname:\s+(\S+)/.exec(line))) {
+      r.state.hostname ??= m[1]!;
+      read = true;
+    } else if ((m = /^Model:\s+(\S+)/.exec(line))) {
+      r.state.model ??= junosModel(m[1]!);
+      read = true;
+    } else if ((m = /^Junos:\s+(\S+)/.exec(line))) {
+      r.state.version ??= m[1]!;
+      read = true;
+    }
+  }
+  return read;
+};
+
+/** "Chassis      CV0000AA0001      SRX340": the serial number and the model of the chassis. */
+const junosChassis: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m = /^Chassis\s+(?:REV \S+\s+)?(?:\d{3}-\d{6}\s+)?(\S+)\s+(\S.*?)\s*$/.exec(r.lines[i]!);
+    if (!m) continue;
+    if (!r.state.serials.includes(m[1]!)) r.state.serials.push(m[1]!);
+    r.state.model ??= junosModel(m[2]!);
+    unit(r.state, 1).serial ??= m[1]!;
+    read = true;
+  }
+  return read;
+};
+
+/** The interfaces of the device, not the internal ones of the forwarding engine (gr-, lsq-...). */
+const JUNOS_PORT = /^(?:ge|xe|et|fe|mge|ae|reth|fab|fxp|em|me|st|lo|irb|vlan)\d*[-\d/.]*$/;
+
+/** "ge-0/0/0.0     up    up   inet     192.0.2.98/29": admin and link state. */
+const junosInterfacesTerse: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m = /^(\S+)\s+(up|down)\s+(up|down)\b/.exec(r.lines[i]!);
+    // Units 32767 and 16383 are internal, never in the configuration.
+    if (!m || !JUNOS_PORT.test(m[1]!) || /\.(?:32767|16383)$/.test(m[1]!)) continue;
+    const [, name, admin, link] = m;
+    r.state.ports.push({
+      name: name!,
+      status: admin === 'down' ? 'disabled' : link === 'up' ? 'up' : 'down',
+      statusText: `${admin}/${link}`,
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+const JUNOS_ROUTE_CODES: Record<string, string> = {
+  Direct: 'C',
+  Local: 'L',
+  Static: 'S',
+  BGP: 'B',
+  OSPF: 'O',
+  OSPF3: 'O',
+  Aggregate: 'A',
+  Access: 'S',
+  'Access-internal': 'S',
+};
+
+/**
+ * "show route": the table inet.0 only (the routing instances are VRFs). A route is a line
+ * with the prefix and "[Static/5]", then a line for each next hop; ">" marks the one in use.
+ */
+const junosRoutes: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  let table = '';
+  let current: {
+    code: string;
+    prefix: string;
+    distance: number;
+    active: boolean;
+    age?: string;
+  } | null = null;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    let m: RegExpExecArray | null;
+    if ((m = /^(\S+?):\s+\d+ destinations/.exec(line))) {
+      table = m[1]!;
+      current = null;
+      continue;
+    }
+    if (table !== 'inet.0') continue;
+    if ((m = /^(\d+\.\d+\.\d+\.\d+\/\d+)\s+([*+\- ]?)\[([\w-]+)\/(\d+)\]\s*(.*)$/.exec(line))) {
+      const age = m[5]!.trim().split(/,\s*/)[0];
+      current = {
+        code: JUNOS_ROUTE_CODES[m[3]!] ?? m[3]!,
+        prefix: m[1]!,
+        distance: Number(m[4]),
+        active: m[2] === '*' || m[2] === '+',
+        ...(age ? { age } : {}),
+      };
+      continue;
+    }
+    if (!current) continue;
+    // Another protocol for the same prefix: "                    [OSPF/10] ...".
+    if ((m = /^\s+([*+\- ]?)\[([\w-]+)\/(\d+)\]\s*(.*)$/.exec(line))) {
+      current = {
+        code: JUNOS_ROUTE_CODES[m[2]!] ?? m[2]!,
+        prefix: current.prefix,
+        distance: Number(m[3]),
+        active: m[1] === '*' || m[1] === '+',
+      };
+      continue;
+    }
+    // ">  to 192.0.2.97 via ge-0/0/0.0", ">  via st0.0", "   Local via ge-0/0/1.0", "> Discard".
+    m = /^\s+(>?)\s*(?:to\s+(\d+\.\d+\.\d+\.\d+)\s+)?(?:Local\s+)?via\s+(\S+)/.exec(line);
+    const discard = /^\s+>?\s*(Discard|Reject)\s*$/.exec(line);
+    if (!m && !discard) continue;
+    const selected = current.active && (discard ? true : m![1] === '>' || current.code === 'L');
+    r.state.routes.push({
+      code: current.code,
+      prefix: current.prefix,
+      distance: current.distance,
+      ...(m?.[2] ? { gateway: m[2] } : {}),
+      interface: discard ? discard[1]!.toLowerCase() : m![3]!,
+      ...(current.age ? { age: current.age } : {}),
+      selected,
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/**
+ * "show security ipsec security-associations detail": a block for each tunnel, with the name
+ * of its VPN and the remote gateway. The SAs listed are the established ones.
+ */
+const junosIpsecSa: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  let current: { name: string; start: number; remote?: string } | null = null;
+  const close = (end: number) => {
+    if (!current) return;
+    const { name, start, remote } = current;
+    const existing = r.state.tunnels.find((t) => t.instance === name);
+    if (existing) {
+      existing.selectorsTotal++;
+      existing.selectorsUp++;
+      existing.src = [...existing.src, ...span(start, end)];
+    } else {
+      r.state.tunnels.push({
+        name,
+        instance: name,
+        ...(remote ? { remote } : {}),
+        selectorsTotal: 1,
+        selectorsUp: 1,
+        src: span(start, end),
+      });
+    }
+    read = true;
+    current = null;
+  };
+  let last = a;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    let m: RegExpExecArray | null;
+    if ((m = /^\s*ID:\s*\d+\s+Virtual-system:\s*\S+,\s*VPN Name:\s*(\S+)/.exec(line))) {
+      close(last);
+      current = { name: m[1]!, start: i };
+      last = i;
+      continue;
+    }
+    if (!current) continue;
+    if (line.trim() !== '') last = i;
+    if ((m = /Remote Gateway:\s*(\d+\.\d+\.\d+\.\d+)/.exec(line))) current.remote = m[1]!;
+  }
+  close(last);
+  return read;
+};
+
+/** "10.255.7.1   65000   1234   1240   0   0   2d 3:12:44 Establ", then "  inet.0: 3/3/3/0". */
+const junosBgpSummary: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m =
+      /^(\d+\.\d+\.\d+\.\d+)\s+(\d+)\s+\d+\s+\d+\s+\d+\s+\d+\s+(.+?)\s+(Establ|Active|Connect|Idle|OpenSent|OpenConfirm|\d+\/\d+\/\d+\/\d+)\s*$/.exec(
+        r.lines[i]!,
+      );
+    if (!m) continue;
+    const counts = /^(\d+)\//.exec(m[4]!) ?? /^\s+inet\.0:\s*(\d+)\//.exec(r.lines[i + 1] ?? '');
+    const established = m[4] === 'Establ' || /^\d/.test(m[4]!);
+    r.state.bgp.push({
+      neighbor: m[1]!,
+      remoteAs: m[2]!,
+      upDown: m[3]!.trim(),
+      state: established ? 'Established' : m[4]!,
+      ...(established && counts ? { prefixes: Number(counts[1]) } : {}),
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/** "ge-0/0/1   -   00:00:5e:00:53:71   Gi1/0/48   SW-BR7-ACC". */
+const junosLldp: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m = /^(\S+)\s+(\S+)\s+(\S+)\s+(\S+(?: \S+)*)\s{2,}(\S+)\s*$/.exec(r.lines[i]!);
+    if (!m || m[1] === 'Local' || !JUNOS_PORT.test(m[1]!)) continue;
+    r.state.neighbors.push({
+      protocol: 'lldp',
+      local: m[1]!,
+      device: m[5]!,
+      port: m[4]!,
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/** "00:00:5e:00:53:01 192.0.2.97   ge-0/0/0.0   none", with a column of names without "no-resolve". */
+const junosArp: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m =
+      /^([0-9a-f]{2}(?::[0-9a-f]{2}){5})\s+(\d+\.\d+\.\d+\.\d+)\s+(?:\S+\s+)?(\S+)\s+\S+\s*$/i.exec(
+        r.lines[i]!,
+      );
+    if (!m) continue;
+    const mac = normalizeMac(m[1]!);
+    r.state.arp.push({
+      ip: m[2]!,
+      ...(mac ? { mac } : {}),
+      interface: m[3]!,
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/** The readers of the commands that Junos writes in its own format. */
+const JUNOS_READERS: Partial<Record<ShowCommandId, ReadFn>> = {
+  'show version': junosVersion,
+  'show route': junosRoutes,
+  'show lldp neighbors': junosLldp,
+  'show arp': junosArp,
+};
+
 const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'show interface ip brief': ipInterfaceBrief,
   'show route': asaRoutes,
@@ -1223,11 +1484,17 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'get switch lldp neighbors-detail': fswLldpDetail,
   'get switch poe inline-status': fswPoe,
   'diagnose switch physical-ports summary': fswPorts,
+  'show chassis hardware': junosChassis,
+  'show interfaces terse': junosInterfacesTerse,
+  'show security ipsec security-associations': junosIpsecSa,
+  'show bgp summary': junosBgpSummary,
 };
 
 /** Reads one output into the state; returns whether anything was read. */
 export function readOutput(lines: string[], out: ShowOutput, state: DeviceState): boolean {
-  const reader = out.id ? READERS[out.id] : undefined;
+  const reader = out.id
+    ? ((out.vendor === 'juniper' ? JUNOS_READERS[out.id] : undefined) ?? READERS[out.id])
+    : undefined;
   if (!reader) return false;
   const read = reader({ lines, out, state });
   if (read && out.id) {

@@ -17,13 +17,29 @@ function iso(year: number, month: number, day: number, h = 0, m = 0, s = 0): str
 }
 
 /**
- * When the configuration was last changed, as Cisco writes it at the top:
+ * When the configuration was last changed, as Cisco writes it at the top (Junos: "## Last
+ * commit:"):
  * "! Last configuration change at 18:30:12 CET Wed Oct 22 2025 by netadmin", or the date of
  * the last "write memory". The time is kept as written, without the time zone.
  */
 export function configDate(lines: readonly string[]): string | undefined {
   let saved: string | undefined;
   for (const line of lines.slice(0, 60)) {
+    // Junos: "## Last commit: 2026-11-28 09:12:44 UTC by admin", "## Last changed: …".
+    const j = /^## Last (?:commit|changed): (\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(
+      line,
+    );
+    if (j) {
+      const date = iso(
+        Number(j[1]),
+        Number(j[2]),
+        Number(j[3]),
+        Number(j[4]),
+        Number(j[5]),
+        Number(j[6]),
+      );
+      if (date) return date;
+    }
     const m =
       /^!\s*(Last configuration change|NVRAM config last updated) at (\d{1,2}):(\d{2}):(\d{2})(?:\.\d+)?\s+\S+\s+\w{3}\s+(\w{3})\s+(\d{1,2})\s+(\d{4})/i.exec(
         line,

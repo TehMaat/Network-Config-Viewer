@@ -2,6 +2,7 @@
 // It sits beside the neutral model of the config: the config says how the device should
 // work, the shows say how it was working when they were taken.
 
+import type { Vendor } from '../detect/types';
 import type { Src } from '../model/types';
 
 /**
@@ -50,7 +51,13 @@ export type ShowCommandId =
   | 'get switch lldp neighbors-summary'
   | 'get switch lldp neighbors-detail'
   | 'get switch poe inline-status'
-  | 'diagnose switch physical-ports summary';
+  | 'diagnose switch physical-ports summary'
+  // Juniper Junos (#45, part 4); "show version", "show route", "show lldp neighbors" and
+  // "show arp" are read in the Junos format when the prompt is a Junos one.
+  | 'show chassis hardware'
+  | 'show interfaces terse'
+  | 'show security ipsec security-associations'
+  | 'show bgp summary';
 
 /** One command of a file, with the lines of its output. */
 export interface ShowOutput {
@@ -61,6 +68,8 @@ export interface ShowOutput {
   /** The command was typed after a prompt (false: recognised from the shape of the output). */
   typed: boolean;
   hostname?: string;
+  /** The vendor of the prompt: the same command has another format on Junos. */
+  vendor?: Vendor;
   /** FortiOS: the VDOM in the prompt ("FGT (OFFICE) # ..."). */
   context?: string;
   /** 1-based line of the prompt, or of the first line of the output. */
