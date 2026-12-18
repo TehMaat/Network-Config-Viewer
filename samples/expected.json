@@ -396,5 +396,45 @@
     "os": "junos",
     "version": "22.4R3-S2.11",
     "hostname": "FW-BR7"
+  },
+  "pfsense/fw-br8-pfsense-2.7-config.xml": {
+    "kind": "config",
+    "vendor": "netgate",
+    "os": "pfsense",
+    "hostname": "fw-br8"
+  },
+  "opnsense/fw-br9-opnsense-25.1-config.xml": {
+    "kind": "config",
+    "vendor": "deciso",
+    "os": "opnsense",
+    "hostname": "fw-br9"
+  },
+  "show/fw-br8_sessione.txt": {
+    "kind": "show",
+    "vendor": "netgate",
+    "os": "pfsense",
+    "version": "2.7.2",
+    "hostname": "fw-br8",
+    "commands": [
+      "cat /etc/version",
+      "ifconfig",
+      "netstat -rn",
+      "swanctl --list-sas",
+      "arp -an"
+    ]
+  },
+  "show/fw-br9_sessione.txt": {
+    "kind": "show",
+    "vendor": "deciso",
+    "os": "opnsense",
+    "version": "25.1.5_5",
+    "hostname": "fw-br9",
+    "commands": [
+      "opnsense-version",
+      "ifconfig",
+      "netstat -rn -f inet",
+      "swanctl --list-sas",
+      "arp -an"
+    ]
   }
 }

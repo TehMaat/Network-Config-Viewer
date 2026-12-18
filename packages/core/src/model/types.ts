@@ -481,6 +481,8 @@ export interface NatSide {
   names: string[];
   /** The address of the interface the flow goes out of (PAT on the interface). */
   interface?: boolean;
+  /** Everything but the names (pf "!" in an outbound NAT rule). */
+  negate?: boolean;
 }
 
 /**
@@ -595,6 +597,11 @@ export interface IpsecTunnel extends Element {
    * selectors carry come in from and go out of the tunnel, named as the tunnel, in that zone.
    */
   zone?: string;
+  /**
+   * The name the device gives the tunnel in its shows, when it is not the name above
+   * (strongSwan on pfSense: "con1"; on OPNsense: the uuid of the connection).
+   */
+  stateName?: string;
   phase2: IpsecPhase2[];
 }
 
@@ -707,9 +714,15 @@ export interface LogicalContext {
   natOneRule?: boolean;
   /**
    * The rules are known by their name in their rulebase (Junos, where the ID is only their
-   * place): two versions match them by name.
+   * place): two versions match them by name. With "uuid" the ID is only their place too, and
+   * their uuid tells them apart (pfSense and OPNsense).
    */
-  policyIdentity?: 'name';
+  policyIdentity?: 'name' | 'uuid';
+  /**
+   * What decides when no rule of the way out matches a flow the way in let through: "deny"
+   * (the default, ASA outbound access lists) or "accept" (pf passes out what came in, #60).
+   */
+  outboundDefault?: 'accept';
 }
 
 export interface StackMember extends Element {
@@ -881,7 +894,15 @@ export interface DeviceModel {
 }
 
 /** The systems of firewalls: their rules are policies, and the map draws them as firewalls. */
-export const FIREWALL_OS: readonly OsId[] = ['fortios', 'asa', 'gaia', 'sfos', 'junos'];
+export const FIREWALL_OS: readonly OsId[] = [
+  'fortios',
+  'asa',
+  'gaia',
+  'sfos',
+  'junos',
+  'pfsense',
+  'opnsense',
+];
 
 /** A firewall, not a switch: a FortiSwitch is a Fortinet switch (#41). */
 export function isFirewall(model: Pick<DeviceModel, 'vendor' | 'os'>): boolean {

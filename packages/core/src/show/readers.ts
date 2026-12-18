@@ -13,6 +13,7 @@ import type {
   ShowCommandId,
   ShowOutput,
   StackUnit,
+  TunnelState,
 } from './types';
 
 interface Reader {
@@ -1442,6 +1443,206 @@ const junosArp: ReadFn = (r) => {
   return read;
 };
 
+// ---- pfSense and OPNsense (FreeBSD shell) ----------------------------------------------
+
+/** "2.7.2-RELEASE" (pfSense) or "OPNsense 25.1.5_5 (amd64)". */
+const pfVersion: ReadFn = (r) => {
+  const [a, b] = range(r);
+  for (let i = a; i <= b; i++) {
+    const m =
+      /^OPNsense\s+(\d[\w.-]*)/.exec(r.lines[i]!) ??
+      /^(\d+\.\d+(?:\.\d+)?(?:-p\d+)?)-RELEASE\b/.exec(r.lines[i]!);
+    if (!m) continue;
+    r.state.version ??= m[1]!;
+    return true;
+  }
+  return false;
+};
+
+/** Pseudo-interfaces of the system, never in the configuration. */
+const PF_SYSTEM_PORT = /^(?:lo|enc|pflog|pfsync|ipfw|plip)\d+$/;
+
+/**
+ * "igb0: flags=8863<UP,BROADCAST,RUNNING,...> metric 0 mtu 1500", then indented lines:
+ * "description: WAN", "media: Ethernet autoselect (1000baseT <full-duplex>)", "status: active".
+ */
+const pfIfconfig: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  let current: {
+    name: string;
+    up: boolean;
+    start: number;
+    end: number;
+    description?: string;
+    speed?: string;
+    duplex?: string;
+    status?: string;
+  } | null = null;
+  const close = () => {
+    if (!current) return;
+    const { name, up, start, end, description, speed, duplex, status } = current;
+    current = null;
+    if (PF_SYSTEM_PORT.test(name)) return;
+    r.state.ports.push({
+      name,
+      status: !up ? 'disabled' : status === 'active' || status === undefined ? 'up' : 'down',
+      statusText: [up ? 'UP' : 'DOWN', ...(status ? [status] : [])].join('/'),
+      ...(description ? { description } : {}),
+      ...(speed ? { speed } : {}),
+      ...(duplex ? { duplex } : {}),
+      src: span(start, end),
+    });
+    read = true;
+  };
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    let m = /^([a-z][\w.]*): flags=[0-9a-f]+<([^>]*)>/.exec(line);
+    if (m) {
+      close();
+      current = { name: m[1]!, up: m[2]!.split(',').includes('UP'), start: i, end: i };
+      continue;
+    }
+    if (!current || !/^\s/.test(line)) continue;
+    current.end = i;
+    if ((m = /^\s+description:\s*(.+?)\s*$/.exec(line))) current.description = m[1]!;
+    else if ((m = /^\s+status:\s*(.+?)\s*$/.exec(line))) current.status = m[1]!;
+    else if ((m = /^\s+media:.*\((\d+\w*base\S*?)(?:\s+<([^>]*)>)?\)/.exec(line))) {
+      current.speed = m[1]!;
+      if (m[2]) current.duplex = m[2].replace(/-duplex.*$/, '');
+    }
+  }
+  close();
+  return read;
+};
+
+/** "default   192.0.2.113   UGS   igb0", in the "Internet:" table. */
+const pfRoutes: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  let inet = false;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    if (/^Internet:\s*$/.test(line)) {
+      inet = true;
+      continue;
+    }
+    if (/^Internet6:\s*$/.test(line)) {
+      inet = false;
+      continue;
+    }
+    if (!inet) continue;
+    const m = /^(default|\d+\.\d+\.\d+\.\d+(?:\/\d+)?)\s+(\S+)\s+([A-Za-z0-9]+)\s+(\S+)/.exec(line);
+    if (!m) continue;
+    const [, dest, gateway, flags, netif] = m;
+    const prefix = dest === 'default' ? '0.0.0.0/0' : dest!.includes('/') ? dest! : `${dest}/32`;
+    const host = flags!.includes('H');
+    const code = flags!.includes('B')
+      ? 'S'
+      : flags!.includes('G')
+        ? flags!.includes('S')
+          ? 'S'
+          : 'D'
+        : host && netif!.startsWith('lo')
+          ? 'L'
+          : 'C';
+    // The addresses of the firewall itself, through the loopback, are local routes.
+    if (code === 'L' && !flags!.includes('S')) continue;
+    r.state.routes.push({
+      code,
+      prefix,
+      ...(isIpv4(gateway!) ? { gateway: gateway! } : {}),
+      interface: flags!.includes('B') ? 'blackhole' : netif!,
+      selected: true,
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/**
+ * strongSwan: an IKE SA ("con1: #3, ESTABLISHED, IKEv2, ..."), then its child SAs, indented
+ * ("con1_1: #12, reqid 1, INSTALLED, TUNNEL, ..."), with their packets in and out.
+ */
+const pfSwanctlSas: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  let current: TunnelState | null = null;
+  let start = a;
+  let last = a;
+  const close = () => {
+    if (!current) return;
+    current.src = span(start, last);
+    const existing = r.state.tunnels.find((t) => t.instance === current!.instance);
+    if (existing) {
+      existing.selectorsTotal += current.selectorsTotal;
+      existing.selectorsUp += current.selectorsUp;
+      existing.src = [...existing.src, ...current.src];
+    } else r.state.tunnels.push(current);
+    read = true;
+    current = null;
+  };
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    let m = /^(\S+): #\d+, (\w+), IKEv(\d)\b/.exec(line);
+    if (m) {
+      close();
+      current = {
+        name: m[1]!,
+        instance: m[1]!,
+        selectorsTotal: 0,
+        selectorsUp: 0,
+        ikeVersion: Number(m[3]),
+        ikeEstablished: m[2] === 'ESTABLISHED',
+        src: [],
+      };
+      start = i;
+      last = i;
+      continue;
+    }
+    if (!current || line.trim() === '') continue;
+    if (!/^\s/.test(line)) {
+      close();
+      continue;
+    }
+    last = i;
+    if ((m = /^\s+remote\s+'[^']*'\s+@\s+(\d+\.\d+\.\d+\.\d+)/.exec(line))) current.remote = m[1]!;
+    else if ((m = /^\s+\S+: #\d+, reqid \d+, (\w+)/.exec(line))) {
+      current.selectorsTotal++;
+      if (m[1] === 'INSTALLED') current.selectorsUp++;
+    } else if ((m = /^\s+(in|out)\s+\S+,\s+\d+ bytes,\s+(\d+) packets/.exec(line))) {
+      const key = m[1] === 'in' ? 'rxPackets' : 'txPackets';
+      current[key] = (current[key] ?? 0) + Number(m[2]);
+    }
+  }
+  close();
+  return read;
+};
+
+/** "? (10.28.10.20) at 00:00:5e:00:53:20 on igb1 expires in 1185 seconds [ethernet]". */
+const pfArp: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m =
+      /^\S+ \((\d+\.\d+\.\d+\.\d+)\) at ([0-9a-f]{1,2}(?::[0-9a-f]{1,2}){5}) on (\S+)(?: expires in (\d+) seconds)?/i.exec(
+        r.lines[i]!,
+      );
+    if (!m) continue;
+    const mac = normalizeMac(m[2]!);
+    r.state.arp.push({
+      ip: m[1]!,
+      ...(mac ? { mac } : {}),
+      interface: m[3]!,
+      ...(m[4] ? { age: `${m[4]}s` } : {}),
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
 /** The readers of the commands that Junos writes in its own format. */
 const JUNOS_READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'show version': junosVersion,
@@ -1488,6 +1689,12 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'show interfaces terse': junosInterfacesTerse,
   'show security ipsec security-associations': junosIpsecSa,
   'show bgp summary': junosBgpSummary,
+  'cat /etc/version': pfVersion,
+  'opnsense-version': pfVersion,
+  'netstat -rn': pfRoutes,
+  ifconfig: pfIfconfig,
+  'swanctl --list-sas': pfSwanctlSas,
+  'arp -an': pfArp,
 };
 
 /** Reads one output into the state; returns whether anything was read. */

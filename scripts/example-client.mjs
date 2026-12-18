@@ -32,6 +32,8 @@ export function sampleFilesByName() {
     'checkpoint',
     'sophos',
     'juniper',
+    'pfsense',
+    'opnsense',
     'show',
     'versioni',
   ]) {

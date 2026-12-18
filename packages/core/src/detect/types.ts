@@ -1,4 +1,5 @@
-export type Vendor = 'fortinet' | 'cisco' | 'checkpoint' | 'sophos' | 'juniper';
+export type Vendor =
+  'fortinet' | 'cisco' | 'checkpoint' | 'sophos' | 'juniper' | 'netgate' | 'deciso';
 
 export type OsId =
   | 'fortios'
@@ -10,7 +11,9 @@ export type OsId =
   | 'cisco-sb'
   | 'gaia'
   | 'sfos'
-  | 'junos';
+  | 'junos'
+  | 'pfsense'
+  | 'opnsense';
 
 /**
  * "policy": a part of the policy of a firewall kept apart from its configuration (Check Point
@@ -59,6 +62,10 @@ export type EvidenceRule =
   | 'junos.braces'
   | 'junos.version'
   | 'junos.hostname'
+  | 'pfsense.xml'
+  | 'opnsense.xml'
+  | 'pfsense.hostname'
+  | 'pfsense.encrypted'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'
@@ -107,6 +114,8 @@ export function vendorOf(os: OsId): Vendor {
   if (os === 'gaia') return 'checkpoint';
   if (os === 'sfos') return 'sophos';
   if (os === 'junos') return 'juniper';
+  if (os === 'pfsense') return 'netgate';
+  if (os === 'opnsense') return 'deciso';
   return os === 'fortios' || os === 'fortiswitchos' ? 'fortinet' : 'cisco';
 }
 

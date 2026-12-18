@@ -1309,10 +1309,10 @@
       "vip"
     ],
     "warnings": [
-      "policy-disabled OFFICE 657",
-      "policy-any-any OFFICE 657",
-      "policy-no-log OFFICE 671",
-      "policy-all-management OFFICE 671"
+      "policy-disabled OFFICE 717",
+      "policy-any-any OFFICE 717",
+      "policy-no-log OFFICE 731",
+      "policy-all-management OFFICE 731"
     ],
     "interfaces": {
       "kinds": {
@@ -1320,12 +1320,12 @@
         "management": 1,
         "physical": 7,
         "subinterface": 6,
-        "tunnel": 7,
+        "tunnel": 9,
         "vdom-link": 2
       },
       "byContext": {
         "DMZ": 2,
-        "OFFICE": 19,
+        "OFFICE": 21,
         "root": 3
       },
       "shutdown": 0,
@@ -1386,7 +1386,7 @@
         "zones": [
           "OVERLAY: ADVPN-WAN1 ADVPN-WAN2"
         ],
-        "addresses": "17 + 1 built in",
+        "addresses": "19 + 1 built in",
         "addressGroups": [
           "GRP-CORPORATE 6",
           "GRP-DNS 2"
@@ -1416,7 +1416,11 @@
           "18. #18 Sede-verso-Filiale6 VL10-DATA>VPN-BR6 LAN-HQ>LAN-BR6 ALL accept log all",
           "19. #19 Filiale6-verso-Sede VPN-BR6>VL10-DATA,VL100-SRV LAN-BR6>LAN-HQ ALL accept log all",
           "20. #20 Sede-verso-Filiale7 VL10-DATA>VPN-BR7 LAN-HQ>LAN-BR7 ALL accept log all",
-          "21. #21 Filiale7-verso-Sede VPN-BR7>VL10-DATA,VL100-SRV LAN-BR7>LAN-HQ ALL accept log all"
+          "21. #21 Filiale7-verso-Sede VPN-BR7>VL10-DATA,VL100-SRV LAN-BR7>LAN-HQ ALL accept log all",
+          "22. #22 Sede-verso-Filiale8 VL10-DATA>VPN-BR8 LAN-HQ>LAN-BR8 ALL accept log all",
+          "23. #23 Filiale8-verso-Sede VPN-BR8>VL10-DATA,VL100-SRV LAN-BR8>LAN-HQ ALL accept log all",
+          "24. #24 Sede-verso-Filiale9 VL10-DATA>VPN-BR9 LAN-HQ>LAN-BR9 ALL accept log all",
+          "25. #25 Filiale9-verso-Sede VPN-BR9>VL10-DATA,VL100-SRV LAN-BR9>LAN-HQ ALL accept log all"
         ],
         "vips": [
           "VIP-MAIL-SMTP 203.0.113.3 > 10.10.100.25"
@@ -1433,7 +1437,9 @@
             "10.24.10.0/24 VPN-BR4 ad 10",
             "10.25.10.0/24 VPN-BR5 ad 10",
             "10.26.10.0/24 VPN-BR6 ad 10",
-            "10.27.10.0/24 VPN-BR7 ad 10"
+            "10.27.10.0/24 VPN-BR7 ad 10",
+            "10.28.10.0/24 VPN-BR8 ad 10",
+            "10.29.10.0/24 VPN-BR9 ad 10"
           ],
           "policyRoutes": [
             "VL50-GUEST 10.10.50.0/24 -> 0.0.0.0/0 via 198.51.100.9 wan2"
@@ -1456,7 +1462,9 @@
           "VPN-BR4 static ike2 wan1 192.0.2.50 phase2 1",
           "VPN-BR5 static ike2 wan1 192.0.2.66 phase2 1",
           "VPN-BR6 static ike2 wan1 192.0.2.82 phase2 1",
-          "VPN-BR7 static ike2 wan1 192.0.2.98 phase2 1"
+          "VPN-BR7 static ike2 wan1 192.0.2.98 phase2 1",
+          "VPN-BR8 static ike2 wan1 192.0.2.114 phase2 1",
+          "VPN-BR9 static ike2 wan1 192.0.2.130 phase2 1"
         ],
         "sdwan": null
       },
@@ -1486,11 +1494,11 @@
         "sdwan": null
       }
     ],
-    "references": 157,
+    "references": 183,
     "coverage": {
-      "total": 992,
-      "understood": 876,
-      "ignored": 58,
+      "total": 1108,
+      "understood": 986,
+      "ignored": 64,
       "unknown": 58
     }
   },
@@ -1759,6 +1767,200 @@
       "understood": 177,
       "ignored": 21,
       "unknown": 3
+    }
+  },
+  "opnsense/fw-br9-opnsense-25.1-config.xml": {
+    "hostname": "fw-br9",
+    "management": "10.29.10.1 igc1",
+    "features": [
+      "ipsec",
+      "nat",
+      "static-routes"
+    ],
+    "warnings": [
+      "policy-disabled root 294"
+    ],
+    "interfaces": {
+      "kinds": {
+        "loopback": 1,
+        "physical": 3,
+        "subinterface": 1
+      },
+      "byContext": {
+        "": 5
+      },
+      "shutdown": 0,
+      "lags": [],
+      "layer3": [
+        "igc1 10.29.10.1/24",
+        "vlan01 10.29.20.1/24",
+        "igc0 192.0.2.130/29",
+        "igc2 10.29.30.1/24",
+        "lo0 127.0.0.1/8"
+      ],
+      "vlans": [
+        "vlan01 20 on igc1"
+      ]
+    },
+    "contexts": [
+      {
+        "name": "root",
+        "zones": [
+          "WAN: igc0",
+          "LAN: igc1",
+          "OSPITI: vlan01",
+          "DMZ: igc2",
+          "Loopback: lo0",
+          "INTERNE: igc1 igc2",
+          "IPsec: VPN-SEDE"
+        ],
+        "addresses": "18 + 0 built in",
+        "addressGroups": [
+          "RFC1918 3",
+          "RFC1918 networks 4"
+        ],
+        "services": "8 + 0 built in",
+        "serviceGroups": [],
+        "policies": [
+          "1. #1 Anti-Lockout Rule LAN> any>LAN address tcp/443,80,22 accept log disable",
+          "2. #2 Block private networks WAN> RFC1918 networks>any any deny log all",
+          "3. #3 Blocco paesi WAN> BLOCCATI_GEO>any any deny log all",
+          "4. #4 Ping tra le reti interne INTERNE> any>any icmp/echoreq accept log disable",
+          "5. #5 NAT Web pubblico della filiale WAN> any>SRV_WEB01_BR9 tcp/443 accept log all",
+          "6. #6 Uffici verso la sede LAN> LAN net>RETI_SEDE any accept log all",
+          "7. #7 Uffici verso Internet LAN> LAN net>any tcp/PORTE_WEB accept log disable",
+          "8. #8 Uffici verso il web LAN> LAN net>SRV_WEB01_BR9 tcp/443 accept log disable",
+          "9. #9 DNS degli uffici LAN> LAN net>any udp/53 accept log disable",
+          "10. #10 Prova FTP LAN> LAN net>any tcp/21 accept disabled log disable",
+          "11. #11 Ospiti verso Internet OSPITI> OSPITI net>RFC1918 tcp/PORTE_WEB accept log disable",
+          "12. #12 Sede verso gli uffici IPsec> RETI_SEDE>LAN net any accept log all",
+          "13. #13 DNS esterno degli ospiti OSPITI> any>any udp/53 deny log all"
+        ],
+        "vips": [],
+        "ippools": [],
+        "routing": {
+          "statics": [
+            "0.0.0.0/0 igc0 192.0.2.129",
+            "10.29.40.0/24 igc1 10.29.10.254"
+          ],
+          "policyRoutes": [],
+          "ospf": [],
+          "bgp": null,
+          "routeMaps": [],
+          "prefixLists": []
+        },
+        "ipsec": [
+          "VPN-SEDE static ike2 igc0 203.0.113.2 phase2 1"
+        ],
+        "sdwan": null
+      }
+    ],
+    "references": 26,
+    "coverage": {
+      "total": 630,
+      "understood": 514,
+      "ignored": 116,
+      "unknown": 0
+    }
+  },
+  "pfsense/fw-br8-pfsense-2.7-config.xml": {
+    "hostname": "fw-br8",
+    "management": "10.28.10.1 igb1",
+    "features": [
+      "ipsec",
+      "lag",
+      "nat",
+      "static-routes"
+    ],
+    "warnings": [
+      "policy-disabled root 306"
+    ],
+    "interfaces": {
+      "kinds": {
+        "lag": 1,
+        "physical": 6,
+        "subinterface": 1
+      },
+      "byContext": {
+        "": 8
+      },
+      "shutdown": 1,
+      "lags": [
+        "lagg0: igb2 igb3"
+      ],
+      "layer3": [
+        "igb1 10.28.10.1/24",
+        "igb1.20 10.28.20.1/24",
+        "lagg0 10.28.30.1/24",
+        "igb0 192.0.2.114/29 192.0.2.115/29",
+        "igb4 10.28.99.1/24"
+      ],
+      "vlans": [
+        "igb1.20 20 on igb1"
+      ]
+    },
+    "contexts": [
+      {
+        "name": "root",
+        "zones": [
+          "WAN: igb0",
+          "LAN: igb1",
+          "OSPITI: igb1.20",
+          "DMZ: lagg0",
+          "GESTIONE: igb4",
+          "RISERVA: igb5",
+          "IPsec: VPN-SEDE"
+        ],
+        "addresses": "24 + 0 built in",
+        "addressGroups": [
+          "RETI_INTERNE_BR8 2",
+          "RFC1918 networks 4"
+        ],
+        "services": "11 + 0 built in",
+        "serviceGroups": [],
+        "policies": [
+          "1. #1 Anti-Lockout Rule LAN> any>LAN address tcp/443,80,22 accept log disable",
+          "2. #2 Block private networks WAN> RFC1918 networks>any any deny log all",
+          "3. #3 Niente posta diretta da ospiti e DMZ OSPITI,DMZ> any>any tcp/25 deny log all",
+          "4. #4 NAT Web pubblico della filiale WAN> any>SRV_WEB01_BR8 tcp/8443 accept log all",
+          "5. #5 FTP da Internet WAN> any>SRV_FTP01_BR8 tcp/21 accept disabled log disable",
+          "6. #6 Uffici verso la sede LAN> LAN net>RETI_SEDE any accept log all",
+          "7. #7 Uffici verso la DMZ LAN> LAN net>DMZ net any accept log disable",
+          "8. #8 Uffici verso il web LAN> LAN net>SRV_WEB01_BR8 tcp/8443 accept log disable",
+          "9. #9 Uffici verso Internet LAN> LAN net>any tcp/PORTE_WEB accept log disable",
+          "10. #10 DNS degli uffici LAN> LAN net>any udp/53 accept log disable",
+          "11. #11 Ospiti niente uffici OSPITI> OSPITI net>LAN net any deny log all",
+          "12. #12 Ospiti niente sede OSPITI> OSPITI net>RETI_SEDE any deny log all",
+          "13. #13 Ospiti verso Internet OSPITI> OSPITI net>any tcp/PORTE_WEB accept log disable",
+          "14. #14 DMZ verso Internet DMZ> DMZ net>any tcp/PORTE_WEB accept log disable",
+          "15. #15 Sede verso gli uffici IPsec> RETI_SEDE>LAN net any accept log all",
+          "16. #16 Stampa dalla sede IPsec> RETI_SEDE>LAN net tcp/9100 accept log all"
+        ],
+        "vips": [],
+        "ippools": [],
+        "routing": {
+          "statics": [
+            "0.0.0.0/0 igb0 192.0.2.113",
+            "10.28.90.0/24 igb1 10.28.10.254"
+          ],
+          "policyRoutes": [],
+          "ospf": [],
+          "bgp": null,
+          "routeMaps": [],
+          "prefixLists": []
+        },
+        "ipsec": [
+          "VPN-SEDE static ike2 igb0 203.0.113.2 phase2 1"
+        ],
+        "sdwan": null
+      }
+    ],
+    "references": 34,
+    "coverage": {
+      "total": 683,
+      "understood": 548,
+      "ignored": 135,
+      "unknown": 0
     }
   },
   "sophos/fw-br6-sfos-20.0-Entities.xml": {

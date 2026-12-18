@@ -7,6 +7,7 @@ import { buildFortiosModel } from './fortios';
 import { buildFortiswitchModel } from './fortiswitch';
 import { buildGaiaModel } from './gaia';
 import { buildJunosModel } from './junos';
+import { buildPfsenseModel } from './pfsense';
 import { buildSophosModel } from './sophos';
 
 export { buildAsaModel } from './asa';
@@ -23,6 +24,7 @@ export {
 export { buildGaiaModel, clishWords } from './gaia';
 export { buildSophosModel } from './sophos';
 export { buildJunosModel } from './junos';
+export { buildPfsenseModel } from './pfsense';
 export { parseXml, XmlError, type XmlElement } from './xml';
 export { JsonError, parseJson, type JsonDocument, type JsonValue } from './json';
 export { buildCiscoModel, parseAclEntry, poeCapable, type DriverInput } from './cisco';
@@ -43,6 +45,8 @@ export const MODEL_OS: readonly OsId[] = [
   'gaia',
   'sfos',
   'junos',
+  'pfsense',
+  'opnsense',
 ];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
@@ -107,6 +111,9 @@ export function buildModel(
       return buildSophosModel(input);
     case 'junos':
       return buildJunosModel(input);
+    case 'pfsense':
+    case 'opnsense':
+      return buildPfsenseModel(input);
     default:
       return null;
   }

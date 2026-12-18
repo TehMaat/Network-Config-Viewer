@@ -22,6 +22,13 @@ const CISCO_PROMPT =
 const JUNOS_PROMPT =
   /^[\w.-]+@([A-Za-z0-9][\w.-]*)[>#] ((?:show|request|monitor|ping|traceroute|run|file|set|configure|edit|exit|commit)\b.*?)\s*$/;
 
+// pfSense shell: [2.7.2-RELEASE][admin@fw-br8.example.org]/root: netstat -rn
+const PFSENSE_PROMPT =
+  /^\[[^\]]+\]\[[\w.-]+@([A-Za-z0-9][\w-]*)(?:\.[\w.-]+)?\][^:\s]*:\s(\S.*?)\s*$/;
+// OPNsense shell (FreeBSD): root@fw-br9:~ # opnsense-version
+const OPNSENSE_PROMPT =
+  /^[\w.-]+@([A-Za-z0-9][\w-]*)(?:\.[\w.-]+)?:\S* [#%$] ((?:opnsense-version|configctl|cat|netstat|ifconfig|swanctl|ipsec|arp|pfctl|uname|ping|traceroute)\b.*?)\s*$/;
+
 /** Finds the lines where a command was typed after a device prompt. */
 export function findPrompts(lines: string[]): Prompt[] {
   const prompts: Prompt[] = [];
@@ -29,10 +36,23 @@ export function findPrompts(lines: string[]): Prompt[] {
     const line = lines[i]!;
     if (line.length === 0 || line.length > 300) continue;
     const c = line.charCodeAt(0);
+    // pfSense: "[2.7.2-RELEASE][admin@fw-br8]/root: ...".
+    if (c === 91) {
+      const m = PFSENSE_PROMPT.exec(line);
+      if (m)
+        prompts.push({ index: i, vendor: 'netgate', hostname: m[1]!, command: normalize(m[2]!) });
+      continue;
+    }
     // Prompts start with a letter or a digit: skip indented and comment lines quickly.
     if (!((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122))) continue;
-    if (!line.includes('#') && !line.includes('>') && !line.includes('$')) continue;
-    let m = FORTI_PROMPT.exec(line);
+    if (!line.includes('#') && !line.includes('>') && !line.includes('$') && !line.includes('%'))
+      continue;
+    let m = OPNSENSE_PROMPT.exec(line);
+    if (m) {
+      prompts.push({ index: i, vendor: 'deciso', hostname: m[1]!, command: normalize(m[2]!) });
+      continue;
+    }
+    m = FORTI_PROMPT.exec(line);
     if (m) {
       prompts.push({
         index: i,
@@ -66,6 +86,9 @@ function normalize(command: string): string {
 export function isConfigDump(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
   if (prompt.vendor === 'fortinet') return /^show(\s|$)/.test(cmd);
+  // pfSense and OPNsense: the configuration is a file.
+  if (prompt.vendor === 'netgate' || prompt.vendor === 'deciso')
+    return /^cat\s+\/conf\/config\.xml\b/.test(cmd);
   // Junos: "show configuration", also "| display set"; in configuration mode, "show".
   if (prompt.vendor === 'juniper') return /^show(?:\s+conf\w*\b.*|\s*\|.*)?$/.test(cmd);
   return /^(do\s+)?(show|sh|sho)\s+(run|runn|runni|runnin|running|running-config|start|startup|startup-config)\b/.test(
@@ -96,6 +119,8 @@ function isVersionCommand(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
   if (prompt.vendor === 'fortinet') return /^get\s+sys(tem)?\s+stat(us)?\b/.test(cmd);
   if (prompt.vendor === 'juniper') return /^show\s+ver(s|si|sio|sion)?\b/.test(cmd);
+  if (prompt.vendor === 'netgate') return /^cat\s+\/etc\/version\b/.test(cmd);
+  if (prompt.vendor === 'deciso') return /^opnsense-version\b/.test(cmd);
   return /^(do\s+)?(show|sh|sho)\s+ver(s|si|sio|sion)?\b/.test(cmd);
 }
 
@@ -298,6 +323,20 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
     if (model) set('model', detected(junosModel(model.match[1]!), rule, model.index, lines));
     const host = findLine(lines, /^Hostname:\s+(\S+)/, from, to);
     if (host) set('hostname', detected(host.match[1]!, rule, host.index, lines));
+    return info;
+  }
+
+  // pfSense: "2.7.2-RELEASE" (cat /etc/version); OPNsense: "OPNsense 25.1.5_5 (amd64)".
+  const opnsense = findLine(lines, /^OPNsense\s+(\d[\w.-]*)/, from, to);
+  if (opnsense) {
+    set('os', detected<OsId>('opnsense', rule, opnsense.index, lines));
+    set('version', detected(opnsense.match[1]!, rule, opnsense.index, lines));
+    return info;
+  }
+  const pfsense = findLine(lines, /^(\d+\.\d+(?:\.\d+)?(?:-p\d+)?)-RELEASE\b/, from, to);
+  if (pfsense) {
+    set('os', detected<OsId>('pfsense', rule, pfsense.index, lines));
+    set('version', detected(pfsense.match[1]!, rule, pfsense.index, lines));
     return info;
   }
 

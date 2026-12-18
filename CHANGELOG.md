@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-18
+
+### New
+- **pfSense and OPNsense** (#60): the `config.xml` of the backup is read with ports by their system name and interfaces by the name the rules use, VLANs, LAGGs, bridges, virtual IPs, interface groups, gateways and static routes, aliases (hosts, networks, ports; URL and GeoIP aliases are dynamic), the rules in the order pf evaluates them (automatic rules, OPNsense automation rules, floating rules with and without quick, interface groups, interfaces), 1:1 NAT, port forwards and outbound NAT (automatic, hybrid, manual), and site-to-site IPsec VPNs, legacy or in swanctl, also with VTIs. The button of a rule selects exactly its element in the XML. A backup encrypted with a password is recognized, and the app asks to download it again without encryption.
+- **Flow lookup, cleanup and comparison on pfSense and OPNsense** (#60): the lookup applies 1:1 NAT and port forwards first, then the rules of the ingress interface, where the first quick rule decides and the last matching floating rule without quick decides after the others, then the outbound NAT; nothing is checked on the way out. The traffic of policy-based tunnels enters and leaves through the IPsec interface, also in the path between the sites. Two versions are compared rule by rule by their tracker or uuid, so a removed rule does not change the others.
+- **pfSense and OPNsense shell commands** (#60): `cat /etc/version`, `opnsense-version`, `ifconfig`, `netstat -rn`, `swanctl --list-sas` and `arp -an`, after the prompt of the pfSense or OPNsense shell, go with their firewall and add the version, the state of the ports and tunnels, the routing table and the ARP table. Tunnels are matched also by the name strongSwan gives them.
+- **Examples** (#60): branch 8 with a pfSense and branch 9 with an OPNsense, each linked to the head office by an IPsec tunnel.
+
 ## [0.18.0] - 2026-12-18
 
 ### New

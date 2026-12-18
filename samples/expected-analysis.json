@@ -469,6 +469,348 @@
         "notes": []
       }
     },
+    "Da Internet al web della filiale 8: port forward con la porta, poi la regola sulla porta nuova (pfSense)": {
+      "device": "fw-br8",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.115",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 4",
+        "ingress": "igb0 (route)",
+        "unNat": "2 → 10.28.30.10",
+        "egress": "lagg0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 yes"
+        ],
+        "notes": [
+          "nat-port"
+        ]
+      }
+    },
+    "Da Internet all’FTP della filiale 8: NAT 1:1, ma la regola è disattivata (pfSense)": {
+      "device": "fw-br8",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.116",
+        "protocol": 6,
+        "port": 21
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "implicit-deny",
+        "ingress": "igb0 (route)",
+        "unNat": "1 → 10.28.30.20",
+        "egress": "lagg0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 no",
+          "10 no",
+          "11 no",
+          "12 no",
+          "13 no",
+          "14 no",
+          "15 no",
+          "16 no"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 8 verso la sede, nell’interfaccia IPsec e senza NAT (pfSense)": {
+      "device": "fw-br8",
+      "flow": {
+        "source": "10.28.10.20",
+        "destination": "10.10.10.5",
+        "protocol": 6,
+        "port": 445
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 6",
+        "ingress": "igb1 (route)",
+        "egress": "VPN-SEDE (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 8 verso Internet: NAT in uscita automatico sull’indirizzo WAN (pfSense)": {
+      "device": "fw-br8",
+      "flow": {
+        "source": "10.28.10.20",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 9",
+        "ingress": "igb1 (route)",
+        "sourceNat": "4 → 192.0.2.114",
+        "egress": "igb0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Server FTP della filiale 8 verso Internet: esce con l’indirizzo del NAT 1:1 (pfSense)": {
+      "device": "fw-br8",
+      "flow": {
+        "source": "10.28.30.20",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 14",
+        "ingress": "lagg0 (route)",
+        "sourceNat": "1 → 192.0.2.116",
+        "egress": "igb0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 no",
+          "10 no",
+          "11 no",
+          "12 no",
+          "13 no",
+          "14 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 8 verso Internet: la regola manuale del NAT in uscita (pfSense)": {
+      "device": "fw-br8",
+      "flow": {
+        "source": "10.28.20.30",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 13",
+        "ingress": "igb1.20 (route)",
+        "sourceNat": "3 → 192.0.2.115",
+        "egress": "igb0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 no",
+          "10 no",
+          "11 no",
+          "12 no",
+          "13 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 8 verso la posta di Internet: la regola floating li blocca (pfSense)": {
+      "device": "fw-br8",
+      "flow": {
+        "source": "10.28.20.30",
+        "destination": "198.51.100.80",
+        "protocol": 6,
+        "port": 25
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "policy 3",
+        "ingress": "igb1.20 (route)",
+        "egress": "igb0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Da Internet al web della filiale 9: port forward sull’indirizzo WAN, il blocco geoip resta incerto (OPNsense)": {
+      "device": "fw-br9",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.130",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": false,
+        "decision": "policy 5",
+        "ingress": "igc0 (route)",
+        "unNat": "1 → 10.29.30.10",
+        "egress": "igc2 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 maybe",
+          "4 no",
+          "5 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Uffici della filiale 9 verso la sede, nel tunnel di swanctl (OPNsense)": {
+      "device": "fw-br9",
+      "flow": {
+        "source": "10.29.10.20",
+        "destination": "10.10.10.5",
+        "protocol": 6,
+        "port": 445
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 6",
+        "ingress": "igc1 (route)",
+        "egress": "VPN-SEDE (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 9 verso gli uffici: fuori dalle reti private, quindi negato (OPNsense)": {
+      "device": "fw-br9",
+      "flow": {
+        "source": "10.29.20.30",
+        "destination": "10.29.10.20",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "implicit-deny",
+        "ingress": "vlan01 (route)",
+        "egress": "igc1 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 no",
+          "10 no",
+          "11 no",
+          "12 no",
+          "13 no"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 9 verso un DNS esterno: la regola floating senza quick (OPNsense)": {
+      "device": "fw-br9",
+      "flow": {
+        "source": "10.29.20.30",
+        "destination": "198.51.100.53",
+        "protocol": 17,
+        "port": 53
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "policy 13",
+        "ingress": "vlan01 (route)",
+        "egress": "igc0 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 no",
+          "10 no",
+          "11 no",
+          "12 no",
+          "13 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ping dalla DMZ agli uffici della filiale 9: la regola del gruppo di interfacce (OPNsense)": {
+      "device": "fw-br9",
+      "flow": {
+        "source": "10.29.30.10",
+        "destination": "10.29.10.20",
+        "protocol": 1,
+        "port": 8
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 4",
+        "ingress": "igc2 (route)",
+        "egress": "igc1 (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 yes"
+        ],
+        "notes": []
+      }
+    },
     "Ospiti della sede verso Internet: la policy route li manda su wan2": {
       "device": "FGT-HQ",
       "context": "OFFICE",
@@ -505,7 +847,11 @@
           "18 no",
           "19 no",
           "20 no",
-          "21 no"
+          "21 no",
+          "22 no",
+          "23 no",
+          "24 no",
+          "25 no"
         ],
         "notes": []
       }
@@ -875,6 +1221,96 @@
               "FW-BR7 ge-0/0/1.0 > st0.0: yes [session]",
               "FGT-HQ/OFFICE VPN-BR7 > VL10-DATA: yes via ipsec verified [session]",
               "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Sede verso la filiale 8, nell’interfaccia IPsec di pfSense": {
+      "flow": {
+        "source": "10.10.10.20",
+        "destination": "10.28.10.20",
+        "protocol": 6,
+        "port": 445
+      },
+      "start": {
+        "device": "fgt-hq",
+        "context": "OFFICE"
+      },
+      "starts": [
+        "fgt-hq/OFFICE (given)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-HQ/OFFICE - > VPN-BR8: yes policy 22",
+            "fw-br8 VPN-SEDE > igb1: yes policy 15 via ipsec verified",
+            "= delivered igb1"
+          ],
+          "back": [
+            [
+              "fw-br8 igb1 > VPN-SEDE: yes [session]",
+              "FGT-HQ/OFFICE VPN-BR8 > VL10-DATA: yes via ipsec verified [session]",
+              "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Sede verso la filiale 9, nel tunnel swanctl di OPNsense": {
+      "flow": {
+        "source": "10.10.10.20",
+        "destination": "10.29.10.20",
+        "protocol": 6,
+        "port": 445
+      },
+      "start": {
+        "device": "fgt-hq",
+        "context": "OFFICE"
+      },
+      "starts": [
+        "fgt-hq/OFFICE (given)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "FGT-HQ/OFFICE - > VPN-BR9: yes policy 24",
+            "fw-br9 VPN-SEDE > igc1: yes policy 12 via ipsec verified",
+            "= delivered igc1"
+          ],
+          "back": [
+            [
+              "fw-br9 igc1 > VPN-SEDE: yes [session]",
+              "FGT-HQ/OFFICE VPN-BR9 > VL10-DATA: yes via ipsec verified [session]",
+              "= delivered VL10-DATA"
+            ]
+          ]
+        }
+      ]
+    },
+    "Da Internet al web della filiale 8, con la porta cambiata dal port forward": {
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.115",
+        "protocol": 6,
+        "port": 443
+      },
+      "starts": [
+        "fw-br8/root (destination)"
+      ],
+      "routes": [
+        {
+          "outcome": "both-ways",
+          "forward": [
+            "fw-br8 igb0 > lagg0: yes policy 4",
+            "= delivered lagg0"
+          ],
+          "back": [
+            [
+              "fw-br8 lagg0 > igb0: yes [session, nat-undone]",
+              "= delivered igb0"
             ]
           ]
         }
@@ -1322,6 +1758,32 @@
         "info policy-disabled (root) policy 6",
         "info policy-partly-covered (root) policy 11 ← 10",
         "info object-unused (root) service TCP-ALTE-BR7"
+      ]
+    },
+    "opnsense/fw-br9-opnsense-25.1-config.xml": {
+      "notJudged": 1,
+      "findings": [
+        "warning policy-shadowed (root) policy 8 ← 7",
+        "info policy-partly-covered (root) policy 5 ← 2",
+        "info policy-disabled (root) policy 10",
+        "info object-duplicate (root) address SRV_WEB01_BR9 ← SRV_WEB01_BR9_BIS",
+        "info object-unused (root) address SRV_WEB01_BR9_BIS",
+        "info object-unused (root) address RETE_VECCHIA_BR9"
+      ]
+    },
+    "pfsense/fw-br8-pfsense-2.7-config.xml": {
+      "notJudged": 0,
+      "findings": [
+        "warning policy-shadowed (root) policy 8 ← 7",
+        "warning policy-shadowed (root) policy 16 ← 15",
+        "info object-duplicate (root) address SRV_WEB01_BR8 ← SRV_WEB01_BR8_BIS",
+        "info object-unused (root) address SRV_WEB01_BR8_BIS",
+        "info object-unused (root) address-group RETI_INTERNE_BR8",
+        "info object-unused (root) address RETE_VECCHIA_BR8",
+        "info object-unused (root) service PORTE_ALTE_BR8",
+        "info policy-partly-covered (root) policy 4 ← 2",
+        "info policy-disabled (root) policy 5",
+        "info policy-partly-covered (root) policy 13 ← 11, 12"
       ]
     },
     "sophos/fw-br6-sfos-20.0-Entities.xml": {

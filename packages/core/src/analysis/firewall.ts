@@ -644,8 +644,9 @@ function natSideHas(
   model: DeviceModel,
 ): boolean {
   if (!side || side.interface) return false;
-  if (side.names.length === 0) return true;
-  return addressList(side.names, ip, ctx, model).result === 'yes';
+  if (side.names.length === 0) return !side.negate;
+  const hit = addressList(side.names, ip, ctx, model).result === 'yes';
+  return side.negate ? !hit : hit;
 }
 
 /** The first address of a side: the base of a one to one translation. */
@@ -1152,8 +1153,10 @@ export function lookupFirewall(
     );
     if (bound.length > 0) {
       const out = evaluate(bound);
-      if (!out) decision = { kind: 'implicit-deny' };
-      else if (out.action === 'deny') decision = { kind: 'policy', policy: out };
+      if (!out) {
+        // pf: what came in passes out without a rule of the way out (#60).
+        if (ctx.outboundDefault !== 'accept') decision = { kind: 'implicit-deny' };
+      } else if (out.action === 'deny') decision = { kind: 'policy', policy: out };
     }
   }
   // 5. The source NAT of an accepted flow (NAT table).

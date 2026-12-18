@@ -142,6 +142,66 @@ const CASES: Case[] = [
     flow: tcp('10.27.20.30', '10.27.10.20', 445),
   },
   {
+    name: 'Da Internet al web della filiale 8: port forward con la porta, poi la regola sulla porta nuova (pfSense)',
+    device: 'fw-br8',
+    flow: tcp('198.51.100.200', '192.0.2.115', 443),
+  },
+  {
+    name: 'Da Internet all’FTP della filiale 8: NAT 1:1, ma la regola è disattivata (pfSense)',
+    device: 'fw-br8',
+    flow: tcp('198.51.100.200', '192.0.2.116', 21),
+  },
+  {
+    name: 'Uffici della filiale 8 verso la sede, nell’interfaccia IPsec e senza NAT (pfSense)',
+    device: 'fw-br8',
+    flow: tcp('10.28.10.20', '10.10.10.5', 445),
+  },
+  {
+    name: 'Uffici della filiale 8 verso Internet: NAT in uscita automatico sull’indirizzo WAN (pfSense)',
+    device: 'fw-br8',
+    flow: tcp('10.28.10.20', '198.51.100.80', 443),
+  },
+  {
+    name: 'Server FTP della filiale 8 verso Internet: esce con l’indirizzo del NAT 1:1 (pfSense)',
+    device: 'fw-br8',
+    flow: tcp('10.28.30.20', '198.51.100.80', 443),
+  },
+  {
+    name: 'Ospiti della filiale 8 verso Internet: la regola manuale del NAT in uscita (pfSense)',
+    device: 'fw-br8',
+    flow: tcp('10.28.20.30', '198.51.100.80', 443),
+  },
+  {
+    name: 'Ospiti della filiale 8 verso la posta di Internet: la regola floating li blocca (pfSense)',
+    device: 'fw-br8',
+    flow: tcp('10.28.20.30', '198.51.100.80', 25),
+  },
+  {
+    name: 'Da Internet al web della filiale 9: port forward sull’indirizzo WAN, il blocco geoip resta incerto (OPNsense)',
+    device: 'fw-br9',
+    flow: tcp('198.51.100.200', '192.0.2.130', 443),
+  },
+  {
+    name: 'Uffici della filiale 9 verso la sede, nel tunnel di swanctl (OPNsense)',
+    device: 'fw-br9',
+    flow: tcp('10.29.10.20', '10.10.10.5', 445),
+  },
+  {
+    name: 'Ospiti della filiale 9 verso gli uffici: fuori dalle reti private, quindi negato (OPNsense)',
+    device: 'fw-br9',
+    flow: tcp('10.29.20.30', '10.29.10.20', 443),
+  },
+  {
+    name: 'Ospiti della filiale 9 verso un DNS esterno: la regola floating senza quick (OPNsense)',
+    device: 'fw-br9',
+    flow: { source: '10.29.20.30', destination: '198.51.100.53', protocol: 17, port: 53 },
+  },
+  {
+    name: 'Ping dalla DMZ agli uffici della filiale 9: la regola del gruppo di interfacce (OPNsense)',
+    device: 'fw-br9',
+    flow: { source: '10.29.30.10', destination: '10.29.10.20', protocol: 1, port: 8 },
+  },
+  {
     name: 'Ospiti della sede verso Internet: la policy route li manda su wan2',
     device: 'FGT-HQ',
     context: 'OFFICE',
@@ -234,6 +294,20 @@ const PATHS: PathCase[] = [
     name: 'Sede verso la filiale 7, nel tunnel legato a st0.0 dell’SRX',
     flow: tcp('10.10.10.20', '10.27.10.20', 445),
     start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
+    name: 'Sede verso la filiale 8, nell’interfaccia IPsec di pfSense',
+    flow: tcp('10.10.10.20', '10.28.10.20', 445),
+    start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
+    name: 'Sede verso la filiale 9, nel tunnel swanctl di OPNsense',
+    flow: tcp('10.10.10.20', '10.29.10.20', 445),
+    start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
+    name: 'Da Internet al web della filiale 8, con la porta cambiata dal port forward',
+    flow: tcp('198.51.100.200', '192.0.2.115', 443),
   },
   {
     name: 'Da Internet al web della filiale 7, con la porta cambiata dal destination NAT',
@@ -413,7 +487,8 @@ describe('Analyses of the samples', () => {
     }
     const cleanup: Record<string, unknown> = {};
     for (const rel of sampleFiles()) {
-      if (!/^(fortigate|cisco-ios|cisco-sb|cisco-asa|sophos|juniper)\//.test(rel)) continue;
+      if (!/^(fortigate|cisco-ios|cisco-sb|cisco-asa|sophos|juniper|pfsense|opnsense)\//.test(rel))
+        continue;
       const model = sampleModel(rel);
       cleanup[rel] = cleanupSummary(cleanupReport(model, readSampleText(rel).split(/\r?\n/)));
     }
