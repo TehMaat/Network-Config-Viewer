@@ -133,6 +133,10 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
       ['swanctl', '-l'],
     ],
   },
+  // Ubiquiti EdgeOS (#63).
+  { id: 'show interfaces', words: [['show', 'interfaces']] },
+  { id: 'show ip route', words: [['show', 'ip', 'route']] },
+  { id: 'show vpn ipsec sa', words: [['show', 'vpn', 'ipsec', 'sa']] },
   {
     id: 'arp -an',
     words: [

@@ -1,8 +1,9 @@
 // The "set" family (#57): one command per line, as Junos writes its configuration with
-// "display set" ("set security zones security-zone trust interfaces ge-0/0/1.0"). Consecutive
+// "display set" ("set security zones security-zone trust interfaces ge-0/0/1.0") and EdgeOS
+// with "show configuration commands" (#63, values in single quotes). Consecutive
 // lines that begin with the same words become a block, named by the words they share, so the
 // configuration folds and has an outline as the others do. The hierarchy with braces of Junos
-// is read for its blocks too ("system {" … "}").
+// is read for its blocks too ("system {" … "}"), as the config.boot of EdgeOS.
 
 import { newNode, type SyntaxDiagnostic, type SyntaxNode, type SyntaxTree } from './types';
 
@@ -11,10 +12,10 @@ const VERBS = new Set(['set', 'deactivate', 'activate', 'delete', 'protect', 'un
 /** Blocks inside blocks, at most: deeper lines stay in the last block. */
 const MAX_DEPTH = 8;
 
-/** Splits a line into words: quoted text is one word, with its quotes. */
+/** Splits a line into words: quoted text (double or single quotes) is one word, with its quotes. */
 export function setWords(line: string): { word: string; from: number; to: number }[] {
   const out: { word: string; from: number; to: number }[] = [];
-  const re = /"(?:[^"\\]|\\.)*"?|\S+/g;
+  const re = /"(?:[^"\\]|\\.)*"?|'[^']*'?|\S+/g;
   for (let m = re.exec(line); m; m = re.exec(line))
     out.push({ word: m[0], from: m.index, to: m.index + m[0].length });
   return out;
@@ -22,6 +23,7 @@ export function setWords(line: string): { word: string; from: number; to: number
 
 /** A quoted word without its quotes. */
 export function unquoteWord(word: string): string {
+  if (word.length >= 2 && word.startsWith("'") && word.endsWith("'")) return word.slice(1, -1);
   return word.length >= 2 && word.startsWith('"') && word.endsWith('"')
     ? word.slice(1, -1).replace(/\\(.)/g, '$1')
     : word;

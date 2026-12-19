@@ -417,15 +417,17 @@ export function PoliciesView({
         {t(
           layered
             ? 'policies.orderHelpLayers'
-            : lineRules
-              ? 'policies.orderHelpAcl'
-              : context.ruleDestination === 'original'
-                ? 'policies.orderHelpOriginal'
-                : byName
-                  ? 'policies.orderHelpZones'
-                  : perInterface
-                    ? 'policies.orderHelpInterfaces'
-                    : 'policies.orderHelp',
+            : context.replyRules
+              ? 'policies.orderHelpRulesets'
+              : lineRules
+                ? 'policies.orderHelpAcl'
+                : context.ruleDestination === 'original'
+                  ? 'policies.orderHelpOriginal'
+                  : byName
+                    ? 'policies.orderHelpZones'
+                    : perInterface
+                      ? 'policies.orderHelpInterfaces'
+                      : 'policies.orderHelp',
         )}
       </Text>
       <DataTable
@@ -596,6 +598,8 @@ function PolicyDetail({
     </Value>,
   );
   add(t('policies.vpn'), policy.vpn?.join(', '));
+  add(t('policies.state'), policy.state?.join(', '));
+  add(t('policies.natRule'), policy.natRule);
   add(
     'NAT',
     policy.ruleset ? undefined : (

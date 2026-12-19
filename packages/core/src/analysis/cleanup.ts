@@ -128,7 +128,26 @@ interface Shape {
   schedule: string;
   /** Conditions that make the rule match only sometimes (options of ACL entries...). */
   partial: boolean;
+  /** The states of the connection the rule matches (EdgeOS, #63): missing means all of them. */
+  state?: readonly string[];
 }
+
+/**
+ * The flows a rule can match, as the lookup knows them: new connections and their answers. A
+ * rule only for "invalid" packets matches neither: it never covers nor is covered.
+ */
+const statesOf = (s: Shape): readonly string[] =>
+  s.state
+    ? [
+        ...(s.state.includes('new') ? ['new'] : []),
+        ...(s.state.includes('established') || s.state.includes('related') ? ['established'] : []),
+      ]
+    : ['new', 'established'];
+const stateCovers = (a: Shape, b: Shape) =>
+  statesOf(b).length > 0 && statesOf(b).every((x) => statesOf(a).includes(x));
+const stateOverlaps = (a: Shape, b: Shape) => statesOf(b).some((x) => statesOf(a).includes(x));
+/** A rule only for the answers of open connections (EdgeOS "state established"). */
+const answersOnly = (s: Shape) => s.state !== undefined && !s.state.includes('new');
 
 const usersCover = (a: string[], b: string[]) =>
   a.length === 0 || (b.length > 0 && b.every((u) => a.includes(u)));
@@ -139,6 +158,7 @@ function shapeCovers(a: Shape, b: Shape): boolean {
     !a.partial &&
     (a.schedule === 'always' || a.schedule === b.schedule) &&
     usersCover(a.users, b.users) &&
+    stateCovers(a, b) &&
     interfaceCovers(a.srcintf, b.srcintf) &&
     interfaceCovers(a.dstintf, b.dstintf) &&
     addressCovers(a.src, b.src) &&
@@ -156,6 +176,7 @@ function shapeOverlaps(a: Shape, b: Shape): boolean {
     b.schedule === 'always' &&
     a.users.length === 0 &&
     b.users.length === 0 &&
+    stateOverlaps(a, b) &&
     interfaceOverlaps(a.srcintf, b.srcintf) &&
     interfaceOverlaps(a.dstintf, b.dstintf) &&
     addressOverlaps(a.src, b.src) &&
@@ -167,6 +188,7 @@ function shapeOverlaps(a: Shape, b: Shape): boolean {
 /** Whether some flow could match both, if what cannot be known allowed it. */
 function shapeMayOverlap(a: Shape, b: Shape): boolean {
   return (
+    stateOverlaps(a, b) &&
     interfaceOverlaps(a.srcintf, b.srcintf) &&
     interfaceOverlaps(a.dstintf, b.dstintf) &&
     addressMayOverlap(a.src, b.src) &&
@@ -292,7 +314,9 @@ function policyShape(policy: FirewallPolicy, ctx: LogicalContext, model: DeviceM
     service,
     users: [...policy.users, ...policy.groups],
     schedule: policy.schedule ?? 'always',
-    partial: false,
+    // A rule only for the flows a NAT rule translated (EdgeOS port forward).
+    partial: policy.natRule !== undefined,
+    ...(policy.state ? { state: policy.state } : {}),
   };
 }
 
@@ -337,9 +361,11 @@ function sameEffect(a: FirewallPolicy, b: FirewallPolicy): boolean {
 }
 
 function policyFindings(ctx: LogicalContext, model: DeviceModel, out: CleanupFinding[]): number {
-  // The rules of the way in and those of the way out (ASA) never shadow each other.
-  const inbound = ctx.policies.filter((p) => p.stage !== 'out');
+  // The rules of the way in, those of the way out (ASA) and those for the device itself
+  // (EdgeOS) never shadow each other.
+  const inbound = ctx.policies.filter((p) => p.stage !== 'out' && p.stage !== 'local');
   const outbound = ctx.policies.filter((p) => p.stage === 'out');
+  const local = ctx.policies.filter((p) => p.stage === 'local');
   let notJudged = 0;
   if (ctx.layers && ctx.layers.length > 0) {
     // Check Point: every layer is a rulebase of its own; rules of different layers never
@@ -353,6 +379,7 @@ function policyFindings(ctx: LogicalContext, model: DeviceModel, out: CleanupFin
       );
   } else notJudged += stageFindings(inbound, ctx, model, out);
   if (outbound.length > 0) notJudged += stageFindings(outbound, ctx, model, out);
+  if (local.length > 0) notJudged += stageFindings(local, ctx, model, out);
   // Names a policy uses that the VDOM does not define.
   for (const p of ctx.policies) {
     const known = (n: string) =>
@@ -435,6 +462,7 @@ function stageFindings(
       // rules that cross each other are worth a look.
       (e) =>
         e.action !== rule.action &&
+        !answersOnly(e.shape) &&
         shapeOverlaps(e.shape, rule.shape) &&
         !shapeCovers(rule.shape, e.shape),
     );
@@ -818,6 +846,7 @@ function aclFindings(acl: Acl, groups: readonly ObjectGroup[], out: CleanupFindi
       // rules that cross each other are worth a look.
       (e) =>
         e.action !== rule.action &&
+        !answersOnly(e.shape) &&
         shapeOverlaps(e.shape, rule.shape) &&
         !shapeCovers(rule.shape, e.shape),
     );

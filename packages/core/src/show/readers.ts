@@ -1643,6 +1643,153 @@ const pfArp: ReadFn = (r) => {
   return read;
 };
 
+// ---- Ubiquiti EdgeOS ------------------------------------------------------------------
+
+/** "Version:      v2.0.9-hotfix.7", "HW model:     EdgeRouter 4", "HW S/N:       ...". */
+const edgeosVersion: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    let m: RegExpExecArray | null;
+    if ((m = /^Version:\s+v(\S+?)(?:\.\d{7}\.\d{6}\.\d{4})?\s*$/.exec(line))) {
+      r.state.version ??= m[1]!;
+      read = true;
+    } else if ((m = /^HW model:\s+(\S.*?)\s*$/.exec(line))) {
+      r.state.model ??= m[1]!;
+      unit(r.state, 1).model ??= m[1]!;
+      read = true;
+    } else if ((m = /^HW S\/N:\s+(\S+)/.exec(line))) {
+      if (!r.state.serials.includes(m[1]!)) r.state.serials.push(m[1]!);
+      unit(r.state, 1).serial ??= m[1]!;
+      read = true;
+    } else if ((m = /^Uptime:\s+\S+\s+up\s+(.+?),\s+\d+ users?,/.exec(line))) {
+      r.state.uptime ??= m[1]!.replace(/\s+/g, ' ');
+      read = true;
+    }
+  }
+  return read;
+};
+
+/**
+ * "eth0   192.0.2.146/29   u/u  Internet": state (u up, D down, A admin down) and link. An
+ * interface with more addresses goes on with indented lines.
+ */
+const edgeosInterfaces: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m = /^([a-z][\w.@-]*)\s+(\S+)\s+([uDA])\/([uD])(?:\s+(\S.*?))?\s*$/.exec(r.lines[i]!);
+    if (!m || m[1] === 'Interface') continue;
+    const [, name, , admin, link, description] = m;
+    r.state.ports.push({
+      name: name!,
+      status: admin === 'A' ? 'disabled' : link === 'u' ? 'up' : 'down',
+      statusText: `${admin}/${link}`,
+      ...(description ? { description } : {}),
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/**
+ * "S    *> 0.0.0.0/0 [1/0] via 192.0.2.145, eth0" (EdgeOS 2) or "S>* 0.0.0.0/0 [1/0] via
+ * 192.0.2.145, eth0" (EdgeOS 1, Quagga); "C    *> 10.31.10.0/24 is directly connected, switch0".
+ */
+const edgeosRoutes: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m =
+      /^([KCSRBO](?:\s?(?:IA|N1|N2|E1|E2))?)\s*([*>]*)\s+(\d+\.\d+\.\d+\.\d+\/\d+)\s+(?:\[(\d+)\/(\d+)\]\s+)?(?:via\s+(\d+\.\d+\.\d+\.\d+),?\s*(\S+?)?|is directly connected,\s*(\S+?)|is a summary, (\S+?)),?(?:\s+(\S+))?\s*$/.exec(
+        r.lines[i]!,
+      );
+    if (!m) continue;
+    const [, code, flags, prefix, distance, metric, gateway, viaIf, connectedIf, summaryIf, age] =
+      m;
+    const name = viaIf ?? connectedIf ?? summaryIf;
+    r.state.routes.push({
+      code: code!.replace(/\s+/, ' '),
+      prefix: prefix!,
+      ...(distance !== undefined ? { distance: Number(distance) } : {}),
+      ...(metric !== undefined ? { metric: Number(metric) } : {}),
+      ...(gateway ? { gateway } : {}),
+      ...(name ? { interface: name } : {}),
+      ...(age ? { age } : {}),
+      selected: flags!.includes('>'),
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/**
+ * "show vpn ipsec sa": a block for each peer ("203.0.113.2   192.0.2.146"), then a row for each
+ * tunnel ("vti   up   1.2M/3.4M   aes256   sha256 ..."). The tunnels are named as the driver
+ * names them: "peer-203.0.113.2-tunnel-vti", "peer-203.0.113.2-tunnel-1".
+ */
+const edgeosIpsecSa: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  let peer: { address: string; line: number } | null = null;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    let m: RegExpExecArray | null;
+    if ((m = /^(\d+\.\d+\.\d+\.\d+|%any|\S+\.\S+)\s+(\S+)\s*$/.exec(line))) {
+      peer = { address: m[1]!, line: i };
+      continue;
+    }
+    if (!peer) continue;
+    m = /^\s+(vti|\d+)\s+(up|down|init|connecting)\s+(\S+)\/(\S+)\s/.exec(line);
+    if (!m) continue;
+    const name = `peer-${peer.address}-tunnel-${m[1]}`;
+    r.state.tunnels.push({
+      name,
+      instance: name,
+      ...(isIpv4(peer.address) ? { remote: peer.address } : {}),
+      selectorsTotal: 1,
+      selectorsUp: m[2] === 'up' ? 1 : 0,
+      src: [...at(peer.line), ...at(i)],
+    });
+    read = true;
+  }
+  return read;
+};
+
+/** "10.31.10.20   ether   0x2   00:00:5e:00:53:31   *   switch0" (the ARP table of Linux). */
+const edgeosArp: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  for (let i = a; i <= b; i++) {
+    const m =
+      /^(\d+\.\d+\.\d+\.\d+)\s+\S+\s+0x\w+\s+([0-9a-f]{2}(?::[0-9a-f]{2}){5})\s+\S+\s+(\S+)\s*$/i.exec(
+        r.lines[i]!,
+      );
+    if (!m) continue;
+    const mac = normalizeMac(m[2]!);
+    r.state.arp.push({
+      ip: m[1]!,
+      ...(mac ? { mac } : {}),
+      interface: m[3]!,
+      src: at(i),
+    });
+    read = true;
+  }
+  return read;
+};
+
+/** The readers of the commands that EdgeOS writes in its own format. */
+const EDGEOS_READERS: Partial<Record<ShowCommandId, ReadFn>> = {
+  'show version': edgeosVersion,
+  'show interfaces': edgeosInterfaces,
+  'show ip route': edgeosRoutes,
+  'show vpn ipsec sa': edgeosIpsecSa,
+  'show arp': edgeosArp,
+};
+
 /** The readers of the commands that Junos writes in its own format. */
 const JUNOS_READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'show version': junosVersion,
@@ -1699,9 +1846,13 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
 
 /** Reads one output into the state; returns whether anything was read. */
 export function readOutput(lines: string[], out: ShowOutput, state: DeviceState): boolean {
-  const reader = out.id
-    ? ((out.vendor === 'juniper' ? JUNOS_READERS[out.id] : undefined) ?? READERS[out.id])
-    : undefined;
+  const own =
+    out.vendor === 'juniper'
+      ? JUNOS_READERS
+      : out.vendor === 'ubiquiti'
+        ? EDGEOS_READERS
+        : undefined;
+  const reader = out.id ? (own?.[out.id] ?? READERS[out.id]) : undefined;
   if (!reader) return false;
   const read = reader({ lines, out, state });
   if (read && out.id) {

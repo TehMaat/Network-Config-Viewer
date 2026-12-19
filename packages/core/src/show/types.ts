@@ -64,7 +64,12 @@ export type ShowCommandId =
   | 'netstat -rn'
   | 'ifconfig'
   | 'swanctl --list-sas'
-  | 'arp -an';
+  | 'arp -an'
+  // Ubiquiti EdgeOS (#63); "show version" and "show arp" are read in the EdgeOS format when
+  // the prompt is an EdgeOS one.
+  | 'show interfaces'
+  | 'show ip route'
+  | 'show vpn ipsec sa';
 
 /** One command of a file, with the lines of its output. */
 export interface ShowOutput {

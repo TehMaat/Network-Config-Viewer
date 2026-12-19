@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-18
+
+### New
+- **Ubiquiti EdgeRouter** (#63): the configuration exported with `show configuration commands` or the `config.boot` of the backup is read with the ports, the internal switch and its ports, VLANs, bonds, PPPoE and VTIs, address, network and port groups, static routes (also in the tables of policy routes), BGP, OSPF, the rulesets of each interface (in, out and local) as rules in order of number with the default action last, the connection state of each rule, port forwards with their automatic rules, destination and source NAT and masquerade, and site-to-site IPsec VPNs bound to a VTI or to networks, with the automatic exclusions from NAT. The button of a rule shows its lines in both formats.
+- **Flow lookup, path, cleanup and comparison on EdgeRouter** (#63): the lookup applies the port forward and the destination NAT first, then the `in` ruleset of the ingress interface and the `out` ruleset of the egress interface, each down to its default action, then the source NAT; an interface without rulesets lets everything through, and a flow to the router goes through its `local` ruleset. Rules see the connection state: a new flow is `new`, and answers go through the rulesets again, so the path between the sites marks an answer that a ruleset blocks. The automatic rules of a port forward apply only to the connections it translated. The cleanup judges each ruleset and the local rules apart, and two versions are compared rule by rule by ruleset and number.
+- **EdgeOS show commands** (#63): `show version`, `show interfaces`, `show ip route`, `show vpn ipsec sa` and `show arp`, after the EdgeOS prompt, go with their EdgeRouter and add the version, the model, the state of the ports and tunnels, the routing table and the ARP table.
+- **Examples** (#63): branch 10 with an EdgeRouter, linked to the head office by an IPsec tunnel on a VTI.
+
 ## [0.19.0] - 2026-12-18
 
 ### New

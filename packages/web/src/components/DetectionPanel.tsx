@@ -33,6 +33,7 @@ const OS_IDS: OsId[] = [
   'junos',
   'pfsense',
   'opnsense',
+  'edgeos',
 ];
 const KINDS: FileKind[] = ['config', 'show', 'policy', 'unknown'];
 /** Systems recognised in this version but not interpreted yet. */

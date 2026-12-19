@@ -34,6 +34,7 @@ export function sampleFilesByName() {
     'juniper',
     'pfsense',
     'opnsense',
+    'ubiquiti',
     'show',
     'versioni',
   ]) {

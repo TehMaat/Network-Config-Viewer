@@ -1,5 +1,6 @@
 {
   "sites": {
+    "Filiale 10": "snmp: er-br10",
     "Filiale 1": "snmp: fgt-br1 sw-br1-acc",
     "Filiale 2": "snmp: fgt-br2 sw-br2-acc",
     "Campus": "snmp: fgt-campus fsw-campus-01 fsw-campus-02",
@@ -38,6 +39,7 @@
     "capwap | fgt-campus | aps:fgt-campus | capwap",
     "fortilink | fgt-campus fortilink | fsw-campus-01 FL-FGT-CAMPUS | fortilink,fortilink-state | verified | state -/up",
     "fortilink | fgt-campus fortilink | fsw-campus-02 FL-FGT-CAMPUS | fortilink,fortilink-state | verified | state -/up",
+    "internet | er-br10 eth0 192.0.2.146 | internet | wan | gateway 192.0.2.145",
     "internet | fgt-br1 wan1 192.0.2.34 | internet | wan | gateway 192.0.2.33",
     "internet | fgt-br1 wan2 | internet | wan",
     "internet | fgt-br2 wan1 192.0.2.38 | internet | wan | gateway 192.0.2.37",
@@ -54,6 +56,7 @@
     "internet | fw-br7 ge-0/0/0.0 192.0.2.98 | internet | wan | gateway 192.0.2.97",
     "internet | fw-br8 igb0 192.0.2.114 | internet | wan | gateway 192.0.2.113",
     "internet | fw-br9 igc0 192.0.2.130 | internet | wan | gateway 192.0.2.129",
+    "ipsec | er-br10 eth0 tunnel VPN-SEDE 192.0.2.146 | fgt-hq (OFFICE) wan1 tunnel VPN-BR10 203.0.113.2 | remote-gw,tunnel-state | verified | state up/up | compared 8, issues 0",
     "ipsec | fgt-br1 wan1 tunnel HUB-WAN1 192.0.2.34 | fgt-hq (OFFICE) wan1 tunnel ADVPN-WAN1 203.0.113.2 | remote-gw,tunnel-state | verified | dial-up | state up/up | overlay overlay/- | compared 9, issues 0",
     "ipsec | fgt-br1 wan2 tunnel HUB-WAN2 | fgt-hq (OFFICE) wan2 tunnel ADVPN-WAN2 198.51.100.10 | remote-gw,tunnel-state | verified | dial-up | state up/- | overlay overlay/- | compared 9, issues 0",
     "ipsec | fgt-br2 wan1 tunnel HUB-WAN1 192.0.2.38 | fgt-hq (OFFICE) wan1 tunnel ADVPN-WAN1 203.0.113.2 | remote-gw,tunnel-state | verified | dial-up | state -/up | overlay overlay/- | compared 9, issues 0",

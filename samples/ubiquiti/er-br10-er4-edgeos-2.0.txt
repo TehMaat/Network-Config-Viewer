@@ -1,0 +1,245 @@
+set firewall all-ping enable
+set firewall broadcast-ping disable
+set firewall group address-group SRV_DMZ address 10.31.30.10
+set firewall group address-group SRV_DMZ address 10.31.30.20
+set firewall group address-group SRV_DMZ description 'Server della DMZ'
+set firewall group address-group VECCHI_SERVER address 10.31.30.99
+set firewall group address-group VECCHI_SERVER description 'Server dismessi'
+set firewall group network-group RETI_PRIVATE description 'Reti private'
+set firewall group network-group RETI_PRIVATE network 10.0.0.0/8
+set firewall group network-group RETI_PRIVATE network 172.16.0.0/12
+set firewall group network-group RETI_PRIVATE network 192.168.0.0/16
+set firewall group network-group RETI_SEDE network 10.10.0.0/16
+set firewall group network-group UFFICI_BR10 network 10.31.10.0/24
+set firewall group port-group WEB_PORTS port 80
+set firewall group port-group WEB_PORTS port 443
+set firewall ip-src-route disable
+set firewall log-martians enable
+set firewall name DMZ_IN default-action accept
+set firewall name DMZ_IN description 'Dalla DMZ'
+set firewall name DMZ_IN rule 10 action drop
+set firewall name DMZ_IN rule 10 description 'La DMZ non apre connessioni verso gli uffici'
+set firewall name DMZ_IN rule 10 destination group network-group UFFICI_BR10
+set firewall name DMZ_IN rule 10 log enable
+set firewall name GUEST_IN default-action accept
+set firewall name GUEST_IN description 'Dagli ospiti'
+set firewall name GUEST_IN rule 10 action accept
+set firewall name GUEST_IN rule 10 description 'Risposte'
+set firewall name GUEST_IN rule 10 state established enable
+set firewall name GUEST_IN rule 10 state related enable
+set firewall name GUEST_IN rule 20 action drop
+set firewall name GUEST_IN rule 20 description 'Ospiti solo verso Internet'
+set firewall name GUEST_IN rule 20 destination group network-group RETI_PRIVATE
+set firewall name GUEST_IN rule 20 log enable
+set firewall name GUEST_IN rule 30 action accept
+set firewall name GUEST_IN rule 30 description 'Prova SSH'
+set firewall name GUEST_IN rule 30 destination port 22
+set firewall name GUEST_IN rule 30 disable
+set firewall name GUEST_IN rule 30 protocol tcp
+set firewall name GUEST_LOCAL default-action drop
+set firewall name GUEST_LOCAL description 'Dagli ospiti verso il router'
+set firewall name GUEST_LOCAL rule 10 action accept
+set firewall name GUEST_LOCAL rule 10 description DNS
+set firewall name GUEST_LOCAL rule 10 destination port 53
+set firewall name GUEST_LOCAL rule 10 protocol tcp_udp
+set firewall name GUEST_LOCAL rule 20 action accept
+set firewall name GUEST_LOCAL rule 20 description DHCP
+set firewall name GUEST_LOCAL rule 20 destination port 67
+set firewall name GUEST_LOCAL rule 20 protocol udp
+set firewall name LAN_IN default-action accept
+set firewall name LAN_IN description 'Dagli uffici'
+set firewall name LAN_IN rule 10 action accept
+set firewall name LAN_IN rule 10 description 'Uffici verso il web della DMZ'
+set firewall name LAN_IN rule 10 destination address 10.31.30.10
+set firewall name LAN_IN rule 10 destination group port-group WEB_PORTS
+set firewall name LAN_IN rule 10 log enable
+set firewall name LAN_IN rule 10 protocol tcp
+set firewall name LAN_IN rule 20 action accept
+set firewall name LAN_IN rule 20 description 'HTTPS verso il web della DMZ'
+set firewall name LAN_IN rule 20 destination address 10.31.30.10
+set firewall name LAN_IN rule 20 destination port 443
+set firewall name LAN_IN rule 20 log enable
+set firewall name LAN_IN rule 20 protocol tcp
+set firewall name LAN_IN rule 30 action drop
+set firewall name LAN_IN rule 30 description 'Uffici non verso gli ospiti'
+set firewall name LAN_IN rule 30 destination address 10.31.20.0/24
+set firewall name LAN_IN rule 30 log enable
+set firewall name VPN_IN default-action drop
+set firewall name VPN_IN description 'Dalla sede, nel tunnel'
+set firewall name VPN_IN rule 10 action accept
+set firewall name VPN_IN rule 10 description 'Risposte'
+set firewall name VPN_IN rule 10 state established enable
+set firewall name VPN_IN rule 10 state related enable
+set firewall name VPN_IN rule 20 action accept
+set firewall name VPN_IN rule 20 description 'Sede verso gli uffici'
+set firewall name VPN_IN rule 20 destination group network-group UFFICI_BR10
+set firewall name VPN_IN rule 20 log enable
+set firewall name VPN_IN rule 20 source group network-group RETI_SEDE
+set firewall name VPN_IN rule 30 action accept
+set firewall name VPN_IN rule 30 description 'Ping dalla sede'
+set firewall name VPN_IN rule 30 icmp type-name echo-request
+set firewall name VPN_IN rule 30 log enable
+set firewall name VPN_IN rule 30 protocol icmp
+set firewall name VPN_IN rule 30 source group network-group RETI_SEDE
+set firewall name WAN_IN default-action drop
+set firewall name WAN_IN description 'Da Internet verso le reti interne'
+set firewall name WAN_IN rule 10 action accept
+set firewall name WAN_IN rule 10 description 'Risposte'
+set firewall name WAN_IN rule 10 state established enable
+set firewall name WAN_IN rule 10 state related enable
+set firewall name WAN_IN rule 20 action drop
+set firewall name WAN_IN rule 20 description 'Pacchetti non validi'
+set firewall name WAN_IN rule 20 state invalid enable
+set firewall name WAN_IN rule 30 action accept
+set firewall name WAN_IN rule 30 description 'Web della DMZ'
+set firewall name WAN_IN rule 30 destination group address-group SRV_DMZ
+set firewall name WAN_IN rule 30 destination group port-group WEB_PORTS
+set firewall name WAN_IN rule 30 log enable
+set firewall name WAN_IN rule 30 protocol tcp
+set firewall name WAN_IN rule 40 action accept
+set firewall name WAN_IN rule 40 description 'Posta verso il relay'
+set firewall name WAN_IN rule 40 destination address 10.31.30.20
+set firewall name WAN_IN rule 40 destination port 25
+set firewall name WAN_IN rule 40 log enable
+set firewall name WAN_IN rule 40 protocol tcp
+set firewall name WAN_LOCAL default-action drop
+set firewall name WAN_LOCAL description 'Da Internet verso il router'
+set firewall name WAN_LOCAL rule 10 action accept
+set firewall name WAN_LOCAL rule 10 description 'Risposte'
+set firewall name WAN_LOCAL rule 10 state established enable
+set firewall name WAN_LOCAL rule 10 state related enable
+set firewall name WAN_LOCAL rule 20 action drop
+set firewall name WAN_LOCAL rule 20 description 'Pacchetti non validi'
+set firewall name WAN_LOCAL rule 20 state invalid enable
+set firewall name WAN_LOCAL rule 30 action accept
+set firewall name WAN_LOCAL rule 30 description 'IKE dalla sede'
+set firewall name WAN_LOCAL rule 30 destination port 500,4500
+set firewall name WAN_LOCAL rule 30 protocol udp
+set firewall name WAN_LOCAL rule 30 source address 203.0.113.2
+set firewall name WAN_LOCAL rule 40 action accept
+set firewall name WAN_LOCAL rule 40 description 'ESP dalla sede'
+set firewall name WAN_LOCAL rule 40 protocol esp
+set firewall name WAN_LOCAL rule 40 source address 203.0.113.2
+set firewall receive-redirects disable
+set firewall send-redirects enable
+set firewall source-validation disable
+set firewall syn-cookies enable
+set interfaces ethernet eth0 address 192.0.2.146/29
+set interfaces ethernet eth0 address 192.0.2.147/29
+set interfaces ethernet eth0 description Internet
+set interfaces ethernet eth0 duplex auto
+set interfaces ethernet eth0 firewall in name WAN_IN
+set interfaces ethernet eth0 firewall local name WAN_LOCAL
+set interfaces ethernet eth0 speed auto
+set interfaces ethernet eth1 address 10.31.30.1/24
+set interfaces ethernet eth1 description DMZ
+set interfaces ethernet eth1 duplex auto
+set interfaces ethernet eth1 firewall in name DMZ_IN
+set interfaces ethernet eth1 speed auto
+set interfaces ethernet eth2 description 'Uffici, switch di piano'
+set interfaces ethernet eth2 duplex auto
+set interfaces ethernet eth2 speed auto
+set interfaces ethernet eth3 description 'Uffici, stampanti'
+set interfaces ethernet eth3 duplex auto
+set interfaces ethernet eth3 speed auto
+set interfaces loopback lo
+set interfaces switch switch0 address 10.31.10.1/24
+set interfaces switch switch0 description Uffici
+set interfaces switch switch0 firewall in name LAN_IN
+set interfaces switch switch0 mtu 1500
+set interfaces switch switch0 switch-port interface eth2
+set interfaces switch switch0 switch-port interface eth3
+set interfaces switch switch0 switch-port vlan-aware disable
+set interfaces switch switch0 vif 20 address 10.31.20.1/24
+set interfaces switch switch0 vif 20 description Ospiti
+set interfaces switch switch0 vif 20 firewall in name GUEST_IN
+set interfaces switch switch0 vif 20 firewall local name GUEST_LOCAL
+set interfaces switch switch0 vif 20 mtu 1500
+set interfaces vti vti0 address 169.254.10.2/30
+set interfaces vti vti0 description 'VPN verso la sede'
+set interfaces vti vti0 firewall in name VPN_IN
+set interfaces vti vti0 mtu 1436
+set port-forward auto-firewall enable
+set port-forward hairpin-nat enable
+set port-forward lan-interface switch0
+set port-forward rule 1 description 'Web della DMZ su 8443'
+set port-forward rule 1 forward-to address 10.31.30.10
+set port-forward rule 1 forward-to port 443
+set port-forward rule 1 original-port 8443
+set port-forward rule 1 protocol tcp
+set port-forward wan-interface eth0
+set protocols static interface-route 10.10.0.0/16 next-hop-interface vti0 description 'Sede, nel tunnel'
+set protocols static route 0.0.0.0/0 next-hop 192.0.2.145 description Internet
+set service dhcp-server disabled false
+set service dhcp-server shared-network-name OSPITI authoritative enable
+set service dhcp-server shared-network-name OSPITI subnet 10.31.20.0/24 default-router 10.31.20.1
+set service dhcp-server shared-network-name OSPITI subnet 10.31.20.0/24 dns-server 10.31.20.1
+set service dhcp-server shared-network-name OSPITI subnet 10.31.20.0/24 lease 86400
+set service dhcp-server shared-network-name OSPITI subnet 10.31.20.0/24 start 10.31.20.100 stop 10.31.20.199
+set service dns forwarding cache-size 150
+set service dns forwarding listen-on switch0.20
+set service gui http-port 80
+set service gui https-port 443
+set service gui listen-address 10.31.10.1
+set service gui older-ciphers disable
+set service lldp interface all
+set service nat rule 1 description 'Posta verso il relay della DMZ'
+set service nat rule 1 destination address 192.0.2.147
+set service nat rule 1 destination port 25
+set service nat rule 1 inbound-interface eth0
+set service nat rule 1 log disable
+set service nat rule 1 protocol tcp
+set service nat rule 1 translation address 10.31.30.20
+set service nat rule 1 type destination
+set service nat rule 5010 description 'Uffici, ospiti e DMZ verso Internet'
+set service nat rule 5010 log disable
+set service nat rule 5010 outbound-interface eth0
+set service nat rule 5010 protocol all
+set service nat rule 5010 source address 10.31.0.0/16
+set service nat rule 5010 type masquerade
+set service snmp community esempio-sola-lettura authorization ro
+set service snmp location 'Filiale 10, armadio di piano'
+set service ssh port 22
+set service ssh protocol-version v2
+set service ubnt-discover disable
+set service unms disable
+set system analytics-handler send-analytics-report false
+set system crash-handler send-crash-report false
+set system domain-name br10.example.org
+set system host-name ER-BR10
+set system login user admin authentication encrypted-password '$6$ESEMPIO$SintetIcoNonRealeHashDiEsempio0000000000000000000000000000000000000000000'
+set system login user admin level admin
+set system name-server 10.31.10.1
+set system ntp server 0.ubnt.pool.ntp.org
+set system offload hwnat disable
+set system offload ipv4 forwarding enable
+set system offload ipv4 vlan enable
+set system syslog global facility all level notice
+set system time-zone Europe/Rome
+set vpn ipsec auto-firewall-nat-exclude disable
+set vpn ipsec esp-group ESP-SEDE compression disable
+set vpn ipsec esp-group ESP-SEDE lifetime 3600
+set vpn ipsec esp-group ESP-SEDE mode tunnel
+set vpn ipsec esp-group ESP-SEDE pfs dh-group14
+set vpn ipsec esp-group ESP-SEDE proposal 1 encryption aes256
+set vpn ipsec esp-group ESP-SEDE proposal 1 hash sha256
+set vpn ipsec ike-group IKE-SEDE dead-peer-detection action restart
+set vpn ipsec ike-group IKE-SEDE dead-peer-detection interval 30
+set vpn ipsec ike-group IKE-SEDE dead-peer-detection timeout 120
+set vpn ipsec ike-group IKE-SEDE ikev2-reauth no
+set vpn ipsec ike-group IKE-SEDE key-exchange ikev2
+set vpn ipsec ike-group IKE-SEDE lifetime 28800
+set vpn ipsec ike-group IKE-SEDE proposal 1 dh-group 14
+set vpn ipsec ike-group IKE-SEDE proposal 1 encryption aes256
+set vpn ipsec ike-group IKE-SEDE proposal 1 hash sha256
+set vpn ipsec ipsec-interfaces interface eth0
+set vpn ipsec nat-traversal enable
+set vpn ipsec site-to-site peer 203.0.113.2 authentication mode pre-shared-secret
+set vpn ipsec site-to-site peer 203.0.113.2 authentication pre-shared-secret ESEMPIO-SINTETICO-NON-REALE-er-br10
+set vpn ipsec site-to-site peer 203.0.113.2 connection-type initiate
+set vpn ipsec site-to-site peer 203.0.113.2 description VPN-SEDE
+set vpn ipsec site-to-site peer 203.0.113.2 ike-group IKE-SEDE
+set vpn ipsec site-to-site peer 203.0.113.2 ikev2-reauth inherit
+set vpn ipsec site-to-site peer 203.0.113.2 local-address 192.0.2.146
+set vpn ipsec site-to-site peer 203.0.113.2 vti bind vti0
+set vpn ipsec site-to-site peer 203.0.113.2 vti esp-group ESP-SEDE

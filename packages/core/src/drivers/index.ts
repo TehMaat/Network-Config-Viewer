@@ -3,6 +3,7 @@ import type { DeviceModel } from '../model/types';
 import type { SyntaxTree } from '../syntax/types';
 import { buildAsaModel } from './asa';
 import { buildCiscoModel } from './cisco';
+import { buildEdgeosModel } from './edgeos';
 import { buildFortiosModel } from './fortios';
 import { buildFortiswitchModel } from './fortiswitch';
 import { buildGaiaModel } from './gaia';
@@ -25,6 +26,7 @@ export { buildGaiaModel, clishWords } from './gaia';
 export { buildSophosModel } from './sophos';
 export { buildJunosModel } from './junos';
 export { buildPfsenseModel } from './pfsense';
+export { buildEdgeosModel, edgeosStatements } from './edgeos';
 export { parseXml, XmlError, type XmlElement } from './xml';
 export { JsonError, parseJson, type JsonDocument, type JsonValue } from './json';
 export { buildCiscoModel, parseAclEntry, poeCapable, type DriverInput } from './cisco';
@@ -47,6 +49,7 @@ export const MODEL_OS: readonly OsId[] = [
   'junos',
   'pfsense',
   'opnsense',
+  'edgeos',
 ];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
@@ -114,6 +117,8 @@ export function buildModel(
     case 'pfsense':
     case 'opnsense':
       return buildPfsenseModel(input);
+    case 'edgeos':
+      return buildEdgeosModel(input);
     default:
       return null;
   }

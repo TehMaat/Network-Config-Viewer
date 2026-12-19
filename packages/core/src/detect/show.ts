@@ -28,6 +28,9 @@ const PFSENSE_PROMPT =
 // OPNsense shell (FreeBSD): root@fw-br9:~ # opnsense-version
 const OPNSENSE_PROMPT =
   /^[\w.-]+@([A-Za-z0-9][\w-]*)(?:\.[\w.-]+)?:\S* [#%$] ((?:opnsense-version|configctl|cat|netstat|ifconfig|swanctl|ipsec|arp|pfctl|uname|ping|traceroute)\b.*?)\s*$/;
+// EdgeOS (Vyatta): admin@ER-BR10:~$ show version   |   admin@ER-BR10# show (configuration mode)
+const EDGEOS_PROMPT =
+  /^[\w.-]+@([A-Za-z0-9][\w.-]*?):\S*?[$#] ((?:show|run|cat|configure|ping|traceroute)\b.*?)\s*$/;
 
 /** Finds the lines where a command was typed after a device prompt. */
 export function findPrompts(lines: string[]): Prompt[] {
@@ -50,6 +53,13 @@ export function findPrompts(lines: string[]): Prompt[] {
     let m = OPNSENSE_PROMPT.exec(line);
     if (m) {
       prompts.push({ index: i, vendor: 'deciso', hostname: m[1]!, command: normalize(m[2]!) });
+      continue;
+    }
+    m = EDGEOS_PROMPT.exec(line);
+    if (m) {
+      // "run show ip route" in configuration mode is the operational command.
+      const command = normalize(m[2]!).replace(/^run\s+/, '');
+      prompts.push({ index: i, vendor: 'ubiquiti', hostname: m[1]!, command });
       continue;
     }
     m = FORTI_PROMPT.exec(line);
@@ -89,6 +99,9 @@ export function isConfigDump(prompt: Prompt): boolean {
   // pfSense and OPNsense: the configuration is a file.
   if (prompt.vendor === 'netgate' || prompt.vendor === 'deciso')
     return /^cat\s+\/conf\/config\.xml\b/.test(cmd);
+  // EdgeOS: "show configuration" (also "commands") and the file config.boot.
+  if (prompt.vendor === 'ubiquiti')
+    return /^show\s+configuration\b|^cat\s+\/config\/config\.boot\b/.test(cmd);
   // Junos: "show configuration", also "| display set"; in configuration mode, "show".
   if (prompt.vendor === 'juniper') return /^show(?:\s+conf\w*\b.*|\s*\|.*)?$/.test(cmd);
   return /^(do\s+)?(show|sh|sho)\s+(run|runn|runni|runnin|running|running-config|start|startup|startup-config)\b/.test(
@@ -121,6 +134,7 @@ function isVersionCommand(prompt: Prompt): boolean {
   if (prompt.vendor === 'juniper') return /^show\s+ver(s|si|sio|sion)?\b/.test(cmd);
   if (prompt.vendor === 'netgate') return /^cat\s+\/etc\/version\b/.test(cmd);
   if (prompt.vendor === 'deciso') return /^opnsense-version\b/.test(cmd);
+  if (prompt.vendor === 'ubiquiti') return /^show\s+version\b/.test(cmd);
   return /^(do\s+)?(show|sh|sho)\s+ver(s|si|sio|sion)?\b/.test(cmd);
 }
 
@@ -323,6 +337,16 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
     if (model) set('model', detected(junosModel(model.match[1]!), rule, model.index, lines));
     const host = findLine(lines, /^Hostname:\s+(\S+)/, from, to);
     if (host) set('hostname', detected(host.match[1]!, rule, host.index, lines));
+    return info;
+  }
+
+  // EdgeOS: "Version:      v2.0.9-hotfix.7", "HW model:     EdgeRouter 4".
+  const edgeos = findLine(lines, /^Version:\s+v(\d+\.\d+\.\d+(?:-[a-z]+\.\d+)?)/, from, to);
+  if (edgeos) {
+    set('os', detected<OsId>('edgeos', rule, edgeos.index, lines));
+    set('version', detected(edgeos.match[1]!, rule, edgeos.index, lines));
+    const model = findLine(lines, /^HW model:\s+(\S.*?)\s*$/, from, to);
+    if (model) set('model', detected(model.match[1]!, rule, model.index, lines));
     return info;
   }
 

@@ -48,6 +48,7 @@ const VERSIONS: [string, string][] = [
     'versioni/sw-hq-core-c9300-iosxe-17.12-stack_2025-06-30.txt',
     'cisco-ios/sw-hq-core-c9300-iosxe-17.12-stack.txt',
   ],
+  ['versioni/er-br10-er4-edgeos-2.0_2025-09-15.boot', 'ubiquiti/er-br10-er4-edgeos-2.0.txt'],
 ];
 
 const CASES: Case[] = [
@@ -202,6 +203,46 @@ const CASES: Case[] = [
     flow: { source: '10.29.30.10', destination: '10.29.10.20', protocol: 1, port: 8 },
   },
   {
+    name: 'Da Internet al web della filiale 10: port forward con la porta cambiata (EdgeOS)',
+    device: 'ER-BR10',
+    flow: tcp('198.51.100.200', '192.0.2.146', 8443),
+  },
+  {
+    name: 'Posta da Internet al relay della filiale 10: NAT di destinazione scritto a mano (EdgeOS)',
+    device: 'ER-BR10',
+    flow: tcp('198.51.100.200', '192.0.2.147', 25),
+  },
+  {
+    name: 'Uffici della filiale 10 verso la sede, nella VTI (EdgeOS)',
+    device: 'ER-BR10',
+    flow: tcp('10.31.10.20', '10.10.10.5', 445),
+  },
+  {
+    name: 'Ospiti della filiale 10 verso gli uffici: la regola verso le reti private (EdgeOS)',
+    device: 'ER-BR10',
+    flow: tcp('10.31.20.30', '10.31.10.20', 443),
+  },
+  {
+    name: 'Ospiti della filiale 10 verso il DNS del router: le regole local (EdgeOS)',
+    device: 'ER-BR10',
+    flow: { source: '10.31.20.30', destination: '10.31.20.1', protocol: 17, port: 53 },
+  },
+  {
+    name: 'Ospiti della filiale 10 verso l’SSH del router: la default-action delle regole local (EdgeOS)',
+    device: 'ER-BR10',
+    flow: tcp('10.31.20.30', '10.31.20.1', 22),
+  },
+  {
+    name: 'IKE dalla sede al router della filiale 10 (EdgeOS)',
+    device: 'ER-BR10',
+    flow: { source: '203.0.113.2', destination: '192.0.2.146', protocol: 17, port: 500 },
+  },
+  {
+    name: 'Risposta del web della DMZ agli uffici della filiale 10: le regole vedono anche le risposte (EdgeOS)',
+    device: 'ER-BR10',
+    flow: tcp('10.31.30.10', '10.31.10.20', 51000, { sourcePort: 443, reply: true }),
+  },
+  {
     name: 'Ospiti della sede verso Internet: la policy route li manda su wan2',
     device: 'FGT-HQ',
     context: 'OFFICE',
@@ -304,6 +345,19 @@ const PATHS: PathCase[] = [
     name: 'Sede verso la filiale 9, nel tunnel swanctl di OPNsense',
     flow: tcp('10.10.10.20', '10.29.10.20', 445),
     start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
+    name: 'Sede verso la filiale 10, nella VTI dell’EdgeRouter',
+    flow: tcp('10.10.10.20', '10.31.10.20', 445),
+    start: { device: 'fgt-hq', context: 'OFFICE' },
+  },
+  {
+    name: 'Da Internet al web della filiale 10, con la porta cambiata dal port forward',
+    flow: tcp('198.51.100.200', '192.0.2.146', 8443),
+  },
+  {
+    name: 'Uffici della filiale 10 verso il web della DMZ: passa, ma la regola della DMZ ferma le risposte',
+    flow: tcp('10.31.10.20', '10.31.30.10', 443),
   },
   {
     name: 'Da Internet al web della filiale 8, con la porta cambiata dal port forward',
@@ -487,7 +541,11 @@ describe('Analyses of the samples', () => {
     }
     const cleanup: Record<string, unknown> = {};
     for (const rel of sampleFiles()) {
-      if (!/^(fortigate|cisco-ios|cisco-sb|cisco-asa|sophos|juniper|pfsense|opnsense)\//.test(rel))
+      if (
+        !/^(fortigate|cisco-ios|cisco-sb|cisco-asa|sophos|juniper|pfsense|opnsense|ubiquiti)\//.test(
+          rel,
+        )
+      )
         continue;
       const model = sampleModel(rel);
       cleanup[rel] = cleanupSummary(cleanupReport(model, readSampleText(rel).split(/\r?\n/)));

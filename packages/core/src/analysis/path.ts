@@ -66,6 +66,11 @@ export type PathNoteCode =
   | 'asymmetric'
   /** Way back: the translations of the way there undone. */
   | 'nat-undone'
+  /**
+   * Way back on a firewall whose rules see the answers too (EdgeOS, #63): a rule of the
+   * interface the answer comes in from drops it.
+   */
+  | 'reply-blocked'
   /** The start of the flow: more than one device has the source in a network of its own. */
   | 'start-several';
 
@@ -930,6 +935,31 @@ function back(
       return finish(walk, out, [...hops, hop], { kind: 'blocked' });
     }
     hop.notes.push({ code: 'session' });
+    const leave = there.flow.ingress ?? there.firewall?.ingress.interfaces[0];
+    const ctx = device.model.contexts.find((c) => c.name === at.context);
+    if (ctx?.replyRules && arrival !== undefined) {
+      // The rules see the answer too, with the destination of the way there already given
+      // back (the source NAT is undone before the rules, the destination NAT after them).
+      const answer: Flow = {
+        ...at.flow,
+        destination: there.flow.source,
+        reply: true,
+        ingress: arrival,
+        ...(leave ? { egress: leave } : {}),
+      };
+      const lookup = lookupFirewall(device.model, at.context, answer, device.state);
+      hop.firewall = lookup;
+      if (lookup.verdict !== 'accept') {
+        hop.result = lookup.verdict === 'deny' ? 'no' : 'maybe';
+        const decided = lookup.decision.kind === 'policy' ? lookup.decision.policy : undefined;
+        hop.notes.push({
+          code: 'reply-blocked',
+          names: decided ? [decided.ruleset ?? '', decided.name ?? String(decided.id)] : [],
+        });
+        if (lookup.verdict === 'deny')
+          return finish(walk, out, [...hops, hop], { kind: 'blocked' });
+      }
+    }
     // The translations of the way there undone: the answer goes back to the original addresses.
     let flow: Flow = { ...at.flow };
     delete flow.ingress;
@@ -942,7 +972,6 @@ function back(
       if (there.flow.port !== undefined) flow.sourcePort = there.flow.port;
       hop.notes.push({ code: 'nat-undone' });
     }
-    const leave = there.flow.ingress ?? there.firewall?.ingress.interfaces[0];
     if (leave) hop.egress = leave;
     const path = [...hops, hop];
     if (j === 0) {

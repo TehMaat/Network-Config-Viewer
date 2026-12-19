@@ -400,7 +400,12 @@ function decisionText(hop: PathHop, t: TFunction): string {
         return t('pathLookup.decision.intrazone', { zone: d.zone });
       case 'local-in':
       case 'local-out':
-        return t(`pathLookup.decision.${d.kind}`, { interface: d.interface });
+        return t(
+          `pathLookup.decision.${d.kind}${d.kind === 'local-in' && d.noRuleset ? '-no-ruleset' : ''}`,
+          { interface: d.interface },
+        );
+      case 'implicit-accept':
+        return t(`pathLookup.decision.implicit-accept${d.noRuleset ? '-no-ruleset' : ''}`);
       case 'security-level':
         return securityLevelText(d, t);
       case 'layer-cleanup':
@@ -569,6 +574,7 @@ function noteColor(note: PathNote): string | undefined {
     case 'rpf-fails':
     case 'no-session':
     case 'asymmetric':
+    case 'reply-blocked':
       return 'red';
     case 'rpf-maybe':
     case 'start-several':
