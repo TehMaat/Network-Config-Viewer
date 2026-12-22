@@ -83,7 +83,9 @@ test('converts an ASA to a FortiGate 100F, with the ports, the rules and the ver
   await expect(page.getByTestId('config-editor')).toContainText('hostname FW-BR4');
 });
 
-test('keeps the choices in the example client and saves a proposed version', async ({ page }) => {
+test('keeps the choices in the example client, saves a proposed version and tries it across the sites', async ({
+  page,
+}) => {
   await openApp(page);
   await page.getByTestId('btn-start-import').click();
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
@@ -113,6 +115,45 @@ test('keeps the choices in the example client and saves a proposed version', asy
   await expect(fileItem(page, 'fw-br4-asa5508-9.16.txt').getByTestId('version-badge')).toHaveText(
     'attuale',
   );
+
+  // The lookup across the sites with the proposal in place of the ASA (#72): the map stays on
+  // the current version, the lookup follows the flow through the FortiGate.
+  await page.getByTestId('nav-map').click();
+  await page.getByTestId('path-open').click();
+  const choice = page.locator('[data-testid="path-version"][data-device="fw-br4"]');
+  await expect(choice).toHaveValue('Versione attuale');
+  await choice.click();
+  await page.getByRole('option', { name: 'Proposta: FGT-BR4.conf' }).click();
+  await page.getByTestId('flow-source').fill('10.24.10.20');
+  await page.getByTestId('flow-destination').fill('10.10.10.5');
+  await page.getByTestId('flow-port').fill('445');
+  await page.getByTestId('flow-run').click();
+  const forward = page.getByTestId('path-route').first().getByTestId('path-forward');
+  const first = forward.getByTestId('path-hop').first();
+  await expect(first).toHaveAttribute('data-device', 'fw-br4');
+  await expect(first.getByTestId('path-hop-proposed')).toHaveText('proposta');
+  await expect(forward.getByTestId('path-hop-device')).toContainText(['FW-BR4', 'FGT-HQ']);
+  // The tunnel still has the placeholder of the key: it cannot come up as it is.
+  await expect(
+    forward.locator('[data-testid="path-note"][data-code="psk-placeholder"]'),
+  ).toContainText('CHANGE-ME');
+  await expect(page.getByTestId('path-group').first()).toHaveAttribute('data-certain', 'false');
+  // The way is lit on the map of the current versions, the tunnel to the head office included.
+  await expect(
+    page.locator(
+      '[data-testid="map-edge-label"][data-link="ipsec:fgt-hq/office/wan1|fw-br4/default/gigabitethernet1/1"]',
+    ),
+  ).toHaveClass(/ncv-map-active/);
+
+  // Back to the current version: the ASA, without the badge.
+  await choice.click();
+  await page.getByRole('option', { name: 'Versione attuale' }).click();
+  await expect(page.getByTestId('path-result')).toHaveCount(0);
+  await page.getByTestId('flow-run').click();
+  await expect(
+    page.getByTestId('path-route').first().getByTestId('path-hop').first(),
+  ).toHaveAttribute('data-device', 'fw-br4');
+  await expect(page.getByTestId('path-hop-proposed')).toHaveCount(0);
 });
 
 test('refreshes a FortiGate one VDOM at a time, with central NAT and the FortiManager scripts', async ({

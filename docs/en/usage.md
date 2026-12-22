@@ -55,7 +55,8 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - the answer: FortiGates let it back through the session of the way there, but only if it comes in where the way there went out (otherwise it is asymmetric); switches check their ACLs again, where `established` matches only answers, and EdgeRouters check their rulesets again, where only what a rule with `state established` accepts passes. The reverse path check of FortiOS, the NAT of the source, the VIPs and the NAT rules of the ASA, of Check Point, of Sophos and of Junos are followed too, and so are the crypto maps of the ASA, the communities of Check Point, the VPNs of Sophos, the VPNs of Junos bound to `st0`, the IPsec tunnels of pfSense and OPNsense and those of EdgeOS as tunnels;
   - with more than one possible way (SD-WAN members, equal routes, ADVPN shortcut or through the hub) all are shown, grouped by outcome: passes and comes back, passes but doesn't come back, blocked, leaves the customer, can't be followed to the end;
   - the lookup stops and says why when the flow goes to Internet or to a device outside the customer, when the next device is not known offline (dynamic routing without the routing table of the shows), or when the way goes round in circles;
-  - the chosen way is lit on the map, devices and links, there and back.
+  - the chosen way is lit on the map, devices and links, there and back;
+  - a device with a **proposed version** from the migration can be tried in place of the current one, only in the lookup: you see before the swap whether the flows across the sites still pass. The steps on the proposal are marked "proposed", and a tunnel with the placeholder key `CHANGE-ME` makes the way to verify, because it does not come up until the real key is written. The map and the other checks stay on the current version.
 - **Prepares the cleanup** of every FortiGate, every ASA, every Check Point gateway (layer by layer), every Sophos Firewall, every Juniper SRX, every pfSense and OPNsense, every EdgeRouter (ruleset by ruleset, with the local rules apart), every UniFi gateway and every switch with ACLs, in the Cleanup tab: policies and ACL entries **shadowed** (fully covered by the rules before, even several together), **redundant** (made useless by a later rule with the same effect) or **partly covered** by a rule with a different action; **unused** or **duplicate objects**, empty groups or groups with members that don't exist, unused ACLs; disabled policies, without logging or too open. Each entry says why and what to do, opens the rule in its view and exports to Excel; shadowed rules are also marked in the policies and ACLs. Rules that use FQDNs, users, Internet Services or schedules are never declared able to cover another rule.
 - **Converts a firewall to FortiGate**, in the Migration tab of every ASA, Check Point gateway, Sophos Firewall, Juniper SRX, pfSense, OPNsense and UniFi gateway, and redoes a FortiGate on a new FortiGate (refresh), one VDOM at a time:
   - you choose the FortiGate among the models of the NetBox devicetype-library (or write its ports), the FortiOS version (7.0 to 8.0) and the name; the app proposes where every interface goes (the WAN on the `wan` ports, management on `mgmt`, the others on the numbered ports, the VLANs on the port of their trunk) and every choice can be changed in the table of the interfaces, also to leave one out;
@@ -199,6 +200,13 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/path-dark.png">
     <img src="../img/screenshot/en/path-light.png" width="720" alt="A flow across the sites on the map of the example customer: from branch 1 to the mail server of the headquarters, on the two tunnels of the overlay, there and back, with the way lit on the map">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/path-proposal-dark.png">
+    <img src="../img/screenshot/en/path-proposal-light.png" width="720" alt="A flow across the sites with the proposed version of branch 4: the FortiGate converted from the ASA in place of the current one, with the steps marked as proposed and the tunnel to the headquarters to verify because of the placeholder key">
   </picture>
 </p>
 

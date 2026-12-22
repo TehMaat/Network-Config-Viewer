@@ -3,6 +3,7 @@
 // (objects, policies, routing, VPN) go to the logical context of their VDOM.
 
 import { TEMPLATE_VARIABLE } from '../detect/fortios';
+import { PSK_PLACEHOLDER } from '../generate/fortios';
 import { ipToInt, isIpv4, maskToPrefix, parsePrefix, wildcardMatches } from '../model/ip';
 import { vlanSetFrom } from '../model/vlans';
 import {
@@ -1611,6 +1612,9 @@ class FortiosReader {
       this.get(e, 'network-overlay');
       const networkId = num(this.one(e, 'network-id'));
       if (networkId !== undefined) tunnel.networkId = networkId;
+      // Only the placeholder of a conversion is recognised: a real key is never read.
+      if (e.sets.get('psksecret')?.values[0]?.value === PSK_PLACEHOLDER)
+        tunnel.pskPlaceholder = true;
       this.skip(e, 'psksecret', 'psksecret-remote', 'ppk-secret');
       if (defaults.length > 0) tunnel.defaults = defaults;
       if (unverified.length > 0) tunnel.unverified = unverified;

@@ -2112,6 +2112,11 @@
     "help": "Segue il flusso da un apparato all'altro lungo i collegamenti della mappa fino alla destinazione, poi la risposta. Con più strade possibili si vedono tutte, raggruppate per esito.",
     "start": "Parte da",
     "startAuto": "dal gateway della sorgente",
+    "versions": "Versioni",
+    "versionsHelp": "Un apparato con una versione proposta dalla migrazione si può provare al posto di quella attuale, solo qui: la mappa e gli altri controlli restano sulla versione attuale.",
+    "versionCurrent": "Versione attuale",
+    "versionProposed": "Proposta: {{name}}",
+    "proposed": "proposta",
     "summary": "{{ways}}, a partire da {{starts}}.",
     "ways_one": "{{count}} strada",
     "ways_other": "{{count}} strade",
@@ -2163,7 +2168,8 @@
       "asymmetric": "La risposta arriva da {{name}}, ma l'andata era uscita da {{other}}: senza una sessione su quell'interfaccia viene scartata.",
       "nat-undone": "La risposta torna agli indirizzi originali, prima del VIP o del NAT.",
       "start-several": "La sorgente è in una rete di più apparati ({{list}}): si segue da ognuno. Se è un indirizzo sovrapposto, scegli da dove parte.",
-      "reply-blocked": "Su questo apparato le regole vedono anche le risposte: la regola {{other}} di {{name}} la scarta."
+      "reply-blocked": "Su questo apparato le regole vedono anche le risposte: la regola {{other}} di {{name}} la scarta.",
+      "psk-placeholder": "Il tunnel di {{list}} ha ancora la chiave segnaposto CHANGE-ME della conversione: non sale finché non si scrive la chiave vera."
     },
     "link": {
       "next-hop": "next hop senza collegamento sulla mappa",
