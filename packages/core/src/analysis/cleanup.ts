@@ -62,7 +62,13 @@ export type CleanupCode =
   | 'object-unused'
   | 'object-duplicate'
   | 'group-empty'
-  | 'group-missing-member';
+  | 'group-missing-member'
+  // From the hit counters of the shows (#44).
+  | 'policy-no-traffic'
+  | 'policy-shadowed-traffic'
+  | 'acl-entry-no-traffic'
+  | 'acl-entry-shadowed-traffic'
+  | 'acl-no-counters';
 
 export type CleanupKind =
   | 'policy'
@@ -103,6 +109,20 @@ export interface CleanupFinding {
   names?: string[];
   /** Shadowed: the rules that cover it have the same action. */
   sameAction?: boolean;
+  /** What the hit counters of the shows say about the rule (#44). */
+  hits?: FindingHits;
+}
+
+export interface FindingHits {
+  /** Hits of the policy, matches of the entry. */
+  count: number;
+  lastHit?: string;
+  /** Days since the last hit. */
+  idle?: number;
+  /** Days the counters cover: since the oldest first hit (FortiOS), the uptime (Cisco). */
+  period?: number;
+  /** The counters cover less than the days that make a rule "without traffic". */
+  weak?: boolean;
 }
 
 export interface CleanupReport {
@@ -956,12 +976,16 @@ export function cleanupReport(model: DeviceModel, lines?: readonly string[]): Cl
       ciscoObjects(ctx, lines ?? null, findings);
     }
   }
+  return { findings: sortFindings(findings), notJudged };
+}
+
+/** Errors first, then warnings, then the rest; in the order of the configuration. */
+export function sortFindings(findings: CleanupFinding[]): CleanupFinding[] {
   const firstLine = (f: CleanupFinding) => f.subject.src[0]?.[0] ?? Infinity;
-  findings.sort(
+  return findings.sort(
     (a, b) =>
       SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || firstLine(a) - firstLine(b),
   );
-  return { findings, notJudged };
 }
 
 /** The findings about the policies of a VDOM, by policy ID: for the marks in the views. */

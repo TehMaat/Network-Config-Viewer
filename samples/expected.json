@@ -212,7 +212,8 @@
       "get vpn ipsec tunnel summary",
       "diagnose vpn ike gateway list",
       "get router info routing-table all",
-      "get router info bgp summary"
+      "get router info bgp summary",
+      "diagnose firewall iprope show 100004 1 2 3 4 5 6 7 8 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29"
     ]
   },
   "show/fgt-campus_sessione.txt": {
@@ -305,7 +306,8 @@
       "show mac address-table",
       "show ip arp",
       "show power inline",
-      "show lldp neighbors detail"
+      "show lldp neighbors detail",
+      "show ip access-lists"
     ]
   },
   "versioni/sw-hq-core-c9300-iosxe-17.12-stack_2025-06-30.txt": {

@@ -2033,7 +2033,58 @@
         "title": "Membri non definiti",
         "why": "Il gruppo {{subject}} contiene {{names}}, che non sono definiti.",
         "fix": "Controlla la config: forse sono stati eliminati."
+      },
+      "policy-no-traffic": {
+        "title": "Policy senza traffico",
+        "why": "La policy {{subject}} non ha nessun hit nei contatori, che coprono {{period}} giorni.",
+        "whyNoPeriod": "La policy {{subject}} non ha nessun hit nei contatori. Non si sa da quando contano: nessuna policy ha una data di primo hit valida.",
+        "whyWeak": "La policy {{subject}} non ha nessun hit, ma i contatori coprono solo {{period}} giorni: è un indizio, non basta per dire che non serve.",
+        "whyLast": "L'ultimo hit della policy {{subject}} è del {{lastHit}}, {{idle}} giorni fa: da almeno {{days}} giorni non vede traffico.",
+        "fix": "Verifica con chi usa il servizio se serve ancora. Se non serve, disattivala per un periodo e poi eliminala; in una migrazione non portarla."
+      },
+      "policy-shadowed-traffic": {
+        "title": "Policy oscurata che vede traffico",
+        "why": "Secondo la config la policy {{subject}} è oscurata, ma i contatori le danno {{count}} hit: la config caricata non è quella in uso sull'apparato, oppure il traffico prende una strada che l'analisi non segue.",
+        "whyLast": "Secondo la config la policy {{subject}} è oscurata, ma i contatori le danno {{count}} hit, l'ultimo il {{lastHit}}: la config caricata non è quella in uso sull'apparato, oppure il traffico prende una strada che l'analisi non segue.",
+        "fix": "Confronta la config caricata con quella in uso sull'apparato. Prima di togliere la policy, capisci quale traffico la usa."
+      },
+      "acl-entry-no-traffic": {
+        "title": "Voce ACL senza traffico",
+        "why": "La voce {{subject}} non ha nessun match dall'ultimo riavvio dell'apparato, {{period}} giorni fa.",
+        "whyNoPeriod": "La voce {{subject}} non ha nessun match. Senza show version non si sa da quanto contano i contatori, che ripartono da zero a ogni riavvio.",
+        "whyWeak": "La voce {{subject}} non ha nessun match, ma l'apparato è acceso da {{period}} giorni soltanto: è un indizio, non basta per dire che non serve.",
+        "fix": "Verifica se il traffico che la voce descrive esiste ancora; se no, toglila. I contatori ripartono da zero anche con clear access-list counters, che lo show non dice."
+      },
+      "acl-entry-shadowed-traffic": {
+        "title": "Voce ACL oscurata che vede traffico",
+        "why": "Secondo la config la voce {{subject}} è oscurata dalle voci prima, ma ha {{count}} match: la config caricata non è quella in uso, oppure una voce prima ha opzioni che l'analisi non valuta.",
+        "fix": "Confronta la config caricata con quella in uso sull'apparato, poi rifai la pulizia."
+      },
+      "acl-no-counters": {
+        "title": "ACL con tutti i contatori a zero",
+        "why": "Nessuna voce dell'ACL {{subject}}, che è applicata, ha un match. Su alcuni switch le ACL gestite in hardware non contano: lo zero potrebbe non voler dire «nessun traffico».",
+        "fix": "Prima di togliere voci verifica che i contatori funzionino: fai passare un flusso che l'ACL permette e rileggi lo show."
       }
+    },
+    "hits": {
+      "fortios": {
+        "period_one": "Contatori di utilizzo letti per {{count}} policy, dal {{since}} ({{days}} giorni).",
+        "period_other": "Contatori di utilizzo letti per {{count}} policy, dal {{since}} ({{days}} giorni).",
+        "noPeriod_one": "Contatori di utilizzo letti per {{count}} policy. Non si sa da quando contano.",
+        "noPeriod_other": "Contatori di utilizzo letti per {{count}} policy. Non si sa da quando contano."
+      },
+      "cisco": {
+        "period_one": "Contatori letti per {{count}} voce delle ACL, dall'ultimo riavvio ({{days}} giorni fa).",
+        "period_other": "Contatori letti per {{count}} voci delle ACL, dall'ultimo riavvio ({{days}} giorni fa).",
+        "noPeriod_one": "Contatori letti per {{count}} voce delle ACL. Senza show version non si sa da quanto contano.",
+        "noPeriod_other": "Contatori letti per {{count}} voci delle ACL. Senza show version non si sa da quanto contano."
+      },
+      "weak": "I contatori coprono meno di {{days}} giorni: una regola senza traffico è solo un indizio.",
+      "clockUnset": "Alcune date sono state scritte prima che l'orologio dell'apparato fosse impostato (anno 2000): sono sconosciute.",
+      "missingFortios": "Senza i contatori di utilizzo il report non dice quali policy non vedono traffico. Lancia questi comandi sul FortiGate e carica l'output come show: le policy senza traffico da {{days}} giorni compariranno qui.",
+      "missingCisco": "Senza i contatori il report non dice quali voci delle ACL non vedono traffico. Lancia questi comandi sullo switch e carica l'output come show.",
+      "copy": "Copia i comandi",
+      "copied": "Copiati"
     }
   },
   "compare": {
@@ -2719,5 +2770,21 @@
       "policyPackage": "fmg-policy-package",
       "deviceDatabase": "fmg-device-database"
     }
+  },
+  "hits": {
+    "col": "Hit",
+    "colMatches": "Match",
+    "title": "Utilizzo",
+    "count": "Hit",
+    "none": "nessun hit",
+    "lastHit": "Ultimo hit",
+    "firstHit": "Primo hit",
+    "unknown": "sconosciuto (orologio non impostato)",
+    "traffic": "Traffico",
+    "trafficValue": "{{packets}} pacchetti, {{bytes}}",
+    "daily": "Hit negli ultimi 8 giorni",
+    "dailyHelp": "Da oggi indietro: il primo valore è la giornata in corso.",
+    "notRead": "non nello show",
+    "lastTitle": "Ultimo hit: {{last}}"
   }
 }

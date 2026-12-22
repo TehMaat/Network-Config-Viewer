@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { loadFiles, openApp, samplePath } from './helpers';
+import { loadFiles, openApp, samplePath, selectFile } from './helpers';
 
 // Cleanup report of a device (#20, part 2): rules never used or that can go, objects not
 // used or duplicated, broken groups.
@@ -71,4 +71,71 @@ test('reports the ACLs and object groups of a switch to clean', async ({ page })
   await expect(
     page.locator('[data-testid="row-acl-entries"] [data-cleanup="acl-entry-shadowed"]'),
   ).toHaveCount(1);
+});
+
+// Hit counters of the rules (#44).
+const HQ_SESSION = 'show/fgt-hq_sessione.txt';
+const CORE_SESSION = 'show/sw-hq-core_sessione.txt';
+
+test('without counters, the report gives the commands that read them', async ({ page }) => {
+  await openApp(page);
+  await loadFiles(page, [samplePath(HQ)], 1);
+  await page.getByTestId('tab-cleanup').click();
+  await expect(page.getByTestId('cleanup-hits-missing')).toBeVisible();
+  // VDOM by VDOM, the policies that are enabled.
+  const commands = page.getByTestId('hits-commands');
+  await expect(commands).toContainText('config vdom');
+  await expect(commands).toContainText('edit OFFICE');
+  await expect(commands).toContainText(
+    'diagnose firewall iprope show 100004 1 2 3 4 5 6 7 8 10 11',
+  );
+});
+
+test('reads the hit counters of the FortiGate and finds the policies without traffic', async ({
+  page,
+}) => {
+  await openApp(page);
+  await loadFiles(page, [HQ, HQ_SESSION].map(samplePath), 2);
+  await selectFile(page, 'fgt-hq-100f-fortios-7.2-vdom.conf');
+  await page.getByTestId('tab-cleanup').click();
+  await expect(page.getByTestId('cleanup-hits')).toContainText('28 policy');
+  await page.getByTestId('cleanup-code').click();
+  await page.getByRole('option', { name: 'Policy senza traffico' }).click();
+  // 13 without hits, 18 and 19 still since May.
+  await expect(rows(page)).toHaveCount(3);
+  await rows(page).filter({ hasText: '18 · ' }).click();
+  await expect(page.getByTestId('cleanup-why')).toContainText('2025-05-14 18:02:37');
+
+  // The shadowed policy that sees traffic.
+  await page.getByTestId('cleanup-code').click();
+  await page.getByRole('option', { name: 'Policy oscurata che vede traffico' }).click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).first()).toContainText('8 · Stampa-dalle-filiali');
+
+  // The hits in the policies, with the detail of the counters.
+  await page.getByTestId('tab-policies').click();
+  await expect(
+    page.locator('[data-testid="row-policies"][data-id="13"] [data-hits="0"]'),
+  ).toBeVisible();
+  await page.locator('[data-testid="row-policies"][data-id="18"]').click();
+  await expect(page.getByTestId('policy-hits')).toContainText('2025-05-14 18:02:37');
+});
+
+test('reads the matches of the ACL entries of a switch', async ({ page }) => {
+  await openApp(page);
+  await loadFiles(page, [CORE, CORE_SESSION].map(samplePath), 2);
+  await selectFile(page, 'sw-hq-core-c9300-iosxe-17.12-stack.txt');
+  await page.getByTestId('tab-cleanup').click();
+  await expect(page.getByTestId('cleanup-hits')).toBeVisible();
+  await page.getByTestId('cleanup-code').click();
+  await page.getByRole('option', { name: 'Voce ACL senza traffico' }).click();
+  await expect(rows(page)).toHaveCount(2);
+  await page.getByTestId('cleanup-code').click();
+  await page.getByRole('option', { name: 'ACL con tutti i contatori a zero' }).click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).first()).toContainText('ACL-PBR-OSPITI');
+
+  await page.getByTestId('tab-acls').click();
+  await page.locator('[data-testid="row-acls"][data-id="MGMT-ACCESS"]').click();
+  await expect(page.locator('[data-testid="row-acl-entries"] [data-hits="2318"]')).toBeVisible();
 });

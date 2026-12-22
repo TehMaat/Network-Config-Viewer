@@ -58,6 +58,7 @@ describe('show commands', () => {
       ['diagnose vpn ike gateway list', 'OFFICE'],
       ['get router info routing-table all', 'OFFICE'],
       ['get router info bgp summary', 'OFFICE'],
+      ['diagnose firewall iprope show', 'OFFICE'],
     ]);
     // The output ends before the next prompt.
     expect(lines[outputs[0]!.to - 1]).toMatch(/speed: n\/a/);

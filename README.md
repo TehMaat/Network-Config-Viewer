@@ -15,7 +15,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshot/en/fortigate-dark.png">
-    <img src="docs/img/screenshot/en/fortigate-light.png" width="760" alt="The policies of a FortiGate with multiple VDOMs: searching an IP finds the rules through subnets, groups and VIPs">
+    <img src="docs/img/screenshot/en/fortigate-light.png" width="760" alt="The policies of a FortiGate with multiple VDOMs: searching an IP finds the rules through subnets, groups and VIPs, with the hits of each policy">
   </picture>
 </p>
 

@@ -4,6 +4,13 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-22
+
+### New
+
+- **Hit counters of the rules** (#44): the counters of the FortiGate policies (`diagnose firewall iprope show 100004` with the IDs of the policies, also several in one command) and of the entries of the Cisco IOS and IOS-XE ACLs (`show ip access-lists`) are read from the shows. The policies have a Hits column and, in their detail, hits, first and last hit, traffic and the hits of the last 8 days; the ACL entries have a Matches column. Both go to Excel too.
+- **Rules without traffic in the cleanup** (#44): with the counters, the cleanup report lists the policies without hits or without hits for 90 days, and the entries of applied ACLs without matches, saying how many days the counters cover; a shadowed rule that sees traffic is a warning, and an applied ACL with all entries at zero is to be checked. Without counters, the report gives the commands to paste in the CLI to read them.
+
 ## [0.24.0] - 2026-12-22
 
 ### New

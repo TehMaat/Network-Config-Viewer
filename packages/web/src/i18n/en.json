@@ -2033,7 +2033,58 @@
         "title": "Undefined members",
         "why": "Group {{subject}} holds {{names}}, which are not defined.",
         "fix": "Check the config: they may have been deleted."
+      },
+      "policy-no-traffic": {
+        "title": "Policy without traffic",
+        "why": "Policy {{subject}} has no hit in the counters, which cover {{period}} days.",
+        "whyNoPeriod": "Policy {{subject}} has no hit in the counters. It is not known since when they count: no policy has a valid date of first hit.",
+        "whyWeak": "Policy {{subject}} has no hit, but the counters cover only {{period}} days: a hint, not enough to say it is not needed.",
+        "whyLast": "The last hit of policy {{subject}} was on {{lastHit}}, {{idle}} days ago: it has seen no traffic for at least {{days}} days.",
+        "fix": "Check with whoever uses the service whether it is still needed. If not, disable it for a while and then delete it; in a migration, leave it behind."
+      },
+      "policy-shadowed-traffic": {
+        "title": "Shadowed policy that sees traffic",
+        "why": "According to the configuration policy {{subject}} is shadowed, but the counters give it {{count}} hits: the configuration loaded is not the one in use on the device, or the traffic takes a way the analysis does not follow.",
+        "whyLast": "According to the configuration policy {{subject}} is shadowed, but the counters give it {{count}} hits, the last on {{lastHit}}: the configuration loaded is not the one in use on the device, or the traffic takes a way the analysis does not follow.",
+        "fix": "Compare the configuration loaded with the one in use on the device. Before removing the policy, find out which traffic uses it."
+      },
+      "acl-entry-no-traffic": {
+        "title": "ACL entry without traffic",
+        "why": "Entry {{subject}} has no match since the last reboot of the device, {{period}} days ago.",
+        "whyNoPeriod": "Entry {{subject}} has no match. Without show version it is not known for how long the counters count: they start from zero at every reboot.",
+        "whyWeak": "Entry {{subject}} has no match, but the device has been up for only {{period}} days: a hint, not enough to say it is not needed.",
+        "fix": "Check whether the traffic the entry describes still exists; if not, remove it. The counters also start from zero with clear access-list counters, which the show does not tell."
+      },
+      "acl-entry-shadowed-traffic": {
+        "title": "Shadowed ACL entry that sees traffic",
+        "why": "According to the configuration entry {{subject}} is shadowed by the entries before it, but it has {{count}} matches: the configuration loaded is not the one in use, or an entry before it has options the analysis does not evaluate.",
+        "fix": "Compare the configuration loaded with the one in use on the device, then run the cleanup again."
+      },
+      "acl-no-counters": {
+        "title": "ACL with all counters at zero",
+        "why": "No entry of ACL {{subject}}, which is applied, has a match. On some switches the ACLs handled in hardware do not count: zero may not mean \"no traffic\".",
+        "fix": "Before removing entries, check that the counters work: send a flow the ACL permits and read the show again."
       }
+    },
+    "hits": {
+      "fortios": {
+        "period_one": "Hit counters read for {{count}} policy, since {{since}} ({{days}} days).",
+        "period_other": "Hit counters read for {{count}} policies, since {{since}} ({{days}} days).",
+        "noPeriod_one": "Hit counters read for {{count}} policy. It is not known since when they count.",
+        "noPeriod_other": "Hit counters read for {{count}} policies. It is not known since when they count."
+      },
+      "cisco": {
+        "period_one": "Counters read for {{count}} ACL entry, since the last reboot ({{days}} days ago).",
+        "period_other": "Counters read for {{count}} ACL entries, since the last reboot ({{days}} days ago).",
+        "noPeriod_one": "Counters read for {{count}} ACL entry. Without show version it is not known for how long they count.",
+        "noPeriod_other": "Counters read for {{count}} ACL entries. Without show version it is not known for how long they count."
+      },
+      "weak": "The counters cover less than {{days}} days: a rule without traffic is only a hint.",
+      "clockUnset": "Some dates were written before the clock of the device was set (year 2000): they are unknown.",
+      "missingFortios": "Without the hit counters the report cannot say which policies see no traffic. Run these commands on the FortiGate and load the output as a show: the policies without traffic for {{days}} days will appear here.",
+      "missingCisco": "Without the counters the report cannot say which ACL entries see no traffic. Run these commands on the switch and load the output as a show.",
+      "copy": "Copy the commands",
+      "copied": "Copied"
     }
   },
   "compare": {
@@ -2719,5 +2770,21 @@
       "policyPackage": "fmg-policy-package",
       "deviceDatabase": "fmg-device-database"
     }
+  },
+  "hits": {
+    "col": "Hits",
+    "colMatches": "Matches",
+    "title": "Usage",
+    "count": "Hits",
+    "none": "no hit",
+    "lastHit": "Last hit",
+    "firstHit": "First hit",
+    "unknown": "unknown (clock not set)",
+    "traffic": "Traffic",
+    "trafficValue": "{{packets}} packets, {{bytes}}",
+    "daily": "Hits in the last 8 days",
+    "dailyHelp": "From today backwards: the first value is the day in progress.",
+    "notRead": "not in the show",
+    "lastTitle": "Last hit: {{last}}"
   }
 }

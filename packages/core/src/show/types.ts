@@ -52,6 +52,9 @@ export type ShowCommandId =
   | 'get switch lldp neighbors-detail'
   | 'get switch poe inline-status'
   | 'diagnose switch physical-ports summary'
+  // Hit counters of the rules (#44): FortiOS policies and Cisco IOS access lists.
+  | 'diagnose firewall iprope show'
+  | 'show ip access-lists'
   // Juniper Junos (#45, part 4); "show version", "show route", "show lldp neighbors" and
   // "show arp" are read in the Junos format when the prompt is a Junos one.
   | 'show chassis hardware'
@@ -241,6 +244,39 @@ export interface SdwanServiceState extends StateItem {
   context?: string;
 }
 
+/**
+ * The counters of a FortiOS policy, from "diagnose firewall iprope show 100004 <id>..."
+ * (#44). The counters survive a reboot: they run since the policy was created or since they
+ * were cleared.
+ */
+export interface PolicyHits extends StateItem {
+  policy: number;
+  /** Sessions the policy matched; 0 when the output has no "hit count" line. */
+  hits: number;
+  /** Packets and bytes, those offloaded to the network processor included. */
+  packets: number;
+  bytes: number;
+  /** "2026-12-18 14:17:37", as the device writes it; absent when unknown. */
+  firstHit?: string;
+  lastHit?: string;
+  /**
+   * A date was written before the clock was set (the year 2000 of a device just started):
+   * it is not a real date.
+   */
+  clockUnset?: boolean;
+  /** Hits of today and of each of the 7 days before, newest first. */
+  daily?: number[];
+  context?: string;
+}
+
+/** The counter of an entry of a Cisco access list, from "show ip access-lists" (#44). */
+export interface AclHits extends StateItem {
+  acl: string;
+  seq: number;
+  /** 0 when the entry has no "(N matches)". */
+  matches: number;
+}
+
 /** Everything the shows of one device say, each value with the lines it comes from. */
 /** A FortiSwitch managed by the FortiGate, as the FortiGate sees it (#15, part 4). */
 export interface ManagedSwitchState extends StateItem {
@@ -293,6 +329,11 @@ export interface DeviceState {
   switchMacs: SwitchMacEntry[];
   switchNeighbors: SwitchNeighbor[];
   switchPoe: SwitchPoe[];
+  /** Hit counters of the rules (#44). */
+  policyHits: PolicyHits[];
+  aclHits: AclHits[];
+  /** The clock of the device when the shows were taken: "2026-12-18 14:17:52". */
+  time?: string;
   /**
    * The state of a FortiSwitch managed by a FortiGate, taken from the shows of the FortiGate
    * (#15, part 4): the table of the MACs of the switches is the MAC table of the switch.
@@ -322,6 +363,8 @@ export function emptyState(): DeviceState {
     switchMacs: [],
     switchNeighbors: [],
     switchPoe: [],
+    policyHits: [],
+    aclHits: [],
     commands: [],
   };
 }

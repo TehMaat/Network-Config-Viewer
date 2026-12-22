@@ -19,6 +19,7 @@ import {
   findingsByPolicy,
   isIpv4,
   lookupFirewall,
+  policyHitsOf,
   policyMatchesIp,
   resolveAddress,
   resolveService,
@@ -31,6 +32,7 @@ import {
   type IpMatch,
   type LogicalContext,
   type ModelWarningCode,
+  type PolicyHits,
 } from '@ncv/core';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -42,6 +44,7 @@ import { SEVERITY_COLOR } from './problems';
 import { FirewallResult, FlowPanel, policyLabel, ResultBadge } from './FlowLookup';
 import { SourceButton, useDeviceView, Value } from './source';
 import { addressText } from './values';
+import { HitsCell, PolicyHitsDetail } from './hits';
 
 type Match = { source: IpMatch | null; destination: IpMatch | null };
 const specific = (m: Match) =>
@@ -89,6 +92,8 @@ export function PoliciesView({
     return out;
   }, [cleanup, context]);
   const marksOf = (p: FirewallPolicy) => marks.get(String(p.id)) ?? [];
+  // The hit counters of the shows (#44), by policy ID.
+  const hits = useMemo(() => policyHitsOf(state, model, context.name), [state, model, context]);
   const [flowOpen, setFlowOpen] = useState(false);
   const [flow, setFlow] = useState<Flow | null>(null);
   // The lookup follows the VDOM shown: changing VDOM looks the same flow up again.
@@ -310,6 +315,24 @@ export function PoliciesView({
             </Badge>
           ),
       },
+      ...(hits.size > 0
+        ? [
+            {
+              id: 'hits',
+              header: t('hits.col'),
+              accessorFn: (p: FirewallPolicy) => hits.get(p.id)?.hits,
+              sortUndefined: 'last',
+              cell: (c) => (
+                <HitsCell
+                  count={c.getValue<number | undefined>()}
+                  {...(hits.get(c.row.original.id)?.lastHit
+                    ? { last: hits.get(c.row.original.id)!.lastHit }
+                    : {})}
+                />
+              ),
+            } as ColumnDef<FirewallPolicy, unknown>,
+          ]
+        : []),
       {
         id: 'warnings',
         header: t('policies.col.warnings'),
@@ -346,6 +369,7 @@ export function PoliciesView({
       matches,
       warnings,
       marks,
+      hits,
       lookup,
       steps,
       decided,
@@ -462,6 +486,7 @@ export function PoliciesView({
           context={context}
           warnings={warningsOf(policy)}
           marks={marksOf(policy)}
+          hits={hits.get(policy.id)}
         />
       )}
     </Stack>
@@ -533,11 +558,13 @@ function PolicyDetail({
   context,
   warnings,
   marks,
+  hits,
 }: {
   policy: FirewallPolicy;
   context: LogicalContext;
   warnings: ModelWarningCode[];
   marks: CleanupFinding[];
+  hits: PolicyHits | undefined;
 }) {
   const { t } = useTranslation();
   const rows: [string, ReactNode][] = [];
@@ -628,6 +655,7 @@ function PolicyDetail({
       {policy.enabled ? t('policies.enabled') : t('policies.disabled')}
     </Value>,
   );
+  add(t('hits.title'), hits ? <PolicyHitsDetail hits={hits} /> : undefined);
   add(t('policies.schedule'), policy.schedule);
   add(t('policies.users'), [...policy.users, ...policy.groups].join(', '));
   add(t('policies.internetService'), policy.internetService.join(', '));

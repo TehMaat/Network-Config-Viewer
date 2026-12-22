@@ -2141,6 +2141,19 @@
       ]
     }
   },
+  "hits": {
+    "cisco-ios/sw-hq-core-c9300-iosxe-17.12-stack.txt": [
+      "info acl-no-counters acl ACL-PBR-OSPITI · count 0 · period 486",
+      "info acl-entry-no-traffic ACL-SERVER-IN 20 permit tcp 10.10.100.0 0.0.0.255 eq 445 10.10.0.0 0.0.255.255 · count 0 · period 486",
+      "info acl-entry-no-traffic MGMT-ACCESS 20 permit 10.10.99.0 0.0.0.255 · count 0 · period 486"
+    ],
+    "fortigate/fgt-hq-100f-fortios-7.2-vdom.conf": [
+      "warning policy-shadowed-traffic (OFFICE) policy 8 · count 412 · last 2025-10-26 15:31:09 · idle 2 · period 598",
+      "info policy-no-traffic (OFFICE) policy 13 · count 0 · period 598",
+      "info policy-no-traffic (OFFICE) policy 18 · count 840 · last 2025-05-14 18:02:37 · idle 167 · period 598",
+      "info policy-no-traffic (OFFICE) policy 19 · count 612 · last 2025-05-14 17:55:02 · idle 167 · period 598"
+    ]
+  },
   "compare": {
     "versioni/fgt-br1-60f-fortios-7.0_2025-05-12.conf → fortigate/fgt-br1-60f-fortios-7.0.conf": [
       "changed policy 1 · LAN-verso-Internet · profiles.application-list: — → default · profiles.av-profile: — → default · profiles.ssl-ssh-profile: — → certificate-inspection · profiles.utm-status: — → enable · profiles.webfilter-profile: — → default",
