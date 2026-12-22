@@ -12,13 +12,21 @@ import {
   type Vlan,
 } from './types';
 
-/** The model of a managed FortiSwitch, with the VLANs of its FortiGate. */
+/**
+ * The model of a managed FortiSwitch, with the VLANs of its FortiGate; or of a switch adopted by
+ * a UniFi application, with the networks of the application (#61).
+ */
 export function managedSwitchModel(fortigate: DeviceModel, sw: ManagedSwitch): DeviceModel {
+  const unifi = sw.platform === 'unifi';
   // Every VLAN of the FortiGate: the same colours on every switch of the FortiGate.
   const vlans = new Map<number, Vlan>([[1, { id: 1, name: '_default', implicit: true, src: [] }]]);
   for (const i of fortigate.interfaces) {
-    if (i.vlanId !== undefined && !vlans.has(i.vlanId)) {
-      vlans.set(i.vlanId, { id: i.vlanId, name: i.name, src: i.src });
+    if (unifi && sw.context && i.context !== sw.context) continue;
+    // UniFi: the network without VLAN is VLAN 1.
+    const id = i.vlanId ?? (unifi && i.kind === 'virtual' && i.ipv4.length > 0 ? 1 : undefined);
+    if (id === undefined) continue;
+    if (!vlans.has(id) || (unifi && id === 1 && vlans.get(1)?.implicit)) {
+      vlans.set(id, { id, name: i.name, src: i.src });
     }
   }
   const features = new Set<FeatureCode>();
@@ -26,10 +34,12 @@ export function managedSwitchModel(fortigate: DeviceModel, sw: ManagedSwitch): D
   if (sw.ports.some((p) => p.kind === 'lag')) features.add('lag');
   if (sw.ports.some((p) => p.trunkRole === 'icl')) features.add('mclag');
   return {
-    vendor: 'fortinet',
-    os: 'fortiswitchos',
+    vendor: unifi ? 'ubiquiti' : 'fortinet',
+    os: unifi ? 'unifi-switch' : 'fortiswitchos',
     ...(sw.model ? { model: sw.model } : {}),
+    ...(sw.version ? { version: sw.version } : {}),
     hostname: sw.name,
+    ...(sw.ip ? { management: { ip: sw.ip } } : {}),
     stack: [{ member: 1, ...(sw.model ? { model: sw.model } : {}), src: sw.src }],
     interfaces: sw.ports,
     vlans: [...vlans.values()].sort((a, b) => a.id - b.id),

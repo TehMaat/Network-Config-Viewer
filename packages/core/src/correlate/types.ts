@@ -88,6 +88,8 @@ export type ExternalKind =
   | 'manual'
   | 'missing'
   | 'ap-group'
+  /** An access point of a UniFi application, on the port of its switch (#61). */
+  | 'access-point'
   | 'site';
 
 /** A node that is not a device of the client. */
@@ -116,7 +118,9 @@ export type LinkKind =
   | 'ospf'
   | 'shortcut'
   | 'fortilink'
-  | 'capwap';
+  | 'capwap'
+  /** The access points of a UniFi gateway, adopted by its application (#61). */
+  | 'unifi-ap';
 
 /**
  * Where a link comes from. Shows verify (LLDP, CDP, tunnels and BGP sessions seen up), the
@@ -138,7 +142,10 @@ export type SourceKind =
   | 'fortilink'
   | 'fortilink-state'
   | 'mclag'
-  | 'capwap';
+  | 'capwap'
+  /** The uplink of a device as its UniFi controller saw it (#61). */
+  | 'controller'
+  | 'unifi-ap';
 
 export const VERIFYING_SOURCES: readonly SourceKind[] = [
   'lldp',
@@ -146,6 +153,7 @@ export const VERIFYING_SOURCES: readonly SourceKind[] = [
   'tunnel-state',
   'bgp-state',
   'fortilink-state',
+  'controller',
 ];
 
 /** Lines of the configuration of a device, or of one of its files of shows. */

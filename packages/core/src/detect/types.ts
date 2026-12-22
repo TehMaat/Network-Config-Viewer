@@ -14,7 +14,11 @@ export type OsId =
   | 'junos'
   | 'pfsense'
   | 'opnsense'
-  | 'edgeos';
+  | 'edgeos'
+  /** The UniFi Network application: the database of a backup (#61). */
+  | 'unifi'
+  /** A UniFi switch adopted by the application, from its backup (#61). */
+  | 'unifi-switch';
 
 /**
  * "policy": a part of the policy of a firewall kept apart from its configuration (Check Point
@@ -72,6 +76,10 @@ export type EvidenceRule =
   | 'edgeos.braces'
   | 'edgeos.version'
   | 'edgeos.hostname'
+  | 'edgeos.usg'
+  | 'unifi.backup'
+  | 'unifi.version'
+  | 'unifi.gateway'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'
@@ -122,7 +130,7 @@ export function vendorOf(os: OsId): Vendor {
   if (os === 'junos') return 'juniper';
   if (os === 'pfsense') return 'netgate';
   if (os === 'opnsense') return 'deciso';
-  if (os === 'edgeos') return 'ubiquiti';
+  if (os === 'edgeos' || os === 'unifi' || os === 'unifi-switch') return 'ubiquiti';
   return os === 'fortios' || os === 'fortiswitchos' ? 'fortinet' : 'cisco';
 }
 
@@ -132,6 +140,8 @@ export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFam
   if (kind === 'unknown' && !os && !vendor) return 'plain';
   if (os === 'fortios' || os === 'fortiswitchos') return 'fortios';
   if (os === 'junos' || os === 'edgeos') return 'set';
+  // The JSON made from a UniFi backup (#61): shown as it is, without blocks.
+  if (os === 'unifi' || os === 'unifi-switch') return 'plain';
   if (os) return 'indent';
   if (vendor === 'fortinet') return 'fortios';
   if (vendor === 'cisco' || vendor === 'checkpoint') return 'indent';

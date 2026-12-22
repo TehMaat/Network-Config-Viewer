@@ -1056,7 +1056,9 @@
           "24 no",
           "25 no",
           "26 no",
-          "27 no"
+          "27 no",
+          "28 no",
+          "29 no"
         ],
         "notes": []
       }
@@ -2098,6 +2100,32 @@
         "warning policy-no-log (root) policy 27",
         "info object-unused (root) address-group VECCHI_SERVER",
         "info policy-disabled (root) policy 6"
+      ]
+    },
+    "ubiquiti/ucg-br11-network-9.0_backup.unf": {
+      "notJudged": 1,
+      "findings": [
+        "warning policy-shadowed (default) policy 10001 ← 10000",
+        "warning policy-redundant (default) policy 10003 ← 30017",
+        "warning policy-no-log (default) policy 10003",
+        "warning policy-shadowed (default) policy 30026 ← 10002",
+        "info policy-disabled (default) policy 10006",
+        "info object-duplicate (default) address-group SRV-WEB-BR11 ← SRV-WEB-BR11-BIS",
+        "info object-unused (default) address-group VECCHI-SERVER",
+        "info object-unused (default) address-group SRV-WEB-BR11-BIS",
+        "info policy-partly-covered (default) policy 30000 ← 10002"
+      ]
+    },
+    "ubiquiti/udm-br12-network-8.6_autobackup_2025-11-01.unf": {
+      "notJudged": 1,
+      "findings": [
+        "error policy-shadowed (default) policy 11 ← 10",
+        "warning policy-no-log (default) policy 11",
+        "warning policy-no-log (default) policy 6",
+        "warning policy-shadowed (default) policy 18 ← 15",
+        "info policy-disabled (default) policy 2",
+        "info object-unused (default) service-group PORTE-ALTE",
+        "info policy-partly-covered (default) policy 16 ← 15"
       ]
     },
     "checkpoint/fw-br5-gaia-r81.20.txt": {

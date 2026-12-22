@@ -1,10 +1,13 @@
 // The devices managed by a FortiGate in the infrastructure (#15, part 4): every FortiSwitch is a
 // device of the client, linked to its FortiGate through FortiLink; the two switches of an MCLAG
 // pair are linked by their inter-chassis trunk; the FortiAPs are a group under the FortiGate.
+// The switches and the access points of a UniFi application (#61) are linked by the uplink the
+// application saw last: a cable from the port of the device above, even without LLDP.
 
 import { managedSwitchModel, managedSwitchState, withOwnConfig } from '../model/managed';
 import { mergeStates } from '../show';
 import { hostKey } from '../show/assign';
+import type { Uplink } from '../model/types';
 import type { DeviceState } from '../show/types';
 import type { DeviceInfo } from './devices';
 import { configEvidence, type NewLink } from './links';
@@ -82,6 +85,8 @@ export function findManaged(
     const fgt = byKey.get(hostKey(d.input.managedBy!));
     const sw = fgt?.model.managedSwitches?.find((s) => s.serial === d.input.serial);
     if (!fgt || !sw) continue;
+    // The uplinks of the UniFi switches are cables, with the others (cables.ts).
+    if (sw.platform === 'unifi') continue;
     const uplink = sw.ports.find((p) => p.trunkRole === 'fortilink');
     const status = fgt.state?.managedSwitches.find((s) => s.serial === sw.serial);
     links.push({
@@ -158,8 +163,40 @@ export function findManaged(
     });
   }
 
+  // UniFi access points: each on the port of its switch, or else under its gateway.
+  for (const gw of devices) {
+    if (gw.model.wireless?.platform !== 'unifi') continue;
+    for (const ap of gw.model.wireless.accessPoints) {
+      const id = accessPointId(gw.key, ap.mac ?? ap.serial);
+      externals.push({
+        id,
+        kind: 'access-point',
+        label: ap.name,
+        ...(ap.model ? { detail: ap.model } : {}),
+      });
+      const link = unifiUplink(gw, devices, ap.uplink, { node: id, name: ap.name });
+      if (link) links.push(link);
+      else
+        links.push({
+          kind: 'unifi-ap',
+          a: { node: gw.key },
+          b: { node: id },
+          sources: [
+            {
+              kind: 'unifi-ap',
+              device: gw.key,
+              text: ap.name,
+              evidence: configEvidence(gw.key, ap.src),
+            },
+          ],
+        });
+      pairs.push([link?.a.node ?? gw.key, id]);
+    }
+  }
+
   // FortiAPs: one group under their FortiGate.
   for (const fgt of devices) {
+    if (fgt.model.wireless?.platform === 'unifi') continue;
     const aps = fgt.model.wireless?.accessPoints ?? [];
     if (aps.length === 0) continue;
     const id = apGroupId(fgt.key);
@@ -185,4 +222,56 @@ export function findManaged(
     pairs.push([fgt.key, id]);
   }
   return { links, externals, pairs };
+}
+
+/** Id of the node of a UniFi access point. */
+export const accessPointId = (gateway: string, mac: string) => `ap:${gateway}:${mac}`;
+
+/** The device of a UniFi application with a MAC address: its gateway or one of its switches. */
+export function unifiDevice(
+  gw: DeviceInfo,
+  devices: readonly DeviceInfo[],
+  mac: string,
+): DeviceInfo | undefined {
+  const wanted = mac.toLowerCase();
+  if (gw.model.mac === wanted) return gw;
+  const sw = gw.model.managedSwitches?.find((s) => s.mac === wanted);
+  return sw
+    ? devices.find(
+        (d) => d.input.serial === sw.serial && hostKey(d.input.managedBy ?? '') === gw.key,
+      )
+    : undefined;
+}
+
+/**
+ * The cable of a UniFi access point to the device above it, from the uplink its application
+ * saw last: the gateway or a switch of the same application, found by MAC address.
+ */
+function unifiUplink(
+  gw: DeviceInfo,
+  devices: readonly DeviceInfo[],
+  uplink: Uplink | undefined,
+  below: { node: string; name: string },
+): NewLink | null {
+  if (!uplink) return null;
+  const above = unifiDevice(gw, devices, uplink.mac);
+  if (!above) return null;
+  return {
+    kind: 'cable',
+    a: {
+      node: above.key,
+      ...(uplink.port
+        ? { interface: uplink.port, context: above.contextOf(above.iface(uplink.port)) }
+        : {}),
+    },
+    b: { node: below.node, ...(uplink.localPort ? { interface: uplink.localPort } : {}) },
+    sources: [
+      {
+        kind: 'controller',
+        device: gw.key,
+        text: below.name,
+        evidence: configEvidence(gw.key, uplink.src),
+      },
+    ],
+  };
 }

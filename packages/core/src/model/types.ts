@@ -803,7 +803,10 @@ export type FeatureCode =
   | 'vip'
   | 'fortiswitch'
   | 'mclag'
-  | 'fortiap';
+  | 'fortiap'
+  /** Switches and access points adopted by a UniFi Network application (#61). */
+  | 'unifi-switch'
+  | 'unifi-ap';
 
 export type ModelWarningCode =
   | 'vtp-vlans-not-in-config'
@@ -824,7 +827,20 @@ export interface ModelWarning {
 
 // ---- Devices managed by a FortiGate (#15, part 4) ------------------------------------
 
-/** A FortiSwitch managed by a FortiGate through FortiLink, from the configuration of the FortiGate. */
+/**
+ * The port of another device a managed device is connected to, as its controller saw it last
+ * (UniFi "last_uplink", #61): the MAC of that device, its port and the port of this device.
+ */
+export interface Uplink extends Element {
+  mac: string;
+  port?: string;
+  localPort?: string;
+}
+
+/**
+ * A FortiSwitch managed by a FortiGate through FortiLink, from the configuration of the FortiGate;
+ * or a UniFi switch adopted by the Network application, from its backup (#61).
+ */
 export interface ManagedSwitch extends Element {
   /** Serial number: the name of its entry in the configuration of the FortiGate. */
   serial: string;
@@ -835,6 +851,15 @@ export interface ManagedSwitch extends Element {
   fortilink?: string;
   /** Ports and trunks, with the VLANs as numbers. */
   ports: Interface[];
+  /** A UniFi switch (#61); absent: a FortiSwitch. */
+  platform?: 'unifi';
+  mac?: string;
+  version?: string;
+  /** Management address. */
+  ip?: string;
+  /** The logical context (UniFi site) of the switch, when the device has more than one. */
+  context?: string;
+  uplink?: Uplink;
 }
 
 /** An SSID of the FortiAPs: a virtual access point of the wireless controller. */
@@ -866,7 +891,7 @@ export interface ApProfile extends Element {
   radios: ApRadio[];
 }
 
-/** A FortiAP managed by the FortiGate. */
+/** A FortiAP managed by the FortiGate, or a UniFi access point of the application (#61). */
 export interface AccessPoint extends Element {
   serial: string;
   name: string;
@@ -874,9 +899,15 @@ export interface AccessPoint extends Element {
   model?: string;
   profile?: string;
   enabled: boolean;
+  mac?: string;
+  ip?: string;
+  version?: string;
+  uplink?: Uplink;
 }
 
 export interface WirelessController {
+  /** UniFi access points and SSIDs (#61); absent: FortiAPs. */
+  platform?: 'unifi';
   ssids: WifiSsid[];
   profiles: ApProfile[];
   accessPoints: AccessPoint[];
@@ -893,6 +924,8 @@ export interface DeviceModel {
   vlans: Vlan[];
   contexts: LogicalContext[];
   management?: { ip: string; interface?: string };
+  /** The MAC address of the device itself, when its configuration says it (UniFi, #61). */
+  mac?: string;
   /** SNMP location ("Sede - CED piano terra"): the first hint of the site of the device. */
   location?: Element & { text: string };
   /** FortiOS dynamic DNS names: IPsec peers may point to them instead of an address. */
@@ -922,6 +955,7 @@ export const FIREWALL_OS: readonly OsId[] = [
   'pfsense',
   'opnsense',
   'edgeos',
+  'unifi',
 ];
 
 /** A firewall, not a switch: a FortiSwitch is a Fortinet switch (#41). */

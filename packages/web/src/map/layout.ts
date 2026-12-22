@@ -136,7 +136,10 @@ export function computeLayout(
     if (e.kind === 'segment' && e.site && siteNodes.has(e.site)) {
       segments.set(e.site, [...(segments.get(e.site) ?? []), e]);
     } else if (
-      (e.kind === 'neighbor' || e.kind === 'manual' || e.kind === 'ap-group') &&
+      (e.kind === 'neighbor' ||
+        e.kind === 'manual' ||
+        e.kind === 'ap-group' ||
+        e.kind === 'access-point') &&
       e.site &&
       siteNodes.has(e.site)
     ) {

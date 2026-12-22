@@ -5,6 +5,7 @@ import { detectFortiosHeader, detectFortiosSyntax } from './fortios';
 import { detectJunos } from './junos';
 import { detectPfsense } from './pfsense';
 import { detectSophos } from './sophos';
+import { detectUnifi } from './unifi';
 import { detectShowSignature, detectShowWithPrompts, findPrompts, isConfigDump } from './show';
 import { syntaxFor, type Detection } from './types';
 import { detected } from './util';
@@ -13,6 +14,8 @@ export * from './date';
 export * from './types';
 
 const CONFIG_DETECTORS = [
+  // Before the JSON of Check Point: the JSON made from a UniFi backup.
+  detectUnifi,
   detectFortiosHeader,
   detectCiscoSb,
   detectAsa,

@@ -8,6 +8,8 @@ import {
   buildModel,
   combineCheckpoint,
   readCheckpointPart,
+  readUnifiBackup,
+  renderUnifiBackup,
   type CheckpointPart,
   managedSwitchId,
   mergeStates,
@@ -34,7 +36,9 @@ export function sampleFiles(): string[] {
       else if (
         name !== 'README.md' &&
         !/^(expected|mappa|rack).*\.json$/.test(name) &&
-        !name.endsWith('.zip')
+        !name.endsWith('.zip') &&
+        // The sources of the UniFi backups: the samples are the .unf files made from them.
+        !full.includes(`${sep}unifi-sorgenti${sep}`)
       ) {
         out.push(relative(SAMPLES_DIR, full).split(sep).join('/'));
       }
@@ -48,7 +52,9 @@ export function readSample(rel: string): Uint8Array {
   return new Uint8Array(readFileSync(join(SAMPLES_DIR, rel)));
 }
 
+/** The text of a sample as the app shows it: a UniFi backup becomes its JSON (#61). */
 export function readSampleText(rel: string): string {
+  if (rel.endsWith('.unf')) return renderUnifiBackup(readUnifiBackup(readSample(rel)));
   return readFileSync(join(SAMPLES_DIR, rel), 'utf8');
 }
 

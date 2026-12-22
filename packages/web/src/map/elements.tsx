@@ -254,6 +254,7 @@ const EXTERNAL_ICON = {
   manual: IconBox,
   missing: IconAlertTriangle,
   'ap-group': IconAccessPoint,
+  'access-point': IconAccessPoint,
   site: IconBuilding,
 } as const;
 

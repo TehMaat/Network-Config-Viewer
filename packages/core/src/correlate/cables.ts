@@ -8,6 +8,7 @@ import { hostKey } from '../show/assign';
 import type { Neighbor } from '../show/types';
 import type { AddressIndex, DeviceInfo } from './devices';
 import { combineStates, configEvidence, showEvidence, type NewLink } from './links';
+import { unifiDevice } from './managed';
 import type { EndState, ExternalNode, LinkSource } from './types';
 
 interface ClaimEnd {
@@ -186,6 +187,29 @@ export function findCables(
         claims.push({ a, b: { device: id, port: n.port, known: false }, source });
       }
     }
+  }
+
+  // The uplinks a UniFi application saw last (#61): cables, even without LLDP.
+  for (const d of devices) {
+    const gw = d.input.managedBy ? byKey.get(hostKey(d.input.managedBy)) : undefined;
+    const sw = gw?.model.managedSwitches?.find(
+      (s) => s.serial === d.input.serial && s.platform === 'unifi',
+    );
+    if (!gw || !sw?.uplink) continue;
+    const above = unifiDevice(gw, devices, sw.uplink.mac);
+    if (!above) continue;
+    const up = sw.uplink.port ? above.resolvePort(sw.uplink.port) : undefined;
+    const local = sw.uplink.localPort ? d.resolvePort(sw.uplink.localPort) : undefined;
+    claims.push({
+      a: { device: above.key, port: up?.name, known: up?.known ?? false },
+      b: { device: d.key, port: local?.name, known: local?.known ?? false },
+      source: {
+        kind: 'controller',
+        device: gw.key,
+        text: sw.name,
+        evidence: configEvidence(gw.key, sw.uplink.src),
+      },
+    });
   }
 
   // Descriptions that name another device of the client, and maybe its port.

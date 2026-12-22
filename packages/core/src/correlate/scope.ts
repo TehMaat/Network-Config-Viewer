@@ -44,6 +44,7 @@ const IN_SITE: ReadonlySet<ExternalNode['kind']> = new Set([
   'manual',
   'segment',
   'ap-group',
+  'access-point',
 ]);
 
 /** The site of an external node, when it is drawn inside one. */

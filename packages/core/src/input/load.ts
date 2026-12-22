@@ -1,6 +1,12 @@
 import { gunzipSync, unzipSync } from 'fflate';
 import { decodeBytes, type DecodedText } from './decode';
 import { isTar, readTar } from './tar';
+import {
+  looksLikeUnifiBackup,
+  readUnifiBackup,
+  renderUnifiBackup,
+  UnifiBackupError,
+} from './unifi';
 
 /** A file as received from the user: a name (possibly with folders) and its exact bytes. */
 export interface InputFile {
@@ -17,6 +23,11 @@ export interface LoadedText {
   /** The original bytes, never modified. */
   bytes: Uint8Array;
   decoded: DecodedText;
+  /**
+   * The text is not the content of the file but made from it (#61): the JSON of the database of
+   * a UniFi backup. The bytes stay the original ones.
+   */
+  rendered?: 'unifi-backup';
 }
 
 export type LoadIssueCode =
@@ -28,7 +39,8 @@ export type LoadIssueCode =
   | 'archive-encrypted'
   | 'archive-unsupported'
   | 'archive-too-deep'
-  | 'archive-limit';
+  | 'archive-limit'
+  | 'unifi-unreadable';
 
 /** A file that cannot be shown, with the reason. */
 export interface LoadIssue {
@@ -116,6 +128,23 @@ function expand(
   }
   if (bytes.length === 0) {
     ctx.sink.issue({ path, code: 'empty', size: 0 });
+    return;
+  }
+  if (looksLikeUnifiBackup(bytes)) {
+    // A UniFi Network backup (#61): encrypted with a known key, shown as JSON.
+    try {
+      const text = renderUnifiBackup(readUnifiBackup(bytes));
+      ctx.sink.text({
+        path,
+        name: baseName(name),
+        bytes,
+        decoded: { text, encoding: 'utf-8', bom: false, eol: 'lf' },
+        rendered: 'unifi-backup',
+      });
+    } catch (e) {
+      if (!(e instanceof UnifiBackupError)) throw e;
+      ctx.sink.issue({ path, code: 'unifi-unreadable', size: bytes.length });
+    }
     return;
   }
   const decoded = decodeBytes(bytes);
