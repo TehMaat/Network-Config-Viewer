@@ -25,3 +25,5 @@ export * from './model/vlans';
 export * from './query';
 export * from './rack';
 export * from './show';
+export * from './convert';
+export { writeFortios, type FortigateConfig } from './generate/fortios';

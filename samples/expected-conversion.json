@@ -1,0 +1,510 @@
+{
+  "FW-BR4": {
+    "os": "asa",
+    "interfaces": {
+      "GigabitEthernet1/1": "wan1",
+      "GigabitEthernet1/2": "port1",
+      "GigabitEthernet1/2.10": "inside",
+      "GigabitEthernet1/2.20": "guest",
+      "GigabitEthernet1/3": "dmz",
+      "Management1/1": "mgmt"
+    },
+    "items": {
+      "interface": {
+        "translated": 6,
+        "skipped": 5
+      },
+      "zone": {
+        "translated": 5
+      },
+      "address": {
+        "translated": 12
+      },
+      "address-group": {
+        "translated": 3
+      },
+      "service": {
+        "translated": 20
+      },
+      "service-group": {
+        "translated": 4
+      },
+      "policy": {
+        "translated": 20,
+        "unsupported": 1
+      },
+      "nat": {
+        "translated": 5
+      },
+      "route": {
+        "translated": 2
+      },
+      "vpn": {
+        "unsupported": 1
+      }
+    },
+    "policies": 35,
+    "vips": [
+      "VIP-10.24.30.10: 192.0.2.51 → 10.24.30.10"
+    ],
+    "pools": [
+      "POOL-192.0.2.51: 192.0.2.51-192.0.2.51"
+    ],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 26,
+      "same": 25,
+      "different": 0,
+      "expected": 0,
+      "unknown": 1
+    }
+  },
+  "fw-br5": {
+    "os": "gaia",
+    "interfaces": {
+      "eth1": "wan1",
+      "eth2": "port1",
+      "eth2.10": "vlan10",
+      "eth2.20": "vlan20",
+      "bond1": "bond1",
+      "eth3": "port2",
+      "eth4": "port3",
+      "Mgmt": "mgmt"
+    },
+    "items": {
+      "interface": {
+        "translated": 8,
+        "skipped": 1
+      },
+      "address": {
+        "translated": 13
+      },
+      "address-group": {
+        "translated": 1
+      },
+      "service": {
+        "translated": 6
+      },
+      "service-group": {
+        "translated": 1
+      },
+      "policy": {
+        "unsupported": 2,
+        "review": 3,
+        "translated": 7
+      },
+      "nat": {
+        "translated": 4
+      },
+      "route": {
+        "translated": 3
+      },
+      "vpn": {
+        "unsupported": 1
+      }
+    },
+    "policies": 17,
+    "vips": [
+      "VIP-10.25.30.10: 192.0.2.68 → 10.25.30.10"
+    ],
+    "pools": [
+      "POOL-192.0.2.68: 192.0.2.68-192.0.2.68",
+      "POOL-IP-OSPITI-BR5: 192.0.2.67-192.0.2.67"
+    ],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 15,
+      "same": 15,
+      "different": 0,
+      "expected": 0,
+      "unknown": 0
+    }
+  },
+  "FW-BR6": {
+    "os": "sfos",
+    "interfaces": {
+      "Port1": "port1",
+      "Port2": "wan1",
+      "Port3": "port3",
+      "Port4": "port4",
+      "Port1.20": "vlan20",
+      "LAG-DMZ": "LAG-DMZ"
+    },
+    "items": {
+      "interface": {
+        "translated": 6,
+        "skipped": 1
+      },
+      "zone": {
+        "translated": 4,
+        "unsupported": 1
+      },
+      "address": {
+        "translated": 9
+      },
+      "address-group": {
+        "translated": 1
+      },
+      "service": {
+        "translated": 3
+      },
+      "service-group": {
+        "translated": 1
+      },
+      "policy": {
+        "unsupported": 4,
+        "translated": 6,
+        "review": 1
+      },
+      "nat": {
+        "translated": 4
+      },
+      "route": {
+        "translated": 2
+      },
+      "vpn": {
+        "unsupported": 1
+      }
+    },
+    "policies": 9,
+    "vips": [
+      "VIP-DNAT-web: 192.0.2.83 → 10.26.30.10"
+    ],
+    "pools": [
+      "POOL-IP-OSPITI-BR6: 192.0.2.84-192.0.2.84"
+    ],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 11,
+      "same": 9,
+      "different": 0,
+      "expected": 2,
+      "unknown": 0
+    }
+  },
+  "FW-BR7": {
+    "os": "junos",
+    "interfaces": {
+      "ge-0/0/0": "wan1",
+      "ge-0/0/1": "port1",
+      "ge-0/0/2.20": "vlan20",
+      "ae0": "ae0",
+      "ge-0/0/2": "port2",
+      "ge-0/0/3": "port3",
+      "ge-0/0/4": "port4",
+      "fxp0": "mgmt",
+      "lo0": "lo0"
+    },
+    "items": {
+      "interface": {
+        "translated": 9,
+        "unsupported": 1,
+        "skipped": 1
+      },
+      "zone": {
+        "translated": 4,
+        "unsupported": 1
+      },
+      "address": {
+        "translated": 11
+      },
+      "address-group": {
+        "translated": 1
+      },
+      "service": {
+        "translated": 5
+      },
+      "policy": {
+        "translated": 7,
+        "unsupported": 3,
+        "review": 1
+      },
+      "nat": {
+        "translated": 4
+      },
+      "route": {
+        "translated": 2,
+        "unsupported": 1
+      },
+      "vpn": {
+        "unsupported": 1
+      },
+      "routing": {
+        "unsupported": 1
+      }
+    },
+    "policies": 9,
+    "vips": [
+      "VIP-STATIC-DA-INTERNET-STATIC-FTP: 192.0.2.100 → 10.27.30.20",
+      "VIP-DNAT-DA-INTERNET-DNAT-WEB: 192.0.2.99 → 10.27.30.10"
+    ],
+    "pools": [
+      "POOL-192.0.2.100: 192.0.2.100-192.0.2.100"
+    ],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 16,
+      "same": 12,
+      "different": 0,
+      "expected": 4,
+      "unknown": 0
+    }
+  },
+  "fw-br8": {
+    "os": "pfsense",
+    "interfaces": {
+      "igb1": "port1",
+      "igb1.20": "OSPITI",
+      "lagg0": "DMZ-2",
+      "igb2": "port2",
+      "igb3": "port3",
+      "igb0": "wan1",
+      "igb4": "port4"
+    },
+    "items": {
+      "interface": {
+        "translated": 7,
+        "skipped": 1
+      },
+      "zone": {
+        "translated": 5,
+        "skipped": 1,
+        "unsupported": 1
+      },
+      "address": {
+        "translated": 15
+      },
+      "address-group": {
+        "translated": 2
+      },
+      "service": {
+        "translated": 8
+      },
+      "policy": {
+        "unsupported": 3,
+        "translated": 13
+      },
+      "nat": {
+        "translated": 7
+      },
+      "route": {
+        "translated": 2
+      },
+      "vpn": {
+        "unsupported": 1
+      }
+    },
+    "policies": 18,
+    "vips": [
+      "VIP-10.28.30.20: 192.0.2.116 → 10.28.30.20",
+      "VIP-10.28.30.10: 192.0.2.115 → 10.28.30.10"
+    ],
+    "pools": [
+      "POOL-192.0.2.116: 192.0.2.116-192.0.2.116",
+      "POOL-192.0.2.115: 192.0.2.115-192.0.2.115"
+    ],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 20,
+      "same": 17,
+      "different": 0,
+      "expected": 3,
+      "unknown": 0
+    }
+  },
+  "fw-br9": {
+    "os": "opnsense",
+    "interfaces": {
+      "igc1": "port1",
+      "vlan01": "OSPITI",
+      "igc0": "wan1",
+      "igc2": "dmz"
+    },
+    "items": {
+      "interface": {
+        "translated": 4,
+        "skipped": 1
+      },
+      "zone": {
+        "translated": 5,
+        "skipped": 1,
+        "unsupported": 1
+      },
+      "address": {
+        "translated": 11,
+        "unsupported": 1
+      },
+      "address-group": {
+        "translated": 2
+      },
+      "service": {
+        "translated": 7
+      },
+      "policy": {
+        "unsupported": 3,
+        "translated": 9,
+        "review": 1
+      },
+      "nat": {
+        "translated": 4
+      },
+      "route": {
+        "translated": 2
+      },
+      "vpn": {
+        "unsupported": 1
+      }
+    },
+    "policies": 16,
+    "vips": [
+      "VIP-10.29.30.10: 192.0.2.130 → 10.29.30.10"
+    ],
+    "pools": [],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 17,
+      "same": 12,
+      "different": 0,
+      "expected": 3,
+      "unknown": 2
+    }
+  },
+  "UCG-BR11": {
+    "os": "unifi",
+    "interfaces": {
+      "Port 5": "wan1",
+      "Default": "port1",
+      "Ospiti": "Ospiti",
+      "Server": "Server",
+      "Gestione": "Gestione"
+    },
+    "items": {
+      "interface": {
+        "translated": 5,
+        "skipped": 4,
+        "unsupported": 1
+      },
+      "zone": {
+        "translated": 4,
+        "unsupported": 3
+      },
+      "address": {
+        "translated": 4
+      },
+      "address-group": {
+        "translated": 3
+      },
+      "service": {
+        "translated": 6
+      },
+      "service-group": {
+        "translated": 1
+      },
+      "policy": {
+        "translated": 22,
+        "unsupported": 18
+      },
+      "nat": {
+        "translated": 2
+      },
+      "route": {
+        "translated": 3,
+        "unsupported": 1
+      },
+      "vpn": {
+        "unsupported": 1
+      }
+    },
+    "policies": 22,
+    "vips": [
+      "VIP-Web-pubblico: 192.0.2.162 → 10.32.30.10"
+    ],
+    "pools": [],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 26,
+      "same": 24,
+      "different": 0,
+      "expected": 2,
+      "unknown": 0
+    }
+  },
+  "UDM-BR12": {
+    "os": "unifi",
+    "interfaces": {
+      "Port 9": "wan1",
+      "Default": "port1",
+      "Ospiti": "Ospiti",
+      "Telecamere": "Telecamere"
+    },
+    "items": {
+      "interface": {
+        "translated": 4,
+        "skipped": 10
+      },
+      "zone": {
+        "translated": 3
+      },
+      "address": {
+        "translated": 7
+      },
+      "address-group": {
+        "translated": 2
+      },
+      "service": {
+        "translated": 5
+      },
+      "service-group": {
+        "translated": 1
+      },
+      "policy": {
+        "translated": 14,
+        "unsupported": 9,
+        "review": 1
+      },
+      "nat": {
+        "translated": 2
+      },
+      "route": {
+        "translated": 1
+      }
+    },
+    "policies": 17,
+    "vips": [
+      "VIP-NVR-da-remoto: 192.0.2.178 → 10.33.40.10"
+    ],
+    "pools": [],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 9,
+      "same": 9,
+      "different": 0,
+      "expected": 0,
+      "unknown": 0
+    }
+  }
+}
