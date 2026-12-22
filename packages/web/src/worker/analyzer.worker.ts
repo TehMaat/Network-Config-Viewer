@@ -4,12 +4,14 @@ import {
   analyzeLines,
   assignPolicyParts,
   buildModel,
+  buildPlaceholderModel,
   cleanupReport,
   combineCheckpoint,
   readCheckpointPart,
   type CheckpointPart,
   configDate,
   loadFile,
+  maskLines,
   modelHints,
   readShowFile,
   splitLines,
@@ -77,13 +79,16 @@ function structureData(
     return part ? [part] : [];
   });
   const model = base && parts.length > 0 ? combineCheckpoint(base, parts) : base;
+  // A session log with the configuration and other commands is both (#66).
+  const session = hints.kind === 'config' && hints.configLines !== undefined;
   return {
     family: structure.tree.family,
     folds: structure.folds,
     outline: structure.outline,
     diagnostics: structure.tree.diagnostics,
     model,
-    show: hints.kind === 'show' ? readShowFile(lines) : null,
+    placeholder: model ? null : buildPlaceholderModel(lines, hints),
+    show: hints.kind === 'show' || session ? readShowFile(lines) : null,
     // Comparing every rule with the ones before it can take a while: here, not in the page.
     cleanup: model ? cleanupReport(model, lines) : null,
   };
@@ -153,7 +158,10 @@ function restructure(id: string, family: StructureData['family'], hints: ModelHi
   const lines = texts.get(id);
   if (lines === undefined) return;
   try {
-    const structure = structureOfLines(lines, family, os);
+    // A session log: the structure of the configuration, on its lines (#66).
+    const source =
+      hints.kind === 'config' && hints.configLines ? maskLines(lines, hints.configLines) : lines;
+    const structure = structureOfLines(source, family, os);
     const name = structures.get(id)?.name ?? id;
     structures.set(id, { structure, hints, name });
     policyParts.delete(id);

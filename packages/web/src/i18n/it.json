@@ -68,7 +68,8 @@
     "juniper": "Juniper",
     "netgate": "Netgate",
     "deciso": "Deciso",
-    "ubiquiti": "Ubiquiti"
+    "ubiquiti": "Ubiquiti",
+    "hpe": "HPE Aruba"
   },
   "os": {
     "fortios": "FortiOS",
@@ -84,7 +85,10 @@
     "junos": "Juniper Junos",
     "pfsense": "pfSense",
     "opnsense": "OPNsense",
-    "edgeos": "Ubiquiti EdgeOS"
+    "edgeos": "Ubiquiti EdgeOS",
+    "aos-cx": "Aruba AOS-CX",
+    "arubaos-switch": "ArubaOS-Switch",
+    "comware": "HPE Comware"
   },
   "detection": {
     "title": "Riconoscimento",
@@ -111,7 +115,8 @@
     "edited": "Corretto a mano",
     "goToLine": "Vai alla riga {{line}}",
     "inferred": "riconosciuto dal formato dell'output",
-    "notReadYet": "In questa versione il contenuto di {{os}} viene mostrato, ma non ancora interpretato."
+    "notReadYet": "In questa versione il contenuto di {{os}} viene mostrato, ma non ancora interpretato: l'apparato è nella mappa con il solo nome e si può mettere in un sito.",
+    "session": "Log di sessione: la config è alle righe {{from}}–{{to}}; gli altri comandi sono gli show dello stesso apparato."
   },
   "evidence": {
     "fortios": {
@@ -181,6 +186,24 @@
       "braces": "file config.boot del backup: gerarchia con le graffe (firewall {, interfaces {…)",
       "version": "riga Release version in fondo al config.boot",
       "hostname": "riga host-name in system"
+    },
+    "aoscx": {
+      "version": "riga !Version AOS-CX (o ArubaOS-CX) in cima alla config",
+      "vsf": "membri vsf member con il loro type",
+      "hostname": "riga hostname",
+      "show-version": "output di show version con l'intestazione AOS-CX",
+      "show-system": "output di show system (Product Name, AOS-CX Version)"
+    },
+    "arubaos": {
+      "header": "prima riga «; … Configuration Editor; Created on release #…»",
+      "hostname": "riga hostname",
+      "stacking": "membri dello stack in stacking"
+    },
+    "comware": {
+      "version": "riga version … Release in cima alla config",
+      "sysname": "riga sysname",
+      "irf": "membri irf member",
+      "display-version": "output di display version (Comware Software)"
     }
   },
   "file": {
@@ -1196,7 +1219,8 @@
       "kind": "Sito chiuso",
       "nodes_one": "{{count}} nodo",
       "nodes_other": "{{count}} nodi"
-    }
+    },
+    "unread": "{{os}} non è ancora interpretato: l'apparato è nella mappa con il solo nome, senza porte né collegamenti dalla config."
   },
   "problems": {
     "title": "Problemi",

@@ -910,6 +910,11 @@ export interface DeviceModel {
   references: Reference[];
   coverage: Coverage;
   warnings: ModelWarning[];
+  /**
+   * The operating system has no reader yet (#64): only the name, the place and the stack of
+   * the device, so that it is on the map and in a site.
+   */
+  unread?: true;
 }
 
 /** The systems of firewalls: their rules are policies, and the map draws them as firewalls. */

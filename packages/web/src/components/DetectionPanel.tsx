@@ -34,10 +34,13 @@ const OS_IDS: OsId[] = [
   'pfsense',
   'opnsense',
   'edgeos',
+  'aos-cx',
+  'arubaos-switch',
+  'comware',
 ];
 const KINDS: FileKind[] = ['config', 'show', 'policy', 'unknown'];
 /** Systems recognised in this version but not interpreted yet. */
-const NOT_READ_YET: OsId[] = ['nx-os'];
+const NOT_READ_YET: OsId[] = ['nx-os', 'aos-cx', 'arubaos-switch', 'comware'];
 
 interface Props {
   effective: EffectiveDetection;
@@ -262,6 +265,14 @@ export function DetectionPanel({ effective, overrides, onOverride, onGoToLine }:
                 ))}
               </Stack>
             </Box>
+          )}
+          {e.kind.value === 'config' && effective.configLines && (
+            <Text size="xs" c="dimmed" data-testid="detection-session">
+              {t('detection.session', {
+                from: effective.configLines[0],
+                to: effective.configLines[1],
+              })}
+            </Text>
           )}
           {e.os.value && NOT_READ_YET.includes(e.os.value) && (
             <Text size="xs" c="dimmed">

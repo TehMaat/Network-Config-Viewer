@@ -120,6 +120,7 @@ export function App() {
       ...(effective.version.value ? { version: effective.version.value } : {}),
       ...(effective.model.value ? { model: effective.model.value } : {}),
       ...(effective.hostname.value ? { hostname: effective.hostname.value } : {}),
+      ...(entry.detection.configLines ? { configLines: entry.detection.configLines } : {}),
     };
     client.current?.restructure(entry.id, family, hints, os);
   }, []);
@@ -134,6 +135,7 @@ export function App() {
             folds: message.structure.folds,
             outline: message.structure.outline,
             model: message.structure.model,
+            placeholder: message.structure.placeholder,
             show: message.structure.show,
             cleanup: message.structure.cleanup,
           });
@@ -188,6 +190,7 @@ export function App() {
             folds: message.structure.folds,
             outline: message.structure.outline,
             model: message.structure.model,
+            placeholder: message.structure.placeholder,
             show: message.structure.show,
             cleanup: message.structure.cleanup,
           });

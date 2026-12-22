@@ -4,7 +4,7 @@
     "Filiale 1": "snmp: fgt-br1 sw-br1-acc",
     "Filiale 2": "snmp: fgt-br2 sw-br2-acc",
     "Campus": "snmp: fgt-campus fsw-campus-01 fsw-campus-02",
-    "Datacenter": "snmp: fgt-dc fsw-dc-01",
+    "Datacenter": "snmp: fgt-dc fsw-dc-01 sw-dc-cx",
     "Sede": "snmp: fgt-hq sw-hq-acc1 sw-hq-acc2 sw-hq-acc3 sw-hq-core",
     "Filiale 4": "snmp: fw-br4",
     "Filiale 5": "snmp: fw-br5",

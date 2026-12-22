@@ -21,6 +21,7 @@ function summary(d: Detection) {
     if (value !== undefined) out[field] = value.value;
   }
   if (d.commands) out.commands = d.commands.map((c) => c.command);
+  if (d.configLines) out.configLines = d.configLines;
   return out;
 }
 

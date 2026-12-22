@@ -4,6 +4,17 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-22
+
+### New
+- **HPE Aruba switches recognised** (#64): AOS-CX, ArubaOS-Switch and Comware configurations are recognised with model, hostname and stack (VSF, stack members, IRF), and so are the AOS-CX `show version` and `show system` outputs and the Comware `display` commands. These systems are not read yet: the switch is on the map with its name, in the site of its SNMP location or of the code in its hostname, its shows go with it, and it can be moved to another site.
+- **Session logs with the configuration** (#66): an SSH session log with `show running-config` (or `display current-configuration`, `show configuration`, the `show` of FortiOS) and other commands is read as the configuration of the device, on the lines of that command, and the other commands are its shows. The detection panel says on which lines the configuration is; with more than one, the last counts. The file is listed once and stays as it is.
+- **Examples** (#64, #66): the session log of an Aruba CX 6200F stack in the datacenter.
+
+### Fixed
+- **HPE Aruba switches** (#64) are no longer taken for Cisco because of their `host#` prompt or their indented configuration.
+- **Session logs** (#66): the configuration printed by `show running-config` in a log with other commands is no longer lost among the shows.
+
 ## [0.20.0] - 2026-12-18
 
 ### New

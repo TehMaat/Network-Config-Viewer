@@ -5,6 +5,7 @@ import {
   detectWrapWidth,
   buildOutline,
   foldRanges,
+  maskLines,
   parseFortios,
   parseIndented,
   parseShow,
@@ -363,7 +364,9 @@ describe('structure of the samples', () => {
       const analysis = analyzeText(text);
       expect(analysis.tree.diagnostics).toEqual([]);
       if (analysis.tree.family === 'fortios' || analysis.tree.family === 'indent') {
-        expectFullCoverage(analysis.tree, lines, rel);
+        // A session log: the tree is that of the configuration, on its lines (#66).
+        const range = analysis.detection.configLines;
+        expectFullCoverage(analysis.tree, range ? maskLines(lines, range) : lines, rel);
       }
       const folds = analysis.folds;
       for (let i = 0; i < folds.length; i += 2) {
