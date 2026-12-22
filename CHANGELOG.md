@@ -4,6 +4,15 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-22
+
+### New
+
+- **Conversion to FortiGate** (#69): every firewall the app reads (Cisco ASA, Check Point, Sophos Firewall, Juniper SRX, pfSense, OPNsense, UniFi gateways) can be rewritten for a FortiGate, in the new Migration tab: the model from the NetBox devicetype-library or ports written by hand, FortiOS 7.0 to 8.0 and the name; a proposal of where every interface goes, to change in a table; interfaces, VLANs, aggregates, loopbacks, zones, addresses, services and their groups (with the built-in objects of the FortiGate), rules with the interfaces derived from the routes when the source does not name them, NAT as VIPs and IP pools on the policies, static routes. Every element is translated, to review or not supported, with the reason; VPNs, dynamic routing, policy routes and management access come later and are marked as not converted yet.
+- **Verification of a conversion** (#69): the generated configuration is read again as a FortiOS backup (every line understood, no name missing), and the same flows, taken from every rule, are tried on the source and on the FortiGate: decision, destination NAT and source NAT, with the differences that the list of elements already explains apart.
+- **Report and proposed version** (#69): the conversion goes to Excel and to an HTML page; the configuration can be copied, downloaded or saved in the client as a proposed version of the device, which never becomes the current one by itself. The rules and objects the cleanup finds useless can be left out in one click.
+- **Choices kept in the client** (#69): the choices of every conversion are saved in `migration.json`, checked field by field, and go with the exported client; the example client has one for the ASA of branch 4.
+
 ## [0.22.0] - 2026-12-22
 
 ### New

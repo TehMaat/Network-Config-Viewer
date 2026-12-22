@@ -131,6 +131,7 @@ function load(batch: number, files: LoadInput[]) {
                 ...(date ? { configDate: date } : {}),
                 ...(file.archiveId ? { archiveId: file.archiveId } : {}),
                 ...(file.lastModified ? { lastModified: file.lastModified } : {}),
+                ...(file.proposedFor ? { proposedFor: file.proposedFor } : {}),
               },
               // The folds stay here too: the model is rebuilt with the policy of the gateway.
               [bytes],

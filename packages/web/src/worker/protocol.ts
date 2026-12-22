@@ -23,6 +23,11 @@ export interface LoadInput {
   archiveId?: string;
   /** Date of the file on the user's computer, in milliseconds. */
   lastModified?: number;
+  /**
+   * A configuration made by the app (#69): a proposed version of the device with this hostname,
+   * whatever hostname it has itself.
+   */
+  proposedFor?: string;
 }
 
 /** Messages from the page to the worker. */
@@ -87,6 +92,7 @@ export interface TextFileMessage {
   configDate?: string;
   archiveId?: string;
   lastModified?: number;
+  proposedFor?: string;
 }
 
 export interface IssueMessage {

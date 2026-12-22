@@ -29,7 +29,8 @@ It shows a customer's network infrastructure from the configuration backups of i
 - **Views for each device**: ports, VLANs, ACLs, policies in their real order with IP search, NAT rules, objects, routing, IPsec VPN, SD-WAN, always linked to the line of the original config.
 - **Analysis**: try a flow on the policies and ACLs, and across the sites from one device to the next, there and back; cleanup report, comparison of two versions of the same device.
 - **The whole customer**: infrastructure map with the problems found by comparing the devices, VPN view with ADVPN, manual corrections, export to draw.io, PNG, SVG and Excel; sites to show, hide or close on the map, and a page for every site with its map, racks, hardware and problems; the racks of every site, with the fronts of the models of the NetBox devicetype-library or drawn from the ports, and the sockets of the patch panels linked to their ports.
-- **Never changes the configs**: they are copied or downloaded exactly as the file.
+- **Conversion to FortiGate**: an ASA, Check Point, Sophos, Juniper, pfSense, OPNsense or UniFi firewall rewritten for the chosen FortiGate, with interfaces, zones, objects, rules, NAT and routes; every element translated, to review or not supported with the reason, the verification that reads the config again and tries the same flows, the report in Excel and HTML.
+- **Never changes the configs**: they are copied or downloaded exactly as the file; a conversion is a new file.
 - Interface in English and Italian, light or dark theme.
 
 Every feature, view by view, is in [Usage](docs/en/usage.md).

@@ -46,6 +46,11 @@ export interface TextEntry {
   saveError?: string;
   /** When the user chose this file as the current configuration of its device. */
   pinnedAt?: string;
+  /**
+   * A configuration made by the app, a conversion to FortiGate (#69): a proposal, never the
+   * current configuration of its device unless the user chooses it.
+   */
+  proposed?: true;
 }
 
 export interface IssueEntry {

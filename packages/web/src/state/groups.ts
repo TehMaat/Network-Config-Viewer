@@ -1,5 +1,6 @@
 // Files grouped by device (#10): every device has its current configuration, the previous
-// versions and the shows. The current one is the most recent, unless the user chose another.
+// versions and the shows. The current one is the most recent, unless the user chose another;
+// a configuration made by the app (#69) is a proposal, never the current one unless chosen.
 
 import { fileNameDate, hostKey } from '@ncv/core';
 import { effectiveDetection } from './effective';
@@ -63,7 +64,7 @@ export function deviceGroups(files: readonly FileEntry[]): DeviceGroup[] {
     const pinned = entries
       .filter((e) => e.pinnedAt)
       .sort((a, b) => b.pinnedAt!.localeCompare(a.pinnedAt!))[0];
-    const current = pinned ?? sorted[0]!;
+    const current = pinned ?? sorted.find((e) => !e.proposed) ?? sorted[0]!;
     groups.push({
       key,
       hostname,

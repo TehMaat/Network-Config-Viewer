@@ -5,9 +5,13 @@ import { IconUpload } from '@tabler/icons-react';
 import {
   correlate,
   DEFAULT_LIMITS,
+  EMPTY_MIGRATIONS,
   EMPTY_RACKS,
+  planOf,
   withManagedSwitches,
+  withPlan,
   type MapEdits,
+  type MigrationFile,
   type ModelHints,
   type RackFile,
 } from '@ncv/core';
@@ -24,6 +28,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useArchive } from './archive/useArchive';
 import { useMapEdits } from './archive/useMapEdits';
+import { useMigrations } from './archive/useMigrations';
 import { useRacks } from './archive/useRacks';
 import { AppHeader } from './components/AppHeader';
 import { ClientBar, ClientDialogs, type ClientDialog } from './components/ClientBar';
@@ -99,9 +104,20 @@ export function App() {
   const tabMap = useRef<MapEdits>(EMPTY_EDITS);
   // The racks of the client (#31): like the changes to the map, those of the tab go with its files.
   const tabRacks = useRef<RackFile>(EMPTY_RACKS);
-  const archive = useArchive({ dispatch, analyzer: client, files, closeFiles, tabMap, tabRacks });
+  // The choices of the conversions to FortiGate (#69): like the racks.
+  const tabMigrations = useRef<MigrationFile>(EMPTY_MIGRATIONS);
+  const archive = useArchive({
+    dispatch,
+    analyzer: client,
+    files,
+    closeFiles,
+    tabMap,
+    tabRacks,
+    tabMigrations,
+  });
   const mapEdits = useMapEdits(archive.state.current?.id ?? null, tabMap);
   const racks = useRacks(archive.state.current?.id ?? null, tabRacks);
+  const migrations = useMigrations(archive.state.current?.id ?? null, tabMigrations);
   const { take, save } = archive;
   const [dialog, setDialog] = useState<ClientDialog>(null);
   const [confirmDelete, setConfirmDelete] = useState<TextEntry | null>(null);
@@ -153,7 +169,10 @@ export function App() {
             ...(message.rendered ? { rendered: message.rendered } : {}),
             lineCount: message.lineCount,
             detection: message.detection,
-            overrides: (record?.overrides as Overrides | undefined) ?? {},
+            // A proposal belongs to the device it was made from (#69), whatever its own name.
+            overrides:
+              (record?.overrides as Overrides | undefined) ??
+              (message.proposedFor ? { hostname: message.proposedFor } : {}),
             family: message.structure.family,
             diagnostics: message.structure.diagnostics,
             structureVersion: 0,
@@ -163,10 +182,11 @@ export function App() {
               : {}),
             ...(record ? { archived: { fileId: record.id, addedAt: record.addedAt } } : {}),
             ...(record?.pinnedAt ? { pinnedAt: record.pinnedAt } : {}),
+            ...(record?.proposed || message.proposedFor ? { proposed: true as const } : {}),
           };
           files.current = [...files.current, entry];
           dispatch({ type: 'added', entry });
-          if (record && Object.keys(record.overrides).length > 0) {
+          if (Object.keys(entry.overrides).length > 0) {
             restructure(entry, entry.overrides);
           }
           // Just loaded: saved in the open client.
@@ -265,6 +285,29 @@ export function App() {
     const batch = client.current.load(readable);
     dispatch({ type: 'batch-started', batch });
   }, []);
+
+  /**
+   * A configuration made by the app (#69), read like a loaded file and saved in the open client
+   * as a proposal: a version of its device that never becomes the current one by itself.
+   */
+  const addProposal = useCallback(async (name: string, text: string, hostname: string) => {
+    if (!client.current) return false;
+    const buffer = new TextEncoder().encode(text).buffer as ArrayBuffer;
+    const batch = client.current.load([{ name, buffer, proposedFor: hostname }]);
+    dispatch({ type: 'batch-started', batch });
+    return true;
+  }, []);
+  const clientOpenId = archive.state.current?.id ?? null;
+  const migrationOf = useCallback(
+    (key: string) => ({
+      plan: planOf(migrations.migrations, key),
+      onChange: (plan: Parameters<typeof withPlan>[2]) =>
+        migrations.update((file) => withPlan(file, key, plan)),
+      saveState: migrations.state,
+      ...(clientOpenId ? { onPropose: addProposal } : {}),
+    }),
+    [migrations, clientOpenId, addProposal],
+  );
 
   // A device opened from a rack (#31), on a port when one was clicked.
   const [goToPort, setGoToPort] = useState<{ id: string; port: string } | null>(null);
@@ -653,6 +696,7 @@ export function App() {
               goTo={goTo?.id === selected.id ? goTo : null}
               onGoToDone={() => setGoTo(null)}
               goToPort={goToPort?.id === selected.id ? goToPort.port : null}
+              migration={migrationOf}
               policy={{
                 files: policyOf.filesOf.get(selected.id) ?? [],
                 devices: policyOf.deviceOf.get(selected.id) ?? [],

@@ -200,3 +200,12 @@ function plainNumber(name: string): { slot: number; port: number } | null {
   const m = /^[A-Za-z][A-Za-z-]*?(\d+)$/.exec(name);
   return m && speedClass(name) > 0 ? { slot: 0, port: Number(m[1]) } : null;
 }
+
+/** The FortiGate and FortiWiFi models of the library, by part number: the targets of #69. */
+export function fortigateTypes(): { key: string; name: string }[] {
+  const number = (k: string) => Number(/(\d+)/.exec(k)?.[1] ?? 0);
+  return Object.entries(RAW)
+    .filter(([k]) => /^(FG|FWF)-/.test(k))
+    .map(([key, r]) => ({ key, name: r.name }))
+    .sort((a, b) => number(a.key) - number(b.key) || a.key.localeCompare(b.key));
+}

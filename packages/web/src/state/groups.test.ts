@@ -16,6 +16,7 @@ function entry(
     modifiedAt?: string;
     addedAt?: string;
     pinnedAt?: string;
+    proposed?: boolean;
     overrides?: TextEntry['overrides'];
   } = {},
 ): TextEntry {
@@ -43,6 +44,7 @@ function entry(
     ...(options.modifiedAt ? { modifiedAt: options.modifiedAt } : {}),
     ...(options.addedAt ? { archived: { fileId: `a-${id}`, addedAt: options.addedAt } } : {}),
     ...(options.pinnedAt ? { pinnedAt: options.pinnedAt } : {}),
+    ...(options.proposed ? { proposed: true } : {}),
   } as TextEntry;
 }
 
@@ -99,6 +101,19 @@ describe('devices', () => {
     ]);
     expect(groups[0]).toMatchObject({ current: { id: 'c' }, pinned: true });
     expect(groups[0]!.versions.map((v) => v.id)).toEqual(['a', 'b']);
+  });
+
+  it('never takes a proposal as the current configuration, unless chosen or alone (#69)', () => {
+    const old = entry('a', { hostname: 'FW', configDate: '2025-10-22T00:00:00.000Z' });
+    const proposal = entry('p', {
+      hostname: 'FW',
+      addedAt: '2026-12-20T00:00:00Z',
+      proposed: true,
+    });
+    expect(deviceGroups([old, proposal])[0]).toMatchObject({ current: { id: 'a' }, pinned: false });
+    const chosen = { ...proposal, pinnedAt: '2026-12-21T00:00:00Z' };
+    expect(deviceGroups([old, chosen])[0]).toMatchObject({ current: { id: 'p' }, pinned: true });
+    expect(deviceGroups([proposal])[0]).toMatchObject({ current: { id: 'p' } });
   });
 
   it('follows the hostname corrected by hand, and the one loaded last without dates', () => {

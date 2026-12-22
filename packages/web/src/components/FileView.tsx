@@ -28,6 +28,7 @@ import {
 } from '@tabler/icons-react';
 import {
   hostKey,
+  isConvertible,
   isFirewall,
   vlanGateways,
   type AssignReason,
@@ -48,6 +49,7 @@ import type { FileEntry, Overrides, TextEntry } from '../state/files';
 import { AclsView } from '../views/AclsView';
 import { CleanupView } from '../views/CleanupView';
 import { CompareView } from '../views/CompareView';
+import { MigrationView, type MigrationProps } from '../views/MigrationView';
 import { FortiSwitchView, WifiView } from '../views/ManagedViews';
 import { FirewallVlansView, InterfacesView } from '../views/InterfacesView';
 import { NatView } from '../views/NatView';
@@ -95,6 +97,8 @@ interface Props {
    * policy goes with, and why the file cannot be read.
    */
   policy?: { files: string[]; devices: string[]; error?: string };
+  /** The conversion to FortiGate of a firewall (#69): its choices and how to keep them. */
+  migration?(key: string): MigrationProps;
 }
 
 const NO_POLICY = { files: [], devices: [] };
@@ -147,6 +151,7 @@ type Tab =
   | 'sdwan'
   | 'fortiswitch'
   | 'wifi'
+  | 'migration'
   | 'config';
 
 /** Views that show one logical context (VDOM) at a time. */
@@ -181,6 +186,8 @@ function tabsFor(model: DeviceModel): Tab[] {
     // What the FortiGate manages (#15, part 4).
     if (model.managedSwitches?.length) tabs.push('fortiswitch');
     if (model.wireless) tabs.push('wifi');
+    // A firewall of another vendor, to a FortiGate (#69).
+    if (isConvertible(model)) tabs.push('migration');
     tabs.push('config');
     return tabs;
   }
@@ -215,6 +222,7 @@ function TextView({
   onGoToDone,
   goToPort = null,
   policy = NO_POLICY,
+  migration,
 }: Props & { entry: TextEntry }) {
   const { t, i18n } = useTranslation();
   const editor = useRef<EditorHandle>(null);
@@ -583,6 +591,14 @@ function TextView({
         );
       case 'wifi':
         return <WifiView model={model} />;
+      case 'migration':
+        return migration ? (
+          <MigrationView
+            model={model}
+            cleanup={content.cleanup}
+            migration={migration(hostKey(hostname ?? entry.name))}
+          />
+        ) : null;
       default:
         return null;
     }
