@@ -31,6 +31,8 @@ export interface Migration {
   };
   interfaces: Record<string, MigrationInterface>;
   skip: { policies: string[]; objects: string[] };
+  /** Central NAT on the FortiGate (#71). */
+  options?: { centralNat?: boolean };
 }
 
 export interface MigrationFile {
@@ -73,7 +75,7 @@ function mapping(value: unknown): MigrationInterface {
 }
 
 function migration(value: unknown): Migration {
-  const m = object(value, ['context', 'target', 'interfaces', 'skip']);
+  const m = object(value, ['context', 'target', 'interfaces', 'skip', 'options']);
   const t = object(m.target, ['model', 'ports', 'version', 'hostname']);
   if (!(FORTIOS_VERSIONS as readonly unknown[]).includes(t.version)) fail();
   const target: Migration['target'] = { version: t.version as Migration['target']['version'] };
@@ -101,6 +103,11 @@ function migration(value: unknown): Migration {
   };
   const context = optional(m.context, (v) => text(v, 100));
   if (context) out.context = context;
+  if (m.options !== undefined) {
+    const o = object(m.options, ['centralNat']);
+    if (o.centralNat !== undefined && typeof o.centralNat !== 'boolean') fail();
+    if (o.centralNat) out.options = { centralNat: true };
+  }
   return out;
 }
 

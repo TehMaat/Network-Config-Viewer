@@ -179,6 +179,8 @@ class PfsenseReader {
   private readonly assignments = new Map<string, Assignment>();
   private readonly groups = new Map<string, string[]>();
   private readonly gateways = new Map<string, Gateway>();
+  /** Gateway groups (#71): their gateways by tier, 1 first. */
+  private readonly gatewayGroups = new Map<string, { gateway: Gateway; tier: number }[]>();
   /** The ports of the port aliases, flattened at their first use. */
   private readonly portAliases = new Map<string, string[]>();
   private readonly portsCache = new Map<string, { low: number; high: number }[] | null>();
@@ -511,6 +513,20 @@ class PfsenseReader {
         isDefault: name === defaultName || flag(e, 'defaultgw'),
         element: e,
       });
+    }
+    // Gateway groups: "NAME|tier|address" items (#71).
+    for (const g of [...childrenOf(legacy, 'gateway_group'), ...childrenOf(mvc, 'gateway_group')]) {
+      const name = textOf(g, 'name');
+      if (!name) continue;
+      this.define('address', g, name);
+      const members: { gateway: Gateway; tier: number }[] = [];
+      for (const item of childrenOf(g, 'item')) {
+        const [gw, tier] = (item.text ?? '').split('|');
+        const gateway = gw ? this.gateways.get(gw) : undefined;
+        if (gateway?.ip) members.push({ gateway, tier: Number(tier) || 1 });
+      }
+      members.sort((a, b) => a.tier - b.tier);
+      if (members.length) this.gatewayGroups.set(name, members);
     }
     // Without a default chosen, pfSense uses the first gateway of an interface that has one.
     let chosen = [...this.gateways.values()].find((g) => g.isDefault);
@@ -1245,7 +1261,8 @@ class PfsenseReader {
     },
     index: number,
   ) {
-    const gateway = r.gateway ? this.gateways.get(r.gateway) : undefined;
+    const group = r.gateway ? this.gatewayGroups.get(r.gateway) : undefined;
+    const gateway = r.gateway ? (this.gateways.get(r.gateway) ?? group?.[0]?.gateway) : undefined;
     if (!gateway?.ip) return;
     const port = gateway.key ? this.assignments.get(gateway.key)?.port : undefined;
     const inputs = [...this.assignments.values()]
@@ -1261,6 +1278,19 @@ class PfsenseReader {
       ...(proto ? { protocol: proto } : {}),
       gateway: gateway.ip,
       ...(port ? { outputDevice: port } : {}),
+      ...(group
+        ? {
+            group: {
+              name: r.gateway!,
+              members: group.map((m) => {
+                const device = m.gateway.key
+                  ? this.assignments.get(m.gateway.key)?.port
+                  : undefined;
+                return { gateway: m.gateway.ip!, ...(device ? { device } : {}), tier: m.tier };
+              }),
+            },
+          }
+        : {}),
       enabled: true,
       src: r.e ? this.src(r.e) : [],
     };

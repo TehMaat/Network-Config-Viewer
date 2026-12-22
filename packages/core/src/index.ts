@@ -26,4 +26,5 @@ export * from './query';
 export * from './rack';
 export * from './show';
 export * from './convert';
-export { writeFortios, type FortigateConfig } from './generate/fortios';
+export { PSK_PLACEHOLDER, writeFortios, type FortigateConfig } from './generate/fortios';
+export { fortimanagerScripts, type FortimanagerScripts } from './generate/fortimanager';

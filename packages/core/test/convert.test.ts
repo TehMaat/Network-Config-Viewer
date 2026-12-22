@@ -2,8 +2,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  analyzeText,
+  buildModel,
   convertToFortigate,
   emptyPlan,
+  fortimanagerScripts,
+  modelHints,
+  PSK_PLACEHOLDER,
+  splitLines,
   isConvertible,
   policyKey,
   verifyConversion,
@@ -13,7 +19,7 @@ import {
   type MigrationPlan,
 } from '../src';
 import { modelCode, quote } from '../src/generate/fortios';
-import { SAMPLES_DIR, sampleClient } from './helpers';
+import { readSampleText, SAMPLES_DIR, sampleClient, sampleModel } from './helpers';
 
 // The conversion of every firewall of the samples to a FortiGate 100F (#69), in a compact form
 // that can be read and checked by hand. After a deliberate change, rewrite it with
@@ -61,9 +67,9 @@ function summary(r: ConversionResult, model: DeviceModel) {
 
 describe('conversion of the samples', () => {
   const models = firewalls();
-  it('covers the seven kinds of source', () => {
+  it('covers the seven kinds of source and FortiOS', () => {
     expect(new Set(models.map((m) => m.os))).toEqual(
-      new Set(['asa', 'gaia', 'sfos', 'junos', 'pfsense', 'opnsense', 'unifi']),
+      new Set(['fortios', 'asa', 'gaia', 'sfos', 'junos', 'pfsense', 'opnsense', 'unifi']),
     );
   });
 
@@ -156,12 +162,17 @@ describe('conversion of a Cisco ASA', () => {
 });
 
 describe('conversion of zones and NAT of other vendors', () => {
-  it('keeps the security zones of Junos as zones, without the VPN', () => {
+  it('keeps the security zones of Junos as zones, with the tunnel of st0 in its zone', () => {
     const junos = firewalls().find((m) => m.os === 'junos')!;
     const r = convertToFortigate(junos, plan());
     expect(r.config).toMatch(/edit "trust"\n\s+set intrazone deny\n\s+set interface "port1"/);
-    const vpn = r.items.filter((i) => i.reasons.some((x) => x.code === 'vpn'));
-    expect(vpn.some((i) => i.kind === 'route' && i.status === 'unsupported')).toBe(true);
+    expect(r.config).toMatch(/edit "vpn"\n\s+set intrazone deny\n\s+set interface "VPN-SEDE"/);
+    expect(r.interfaceMap['st0.0']).toBe('VPN-SEDE');
+    expect(r.items.filter((i) => i.reasons.some((x) => x.code === 'vpn'))).toEqual([]);
+    // The route of the source through st0.0 goes through the tunnel.
+    expect(r.config).toMatch(
+      /set dst 10\.10\.0\.0 255\.255\.0\.0\n(\s+set distance \d+\n)?\s+set device "VPN-SEDE"/,
+    );
     // Destination NAT with a new port: a VIP with port forwarding.
     expect(r.config).toMatch(
       /set extip 192\.0\.2\.99[\s\S]*?set portforward enable\n\s+set extport 443\n\s+set mappedport 8443/,
@@ -173,7 +184,7 @@ describe('conversion of zones and NAT of other vendors', () => {
     const r = convertToFortigate(opn, plan());
     const zone = r.items.find((i) => i.kind === 'zone' && i.source === 'INTERNE')!;
     expect(zone.reasons.map((x) => x.code)).toContain('zone-expanded');
-    expect(r.config).not.toContain('config system zone');
+    expect(r.config).not.toContain('edit "INTERNE"');
   });
 
   it('flattens an inline layer of Check Point into the rules it holds', () => {
@@ -184,14 +195,16 @@ describe('conversion of zones and NAT of other vendors', () => {
     expect(r.config).toContain('"Ospiti-cleanup"');
   });
 
-  it('does not need the rules for the answers of UniFi, and leaves the rules for the gateway to part 9', () => {
+  it('does not need the rules for the answers of UniFi, and turns the rules for the gateway into admin access', () => {
     const unifi = firewalls().find((m) => m.hostname === 'UCG-BR11')!;
     const r = convertToFortigate(unifi, plan());
     const codes = r.items
       .filter((i) => i.kind === 'policy')
       .flatMap((i) => i.reasons.map((x) => x.code));
     expect(codes).toContain('reply-only');
-    expect(codes).toContain('local-rule');
+    expect(codes).not.toContain('local-rule');
+    expect(codes).toContain('local-in-deny');
+    expect(codes).toContain('allowaccess');
     expect(r.items.find((i) => i.source.includes('#20000'))!.reasons.map((x) => x.code)).toContain(
       'vip-only',
     );
@@ -225,5 +238,151 @@ describe('FortiOS writer', () => {
     expect(text).toBe(
       '#config-version=FG100F-7.4.0-FW-build0001-000000:opmode=0:vdom=0:user=admin\n#conf_file_ver=1\n#buildno=0001\n#global_vdom=1\nconfig system global\n    set alias "FGT"\n    set hostname "FGT"\nend\n',
     );
+  });
+});
+
+describe('tunnels, admin access and central NAT (#71)', () => {
+  const asa = () => firewalls().find((m) => m.os === 'asa')!;
+
+  it('turns a crypto map into a tunnel on its WAN, with a placeholder for the key', () => {
+    const r = convertToFortigate(asa(), plan());
+    const vpn = r.items.find((i) => i.kind === 'vpn')!;
+    expect(vpn.status).toBe('review');
+    expect(vpn.reasons.map((x) => x.code)).toEqual(['tunnel', 'vpn-psk']);
+    const name = vpn.target[0]!;
+    expect(r.config).toMatch(
+      new RegExp(
+        `edit "${name}"\\n\\s+set interface "wan1"[\\s\\S]*?set remote-gw 203\\.0\\.113\\.2`,
+      ),
+    );
+    expect(r.config).toContain(`set psksecret "${PSK_PLACEHOLDER}"`);
+    // No key of the source in the file.
+    expect(r.config).not.toMatch(/ESEMPIO|SINTETICO/);
+    // The networks behind the peer get a route through the tunnel.
+    expect(r.config).toMatch(
+      new RegExp(`set dst 10\\.10\\.0\\.0 255\\.255\\.0\\.0\\n\\s+set device "${name}"`),
+    );
+    expect(r.tunnels).toEqual([
+      {
+        source: 'OUTSIDE_MAP 10',
+        target: name,
+        local: 'GigabitEthernet1/1',
+        policyBased: true,
+        remote: ['10.10.0.0/16'],
+      },
+    ]);
+  });
+
+  it('turns the rules for the firewall into admin access and local-in policies', () => {
+    const udm = firewalls().find((m) => m.hostname === 'UDM-BR12')!;
+    const r = convertToFortigate(udm, plan());
+    const codes = r.items.flatMap((i) => i.reasons.map((x) => x.code));
+    expect(codes).toContain('allowaccess');
+    expect(codes).toContain('local-in-deny');
+    expect(r.config).toContain('config firewall local-in-policy');
+    // Admin access from Internet is a choice: on the WAN only ping.
+    const wan = r.config.split('edit "wan1"\n')[1]!.split('    next')[0]!;
+    expect(wan).toMatch(/set allowaccess ping\n/);
+  });
+
+  it('writes the source NAT in the central table when chosen, and verifies it the same', () => {
+    const model = asa();
+    const r = convertToFortigate(model, plan({ options: { centralNat: true } }));
+    expect(r.options).toEqual({ centralNat: true });
+    expect(r.config).toMatch(/config system settings\n\s+set central-nat enable/);
+    expect(r.config).toContain('config firewall central-snat-map');
+    expect(r.config).not.toContain('set nat enable');
+    const v = verifyConversion(model, r);
+    expect(v.reread).toMatchObject({ unknownLines: [], missing: [] });
+    expect(v.summary.different).toBe(0);
+  });
+});
+
+describe('FortiGate to FortiGate (#71)', () => {
+  const REL = 'fortigate/fgt-hq-100f-fortios-7.2-vdom.conf';
+  const office = () => {
+    const model = sampleModel(REL);
+    return {
+      model,
+      r: convertToFortigate(model, plan({ context: 'OFFICE' }), readSampleText(REL)),
+    };
+  };
+
+  it('converts one VDOM, keeping its NAT, tunnels and routing', () => {
+    const { model, r } = office();
+    expect(r.source.context).toBe('OFFICE');
+    expect(r.config).toContain('edit "VIP-MAIL-SMTP"');
+    expect(r.config).toMatch(/edit "POOL-GUEST"\n\s+set startip 203\.0\.113\.4/);
+    expect(r.config).toContain('set poolname "POOL-GUEST"');
+    expect(r.config).toContain('config router bgp');
+    expect(r.tunnels.map((t) => t.source)).toContain('VPN-DC');
+    const v = verifyConversion(model, r);
+    expect(v.reread).toMatchObject({ unknownLines: [], missing: [] });
+    expect(v.summary.different).toBe(0);
+  });
+
+  it('lists what is not carried: other VDOMs, HA, profiles and sections not written', () => {
+    const { r } = office();
+    const other = r.items.filter((i) => i.kind === 'other');
+    expect(other.find((i) => i.source === 'vdom')!.reasons[0]).toEqual({
+      code: 'vdom',
+      names: ['root', 'DMZ'],
+    });
+    expect(other.map((i) => i.source)).toEqual(
+      expect.arrayContaining(['feature:ha', 'section:system ha', 'section:router route-map']),
+    );
+    // Sections of the other VDOMs are not listed.
+    expect(r.items.filter((i) => i.source === 'section:firewall policy')).toEqual([]);
+    const profiles = r.items.find((i) =>
+      i.reasons.some((x) => x.code === 'not-carried' && x.names?.length),
+    )!;
+    expect(profiles.kind).toBe('policy');
+    expect(profiles.status).toBe('review');
+  });
+
+  it('writes the scripts of FortiManager: objects and policies apart from the device', () => {
+    const { r } = office();
+    const s = fortimanagerScripts(r.config);
+    expect(s.policyPackage.startsWith('config firewall address\n')).toBe(true);
+    expect(s.policyPackage).toContain('config firewall policy');
+    expect(s.policyPackage).not.toContain('config system');
+    expect(s.policyPackage).not.toContain('#config-version');
+    expect(s.deviceDatabase).toContain('config system interface');
+    expect(s.deviceDatabase).toContain('config vpn ipsec phase1-interface');
+    expect(s.deviceDatabase).toContain('config router bgp');
+    expect(s.deviceDatabase).not.toContain('config firewall policy');
+    // Together they are the configuration, without its header.
+    const lines = (t: string) => t.split('\n').filter((l) => l && !l.startsWith('#')).length;
+    expect(lines(s.policyPackage) + lines(s.deviceDatabase)).toBe(lines(r.config));
+  });
+});
+
+describe('CLI templates of FortiManager (#71)', () => {
+  const TEMPLATE = `config system interface
+    edit "port1"
+        set ip $(lan_ip) 255.255.255.0
+        set allowaccess ping https
+    next
+end
+config router static
+    edit 1
+        set gateway $(wan_gw)
+        set device "wan1"
+    next
+end
+`;
+
+  it('recognises a template and marks its variables', () => {
+    const lines = splitLines(TEMPLATE);
+    const analysis = analyzeText(TEMPLATE);
+    expect(analysis.detection.os?.value).toBe('fortios');
+    expect(analysis.detection.template?.value).toBe(true);
+    expect(analysis.detection.os?.evidence.rule).toBe('fortios.fmg-template');
+    const model = buildModel(lines, analysis.tree, modelHints(analysis.detection))!;
+    expect(model.template).toEqual({ variables: ['lan_ip', 'wan_gw'] });
+    expect(
+      model.warnings.filter((w) => w.code === 'fmg-template-variable').map((w) => w.line),
+    ).toEqual([3, 9]);
+    expect(model.interfaces.find((i) => i.name === 'port1')).toBeDefined();
   });
 });

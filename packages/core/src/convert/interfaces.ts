@@ -42,7 +42,11 @@ export function sourceInterfaces(model: DeviceModel, ctx: LogicalContext): Sourc
     if (known) return known;
     const i = byName.get(name);
     const r =
-      i?.parent && i.vlanId === undefined && byName.has(i.parent) && i.parent !== name
+      i?.parent &&
+      i.vlanId === undefined &&
+      i.kind !== 'tunnel' &&
+      byName.has(i.parent) &&
+      i.parent !== name
         ? root(i.parent)
         : name;
     rootOf.set(name, r);
@@ -62,8 +66,11 @@ export function sourceInterfaces(model: DeviceModel, ctx: LogicalContext): Sourc
     const l3 = list.find((i) => i.ipv4.length > 0 || i.dhcpClient) ?? base;
     const aliases = [...new Set(list.flatMap((i) => [i.name, ...(i.nameif ? [i.nameif] : [])]))];
     const vlanId = base.vlanId;
+    // An aggregate whose members the configuration does not list (FortiLink on "x1" "x2")
+    // goes on a port: preferably one with the name of a member.
+    const noMembers = base.kind === 'lag' && !(base.members ?? []).some((m) => byName.has(m));
     const kind: SourceInterface['kind'] =
-      base.kind === 'lag'
+      base.kind === 'lag' && !noMembers
         ? 'aggregate'
         : base.kind === 'loopback'
           ? 'loopback'
@@ -88,6 +95,7 @@ export function sourceInterfaces(model: DeviceModel, ctx: LogicalContext): Sourc
       src: base.src,
     };
     if (vlanId !== undefined) item.vlanId = vlanId;
+    if (noMembers && base.members?.length) item.portHint = base.members;
     if (kind === 'vlan' && base.parent && byName.has(base.parent)) item.parent = root(base.parent);
     if (base.members?.length && kind === 'aggregate')
       item.members = base.members.filter((m) => byName.has(m)).map(root);
@@ -95,6 +103,35 @@ export function sourceInterfaces(model: DeviceModel, ctx: LogicalContext): Sourc
     const description = l3.description ?? base.description;
     if (description) item.description = description;
     out.push(item);
+  }
+  // IPsec tunnels (#71): the interface of a route-based tunnel is the tunnel; a tunnel without
+  // one (crypto map, policies with selectors) becomes an interface of its own.
+  const aliasRoot = new Map<string, SourceInterface>();
+  for (const i of out) for (const a of i.aliases) aliasRoot.set(a, i);
+  for (const t of ctx.ipsec) {
+    const local = t.interface ? aliasRoot.get(t.interface) : undefined;
+    const bound = [t.bindInterface, t.name]
+      .map((n) => (n ? aliasRoot.get(n) : undefined))
+      .find((i) => i?.kind === 'tunnel' && !i.ipsec);
+    const clash = aliasRoot.get(t.name);
+    const entry: SourceInterface = bound ?? {
+      name: clash ? `ipsec:${t.name}` : t.name,
+      kind: 'tunnel',
+      aliases: [],
+      l3: t.name,
+      carry: true,
+      policyBased: true,
+      src: t.src,
+    };
+    entry.ipsec = t.name;
+    entry.carry = true;
+    if (!entry.aliases.includes(t.name) && (!clash || clash === entry)) entry.aliases.push(t.name);
+    if (!entry.aliases.includes(entry.name)) entry.aliases.unshift(entry.name);
+    if (local && local !== entry) entry.local = local.name;
+    if (!bound) {
+      out.push(entry);
+      for (const a of entry.aliases) aliasRoot.set(a, entry);
+    }
   }
   // The members of a carried aggregate and the parents of the VLANs go with them.
   const byRoot = new Map(out.map((i) => [i.name, i]));
@@ -129,6 +166,16 @@ function interfaceName(i: SourceInterface, model: DeviceModel, taken: Set<string
             .replace(/^-+|-+$/g, '')
             .slice(0, 15) || 'if';
   }
+  return unique(base, taken, 15);
+}
+
+/** A FortiOS name for the interface of an IPsec tunnel: its name in the source, 15 characters. */
+function tunnelName(i: SourceInterface, taken: Set<string>): string {
+  const base =
+    (i.ipsec ?? i.name)
+      .replace(/[^A-Za-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 15) || 'vpn';
   return unique(base, taken, 15);
 }
 
@@ -213,7 +260,7 @@ export function proposeChoices(
   const plain = (p: TargetPort) => !p.mgmt && !/^(wan|ha)\d*$/i.test(p.name);
   const take = (i: SourceInterface): string | undefined => {
     // A port with the name of the interface ("dmz") goes to it.
-    preferred = i.aliases.map((a) => a.toLowerCase());
+    preferred = [...i.aliases, ...(i.portHint ?? [])].map((a) => a.toLowerCase());
     let port: string | undefined;
     if (isMgmt(i)) port = free((p) => p.mgmt) ?? free(plain);
     else if (isWan(i)) port = free((p) => /^wan\d*$/i.test(p.name)) ?? free(plain);
@@ -244,7 +291,9 @@ export function proposeChoices(
     if (needsPort(i)) continue;
     if (out[i.name]) {
       if (out[i.name]!.name) continue;
-      if (!out[i.name]!.skip && i.kind !== 'tunnel' && i.kind !== 'other')
+      if (!out[i.name]!.skip && i.kind === 'tunnel' && i.ipsec)
+        out[i.name] = { ...out[i.name], name: tunnelName(i, taken) };
+      else if (!out[i.name]!.skip && i.kind !== 'tunnel' && i.kind !== 'other')
         out[i.name] = { ...out[i.name], name: interfaceName(i, model, taken) };
       continue;
     }
@@ -252,7 +301,9 @@ export function proposeChoices(
       out[i.name] = { skip: true };
       continue;
     }
-    const c: InterfaceMapping = { name: interfaceName(i, model, taken) };
+    const c: InterfaceMapping = {
+      name: i.kind === 'tunnel' ? tunnelName(i, taken) : interfaceName(i, model, taken),
+    };
     if (i.kind === 'vlan' && !i.parent) {
       const port = lan ? out[lan.name]!.port : free(plain);
       if (port) c.port = port;
@@ -286,7 +337,13 @@ export function targetName(
   choices: Readonly<Record<string, InterfaceMapping>>,
 ): string | undefined {
   const c = choices[i.name];
-  if (!c || c.skip || i.kind === 'tunnel' || i.kind === 'other') return undefined;
+  if (!c || c.skip || i.kind === 'other') return undefined;
+  if (i.kind === 'tunnel') {
+    // An IPsec tunnel goes where the interface it leaves from goes.
+    if (!i.ipsec || !c.name) return undefined;
+    const local = i.local ? interfaces.find((x) => x.name === i.local) : undefined;
+    return local && targetName(local, interfaces, choices) ? c.name : undefined;
+  }
   if (i.kind === 'port') return c.port;
   if (i.kind === 'vlan') {
     const parent = i.parent ? interfaces.find((x) => x.name === i.parent) : undefined;

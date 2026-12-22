@@ -55,6 +55,8 @@ export type EvidenceRule =
   | 'fortios.hostname'
   | 'fortios.vdoms'
   | 'fortios.encrypted'
+  /** Variables "$(name)" of a CLI template of FortiManager (#71). */
+  | 'fortios.fmg-template'
   | 'cisco.version-ios'
   | 'cisco.version-xe'
   | 'cisco.provision'
@@ -144,6 +146,8 @@ export interface Detection {
   stack?: Detected<number>;
   /** FortiOS virtual domains, only in multi-VDOM configurations. */
   vdoms?: Detected<string[]>;
+  /** A CLI template of FortiManager, with variables "$(name)" (#71). */
+  template?: Detected<boolean>;
   /** Encrypted FortiGate backup: the content cannot be read. */
   encrypted?: Detected<boolean>;
   commands?: ShowCommand[];

@@ -595,6 +595,7 @@ function TextView({
         return migration ? (
           <MigrationView
             model={model}
+            text={content.text}
             cleanup={content.cleanup}
             migration={migration(hostKey(hostname ?? entry.name))}
           />

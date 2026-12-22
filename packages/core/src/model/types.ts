@@ -249,6 +249,11 @@ export interface PolicyRoute extends Element {
   action?: string;
   /** Cisco PBR: route-map applied on an interface. */
   routeMap?: string;
+  /**
+   * pfSense and OPNsense: the rule sends to a gateway group, in the order of its tiers (#71);
+   * gateway and outputDevice are those of the first tier.
+   */
+  group?: { name: string; members: { gateway: string; device?: string; tier: number }[] };
   interface?: string;
   enabled?: boolean;
   comment?: string;
@@ -816,7 +821,9 @@ export type ModelWarningCode =
   | 'policy-any-any'
   | 'policy-all-management'
   /** A Junos configuration with braces: only "display set" is read (#57). */
-  | 'junos-braces';
+  | 'junos-braces'
+  /** A line with variables of a CLI template of FortiManager, "$(name)" (#71). */
+  | 'fmg-template-variable';
 
 export interface ModelWarning {
   code: ModelWarningCode;
@@ -943,6 +950,8 @@ export interface DeviceModel {
   references: Reference[];
   coverage: Coverage;
   warnings: ModelWarning[];
+  /** A CLI template of FortiManager (#71): the names of its variables "$(name)". */
+  template?: { variables: string[] };
   /**
    * The operating system has no reader yet (#64): only the name, the place and the stack of
    * the device, so that it is on the map and in a site.

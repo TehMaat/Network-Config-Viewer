@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeLines,
   buildModel,
+  convertToFortigate,
+  emptyPlan,
+  verifyConversion,
   cleanupReport,
   compareModels,
   detect,
@@ -324,5 +327,60 @@ describe('pfSense and OPNsense shows', () => {
     expect(s.outputs.every((o) => o.read)).toBe(true);
     const live = tunnelLive(model(OPNSENSE).contexts[0]!.ipsec[0]!, s.state);
     expect(live.up).toBe(1);
+  });
+});
+
+describe('pfSense gateway groups (#71)', () => {
+  const twoWans = () =>
+    model(`<?xml version="1.0"?>
+<pfsense>
+  <version>23.3</version>
+  <system><hostname>fw-test</hostname><domain>example.org</domain></system>
+  <interfaces>
+    <wan><enable/><if>igb0</if><ipaddr>192.0.2.10</ipaddr><subnet>29</subnet><gateway>GW1</gateway></wan>
+    <lan><enable/><if>igb1</if><ipaddr>10.1.1.1</ipaddr><subnet>24</subnet></lan>
+    <opt1><enable/><if>igb2</if><descr>WAN2</descr><ipaddr>198.51.100.10</ipaddr><subnet>29</subnet><gateway>GW2</gateway></opt1>
+  </interfaces>
+  <gateways>
+    <gateway_item><interface>wan</interface><gateway>192.0.2.9</gateway><name>GW1</name><defaultgw4/></gateway_item>
+    <gateway_item><interface>opt1</interface><gateway>198.51.100.9</gateway><name>GW2</name></gateway_item>
+    <gateway_group><name>RISERVA</name><item>GW2|1|address</item><item>GW1|2|address</item><trigger>down</trigger></gateway_group>
+  </gateways>
+  <nat><outbound><mode>automatic</mode></outbound></nat>
+  <filter>
+    <rule><type>pass</type><interface>lan</interface><gateway>RISERVA</gateway><descr>Ospiti sulla seconda linea</descr>
+      <source><address>10.1.1.128/25</address></source><destination><any/></destination></rule>
+    <rule><type>pass</type><interface>lan</interface><source><network>lan</network></source><destination><any/></destination></rule>
+  </filter>
+</pfsense>`);
+
+  it('reads the group of a rule as a policy route through its tiers', () => {
+    const pr = twoWans().contexts[0]!.routing.policyRoutes;
+    expect(pr).toHaveLength(1);
+    expect(pr[0]!.gateway).toBe('198.51.100.9');
+    expect(pr[0]!.group?.name).toBe('RISERVA');
+    expect(pr[0]!.group?.members.map((m) => [m.gateway, m.tier])).toEqual([
+      ['198.51.100.9', 1],
+      ['192.0.2.9', 2],
+    ]);
+  });
+
+  it('turns the group into SD-WAN on the FortiGate, with a rule in the order of the tiers', () => {
+    const m = twoWans();
+    const r = convertToFortigate(m, {
+      ...emptyPlan(),
+      target: { model: 'FG-100F', version: '7.4' },
+    });
+    expect(r.config).toMatch(/config system sdwan\n\s+set status enable/);
+    // Tier 1 first: the second line (member 1), then the first.
+    expect(r.config).toMatch(/edit 1\n\s+set interface "wan2"/);
+    expect(r.config).toMatch(/set name "RISERVA"[\s\S]*?set priority-members 1 2/);
+    const rule = r.items.find((i) => i.reasons.some((x) => x.code === 'sdwan-rule'))!;
+    expect(rule.reasons.find((x) => x.code === 'sdwan-rule')!.names).toEqual(['RISERVA']);
+    // The default route goes through the SD-WAN zone, and the policies to it.
+    expect(r.config).toMatch(/set sdwan-zone "virtual-wan-link"/);
+    const v = verifyConversion(m, r);
+    expect(v.reread).toMatchObject({ unknownLines: [], missing: [] });
+    expect(v.summary.different).toBe(0);
   });
 });

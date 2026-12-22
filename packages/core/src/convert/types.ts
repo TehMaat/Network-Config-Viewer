@@ -2,6 +2,7 @@
 // FortiGate, the ports, what not to carry) are a plan; the result is the FortiOS configuration
 // with the state of every element of the source and the verification.
 
+import type { FortigateConfig } from '../generate/fortios';
 import type { Src } from '../model/types';
 
 /** FortiOS versions the generated configuration can be written for. */
@@ -39,6 +40,16 @@ export interface MigrationPlan {
   interfaces: Record<string, InterfaceMapping>;
   /** Rules (by policyKey) and objects (by name) not to carry. */
   skip: { policies: string[]; objects: string[] };
+  /** Options of the conversion (#71). */
+  options?: MigrationOptions;
+}
+
+export interface MigrationOptions {
+  /**
+   * FortiOS central NAT: the source NAT in central-snat-map, in the order of the source, instead
+   * of the NAT of the policies. Off by default (decision of 07/12 in #45).
+   */
+  centralNat?: boolean;
 }
 
 export type ItemKind =
@@ -52,7 +63,8 @@ export type ItemKind =
   | 'nat'
   | 'route'
   | 'vpn'
-  | 'routing';
+  | 'routing'
+  | 'other';
 
 /**
  * translated: in the configuration as it was; review: in the configuration, with a choice to
@@ -123,13 +135,52 @@ export type ReasonCode =
   | 'nat-disabled'
   | 'nat-unresolved'
   | 'nat-linked'
-  // routing and what comes in part 9
+  // routing
   | 'route-device'
   | 'blackhole'
   | 'vpn'
   | 'dynamic-routing'
   | 'policy-route'
-  | 'sdwan';
+  | 'sdwan'
+  // VPN (#71)
+  | 'tunnel'
+  | 'vpn-psk'
+  | 'vpn-certificate'
+  | 'vpn-weak'
+  | 'vpn-proposal'
+  | 'vpn-dialup'
+  | 'vpn-selectors'
+  | 'vpn-route'
+  | 'vpn-other'
+  | 'vpn-column-tunnel'
+  | 'vpn-local-skipped'
+  // dynamic routing (#71)
+  | 'bgp-neighbor'
+  | 'bgp-group'
+  | 'bgp-range'
+  | 'ospf-area'
+  | 'ospf-interface'
+  | 'ospf-passive'
+  | 'ospf-process'
+  | 'redistribute'
+  | 'route-map'
+  | 'prefix-list'
+  // policy routes and SD-WAN (#71)
+  | 'pbr-gateway'
+  | 'pbr-route-map'
+  | 'sdwan-member'
+  | 'sdwan-rule'
+  | 'sdwan-health'
+  // rules for the device itself (#71)
+  | 'allowaccess'
+  | 'local-in'
+  | 'local-in-deny'
+  | 'local-any'
+  // central NAT (#71)
+  | 'central-snat'
+  // FortiGate to FortiGate (#71)
+  | 'not-carried'
+  | 'vdom';
 
 export interface ItemReason {
   code: ReasonCode;
@@ -169,6 +220,14 @@ export interface SourceInterface {
   l3: string;
   /** Carried when nothing is chosen. */
   carry: boolean;
+  /** For a tunnel: the IPsec tunnel of the source it is (#71). */
+  ipsec?: string;
+  /** Ports the interface would rather go on: the members of an aggregate not in the source. */
+  portHint?: string[];
+  /** For an IPsec tunnel: the interface (a name of this list) it leaves from. */
+  local?: string;
+  /** An IPsec tunnel without an interface of its own in the source (crypto map, policy). */
+  policyBased?: boolean;
   description?: string;
   src: Src;
 }
@@ -200,6 +259,26 @@ export interface ConversionResult {
   policyOrigin: Record<number, string>;
   /** Name of an interface of the source → interface of the FortiGate. */
   interfaceMap: Record<string, string>;
+  /** The IPsec tunnels carried, for the verification of the flows that use them (#71). */
+  tunnels: ConvertedTunnel[];
+  /** What was written, for the scripts of FortiManager (#71). */
+  fortigate: FortigateConfig;
+  /** Options applied. */
+  options: MigrationOptions;
+}
+
+/** An IPsec tunnel of the source and its interface on the FortiGate. */
+export interface ConvertedTunnel {
+  /** Name of the tunnel in the source. */
+  source: string;
+  /** Interface (phase 1) on the FortiGate. */
+  target: string;
+  /** The interface of the source the tunnel leaves from (its l3 name). */
+  local?: string;
+  /** No interface of its own in the source: the selectors decide what goes in (crypto map). */
+  policyBased: boolean;
+  /** The networks behind the peer, from the selectors ("10.10.0.0/16"). */
+  remote: string[];
 }
 
 export const ITEM_STATUSES: readonly ItemStatus[] = [

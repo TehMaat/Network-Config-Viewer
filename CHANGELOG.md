@@ -4,6 +4,16 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-22
+
+### New
+
+- **IPsec VPNs in the conversion to FortiGate** (#71): every tunnel of an ASA, Check Point, Sophos, Juniper, pfSense, OPNsense or UniFi firewall becomes a route-based tunnel, with phase1, phase2, the routes to the networks of the other end and the rules on the tunnel. The pre-shared key is never copied from the backup: the file has `CHANGE-ME`, and every tunnel is to review. Weak algorithms are replaced and flagged.
+- **Routing, SD-WAN, admin access and central NAT in the conversion** (#71): BGP and OSPF with neighbors, groups, networks, areas, passive interfaces, redistribution and prefix lists; policy routes; the gateway groups of pfSense and OPNsense as SD-WAN members and rules; the rules for the firewall itself as admin access on the interfaces or local-in policies; central NAT as an option, with the source NAT in the `central-snat-map`.
+- **FortiGate to FortiGate** (#71): a FortiGate can be converted to a new model, one VDOM at a time, with VIPs, IP pools and the NAT of the policies as they are; security profiles, HA, managed switches and access points, the other VDOMs and the sections not written are listed as not carried.
+- **FortiManager** (#71): the converted configuration also comes out as two CLI scripts, for "Policy Package or ADOM Database" and for "Device Database". A FortiManager CLI template is recognised by its `$(name)` variables and read as a partial FortiOS configuration, with the lines of the variables marked in the summary.
+- **Verification inside the tunnels** (#71): the flows of the VPNs are followed through the tunnels of the FortiGate, and with SD-WAN through the member the source uses; local-in policies and central NAT are read again too.
+
 ## [0.23.0] - 2026-12-22
 
 ### New

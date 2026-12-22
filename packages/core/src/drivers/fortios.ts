@@ -2,6 +2,7 @@
 // Global settings (interfaces, HA, SD-WAN in single-VDOM mode) and the content of every VDOM
 // (objects, policies, routing, VPN) go to the logical context of their VDOM.
 
+import { TEMPLATE_VARIABLE } from '../detect/fortios';
 import { ipToInt, isIpv4, maskToPrefix, parsePrefix, wildcardMatches } from '../model/ip';
 import { vlanSetFrom } from '../model/vlans';
 import {
@@ -21,6 +22,7 @@ import {
   type LogicalContext,
   type ManagedSwitch,
   type ModelWarning,
+  type NatRule,
   type Ospf,
   type PolicyRoute,
   type PortRange,
@@ -162,6 +164,13 @@ class FortiosReader {
     for (const context of this.contexts.values()) this.finishContext(context);
     if (this.contexts.size === 0) this.context('root');
     if (this.multiVdom) this.features.add('vdom');
+    // A CLI template of FortiManager (#71): its variables, line by line.
+    const variables = new Set<string>();
+    this.input.lines.forEach((line, n) => {
+      if (!TEMPLATE_VARIABLE.test(line)) return;
+      for (const m of line.matchAll(/\$\(([A-Za-z_][\w-]*)\)/g)) variables.add(m[1]!);
+      this.warnings.push({ code: 'fmg-template-variable', line: n + 1 });
+    });
     return {
       vendor: 'fortinet',
       os: this.input.os,
@@ -186,6 +195,7 @@ class FortiosReader {
       references: this.ctx.references(),
       coverage: this.ctx.coverage((line) => this.sections.get(line) ?? 'other'),
       warnings: this.warnings,
+      ...(variables.size > 0 ? { template: { variables: [...variables].sort() } } : {}),
     };
   }
 
@@ -330,6 +340,8 @@ class FortiosReader {
       'firewall service custom': () => this.readServices(node, vdom),
       'firewall service group': () => this.readServiceGroups(node, vdom),
       'firewall policy': () => this.readPolicies(node, vdom),
+      'firewall local-in-policy': () => this.readLocalIn(node, vdom),
+      'firewall central-snat-map': () => this.readCentralSnat(node, vdom),
       'firewall vip': () => this.readVips(node, vdom),
       'firewall ippool': () => this.readIpPools(node, vdom),
       'router static': () => this.readStatics(node, vdom),
@@ -395,7 +407,10 @@ class FortiosReader {
   /** VDOM settings: only central NAT matters to the policy lookup (#20). */
   private readSystemSettings(node: SyntaxNode, vdom: string) {
     const s = this.settings(node);
-    if (this.one(s, 'central-nat') === 'enable') this.context(vdom).centralNat = true;
+    const central = this.one(s, 'central-nat');
+    // The section counts as read when it says the one setting read here.
+    if (central !== undefined) this.structure(node);
+    if (central === 'enable') this.context(vdom).centralNat = true;
   }
 
   private readHa(node: SyntaxNode) {
@@ -1052,6 +1067,105 @@ class FortiosReader {
       this.refs(e, 'poolname', 'ippool', vdom);
       if (policy.nat || policy.ippool) this.features.add('nat');
       ctx.policies.push(policy);
+    }
+  }
+
+  /**
+   * Local-in policies (#71): rules for the device itself, outside the lookup of the flows that
+   * pass through, in a ruleset of their own.
+   */
+  private readLocalIn(node: SyntaxNode, vdom: string) {
+    this.structure(node);
+    const ctx = this.context(vdom);
+    let order = 100000;
+    for (const e of this.entries(node)) {
+      this.begin(e);
+      order++;
+      const intf = this.get(e, 'intf') ?? [];
+      const policy: FirewallPolicy = {
+        id: Number(e.name),
+        order,
+        ruleset: 'local-in',
+        stage: 'local',
+        enabled: this.one(e, 'status') !== 'disable',
+        srcintf: intf.includes('any') ? [] : intf,
+        dstintf: [],
+        srcaddr: this.get(e, 'srcaddr') ?? [],
+        dstaddr: this.get(e, 'dstaddr') ?? [],
+        srcaddrNegate: this.flag(e, 'srcaddr-negate') ?? false,
+        dstaddrNegate: this.flag(e, 'dstaddr-negate') ?? false,
+        service: this.get(e, 'service') ?? [],
+        serviceNegate: this.flag(e, 'service-negate') ?? false,
+        action: this.one(e, 'action') ?? 'deny',
+        nat: false,
+        ippool: false,
+        poolname: [],
+        logtraffic: 'disable',
+        profiles: {},
+        users: [],
+        groups: [],
+        internetService: [],
+        src: nodeSrc(e.node),
+      };
+      const schedule = this.one(e, 'schedule');
+      if (schedule) policy.schedule = schedule;
+      const comments = this.one(e, 'comments');
+      if (comments) policy.comments = comments;
+      this.refs(e, 'intf', ['zone', 'sdwan-zone', 'interface'], vdom);
+      this.refs(e, 'srcaddr', 'address', vdom);
+      this.refs(e, 'dstaddr', 'address', vdom);
+      this.refs(e, 'service', 'service', vdom);
+      ctx.policies.push(policy);
+    }
+  }
+
+  /** Central NAT (#71): the source NAT in its own ordered table. */
+  private readCentralSnat(node: SyntaxNode, vdom: string) {
+    this.structure(node);
+    const ctx = this.context(vdom);
+    const rules: NatRule[] = (ctx.natRules ??= []);
+    for (const e of this.entries(node)) {
+      this.begin(e);
+      const list = (key: string) => {
+        const v = this.get(e, key) ?? [];
+        return v.includes('any') ? undefined : v;
+      };
+      const names = (key: string) => {
+        const v = this.get(e, key) ?? [];
+        return v.includes('all') ? [] : v;
+      };
+      const srcintf = list('srcintf');
+      const dstintf = list('dstintf');
+      const nat = this.one(e, 'nat') !== 'disable';
+      const pools = this.get(e, 'nat-ippool') ?? [];
+      const text = this.reader.text(e.node.line).trim();
+      const rule: NatRule = {
+        order: rules.length + 1,
+        section: 'manual',
+        type: 'dynamic',
+        direction: 'source',
+        name: `central-snat ${e.name}`,
+        ...(srcintf ? { ingressInterfaces: srcintf } : {}),
+        ...(dstintf ? { egressInterfaces: dstintf } : {}),
+        originalSource: { names: names('orig-addr') },
+        originalDestination: { names: names('dst-addr') },
+        ...(nat
+          ? { translatedSource: pools.length ? { names: pools } : { names: [], interface: true } }
+          : { identity: true }),
+        enabled: this.one(e, 'status') !== 'disable',
+        text,
+        src: nodeSrc(e.node),
+      };
+      const comments = this.one(e, 'comments');
+      if (comments) rule.description = comments;
+      this.get(e, 'protocol');
+      this.refs(e, 'srcintf', ['zone', 'sdwan-zone', 'interface'], vdom);
+      this.refs(e, 'dstintf', ['zone', 'sdwan-zone', 'interface'], vdom);
+      this.refs(e, 'orig-addr', 'address', vdom);
+      this.refs(e, 'dst-addr', 'address', vdom);
+      this.refs(e, 'nat-ippool', 'ippool', vdom);
+      rules.push(rule);
+      this.features.add('nat');
     }
   }
 

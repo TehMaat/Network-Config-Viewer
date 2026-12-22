@@ -487,6 +487,7 @@ const WARNING_SEVERITY: Record<ModelWarningCode, Severity | null> = {
   'vtp-vlans-not-in-config': null,
   'unverified-defaults': null,
   'junos-braces': null,
+  'fmg-template-variable': null,
 };
 
 /** The warnings of the policies the driver already gives, in the report. */
