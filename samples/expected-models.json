@@ -2214,9 +2214,9 @@
         "Gestione 10.32.99.1/24"
       ],
       "vlans": [
-        "Ospiti 20 on undefined",
-        "Server 30 on undefined",
-        "Gestione 99 on undefined"
+        "Ospiti 20",
+        "Server 30",
+        "Gestione 99"
       ]
     },
     "contexts": [
@@ -2347,8 +2347,8 @@
         "Telecamere 10.33.40.1/24"
       ],
       "vlans": [
-        "Ospiti 20 on undefined",
-        "Telecamere 40 on undefined"
+        "Ospiti 20",
+        "Telecamere 40"
       ]
     },
     "contexts": [

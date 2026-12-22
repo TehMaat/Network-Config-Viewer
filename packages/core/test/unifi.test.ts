@@ -299,3 +299,15 @@ describe('UniFi Security Gateway', () => {
     expect(m.contexts[0]!.policies.some((p) => p.ruleset === 'WAN_IN')).toBe(true);
   });
 });
+
+describe('the routes of the state of a UniFi gateway', () => {
+  it('name the interfaces as the backup does, for the lookup', () => {
+    const lines = splitLines(readSampleText('show/ucg-br11_ubios-udapi-server.state'));
+    const { state } = readShowFile(lines);
+    const m = model(BR11);
+    const web = lookupFirewall(m, 'default', tcp('10.32.10.50', '10.32.30.10', 80), state);
+    expect(web.verdict).toBe('accept');
+    const hq = lookupFirewall(m, 'default', tcp('10.32.10.50', '10.10.100.20', 443), state);
+    expect(hq.egress.interfaces).toEqual(['VPN-SEDE']);
+  });
+});
