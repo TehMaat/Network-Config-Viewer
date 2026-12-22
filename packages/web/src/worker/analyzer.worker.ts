@@ -119,6 +119,7 @@ function load(batch: number, files: LoadInput[]) {
                 encoding: loaded.decoded.encoding,
                 bom: loaded.decoded.bom,
                 eol: loaded.decoded.eol,
+                ...(loaded.rendered ? { rendered: loaded.rendered } : {}),
                 lineCount: analysis.lineCount,
                 detection: analysis.detection,
                 structure: structureData(id, lines, analysis, hints),

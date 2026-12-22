@@ -73,6 +73,8 @@ export interface TextFileMessage {
   encoding: TextEncodingName;
   bom: boolean;
   eol: Eol;
+  /** The text is made from the file, which is not text (#61): the bytes are the original. */
+  rendered?: 'unifi-backup';
   lineCount: number;
   detection: Detection;
   structure: StructureData;

@@ -84,7 +84,9 @@
     "junos": "Juniper Junos",
     "pfsense": "pfSense",
     "opnsense": "OPNsense",
-    "edgeos": "Ubiquiti EdgeOS"
+    "edgeos": "Ubiquiti EdgeOS",
+    "unifi": "Ubiquiti UniFi Network",
+    "unifi-switch": "UniFi switch"
   },
   "detection": {
     "title": "Recognition",
@@ -181,6 +183,11 @@
       "braces": "config.boot file of the backup: hierarchy with braces (firewall {, interfaces {…)",
       "version": "Release version line at the end of config.boot",
       "hostname": "host-name line in system"
+    },
+    "unifi": {
+      "backup": ".unf backup of the Network application: shown as JSON, starts with unifiBackup",
+      "version": "version of the Network application in unifiBackup",
+      "gateway": "name of the gateway in the device collection"
     }
   },
   "file": {
@@ -240,7 +247,8 @@
     "archive-unsupported": "In the archive this file uses an unsupported compression method. Create the archive again with standard compression.",
     "archive-too-deep": "There are too many archives inside each other: this one was not opened.",
     "archive-limit": "The limit on files or size for archives was exceeded: this file was not opened.",
-    "worker-error": "Unexpected error while reading: {{message}}"
+    "worker-error": "Unexpected error while reading: {{message}}",
+    "unifi-unreadable": "It looks like a UniFi backup (.unf), but it cannot be decrypted or its database cannot be read. Download the backup again from the Network application (Settings › System › Backups)."
   },
   "encrypted": {
     "title": "Encrypted backup",
@@ -263,7 +271,8 @@
     "wifi": "Wi-Fi",
     "cleanup": "Cleanup",
     "compare": "Compare",
-    "nat": "NAT"
+    "nat": "NAT",
+    "unifiSwitch": "UniFi switches"
   },
   "table": {
     "filter": "Filter the table",
@@ -331,7 +340,9 @@
     "advpn": "ADVPN",
     "ha": "High availability",
     "nat": "NAT",
-    "vip": "VIPs"
+    "vip": "VIPs",
+    "unifi-switch": "UniFi switches",
+    "unifi-ap": "UniFi access points"
   },
   "warning": {
     "vtp-vlans-not-in-config": "The VLANs are not written in the config: with VTP in server or client mode they are kept in the vlan.dat file of the switch. To see their names, load the output of show vlan brief.",
@@ -1016,7 +1027,8 @@
       "shortcut": "ADVPN shortcut",
       "wan": "Private WAN",
       "fortilink": "FortiLink",
-      "capwap": "FortiAP (CAPWAP)"
+      "capwap": "FortiAP (CAPWAP)",
+      "unifi-ap": "UniFi access point"
     },
     "type": {
       "firewall": "FW",
@@ -1035,7 +1047,8 @@
       "manual": "added by hand",
       "missing": "no longer in the client",
       "ap-group": "managed access points",
-      "site": "closed site"
+      "site": "closed site",
+      "access-point": "UniFi access point"
     },
     "state": {
       "up": "up",
@@ -1075,7 +1088,9 @@
       "fortilink": "Managed switch in the configuration of {{device}} (serial number {{text}})",
       "fortilink-state": "Switch \"{{text}}\" in the shows of {{device}}",
       "mclag": "MCLAG pair in the configuration of {{device}} (trunk {{text}})",
-      "capwap": "{{text}} FortiAPs in the configuration of {{device}}"
+      "capwap": "{{text}} FortiAPs in the configuration of {{device}}",
+      "controller": "Uplink seen by the Network application of {{device}} ({{text}})",
+      "unifi-ap": "Access point {{text}} adopted by the Network application of {{device}}"
     },
     "sourceKind": {
       "lldp": "LLDP",
@@ -1093,7 +1108,9 @@
       "fortilink": "FortiLink",
       "fortilink-state": "FortiLink in the shows",
       "mclag": "MCLAG",
-      "capwap": "CAPWAP"
+      "capwap": "CAPWAP",
+      "controller": "UniFi controller",
+      "unifi-ap": "UniFi"
     },
     "row": {
       "vdom": "VDOM",
@@ -1593,7 +1610,9 @@
       "role": "Role",
       "status": "Status (from the shows)",
       "version": "Version",
-      "address": "Management address"
+      "address": "Management address",
+      "uplink": "Uplink",
+      "mac": "MAC"
     },
     "mclag": {
       "title": "MCLAG pair",
@@ -1609,7 +1628,10 @@
       "loaded": "The configuration taken on the switch is loaded too ({{file}}): it adds the version, the management address and the interfaces of the switch. The ports stay the ones of the FortiGate; the differences are among the problems.",
       "missing": "Only the configuration of the FortiGate. You can also load the configuration taken on the switch (show full-configuration): the app joins it to this switch and reports the ports set differently.",
       "open": "Open the configuration of the switch"
-    }
+    },
+    "introUnifi": "The switches adopted by the Network application, read from its backup. Click a switch to see its ports and VLANs, in the same colours as the gateway. The uplink is the one the application saw last.",
+    "byUnifi": "Adopted by the Network application of {{gateway}}: its lines are in the backup of the gateway.",
+    "navDescriptionUnifi": "{{model}} · adopted by the Network application"
   },
   "wifi": {
     "ssids": "SSIDs",
@@ -2395,5 +2417,8 @@
       "clear": "Clear the ticks",
       "empty": "No device in this site."
     }
+  },
+  "rendered": {
+    "unifi-backup": "UniFi backup: the file is encrypted and binary, so its database is shown here as JSON, one collection after the other. The file stays as it is: \"download\" gives the original .unf."
   }
 }

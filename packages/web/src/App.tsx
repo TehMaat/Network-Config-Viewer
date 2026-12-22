@@ -148,6 +148,7 @@ export function App() {
             encoding: message.encoding,
             bom: message.bom,
             eol: message.eol,
+            ...(message.rendered ? { rendered: message.rendered } : {}),
             lineCount: message.lineCount,
             detection: message.detection,
             overrides: (record?.overrides as Overrides | undefined) ?? {},
@@ -620,6 +621,7 @@ export function App() {
               key={state.selectedId}
               fortigate={managedFortigate}
               fortigateName={managedModel.hostname ?? managedFortigate.name}
+              fortigateModel={managedModel}
               sw={managedSwitch}
               model={managedInput.model}
               state={managedInput.state ?? null}

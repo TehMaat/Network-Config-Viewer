@@ -406,6 +406,7 @@ export function linkRows(
       rows = fortilinkRows(a, b, t);
       break;
     case 'capwap':
+    case 'unifi-ap':
       rows = capwapRows(a, b);
       break;
   }
