@@ -2,6 +2,7 @@
 // (input/unifi.ts). It starts with "unifiBackup", with the version of the application; the host
 // name is the name of the gateway, in the "device" collection.
 
+import { looksLikeUdapiState, udapiHostname } from '../show/udapi';
 import type { Detection } from './types';
 import { detected, findLine } from './util';
 
@@ -34,3 +35,20 @@ export function detectUnifi(lines: string[]): Detection | null {
   }
   return result;
 }
+
+/** The state of ubios-udapi-server taken from a UniFi gateway (#61): the state of the gateway. */
+export function detectUdapi(lines: string[]): Detection | null {
+  if (!looksLikeUdapiState(lines)) return null;
+  const result: Detection = {
+    kind: detected('show', 'unifi.udapi', 0, lines),
+    vendor: detected('ubiquiti', 'unifi.udapi', 0, lines),
+    commands: [{ command: UDAPI_COMMAND, line: 1, inferred: true }],
+    syntax: 'plain',
+  };
+  const host = udapiHostname(lines);
+  if (host) result.hostname = detected(host.name, 'unifi.udapi-hostname', host.index, lines);
+  return result;
+}
+
+/** The command that shows the state, as it is typed on the gateway. */
+export const UDAPI_COMMAND = 'cat ubios-udapi-server.state';

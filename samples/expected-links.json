@@ -119,6 +119,8 @@
     "warning | ospf-passive | fgt-hq sw-hq-core | a=FGT-HQ b=SW-HQ-CORE portA=VL99-MGMT portB=Vlan99 passive=SW-HQ-CORE",
     "warning | route-missing | fgt-br1 fgt-campus | device=FGT-BR1 prefix=10.30.0.0/16 from=FGT-CAMPUS",
     "warning | trunk-native | sw-hq-acc2 sw-hq-core | a=SW-HQ-ACC2 b=SW-HQ-CORE portA=Port-channel1 portB=Port-channel11 valueA=999 valueB=1",
+    "warning | unifi-not-applied | ucg-br11 | device=UCG-BR11 kind=route prefix=10.32.50.0/24 detail=→ 10.32.30.254",
+    "warning | unifi-not-in-backup | ucg-br11 | device=UCG-BR11 kind=route prefix=10.32.60.0/24 detail=→ 10.32.30.253",
     "info | discovery-off | sw-br2-acc | device=SW-BR2-ACC port=GigabitEthernet1/0/28"
   ],
   "advpn": [

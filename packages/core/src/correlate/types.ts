@@ -300,6 +300,8 @@ export const PROBLEM_CODES = [
   'description-mismatch',
   'fortiswitch-vlans',
   'fortiswitch-status',
+  'unifi-not-applied',
+  'unifi-not-in-backup',
   'discovery-off',
   'advpn-hub-policy',
   'advpn-spoke-policy',

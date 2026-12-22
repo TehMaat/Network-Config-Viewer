@@ -464,6 +464,12 @@
     "version": "2.0.9-hotfix.6",
     "hostname": "ER-BR10"
   },
+  "show/ucg-br11_ubios-udapi-server.state": {
+    "kind": "show",
+    "vendor": "ubiquiti",
+    "hostname": "UCG-BR11",
+    "commands": ["cat ubios-udapi-server.state"]
+  },
   "show/er-br10_sessione.txt": {
     "kind": "show",
     "vendor": "ubiquiti",

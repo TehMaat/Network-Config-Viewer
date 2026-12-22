@@ -80,6 +80,8 @@ export type EvidenceRule =
   | 'unifi.backup'
   | 'unifi.version'
   | 'unifi.gateway'
+  | 'unifi.udapi'
+  | 'unifi.udapi-hostname'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'

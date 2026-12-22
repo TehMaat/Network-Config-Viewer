@@ -1,6 +1,7 @@
 import { findPrompts, isConfigDump, signatureStarts } from '../detect/show';
 import { commandId } from './commands';
 import { readOutput } from './readers';
+import { looksLikeUdapiState } from './udapi';
 import { emptyState, type DeviceState, type ShowOutput } from './types';
 
 export * from './assign';
@@ -39,6 +40,20 @@ export function splitShowOutputs(lines: string[]): ShowOutput[] {
         read: false,
       };
     });
+  }
+  // The state of a UniFi gateway, alone in its file (#61).
+  if (looksLikeUdapiState(lines)) {
+    return [
+      {
+        command: 'cat ubios-udapi-server.state',
+        id: 'cat ubios-udapi-server.state',
+        typed: false,
+        line: 1,
+        from: 1,
+        to: lines.length,
+        read: false,
+      },
+    ];
   }
   const starts = signatureStarts(lines);
   return starts.map((s, n) => {

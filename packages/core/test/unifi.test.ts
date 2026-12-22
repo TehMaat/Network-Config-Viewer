@@ -7,8 +7,10 @@ import {
   correlate,
   loadFiles,
   lookupFirewall,
+  detect,
   modelHints,
   readBsonStream,
+  readShowFile,
   readUnifiBackup,
   renderUnifiBackup,
   splitLines,
@@ -16,7 +18,7 @@ import {
   type DeviceModel,
   type Flow,
 } from '../src';
-import { readSample, sampleClient } from './helpers';
+import { readSample, readSampleText, sampleClient } from './helpers';
 
 // UniFi (#61): the backups of the Network application of branch 11 (Cloud Gateway Max,
 // policies between zones) and of branch 12 (Dream Machine Pro, rules of the older versions).
@@ -224,5 +226,76 @@ describe('UniFi devices on the map', () => {
     expect(
       infra.devices.filter((d) => d.managedBy === 'ucg-br11').map((d) => `${d.hostname} ${d.os}`),
     ).toEqual(['USW-BR11-CORE unifi-switch', 'USW-BR11-MAG unifi-switch']);
+  });
+});
+
+describe('the state of a UniFi gateway (ubios-udapi-server)', () => {
+  const lines = splitLines(readSampleText('show/ucg-br11_ubios-udapi-server.state'));
+
+  it('is the state of the gateway, recognised by its fields', () => {
+    const d = detect(lines);
+    expect(d.kind.value).toBe('show');
+    expect(d.vendor?.value).toBe('ubiquiti');
+    expect(d.hostname?.value).toBe('UCG-BR11');
+  });
+
+  it('reads the ports, the networks and the routes the gateway runs', () => {
+    const { state, hostname } = readShowFile(lines);
+    expect(hostname).toBe('UCG-BR11');
+    expect(state.version).toBe('4.1.13');
+    expect(state.ports.map((p) => `${p.name} ${p.status}`)).toEqual([
+      'Port 1 up',
+      'Port 2 down',
+      'Port 3 down',
+      'Port 4 disabled',
+      'Port 5 up',
+    ]);
+    expect(state.routes.filter((r) => r.code === 'C').map((r) => r.prefix)).toContain(
+      '10.32.30.0/24',
+    );
+    expect(state.routes.find((r) => r.prefix === '10.32.60.0/24')).toMatchObject({
+      code: 'S',
+      gateway: '10.32.30.253',
+    });
+    expect(state.commands.map((c) => c.id)).toEqual(['cat ubios-udapi-server.state']);
+  });
+
+  it('joins its gateway, and tells what differs from the backup', () => {
+    const infra = correlate(sampleClient());
+    const drift = infra.problems
+      .filter((p) => p.code.startsWith('unifi-'))
+      .map((p) => `${p.code} ${p.values.prefix} ${p.values.detail}`);
+    expect(drift).toEqual([
+      'unifi-not-applied 10.32.50.0/24 → 10.32.30.254',
+      'unifi-not-in-backup 10.32.60.0/24 → 10.32.30.253',
+    ]);
+  });
+});
+
+describe('UniFi Security Gateway', () => {
+  it('is read with the EdgeRouter reader, with its model', () => {
+    const lines = splitLines(
+      [
+        'set firewall name WAN_IN rule 3001 action accept',
+        "set firewall name WAN_IN rule 3001 description 'allow established/related'",
+        'set firewall name WAN_IN rule 3001 state established enable',
+        'set interfaces ethernet eth0 address 192.0.2.186/29',
+        'set interfaces ethernet eth1 address 10.34.10.1/24',
+        'set service dhcp-server shared-network-name net_LAN_eth1_10.34.10.0-24 subnet 10.34.10.0/24 start 10.34.10.6 stop 10.34.10.254',
+        'set system host-name USG-BR13',
+        '',
+      ].join('\n'),
+    );
+    const d = detect(lines);
+    expect(d.os?.value).toBe('edgeos');
+    expect(d.model?.value).toBe('UniFi Security Gateway');
+    const analysis = analyzeText(lines.join('\n'));
+    const m = buildModel(lines, analysis.tree, modelHints(analysis.detection))!;
+    expect(m).toMatchObject({
+      os: 'edgeos',
+      model: 'UniFi Security Gateway',
+      hostname: 'USG-BR13',
+    });
+    expect(m.contexts[0]!.policies.some((p) => p.ruleset === 'WAN_IN')).toBe(true);
   });
 });

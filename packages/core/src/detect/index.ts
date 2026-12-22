@@ -5,7 +5,7 @@ import { detectFortiosHeader, detectFortiosSyntax } from './fortios';
 import { detectJunos } from './junos';
 import { detectPfsense } from './pfsense';
 import { detectSophos } from './sophos';
-import { detectUnifi } from './unifi';
+import { detectUdapi, detectUnifi } from './unifi';
 import { detectShowSignature, detectShowWithPrompts, findPrompts, isConfigDump } from './show';
 import { syntaxFor, type Detection } from './types';
 import { detected } from './util';
@@ -60,6 +60,7 @@ export function detect(lines: string[]): Detection {
 
   return (
     detectConfig(lines) ??
+    detectUdapi(lines) ??
     detectShowSignature(lines) ?? {
       kind: { value: 'unknown', evidence: { rule: 'none' } },
       syntax: 'plain',

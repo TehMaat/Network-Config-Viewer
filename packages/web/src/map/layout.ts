@@ -111,13 +111,7 @@ export function visibleExternals(infra: Infrastructure, links: readonly Link[]):
 }
 
 /** Links that place the nodes of a site from the top down: cables, FortiLink, the FortiAPs. */
-const CABLE: ReadonlySet<LinkKind> = new Set([
-  'cable',
-  'lag',
-  'fortilink',
-  'capwap',
-  'unifi-ap',
-]);
+const CABLE: ReadonlySet<LinkKind> = new Set(['cable', 'lag', 'fortilink', 'capwap', 'unifi-ap']);
 
 export function computeLayout(
   infra: Infrastructure,

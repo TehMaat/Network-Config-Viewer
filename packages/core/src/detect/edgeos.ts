@@ -28,6 +28,24 @@ const BRACE_RULES = [
   /^port-forward \{\s*$/,
 ];
 
+/**
+ * What only the UniFi Security Gateway writes (#61): the DHCP networks named by the UniFi
+ * application ("net_LAN_eth1_10.0.0.0-24") and its automatic rules 3001 and 3002 in the
+ * rulesets of the networks (WAN_IN, LAN_LOCAL, GUEST_IN). To be checked on real gateways.
+ */
+const USG_RULES = [
+  /^(?:set service dhcp-server shared-network-name|\s+shared-network-name) '?net_\S+_eth\d+_\d/,
+  /^(?:set firewall name|\s{4}name) (?:WAN|LAN|GUEST)_(?:IN|OUT|LOCAL) (?:rule|\{)/,
+];
+
+/** The model of a UniFi Security Gateway, when the configuration is one. */
+function usg(lines: string[], result: Detection, limit: number) {
+  const found = USG_RULES.map((re) => findLine(lines, re, 0, limit));
+  if (found.some((f) => !f)) return;
+  const first = Math.min(...found.map((f) => f!.index));
+  result.model = detected('UniFi Security Gateway', 'edgeos.usg', first, lines);
+}
+
 /** "/* Release version: v2.0.9-hotfix.7.5622731.230615.0857 *\/" at the end of config.boot. */
 const RELEASE = /Release version: v(\d+\.\d+\.\d+(?:-[a-z]+\.\d+)?)/;
 
@@ -43,6 +61,7 @@ export function detectEdgeos(lines: string[]): Detection | null {
     };
     const host = findLine(lines, /^set system host-name '?([^'\s]+)'?\s*$/, 0, limit);
     if (host) result.hostname = detected(host.match[1]!, 'edgeos.hostname', host.index, lines);
+    usg(lines, result, limit);
     return result;
   }
   const top = findLine(lines, /^(?:firewall|interfaces|service|system|vpn) \{\s*$/, 0, 200);
@@ -59,6 +78,7 @@ export function detectEdgeos(lines: string[]): Detection | null {
   if (host) result.hostname = detected(host.match[1]!, 'edgeos.hostname', host.index, lines);
   const release = findLine(lines, RELEASE, Math.max(0, lines.length - 20), lines.length);
   if (release) result.version = detected(release.match[1]!, 'edgeos.version', release.index, lines);
+  usg(lines, result, limit);
   return result;
 }
 

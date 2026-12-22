@@ -182,12 +182,15 @@
       "set": "comandi set di show configuration commands (firewall name, interfaces ethernet, service nat, vpn ipsec…)",
       "braces": "file config.boot del backup: gerarchia con le graffe (firewall {, interfaces {…)",
       "version": "riga Release version in fondo al config.boot",
-      "hostname": "riga host-name in system"
+      "hostname": "riga host-name in system",
+      "usg": "reti DHCP chiamate net_… e regole 3001 di WAN_IN, LAN_IN, GUEST_IN: le scrive l'applicazione UniFi su un USG"
     },
     "unifi": {
       "backup": "backup .unf della Network application: mostrato come JSON, inizia con unifiBackup",
       "version": "versione della Network application in unifiBackup",
-      "gateway": "nome del gateway nella collezione device"
+      "gateway": "nome del gateway nella collezione device",
+      "udapi": "file di stato di ubios-udapi-server preso sul gateway: JSON con interfaces e identification",
+      "udapi-hostname": "hostname in system, nel file di stato"
     }
   },
   "file": {
@@ -1446,6 +1449,16 @@
         "title": "{{device}} {{port}}: {{valueA}} per {{fortigate}}, {{valueB}} nella config dello switch",
         "why": "Per {{fortigate}} la porta è {{valueA}}; nella config presa sullo switch è {{valueB}}. Il FortiGate manda la sua config allo switch: la porta è stata cambiata sullo switch, oppure le due config sono di momenti diversi.",
         "fix": "Accendi o spegni la porta da {{fortigate}} (set status nella porta dello switch gestito), poi riprendi le due config."
+      },
+      "unifi-not-applied": {
+        "title": "{{device}}: {{prefix}} ({{detail}}) è nel backup, ma il gateway non la usa",
+        "why": "Nel backup della Network application c'è {{prefix}} ({{detail}}), ma nel file di stato preso sul gateway (ubios-udapi-server) non c'è. L'applicazione manda la sua config al gateway: l'invio non è riuscito, la rete o la rotta è stata tolta sul gateway, oppure il backup e lo stato sono di momenti diversi.",
+        "fix": "Controlla nella Network application che il gateway risulti aggiornato (provisioning); se serve forza l'invio della config, poi riprendi il backup e il file di stato."
+      },
+      "unifi-not-in-backup": {
+        "title": "{{device}}: {{prefix}} ({{detail}}) è sul gateway, ma non nel backup",
+        "why": "Il gateway usa {{prefix}} ({{detail}}), ma nel backup della Network application non c'è: è stata aggiunta a mano sul gateway e sparirà al prossimo invio della config, oppure il backup e lo stato sono di momenti diversi.",
+        "fix": "Se serve, aggiungi la rete o la rotta nella Network application; se no, toglila dal gateway. Poi riprendi il backup e il file di stato."
       }
     },
     "portState": {

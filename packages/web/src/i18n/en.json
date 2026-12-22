@@ -182,12 +182,15 @@
       "set": "set commands of show configuration commands (firewall name, interfaces ethernet, service nat, vpn ipsec…)",
       "braces": "config.boot file of the backup: hierarchy with braces (firewall {, interfaces {…)",
       "version": "Release version line at the end of config.boot",
-      "hostname": "host-name line in system"
+      "hostname": "host-name line in system",
+      "usg": "DHCP networks named net_… and rules 3001 of WAN_IN, LAN_IN, GUEST_IN: the UniFi application writes them on a USG"
     },
     "unifi": {
       "backup": ".unf backup of the Network application: shown as JSON, starts with unifiBackup",
       "version": "version of the Network application in unifiBackup",
-      "gateway": "name of the gateway in the device collection"
+      "gateway": "name of the gateway in the device collection",
+      "udapi": "state file of ubios-udapi-server taken on the gateway: JSON with interfaces and identification",
+      "udapi-hostname": "hostname in system, in the state file"
     }
   },
   "file": {
@@ -1446,6 +1449,16 @@
         "title": "{{device}} {{port}}: {{valueA}} for {{fortigate}}, {{valueB}} in the configuration of the switch",
         "why": "For {{fortigate}} the port is {{valueA}}; in the configuration taken on the switch it is {{valueB}}. The FortiGate pushes its configuration to the switch: the port was changed on the switch, or the two configurations are from different times.",
         "fix": "Bring the port up or down from {{fortigate}} (set status on the port of the managed switch), then take the two configurations again."
+      },
+      "unifi-not-applied": {
+        "title": "{{device}}: {{prefix}} ({{detail}}) is in the backup, but the gateway does not use it",
+        "why": "The backup of the Network application has {{prefix}} ({{detail}}), but the state file taken on the gateway (ubios-udapi-server) does not. The application pushes its configuration to the gateway: the push failed, the network or route was removed on the gateway, or the backup and the state are from different times.",
+        "fix": "Check in the Network application that the gateway is up to date (provisioning); if needed, force the push of the configuration, then take the backup and the state file again."
+      },
+      "unifi-not-in-backup": {
+        "title": "{{device}}: {{prefix}} ({{detail}}) is on the gateway, but not in the backup",
+        "why": "The gateway uses {{prefix}} ({{detail}}), but the backup of the Network application does not have it: it was added by hand on the gateway and will go away with the next push of the configuration, or the backup and the state are from different times.",
+        "fix": "If it is needed, add the network or route in the Network application; otherwise remove it from the gateway. Then take the backup and the state file again."
       }
     },
     "portState": {
