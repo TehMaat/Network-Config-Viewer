@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   cleanupReport,
+  withHits,
   compareModels,
   correlate,
   hostKey,
@@ -18,6 +19,7 @@ import {
   type PathOptions,
   type SwitchLookup,
   type CleanupReport,
+  type FindingHits,
 } from '../src';
 import { SAMPLES_DIR, readSampleText, sampleClient, sampleFiles, sampleModel } from './helpers';
 
@@ -483,6 +485,19 @@ function switchSummary(r: SwitchLookup) {
   };
 }
 
+/** "count 0 · period 630 days · weak", in a few words. */
+function hitsText(h: FindingHits): string {
+  return [
+    `count ${h.count}`,
+    h.lastHit ? `last ${h.lastHit}` : '',
+    h.idle !== undefined ? `idle ${h.idle}` : '',
+    h.period !== undefined ? `period ${h.period}` : '',
+    h.weak ? 'weak' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function cleanupSummary(r: CleanupReport) {
   return {
     notJudged: r.notJudged,
@@ -553,6 +568,22 @@ describe('Analyses of the samples', () => {
     // A Check Point gateway with the policy of its JSON files (#49).
     const gateway = client.find((d) => d.hostname === 'fw-br5')!;
     cleanup['checkpoint/fw-br5-gaia-r81.20.txt'] = cleanupSummary(cleanupReport(gateway.model));
+    // What the hit counters of the shows add to the report (#44).
+    const hits: Record<string, unknown> = {};
+    for (const device of client) {
+      if (!device.state?.policyHits.length && !device.state?.aclHits.length) continue;
+      const report = withHits(
+        cleanupReport(device.model, readSampleText(device.file).split(/\r?\n/)),
+        device.model,
+        device.state,
+      )!;
+      hits[device.file] = cleanupSummary({
+        notJudged: 0,
+        findings: report.findings.filter((f) => f.hits),
+      }).findings.map(
+        (line, i) => `${line} · ${hitsText(report.findings.filter((f) => f.hits)[i]!.hits!)}`,
+      );
+    }
     // The previous versions of the samples against the current ones (#29).
     const compare: Record<string, string[]> = {};
     for (const [before, after] of VERSIONS) {
@@ -573,7 +604,7 @@ describe('Analyses of the samples', () => {
       const r = lookupPath(infra, deviceOf, c.flow, c.start ? { start: c.start } : {});
       paths[c.name] = { flow: c.flow, ...(c.start ? { start: c.start } : {}), ...pathSummary(r) };
     }
-    const summary = { lookups, paths, cleanup, compare };
+    const summary = { lookups, paths, cleanup, hits, compare };
     if (update) writeFileSync(EXPECTED, `${JSON.stringify(summary, null, 2)}\n`);
     const expected = JSON.parse(readFileSync(EXPECTED, 'utf8')) as unknown;
     expect(summary).toEqual(expected);

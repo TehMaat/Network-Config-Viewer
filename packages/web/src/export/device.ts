@@ -3,9 +3,11 @@
 // them, and nothing is changed in the configuration.
 
 import {
+  aclHitsOf,
   configRoutes,
   hasMacTable,
   isFirewall,
+  policyHitsOf,
   portLive,
   shortInterfaceName,
   tunnelLive,
@@ -13,9 +15,11 @@ import {
   vlanUsage,
   type DeviceModel,
   type DeviceState,
+  type FirewallPolicy,
   type Interface,
   type LogicalContext,
   type ModelWarningCode,
+  type PolicyHits,
 } from '@ncv/core';
 import type { TFunction } from 'i18next';
 import { natRows } from '../views/NatView';
@@ -102,6 +106,8 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
     },
   ];
   if (context.acls.length > 0) {
+    // The matches of the entries, when "show ip access-lists" is loaded (#44).
+    const counted = (state?.aclHits.length ?? 0) > 0;
     sheets.push({
       name: t('export.sheet.acls'),
       columns: [
@@ -116,8 +122,10 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
         t('acls.col.destination'),
         t('acls.col.destinationPort'),
         t('acls.col.options'),
+        ...(counted ? [t('hits.colMatches')] : []),
       ],
       rows: context.acls.flatMap((acl) => {
+        const hits = aclHitsOf(state, acl);
         const head = [
           acl.name,
           t(`acls.type.${acl.type}`),
@@ -134,6 +142,7 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
           formatAddress(e.destination),
           formatPorts(e.destinationPort),
           [...(e.services ?? []), ...e.options].join(' '),
+          ...(counted ? [hits.get(e)?.matches ?? ''] : []),
         ]);
       }),
     });
@@ -238,7 +247,7 @@ function firewallSheets(model: DeviceModel, state: DeviceState | null, t: TFunct
   for (const context of model.contexts) {
     // With several VDOMs every sheet of a VDOM has its name.
     const suffix = model.contexts.length > 1 ? ` ${context.name}` : '';
-    sheets.push(policiesSheet(model, context, t, suffix));
+    sheets.push(policiesSheet(model, context, t, suffix, policyHitsOf(state, model, context.name)));
     if (context.natRules?.length) sheets.push(natSheet(context, t, suffix));
     sheets.push(objectsSheet(context, t, suffix));
     sheets.push(routesSheet(model, context, t, suffix));
@@ -255,8 +264,17 @@ function policiesSheet(
   context: LogicalContext,
   t: TFunction,
   suffix: string,
+  hits: Map<number, PolicyHits>,
 ): Sheet {
   const warnings = new Map<number, ModelWarningCode[]>();
+  // The hit counters of the shows (#44): hits, last and first hit.
+  const counted = hits.size > 0;
+  const hitColumns = counted ? [t('hits.col'), t('hits.lastHit'), t('hits.firstHit')] : [];
+  const hitValues = (p: FirewallPolicy) => {
+    if (!counted) return [];
+    const h = hits.get(p.id);
+    return h ? [h.hits, h.lastHit ?? '', h.firstHit ?? ''] : ['', '', ''];
+  };
   for (const w of model.warnings) {
     if (w.context !== context.name || w.line === undefined) continue;
     warnings.set(w.line, [...(warnings.get(w.line) ?? []), w.code]);
@@ -279,6 +297,7 @@ function policiesSheet(
         t('policies.col.log'),
         t('policies.col.status'),
         'UID',
+        ...hitColumns,
       ],
       rows: context.policies.map((p) => [
         p.order,
@@ -296,6 +315,7 @@ function policiesSheet(
         p.logtraffic,
         p.enabled ? '' : t('policies.disabled'),
         p.uuid ?? '',
+        ...hitValues(p),
       ]),
     };
   }
@@ -321,6 +341,7 @@ function policiesSheet(
       t('policies.col.status'),
       t('policies.col.warnings'),
       ...(lines ? [t('policies.text')] : []),
+      ...hitColumns,
     ],
     rows: context.policies.map((p) => [
       p.order,
@@ -343,6 +364,7 @@ function policiesSheet(
       p.enabled ? '' : t('policies.disabled'),
       (warnings.get(p.src[0]?.[0] ?? -1) ?? []).map((w) => t(`policies.warning.${w}`)).join(', '),
       ...(lines ? [p.text] : []),
+      ...hitValues(p),
     ]),
   };
 }

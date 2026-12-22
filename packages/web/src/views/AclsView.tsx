@@ -12,6 +12,7 @@ import {
 import { IconSearch } from '@tabler/icons-react';
 import {
   aclEntryMatchesIp,
+  aclHitsOf,
   expandObjectGroup,
   isIpv4,
   lookupAcl,
@@ -29,6 +30,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CleanupMark } from './CleanupView';
+import { HitsCell } from './hits';
 import { DataTable } from './DataTable';
 import {
   aclDecisionText,
@@ -38,7 +40,7 @@ import {
   SwitchResult,
   VerdictLine,
 } from './FlowLookup';
-import { SourceButton, useDeviceView } from './source';
+import { ShowSourceButton, SourceButton, useDeviceView } from './source';
 import { bindingText, formatAddress, formatGroupEntry, formatPorts } from './values';
 
 type EntryMatch = { source: IpMatch | null; destination: IpMatch | null };
@@ -250,7 +252,9 @@ function AclDetail({
   marks: Map<number, CleanupFinding[]>;
 }) {
   const { t } = useTranslation();
-  const { showSource } = useDeviceView();
+  const { showSource, state } = useDeviceView();
+  // The matches of every entry, from "show ip access-lists" (#44).
+  const hits = useMemo(() => aclHitsOf(state, acl), [state, acl]);
   // The flow on this ACL alone: also the ACLs of VTY, SNMP and management access.
   const lookup = useMemo(() => (flow ? lookupAcl(acl, flow, groups) : null), [acl, flow, groups]);
   const steps = useMemo(() => new Map((lookup?.steps ?? []).map((s) => [s.entry, s])), [lookup]);
@@ -356,6 +360,25 @@ function AclDetail({
         header: t('acls.col.options'),
         accessorFn: (e) => [...(e.services ?? []), ...e.options].join(' '),
       },
+      ...(hits.size > 0
+        ? [
+            {
+              id: 'hits',
+              header: t('hits.colMatches'),
+              accessorFn: (e: AclEntry) => hits.get(e)?.matches,
+              sortUndefined: 'last',
+              cell: (c) =>
+                c.row.original.action === 'remark' ? null : (
+                  <Group gap={2} wrap="nowrap">
+                    <HitsCell count={c.getValue<number | undefined>()} />
+                    {hits.get(c.row.original) && (
+                      <ShowSourceButton item={hits.get(c.row.original)!} />
+                    )}
+                  </Group>
+                ),
+            } as ColumnDef<AclEntry, unknown>,
+          ]
+        : []),
       ...(marked
         ? [
             {
@@ -384,7 +407,7 @@ function AclDetail({
     ],
     // marksOf reads marks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, matches, lookup, steps, decided, marks, marked],
+    [t, matches, lookup, steps, decided, marks, marked, hits],
   );
   return (
     <Paper withBorder p="sm" data-testid="acl-detail" data-acl={acl.name}>

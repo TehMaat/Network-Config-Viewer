@@ -540,7 +540,131 @@ const fortiStatus: ReadFn = (r) => {
       read = true;
     } else if ((m = /^(?:Cluster )?[Uu]ptime:\s+(.+)$/.exec(line))) {
       r.state.uptime ??= m[1]!.trim();
+    } else if (
+      (m = /^System time:\s+\w{3}\s+(\w{3})\s+(\d{1,2})\s+([\d:]{8})\s+(\d{4})/.exec(line))
+    ) {
+      // "System time: Fri Dec 18 14:17:52 2026": the clock the hit counters are read against.
+      const month = MONTHS.indexOf(m[1]!.toLowerCase()) + 1;
+      if (month > 0)
+        r.state.time ??= `${m[4]}-${String(month).padStart(2, '0')}-${m[2]!.padStart(2, '0')} ${m[3]}`;
     }
+  }
+  return read;
+};
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** A date a FortiGate writes before its clock is set: 2000-01-01, the clock of a new boot. */
+const CLOCK_UNSET = /^(19\d\d|2000)-/;
+
+/** "pkts:81725296 (298905 490078 ...)": the total and the values in brackets. */
+function counterLine(line: string): { key: string; total: number; values: number[] } | null {
+  const m = /^([a-z_ ]+):\s*(\d+)\s*(?:\(([\d\s]*)\))?\s*$/.exec(line.trim());
+  if (!m) return null;
+  return {
+    key: m[1]!.trim(),
+    total: Number(m[2]),
+    values: (m[3] ?? '').trim().split(/\s+/).filter(Boolean).map(Number),
+  };
+}
+
+/**
+ * "diagnose firewall iprope show 100004 1 19 27" (#44): one block per policy, from "idx:1" to
+ * the next. A policy that saw no traffic has no "hit count" line. Only the group of the
+ * forward policies (100004) is read: the other groups are local-in and multicast rules.
+ */
+const fortiIprope: ReadFn = (r) => {
+  const group = r.out.command.trim().split(/\s+/)[4];
+  if (group !== '100004') return false;
+  const [a, b] = range(r);
+  let read = false;
+  let i = a;
+  while (i <= b) {
+    const head = /^idx:\s*(\d+)\s*$/.exec(r.lines[i]!.trim());
+    if (!head) {
+      i++;
+      continue;
+    }
+    let end = i + 1;
+    while (end <= b && !/^idx:\s*\d+\s*$/.test(r.lines[end]!.trim())) end++;
+    let hits = 0;
+    let packets = 0;
+    let bytes = 0;
+    let daily: number[] | undefined;
+    let firstHit: string | undefined;
+    let lastHit: string | undefined;
+    let clockUnset = false;
+    for (let j = i + 1; j < end; j++) {
+      const line = r.lines[j]!;
+      const dates = /first hit:\s*(\S+ \S+)\s+last hit:\s*(\S+ \S+)/.exec(line);
+      if (dates) {
+        for (const [k, d] of [
+          [0, dates[1]!],
+          [1, dates[2]!],
+        ] as const) {
+          if (CLOCK_UNSET.test(d)) clockUnset = true;
+          else if (k === 0) firstHit = d;
+          else lastHit = d;
+        }
+        continue;
+      }
+      const c = counterLine(line);
+      if (!c) continue;
+      if (c.key === 'hit count') {
+        hits = c.total;
+        if (c.values.length > 0) daily = c.values;
+      } else if (/^(?:asic_|nturbo_)?pkts$/.test(c.key)) packets += c.total;
+      else if (/^(?:asic_|nturbo_)?bytes$/.test(c.key)) bytes += c.total;
+    }
+    r.state.policyHits.push({
+      policy: Number(head[1]),
+      hits,
+      packets,
+      bytes,
+      ...(firstHit ? { firstHit } : {}),
+      ...(lastHit ? { lastHit } : {}),
+      ...(clockUnset ? { clockUnset: true } : {}),
+      ...(daily ? { daily } : {}),
+      ...(r.out.context ? { context: r.out.context } : {}),
+      src: span(i, end - 1),
+    });
+    read = true;
+    i = end;
+  }
+  return read;
+};
+
+/**
+ * "show ip access-lists" of Cisco IOS and IOS-XE (#44): the entries of every access list, with
+ * "(N matches)" at the end of those that matched something. The access lists IOS-XE makes by
+ * itself are read too: they are not in the configuration, so they never meet a rule.
+ */
+const ciscoAccessLists: ReadFn = (r) => {
+  const [a, b] = range(r);
+  let read = false;
+  let acl: string | null = null;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    const head = /^(?:Standard|Extended|Reflexive) IP access list (\S+)/.exec(line);
+    if (head) {
+      acl = head[1]!;
+      continue;
+    }
+    // IPv6, MAC and role-based lists have another shape: their entries are not read.
+    if (/^\S/.test(line)) {
+      acl = null;
+      continue;
+    }
+    if (!acl) continue;
+    const m = /^\s+(\d+)\s+(?:permit|deny)\b.*?(?:\((\d+) match(?:es)?\))?\s*$/.exec(line);
+    if (!m) continue;
+    r.state.aclHits.push({
+      acl,
+      seq: Number(m[1]),
+      matches: m[2] ? Number(m[2]) : 0,
+      src: at(i),
+    });
+    read = true;
   }
   return read;
 };
@@ -1833,6 +1957,8 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'get switch lldp neighbors-detail': fswLldpDetail,
   'get switch poe inline-status': fswPoe,
   'diagnose switch physical-ports summary': fswPorts,
+  'diagnose firewall iprope show': fortiIprope,
+  'show ip access-lists': ciscoAccessLists,
   'show chassis hardware': junosChassis,
   'show interfaces terse': junosInterfacesTerse,
   'show security ipsec security-associations': junosIpsecSa,

@@ -6,6 +6,8 @@ import {
   Badge,
   Box,
   Button,
+  Code,
+  CopyButton,
   Group,
   Paper,
   SegmentedControl,
@@ -14,13 +16,17 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import type {
-  CleanupCode,
-  CleanupFinding,
-  CleanupRef,
-  CleanupReport,
-  DeviceModel,
-  Severity,
+import {
+  hitsCommands,
+  hitsSummary,
+  isFirewall,
+  NO_TRAFFIC_DAYS,
+  type CleanupCode,
+  type CleanupFinding,
+  type CleanupRef,
+  type CleanupReport,
+  type DeviceModel,
+  type Severity,
 } from '@ncv/core';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
@@ -28,7 +34,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DataTable } from './DataTable';
 import { SEVERITIES, SEVERITY_COLOR } from './problems';
-import { SourceButton } from './source';
+import { SourceButton, useDeviceView } from './source';
 
 /** "4 · Filiali-verso-Sede", "MGMT-ACCESS 20", "LAN-HQ": a rule or an object in a few words. */
 export function refLabel(ref: CleanupRef): string {
@@ -49,11 +55,26 @@ export function findingText(f: CleanupFinding, t: TFunction) {
     related: f.related.map(refLabel).join(', '),
     names: (f.names ?? []).join(', '),
     kind: t(`cleanup.kind.${f.subject.kind}`),
+    count: f.hits?.count ?? 0,
+    lastHit: f.hits?.lastHit ?? '',
+    idle: f.hits?.idle ?? 0,
+    period: f.hits?.period ?? 0,
+    days: NO_TRAFFIC_DAYS,
   };
   const key = `cleanup.code.${f.code}`;
+  // The counters say more or less: since when they run, the last hit, a short period.
+  const variant = f.sameAction
+    ? 'whySame'
+    : f.hits?.weak
+      ? 'whyWeak'
+      : f.hits && f.hits.count > 0 && f.hits.lastHit
+        ? 'whyLast'
+        : f.hits && f.hits.period === undefined
+          ? 'whyNoPeriod'
+          : 'why';
   return {
     title: t(`${key}.title`),
-    why: t(f.sameAction ? `${key}.whySame` : `${key}.why`, values),
+    why: t([`${key}.${variant}`, `${key}.why`], values),
     fix: t(f.sameAction ? `${key}.fixSame` : `${key}.fix`, values),
   };
 }
@@ -234,9 +255,7 @@ export function CleanupView({
           <Text size="xs">{t('cleanup.notJudged', { count: report.notJudged })}</Text>
         </Alert>
       )}
-      <Text size="xs" c="dimmed">
-        {t('cleanup.hitCount')}
-      </Text>
+      <HitsNote model={model} />
       <DataTable
         name="cleanup"
         data={data}
@@ -328,6 +347,76 @@ function FindingDetail({
         )}
       </Stack>
     </Paper>
+  );
+}
+
+/**
+ * What the hit counters of the shows add (#44): since when they run, or, without them, the
+ * commands that read them.
+ */
+function HitsNote({ model }: { model: DeviceModel }) {
+  const { t } = useTranslation();
+  const { state } = useDeviceView();
+  const summary = useMemo(() => hitsSummary(model, state), [model, state]);
+  const fortios = model.os === 'fortios';
+  // Counters are read for FortiOS policies and Cisco access lists only.
+  if (!fortios && (isFirewall(model) || !model.contexts.some((c) => c.acls.length > 0)))
+    return (
+      <Text size="xs" c="dimmed">
+        {t('cleanup.hitCount')}
+      </Text>
+    );
+  if (summary) {
+    const key = fortios ? 'cleanup.hits.fortios' : 'cleanup.hits.cisco';
+    return (
+      <Stack gap={2} data-testid="cleanup-hits">
+        <Text size="xs" c="dimmed">
+          {summary.days !== undefined
+            ? t(`${key}.period`, {
+                count: summary.rules,
+                since: summary.since ?? '',
+                days: summary.days,
+              })
+            : t(`${key}.noPeriod`, { count: summary.rules })}
+        </Text>
+        {summary.days !== undefined && summary.days < NO_TRAFFIC_DAYS && (
+          <Text size="xs" c="orange">
+            {t('cleanup.hits.weak', { days: NO_TRAFFIC_DAYS })}
+          </Text>
+        )}
+        {summary.clockUnset && (
+          <Text size="xs" c="dimmed">
+            {t('cleanup.hits.clockUnset')}
+          </Text>
+        )}
+      </Stack>
+    );
+  }
+  const commands = fortios ? hitsCommands(model) : 'show version\nshow ip access-lists';
+  return (
+    <Stack gap={4} data-testid="cleanup-hits-missing">
+      <Text size="xs" c="dimmed">
+        {t(fortios ? 'cleanup.hits.missingFortios' : 'cleanup.hits.missingCisco', {
+          days: NO_TRAFFIC_DAYS,
+        })}
+      </Text>
+      <Group gap="xs" align="flex-start" wrap="nowrap">
+        <Code
+          block
+          style={{ flex: 1, maxHeight: 160, overflow: 'auto' }}
+          data-testid="hits-commands"
+        >
+          {commands}
+        </Code>
+        <CopyButton value={commands}>
+          {({ copied, copy }) => (
+            <Button size="xs" variant="light" onClick={copy} data-testid="hits-copy">
+              {copied ? t('cleanup.hits.copied') : t('cleanup.hits.copy')}
+            </Button>
+          )}
+        </CopyButton>
+      </Group>
+    </Stack>
   );
 }
 

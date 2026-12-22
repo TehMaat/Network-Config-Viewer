@@ -38,7 +38,7 @@ test('assigns a file of shows to its device by hostname', async ({ page }) => {
   await expect(device).toHaveAttribute('data-device', fileName(CORE));
   await expect(device).toContainText("dall'hostname");
   const commands = page.getByTestId('show-command');
-  await expect(commands).toHaveCount(7);
+  await expect(commands).toHaveCount(8);
   await expect(commands.filter({ hasText: 'show mac address-table' })).toHaveAttribute(
     'data-read',
     'true',

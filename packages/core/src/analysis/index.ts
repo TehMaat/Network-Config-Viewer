@@ -4,6 +4,7 @@ export * from './firewall';
 export * from './flow';
 export * from './route';
 export * from './cleanup';
+export * from './hits';
 export * from './sets';
 export * from './compare';
 export * from './diff';

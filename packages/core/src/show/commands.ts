@@ -100,6 +100,21 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     id: 'diagnose switch physical-ports summary',
     words: [['diagnose', 'switch', 'physical-ports', 'summary']],
   },
+  // Hit counters of the rules (#44): the group of the policies and their IDs follow.
+  {
+    id: 'diagnose firewall iprope show',
+    words: [['diagnose', 'firewall', 'iprope', 'show']],
+    args: true,
+  },
+  // With the name of an access list, only that one.
+  {
+    id: 'show ip access-lists',
+    words: [
+      ['show', 'ip', 'access-lists'],
+      ['show', 'access-lists'],
+    ],
+    args: true,
+  },
   // Juniper Junos (#45, part 4).
   { id: 'show chassis hardware', words: [['show', 'chassis', 'hardware']] },
   { id: 'show interfaces terse', words: [['show', 'interfaces', 'terse']] },

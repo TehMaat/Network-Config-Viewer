@@ -31,6 +31,7 @@ import {
   isConvertible,
   isFirewall,
   vlanGateways,
+  withHits,
   type AssignReason,
   type DeviceModel,
   type DeviceState,
@@ -234,6 +235,11 @@ function TextView({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const content = useMemo(() => contentStore.get(entry.id), [entry.id, entry.structureVersion]);
   const model = content?.model ?? null;
+  // The report of the worker, with what the hit counters of the shows add (#44).
+  const cleanup = useMemo(
+    () => (model ? withHits(content?.cleanup ?? null, model, state) : null),
+    [content, model, state],
+  );
   const [tab, setTab] = useState<Tab>('summary');
   const [contextName, setContextName] = useState<string | null>(null);
   // A rule to show when its view opens, from the cleanup report (#20, part 2).
@@ -548,7 +554,7 @@ function TextView({
           <PoliciesView
             model={model}
             context={context}
-            cleanup={content.cleanup}
+            cleanup={cleanup}
             initialPolicy={focus?.policy ?? null}
           />
         );
@@ -557,14 +563,14 @@ function TextView({
       case 'objects':
         return <ObjectsView context={context} />;
       case 'acls':
-        return <AclsView model={model} cleanup={content.cleanup} initialAcl={focus?.acl ?? null} />;
+        return <AclsView model={model} cleanup={cleanup} initialAcl={focus?.acl ?? null} />;
       case 'compare':
         return <CompareView entry={entry} model={model} versions={versions} />;
       case 'cleanup':
         return (
           <CleanupView
             model={model}
-            report={content.cleanup}
+            report={cleanup}
             onOpenPolicy={(name, id) => {
               setContextName(name);
               setFocus({ policy: Number(id) });
@@ -596,7 +602,7 @@ function TextView({
           <MigrationView
             model={model}
             text={content.text}
-            cleanup={content.cleanup}
+            cleanup={cleanup}
             migration={migration(hostKey(hostname ?? entry.name))}
           />
         ) : null;
