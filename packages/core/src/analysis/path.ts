@@ -72,7 +72,12 @@ export type PathNoteCode =
    */
   | 'reply-blocked'
   /** The start of the flow: more than one device has the source in a network of its own. */
-  | 'start-several';
+  | 'start-several'
+  /**
+   * The tunnel the flow came through has the placeholder of the pre-shared key of a
+   * conversion (#71): it cannot come up until the real key is written (#72).
+   */
+  | 'psk-placeholder';
 
 export interface PathNote {
   code: PathNoteCode;
@@ -1100,6 +1105,37 @@ function findStarts(client: Client, flow: Flow, options: PathOptions): PathLooku
 
 // ---- The lookup ----------------------------------------------------------------------
 
+/** The IPsec tunnel of a device named as a link end: its phase 1 or the interface it is bound to. */
+function tunnelNamed(device: Device | undefined, name: string) {
+  const base = name.replace(/_\d+$/, '');
+  for (const ctx of device?.model.contexts ?? []) {
+    const t = ctx.ipsec.find((x) => x.name === base || x.bindInterface === base);
+    if (t) return t;
+  }
+  return undefined;
+}
+
+/**
+ * The hops come through a tunnel whose key is still the placeholder of a conversion (#72): the
+ * tunnel cannot come up, so the flow may not pass there until the key is written.
+ */
+function markPlaceholders(client: Client, path: FlowPath): void {
+  path.hops.forEach((hop, n) => {
+    const link = hop.link;
+    if (!link || (link.kind !== 'ipsec' && link.kind !== 'shortcut')) return;
+    const prev = n > 0 ? client.devices.get(path.hops[n - 1]!.device) : undefined;
+    const here = client.devices.get(hop.device);
+    const names = [
+      ...(tunnelNamed(prev, link.from)?.pskPlaceholder ? [prev!.hostname] : []),
+      ...(tunnelNamed(here, link.to)?.pskPlaceholder ? [here!.hostname] : []),
+    ];
+    if (names.length === 0) return;
+    hop.notes.push({ code: 'psk-placeholder', names });
+    if (hop.result === 'yes') hop.result = 'maybe';
+  });
+  path.result = pathResult(path.hops);
+}
+
 function outcomeOf(route: Omit<PathRoute, 'outcome' | 'certain'>): PathOutcome {
   const f = route.forward;
   if (f.result === 'no' || f.end.kind === 'blocked') return 'blocked';
@@ -1178,9 +1214,11 @@ export function lookupPath(
       }
     }
   }
+  for (const w of ways) markPlaceholders(client, w);
   const routes: PathRoute[] = ways.map((w) => {
     const arrived = w.result !== 'no' && (w.end.kind === 'delivered' || w.end.kind === 'device');
     const back = arrived ? backward(walk, w) : [];
+    for (const b of back) markPlaceholders(client, b);
     const partial = { forward: w, back };
     const outcome = outcomeOf(partial);
     // Blocked: certain when the device that stops it is. Otherwise nothing may be uncertain.

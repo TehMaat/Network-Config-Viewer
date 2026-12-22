@@ -2163,6 +2163,11 @@
     "help": "Follows the flow from one device to the next along the links of the map up to the destination, then the answer. With more than one possible way all are shown, grouped by outcome.",
     "start": "Starts from",
     "startAuto": "the gateway of the source",
+    "versions": "Versions",
+    "versionsHelp": "A device with a version proposed by the migration can be tried in place of the current one, only here: the map and the other checks stay on the current version.",
+    "versionCurrent": "Current version",
+    "versionProposed": "Proposed: {{name}}",
+    "proposed": "proposed",
     "summary": "{{ways}}, starting from {{starts}}.",
     "ways_one": "{{count}} way",
     "ways_other": "{{count}} ways",
@@ -2214,7 +2219,8 @@
       "asymmetric": "The answer comes in from {{name}}, but the way there went out of {{other}}: without a session on that interface it is dropped.",
       "nat-undone": "The answer goes back to the original addresses, before the VIP or the NAT.",
       "start-several": "The source is in a network of more than one device ({{list}}): it is followed from each. If it is an overlapping address, choose where it starts.",
-      "reply-blocked": "On this device the rules see the answers too: rule {{other}} of {{name}} drops it."
+      "reply-blocked": "On this device the rules see the answers too: rule {{other}} of {{name}} drops it.",
+      "psk-placeholder": "The tunnel of {{list}} still has the placeholder key CHANGE-ME of the conversion: it does not come up until the real key is written."
     },
     "link": {
       "next-hop": "next hop without a link on the map",

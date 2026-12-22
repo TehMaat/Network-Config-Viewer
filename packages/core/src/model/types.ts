@@ -620,6 +620,11 @@ export interface IpsecTunnel extends Element {
    * (strongSwan on pfSense: "con1"; on OPNsense: the uuid of the connection).
    */
   stateName?: string;
+  /**
+   * The pre-shared key is the placeholder of a configuration made by the app ("CHANGE-ME",
+   * #71): the tunnel cannot come up until the real key is written (#72).
+   */
+  pskPlaceholder?: true;
   phase2: IpsecPhase2[];
 }
 
