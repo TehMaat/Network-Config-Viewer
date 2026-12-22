@@ -55,7 +55,8 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - la risposta: i FortiGate la lasciano passare con la sessione dell'andata, ma solo se arriva da dove l'andata era uscita (altrimenti è asimmetrica); gli switch rifanno le loro ACL, dove `established` corrisponde solo alle risposte, e gli EdgeRouter rifanno i loro ruleset, dove passa solo ciò che una regola con `state established` accetta. Si seguono anche il controllo del percorso inverso di FortiOS, il NAT della sorgente, i VIP, le regole NAT dell'ASA, di Check Point, di Sophos e di Junos, e come tunnel le crypto map dell'ASA, le community di Check Point, le VPN di Sophos, le VPN legate a `st0` di Junos, i tunnel IPsec di pfSense e OPNsense e quelli di EdgeOS;
   - con più strade possibili (membri SD-WAN, rotte equivalenti, scorciatoia ADVPN o passaggio dall'hub) si vedono tutte, raggruppate per esito: passa e torna, passa ma non torna, bloccato, esce dal cliente, non si può seguire fino in fondo;
   - il lookup si ferma e dice perché quando il flusso va verso Internet o verso un apparato fuori dal cliente, quando l'apparato successivo offline non si conosce (routing dinamico senza la tabella di routing degli show) o quando la strada gira in tondo;
-  - la strada scelta si accende sulla mappa, apparati e collegamenti, andata e ritorno.
+  - la strada scelta si accende sulla mappa, apparati e collegamenti, andata e ritorno;
+  - un apparato con una **versione proposta** dalla migrazione si prova al posto di quella attuale, solo nel lookup: si vede prima del cambio se i flussi tra le sedi passano ancora. I passaggi sulla proposta hanno il segno «proposta», e un tunnel con la chiave segnaposto `CHANGE-ME` rende la strada da verificare, perché non sale finché non si scrive la chiave vera. La mappa e gli altri controlli restano sulla versione attuale.
 - **Prepara la pulizia** di ogni FortiGate, di ogni ASA, di ogni gateway Check Point (layer per layer), di ogni Sophos Firewall, di ogni Juniper SRX, di ogni pfSense e OPNsense, di ogni EdgeRouter (ruleset per ruleset, con le regole local a parte), di ogni gateway UniFi e di ogni switch con ACL, nella scheda Pulizia: policy e voci ACL **oscurate** (che le regole prima, anche più d'una insieme, coprono del tutto), **ridondanti** (che una regola dopo, con lo stesso effetto, rende inutili) o **coperte in parte** da una regola con un'azione diversa; **oggetti non usati** o **duplicati**, gruppi vuoti o con membri che non esistono, ACL non usate; le policy disattivate, senza log o troppo aperte. Ogni voce dice perché e cosa fare, apre la regola nella sua vista e si esporta in Excel; le regole oscurate hanno il loro segno anche nelle policy e nelle ACL. Chi usa FQDN, utenti, Internet Service od orari non viene mai dichiarato in grado di coprire un'altra regola.
 - **Converte un firewall verso FortiGate**, nella scheda Migrazione di ogni ASA, gateway Check Point, Sophos Firewall, Juniper SRX, pfSense, OPNsense e gateway UniFi, e rifà un FortiGate su un FortiGate nuovo (refresh), una VDOM alla volta:
   - si sceglie il FortiGate tra i modelli della NetBox devicetype-library (o si scrivono le sue porte), la versione di FortiOS (dalla 7.0 alla 8.0) e il nome; l'app propone dove va ogni interfaccia (la WAN sulle `wan`, la gestione su `mgmt`, le altre sulle porte numerate, le VLAN sulla porta del loro trunk) e ogni scelta si cambia nella tabella delle interfacce, anche per non portarne una;
@@ -199,6 +200,13 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/path-dark.png">
     <img src="../img/screenshot/it/path-light.png" width="720" alt="Un flusso tra le sedi sulla mappa del cliente di esempio: dalla filiale 1 al server di posta della sede, sui due tunnel dell'overlay, andata e ritorno, con la strada accesa sulla mappa">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/path-proposal-dark.png">
+    <img src="../img/screenshot/it/path-proposal-light.png" width="720" alt="Un flusso tra le sedi con la versione proposta della filiale 4: il FortiGate convertito dall'ASA al posto di quello attuale, con i passaggi segnati come proposta e il tunnel verso la sede da verificare per la chiave segnaposto">
   </picture>
 </p>
 

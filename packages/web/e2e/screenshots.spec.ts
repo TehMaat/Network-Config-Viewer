@@ -339,6 +339,39 @@ for (const [lang, locale, colorScheme] of [
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/path-${theme}.png`, style });
     });
 
+    test('flow across the sites with a proposed version', async ({ page, request }) => {
+      await exampleClient(page, request);
+      // The FortiGate proposed for the ASA of branch 4, saved in the client (#69).
+      await selectFile(page, 'fw-br4-asa5508-9.16.txt');
+      await page.getByTestId('tab-migration').click();
+      await expect(page.getByTestId('migration-save-state')).toHaveAttribute('data-state', 'saved');
+      await page.getByTestId('migration-section').locator('label').nth(2).click();
+      await page.getByTestId('migration-propose').click();
+      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(51);
+      // The lookup across the sites through the proposal (#72).
+      await page.getByTestId('nav-map').click();
+      await expect(page.getByTestId('map-device')).toHaveCount(28);
+      await page.getByTestId('path-open').click();
+      await page.locator('[data-testid="path-version"][data-device="fw-br4"]').click();
+      await page.getByRole('option').nth(1).click();
+      await page.getByTestId('flow-source').fill('10.24.10.20');
+      await page.getByTestId('flow-destination').fill('10.10.10.5');
+      await page.getByTestId('flow-port').fill('445');
+      await page.getByTestId('flow-run').click();
+      await expect(page.getByTestId('path-hop-proposed').first()).toBeVisible();
+      // The panel scrolled to the way, with the note on the key of the tunnel.
+      await page
+        .getByTestId('path-route')
+        .first()
+        .getByTestId('path-back')
+        .scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/path-proposal-${theme}.png`,
+        style,
+      });
+    });
+
     test('VPN of the client', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-vpn').click();

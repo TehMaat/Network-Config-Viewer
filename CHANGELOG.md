@@ -4,6 +4,12 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-22
+
+### New
+
+- **Proposed versions in the lookup across the sites** (#72): a device with a version proposed by the migration can be tried in place of the current one, only in the lookup, to see before the swap whether the flows across the sites still pass. The steps on the proposal are marked, and a tunnel that still has the placeholder key `CHANGE-ME` makes the way to verify. The map and the other checks stay on the current version.
+
 ## [0.24.0] - 2026-12-22
 
 ### New

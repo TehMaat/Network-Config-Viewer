@@ -62,6 +62,7 @@ import {
   type MapFocus,
 } from './state/infra';
 import { EMPTY_EDITS, structuralEdits } from './state/mapEdits';
+import { PathVersionsContext, type PathVersions } from './map/pathVersions';
 import { AnalyzerClient } from './worker/client';
 import type { PolicyLinks, WorkerMessage } from './worker/protocol';
 
@@ -458,6 +459,37 @@ export function App() {
     },
     [infra, links],
   );
+  // The lookup across the sites with the proposed versions in place of the current ones (#72):
+  // only the lookup, never the map. A proposal has no shows: it has not been applied yet.
+  const pathVersions = useMemo<PathVersions | null>(() => {
+    const proposals = groups.flatMap((g) => {
+      const options = g.versions
+        .filter((v) => v.proposed && contentStore.get(v.id)?.model)
+        .map((v) => ({ id: v.id, name: v.name }));
+      return options.length > 0 ? [{ key: g.key, hostname: g.hostname, options }] : [];
+    });
+    if (proposals.length === 0) return null;
+    const edits = JSON.parse(structure) as MapEdits;
+    return {
+      proposals,
+      build(choice) {
+        const chosen = groups.map((g) => {
+          const entry = choice[g.key] ? g.versions.find((v) => v.id === choice[g.key]) : undefined;
+          return entry ? { ...g, current: entry } : g;
+        });
+        const inputs = correlationInputs(chosen, links);
+        const built = inputs.length > 0 ? correlate(inputs, edits) : EMPTY_INFRASTRUCTURE;
+        return {
+          infra: built,
+          deviceOf: (key: string) => {
+            const device = built.devices.find((d) => d.key === key);
+            const model = device && !device.managedBy ? contentStore.get(device.file)?.model : null;
+            return model ? { model, state: deviceState(links.showsOf.get(device!.file)) } : null;
+          },
+        };
+      },
+    };
+  }, [groups, links, structure]);
   // The real state of any device, a managed FortiSwitch included: the sockets of the racks (#32).
   const stateOf = useCallback(
     (key: string) => {
@@ -501,7 +533,7 @@ export function App() {
   );
 
   return (
-    <>
+    <PathVersionsContext.Provider value={pathVersions}>
       <input
         ref={fileInput}
         type="file"
@@ -773,7 +805,7 @@ export function App() {
           </Stack>
         </Center>
       </Dropzone.FullScreen>
-    </>
+    </PathVersionsContext.Provider>
   );
 }
 

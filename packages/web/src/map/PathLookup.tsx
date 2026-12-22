@@ -23,7 +23,7 @@ import {
   type Tri,
 } from '@ncv/core';
 import type { TFunction } from 'i18next';
-import { useMemo, useState } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FirewallResult,
@@ -33,6 +33,7 @@ import {
   SwitchResult,
 } from '../views/FlowLookup';
 import type { MapTrace } from '../state/infra';
+import { PathVersionsContext } from './pathVersions';
 import {
   DeviceViewContext,
   openSource,
@@ -40,6 +41,30 @@ import {
   useDeviceView,
   type DeviceViewApi,
 } from '../views/source';
+
+/**
+ * A way found with proposed versions (#72), with the links of the map of the current versions:
+ * the link of the same kind between the same two nodes, when there is only one. The interfaces
+ * of a proposal have other names, so the ids of its links are not the ones on the map.
+ */
+function onCurrentMap(route: PathRoute, built: Infrastructure, current: Infrastructure): PathRoute {
+  const pair = (l: Infrastructure['links'][number]) =>
+    `${l.kind}|${[l.a.node, l.b.node].sort().join('|')}`;
+  const byPair = new Map<string, string[]>();
+  for (const l of current.links) byPair.set(pair(l), [...(byPair.get(pair(l)) ?? []), l.id]);
+  const ids = new Map<string, string>();
+  for (const l of built.links) {
+    const same = byPair.get(pair(l));
+    if (same?.length === 1) ids.set(l.id, same[0]!);
+  }
+  const way = (w: FlowPath): FlowPath => ({
+    ...w,
+    hops: w.hops.map((h) =>
+      h.link ? { ...h, link: { ...h.link, ids: h.link.ids.map((id) => ids.get(id) ?? id) } } : h,
+    ),
+  });
+  return { ...route, forward: way(route.forward), back: route.back.map(way) };
+}
 
 /** What a way lights on the map: its devices and its links, there and back. */
 export function traceOf(route: PathRoute): MapTrace {
@@ -65,6 +90,10 @@ export const OUTCOME_COLOR: Record<PathOutcome, string> = {
 const RESULT_COLOR: Record<Tri, string> = { yes: 'teal', no: 'red', maybe: 'orange' };
 
 const START_SEPARATOR = '\u0000';
+
+/** The files of the proposed versions the lookup follows in place of the current ones (#72). */
+const EMPTY_FILES: ReadonlySet<string> = new Set();
+const ProposedFiles = createContext<ReadonlySet<string>>(EMPTY_FILES);
 
 /** The button that opens the form. */
 export function PathButton({ onClick }: { onClick(): void }) {
@@ -107,9 +136,28 @@ export function PathPanel({
   lights?: boolean;
 }) {
   const { t } = useTranslation();
+  const versions = useContext(PathVersionsContext);
   const [start, setStart] = useState<string | null>(null);
   const [result, setResult] = useState<PathLookup | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
+  // The proposed versions chosen in place of the current ones (#72): device key → file id.
+  const [choice, setChoice] = useState<Record<string, string>>({});
+  const proposals = useMemo(
+    () => (versions?.proposals ?? []).filter((p) => infra.devices.some((d) => d.key === p.key)),
+    [versions, infra.devices],
+  );
+  const active = useMemo(() => {
+    const valid = Object.fromEntries(
+      Object.entries(choice).filter(([key, id]) =>
+        proposals.some((p) => p.key === key && p.options.some((o) => o.id === id)),
+      ),
+    );
+    return versions && Object.keys(valid).length > 0
+      ? { ...versions.build(valid), files: new Set(Object.values(valid)) }
+      : null;
+  }, [versions, proposals, choice]);
+  const client = active?.infra ?? infra;
+  const clientDeviceOf = active?.deviceOf ?? deviceOf;
   // The devices that route, with their VDOMs: where the flow may start.
   const starts = useMemo(
     () =>
@@ -123,19 +171,21 @@ export function PathPanel({
         ),
     [infra.devices],
   );
+  // The map shows the current versions: a way through a proposal lights its links there.
+  const onMap = (route: PathRoute) => (active ? onCurrentMap(route, active.infra, infra) : route);
   const choose = (index: number | null, r: PathLookup | null = result) => {
     if (!lights) {
-      if (index !== null && r) onTrace(r.routes[index]!);
+      if (index !== null && r) onTrace(onMap(r.routes[index]!));
       return;
     }
     setChosen(index);
-    onTrace(index === null || !r ? null : r.routes[index]!);
+    onTrace(index === null || !r ? null : onMap(r.routes[index]!));
   };
   const run = (flow: Flow) => {
     const [device, context] = start ? start.split(START_SEPARATOR) : [];
     const r = lookupPath(
-      infra,
-      deviceOf,
+      client,
+      clientDeviceOf,
       flow,
       device ? { start: { device, ...(context ? { context } : {}) } } : {},
     );
@@ -146,6 +196,17 @@ export function PathPanel({
   const close = () => {
     if (lights) onTrace(null);
     onClose();
+  };
+  // Another version: the answer of the other one no longer holds.
+  const pick = (key: string, id: string | null) => {
+    setChoice((c) => {
+      const next = { ...c };
+      if (id) next[key] = id;
+      else delete next[key];
+      return next;
+    });
+    setResult(null);
+    if (lights) choose(null, null);
   };
   return (
     <Box data-testid="path-panel">
@@ -173,16 +234,50 @@ export function PathPanel({
           />
         }
       />
+      {proposals.length > 0 && (
+        <Stack gap={4} mt="xs" data-testid="path-versions">
+          <Text size="xs" fw={600}>
+            {t('pathLookup.versions')}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {t('pathLookup.versionsHelp')}
+          </Text>
+          <Group gap="xs">
+            {proposals.map((p) => (
+              <Select
+                key={p.key}
+                w={240}
+                size="xs"
+                label={p.hostname}
+                data={[
+                  { value: '', label: t('pathLookup.versionCurrent') },
+                  ...p.options.map((o) => ({
+                    value: o.id,
+                    label: t('pathLookup.versionProposed', { name: o.name }),
+                  })),
+                ]}
+                value={choice[p.key] ?? ''}
+                onChange={(v) => pick(p.key, v || null)}
+                allowDeselect={false}
+                data-testid="path-version"
+                data-device={p.key}
+              />
+            ))}
+          </Group>
+        </Stack>
+      )}
       {result && (
-        <PathResult
-          result={result}
-          infra={infra}
-          chosen={chosen}
-          onChoose={choose}
-          onOpenFile={onOpenFile}
-          traceLabel={traceLabel}
-          lights={lights}
-        />
+        <ProposedFiles.Provider value={active?.files ?? EMPTY_FILES}>
+          <PathResult
+            result={result}
+            infra={client}
+            chosen={chosen}
+            onChoose={choose}
+            onOpenFile={onOpenFile}
+            traceLabel={traceLabel}
+            lights={lights}
+          />
+        </ProposedFiles.Provider>
       )}
     </Box>
   );
@@ -468,6 +563,7 @@ function Hop({
 }) {
   const { t } = useTranslation();
   const outer = useDeviceView();
+  const proposed = useContext(ProposedFiles).has(hop.file);
   const [detail, setDetail] = useState(false);
   const link = linkText(hop, t);
   const where = hasContexts(infra, hop.device) ? ` · ${hop.context}` : '';
@@ -514,6 +610,19 @@ function Hop({
             {hop.hostname}
             {where}
           </Text>{' '}
+          {proposed && (
+            <>
+              <Badge
+                size="xs"
+                variant="outline"
+                color="grape"
+                tt="none"
+                data-testid="path-hop-proposed"
+              >
+                {t('pathLookup.proposed')}
+              </Badge>{' '}
+            </>
+          )}
           <Text span c="dimmed" size="xs">
             {hop.flow.ingress ?? '—'} → {hop.egress ?? '—'}
           </Text>{' '}
@@ -578,6 +687,7 @@ function noteColor(note: PathNote): string | undefined {
       return 'red';
     case 'rpf-maybe':
     case 'start-several':
+    case 'psk-placeholder':
       return 'orange';
     default:
       return 'dimmed';
