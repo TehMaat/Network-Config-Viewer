@@ -8,6 +8,8 @@ export interface FileContent {
   outline: Outline;
   /** Neutral model of the device, when its operating system has a driver. */
   model: DeviceModel | null;
+  /** A system without a reader (#64): only for the map, the sites and the shows. */
+  placeholder?: DeviceModel | null;
   /** Commands and real state of a file of show outputs. */
   show: ShowFile | null;
   /** Cleanup report of the rules and objects of the device (#20, part 2). */

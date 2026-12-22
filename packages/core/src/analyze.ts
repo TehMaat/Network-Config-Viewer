@@ -1,4 +1,4 @@
-import { detect } from './detect';
+import { detect, maskLines } from './detect';
 import type { Detection, OsId, SyntaxFamily } from './detect/types';
 import { buildOutline, foldRanges, parseSyntax, type Outline, type SyntaxTree } from './syntax';
 import { splitLines } from './text';
@@ -23,10 +23,13 @@ export function analyzeText(text: string): Analysis {
 /** Same as analyzeText, for a text already split into lines. */
 export function analyzeLines(lines: string[]): Analysis {
   const detection = detect(lines);
+  // A session log with the configuration and other commands: the structure is that of the
+  // configuration, on its lines (#66).
+  const source = detection.configLines ? maskLines(lines, detection.configLines) : lines;
   return {
     detection,
     lineCount: lines.length,
-    ...structureOfLines(lines, detection.syntax, detection.os?.value),
+    ...structureOfLines(source, detection.syntax, detection.os?.value),
   };
 }
 

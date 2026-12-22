@@ -2,15 +2,25 @@ import { detectCheckpointJson, detectGaia } from './checkpoint';
 import { detectAsa, detectCiscoSb, detectCiscoSyntax, detectIos, detectNxos } from './cisco';
 import { detectEdgeos } from './edgeos';
 import { detectFortiosHeader, detectFortiosSyntax } from './fortios';
+import { detectArubaOsSwitch, detectAosCx, detectComware } from './hpe';
 import { detectJunos } from './junos';
 import { detectPfsense } from './pfsense';
 import { detectSophos } from './sophos';
-import { detectShowSignature, detectShowWithPrompts, findPrompts, isConfigDump } from './show';
+import {
+  detectShowSignature,
+  detectShowWithPrompts,
+  findPrompts,
+  isConfigDump,
+  isFullConfigDump,
+  versionOfPrompts,
+  type Prompt,
+} from './show';
 import { syntaxFor, type Detection } from './types';
-import { detected } from './util';
+import { detected, maskLines } from './util';
 
 export * from './date';
 export * from './types';
+export { maskLines } from './util';
 
 const CONFIG_DETECTORS = [
   detectFortiosHeader,
@@ -22,6 +32,10 @@ const CONFIG_DETECTORS = [
   // Before Junos: both write "set" commands, and some of them are the same.
   detectEdgeos,
   detectJunos,
+  // Before the Cisco ones: HPE Aruba switches write "interface", "hostname" and "!" too (#64).
+  detectAosCx,
+  detectArubaOsSwitch,
+  detectComware,
   detectNxos,
   detectIos,
   detectFortiosSyntax,
@@ -53,7 +67,8 @@ export function detect(lines: string[]): Detection {
       syntax: syntaxFor('config', undefined, first.vendor),
     };
   }
-  if (prompts.length > 0) return detectShowWithPrompts(lines, prompts);
+  if (prompts.length > 0)
+    return detectSession(lines, prompts) ?? detectShowWithPrompts(lines, prompts);
 
   return (
     detectConfig(lines) ??
@@ -70,4 +85,38 @@ function detectConfig(lines: string[]): Detection | null {
     if (result) return result;
   }
   return null;
+}
+
+/**
+ * A session log with the whole configuration and other commands (#66): a configuration read
+ * on the lines of its output, whose other commands are its shows. With more than one, the
+ * last configuration counts. Null when the log has no whole configuration.
+ */
+function detectSession(lines: string[], prompts: Prompt[]): Detection | null {
+  const dump = prompts.filter(isFullConfigDump).at(-1);
+  if (!dump) return null;
+  const next = prompts.find((p) => p.index > dump.index);
+  let last = (next?.index ?? lines.length) - 1;
+  while (last > dump.index && lines[last]!.trim() === '') last--;
+  if (last <= dump.index) return null;
+  const range: [number, number] = [dump.index + 2, last + 1];
+  const masked = maskLines(lines, range);
+  const version = versionOfPrompts(lines, prompts);
+  const config = detectConfig(masked);
+  const result: Detection = config ?? {
+    kind: detected('config', 'show.prompt', dump.index, lines),
+    vendor: version.vendor ?? detected(dump.vendor, 'show.prompt', dump.index, lines),
+    ...(version.os ? { os: version.os } : {}),
+    syntax: syntaxFor('config', version.os?.value, version.vendor?.value ?? dump.vendor),
+  };
+  // What the configuration does not say, the version commands may: model, serial, stack.
+  for (const key of ['version', 'build', 'model', 'stack'] as const) {
+    if (!result[key] && version[key]) Object.assign(result, { [key]: version[key] });
+  }
+  result.hostname ??= version.hostname ?? detected(dump.hostname, 'show.prompt', dump.index, lines);
+  result.configLines = range;
+  result.commands = prompts
+    .filter((p) => !isConfigDump(p))
+    .map((p) => ({ command: p.command, line: p.index + 1, inferred: false }));
+  return result;
 }
