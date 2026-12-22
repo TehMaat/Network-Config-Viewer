@@ -2,7 +2,7 @@
 // Only this computer: the server answers only to localhost and refuses changes without the
 // header below, which pages of other sites cannot send.
 
-import type { MapEdits, RackFile } from '@ncv/core';
+import type { MapEdits, MigrationFile, RackFile } from '@ncv/core';
 
 export interface ClientSummary {
   id: string;
@@ -22,6 +22,8 @@ export interface FileRecord {
   modifiedAt?: string;
   overrides: Record<string, string>;
   pinnedAt?: string;
+  /** A configuration made by the app (#69): never the current one unless chosen. */
+  proposed?: true;
 }
 
 export interface ClientIndex {
@@ -122,7 +124,11 @@ export const archiveApi = {
   updateFile: (
     id: string,
     fileId: string,
-    changes: { overrides?: Record<string, string>; pinnedAt?: string | null },
+    changes: {
+      overrides?: Record<string, string>;
+      pinnedAt?: string | null;
+      proposed?: true | null;
+    },
   ) => call<FileRecord>(`clients/${id}/files/${fileId}`, json('PATCH', changes)),
 
   removeFile: (id: string, fileId: string) =>
@@ -138,6 +144,12 @@ export const archiveApi = {
 
   putRacks: (id: string, racks: RackFile) =>
     call<RackFile>(`clients/${id}/racks`, json('PUT', racks)),
+
+  /** The choices of the conversions to FortiGate (#69): none when there are none. */
+  getMigrations: (id: string) => call<MigrationFile>(`clients/${id}/migrations`),
+
+  putMigrations: (id: string, file: MigrationFile) =>
+    call<MigrationFile>(`clients/${id}/migrations`, json('PUT', file)),
 
   exportUrl: (id: string) => url(`clients/${id}/export`),
 

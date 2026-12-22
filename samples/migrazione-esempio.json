@@ -1,0 +1,16 @@
+{
+  "format": "ncv-migration",
+  "version": 1,
+  "updatedAt": "2026-12-20T09:00:00.000Z",
+  "migrations": {
+    "fw-br4": {
+      "target": { "model": "FG-100F", "version": "7.4", "hostname": "FGT-BR4" },
+      "interfaces": {
+        "GigabitEthernet1/2": { "port": "port1" },
+        "GigabitEthernet1/3": { "port": "dmz" },
+        "GigabitEthernet1/2.20": { "name": "ospiti" }
+      },
+      "skip": { "policies": [], "objects": [] }
+    }
+  }
+}

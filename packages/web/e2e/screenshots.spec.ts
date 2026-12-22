@@ -72,6 +72,19 @@ for (const [lang, locale, colorScheme] of [
       });
     });
 
+    test('Conversion to FortiGate', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await selectFile(page, 'fw-br4-asa5508-9.16.txt');
+      await page.getByTestId('tab-migration').click();
+      await expect(page.getByTestId('migration-save-state')).toHaveAttribute('data-state', 'saved');
+      await page.getByTestId('migration-section').locator('label').nth(1).click();
+      await expect(page.getByTestId('table-migration-items')).toBeVisible();
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/migration-${theme}.png`,
+        style,
+      });
+    });
+
     test('NAT of an ASA', async ({ page, request }) => {
       await exampleClient(page, request);
       await selectFile(page, 'fw-br4-asa5508-9.16.txt');

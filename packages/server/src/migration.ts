@@ -1,0 +1,118 @@
+// The choices of the conversions to FortiGate of a client (#69), in migration.json next to
+// client.json: for every device (by its key) the context, the target model, version and name,
+// the port of every interface and the rules and objects not to carry. It is checked field by
+// field before it is written, like map.json and rack.json: what is not expected, or is too
+// long, too many or not a value of the right kind, is refused. The original files of the client
+// are never touched.
+//
+// The same shape is described for the app by MigrationPlan in packages/core/src/convert/types.ts.
+
+import { checker } from './validate.js';
+
+export const MIGRATION_FORMAT = 'ncv-migration';
+/** Largest migration.json accepted: far more than the choices of a large client. */
+export const MAX_MIGRATION_BYTES = 2 * 1024 * 1024;
+/** The FortiOS versions the conversion writes. */
+export const FORTIOS_VERSIONS = ['7.0', '7.2', '7.4', '7.6', '8.0'] as const;
+
+export interface MigrationInterface {
+  port?: string;
+  name?: string;
+  skip?: true;
+}
+
+export interface Migration {
+  context?: string;
+  target: {
+    model?: string;
+    ports?: string[];
+    version: (typeof FORTIOS_VERSIONS)[number];
+    hostname?: string;
+  };
+  interfaces: Record<string, MigrationInterface>;
+  skip: { policies: string[]; objects: string[] };
+}
+
+export interface MigrationFile {
+  format: typeof MIGRATION_FORMAT;
+  version: 1;
+  updatedAt?: string;
+  migrations?: Record<string, Migration>;
+}
+
+const LIMITS = { devices: 2000, interfaces: 4000, ports: 512, skipped: 20000 };
+
+const { fail, object, text, optional, record, list } = checker('invalid-migration');
+
+const PORT = /^[A-Za-z0-9_.:/-]{1,35}$/;
+const NAME = /^[A-Za-z0-9_-]{1,15}$/;
+
+function port(value: unknown): string {
+  const p = text(value, 35);
+  if (!PORT.test(p)) fail();
+  return p;
+}
+
+function mapping(value: unknown): MigrationInterface {
+  const m = object(value, ['port', 'name', 'skip']);
+  const out: MigrationInterface = {};
+  if (m.skip !== undefined) {
+    if (m.skip !== true || m.port !== undefined || m.name !== undefined) fail();
+    out.skip = true;
+    return out;
+  }
+  const p = optional(m.port, port);
+  const name = optional(m.name, (v) => {
+    const n = text(v, 15);
+    if (!NAME.test(n)) fail();
+    return n;
+  });
+  if (p) out.port = p;
+  if (name) out.name = name;
+  return out;
+}
+
+function migration(value: unknown): Migration {
+  const m = object(value, ['context', 'target', 'interfaces', 'skip']);
+  const t = object(m.target, ['model', 'ports', 'version', 'hostname']);
+  if (!(FORTIOS_VERSIONS as readonly unknown[]).includes(t.version)) fail();
+  const target: Migration['target'] = { version: t.version as Migration['target']['version'] };
+  const model = optional(t.model, (v) => text(v, 40));
+  const ports = optional(t.ports, (v) => list(v, LIMITS.ports, port));
+  const hostname = optional(t.hostname, (v) => text(v, 35));
+  if (model) target.model = model;
+  if (ports) {
+    if (new Set(ports).size !== ports.length) fail();
+    target.ports = ports;
+  }
+  if (hostname) target.hostname = hostname;
+  const s = object(m.skip ?? {}, ['policies', 'objects']);
+  const out: Migration = {
+    target,
+    interfaces:
+      m.interfaces === undefined
+        ? {}
+        : record(m.interfaces, LIMITS.interfaces, (k) => text(k, 200), mapping),
+    skip: {
+      policies:
+        s.policies === undefined ? [] : list(s.policies, LIMITS.skipped, (v) => text(v, 300)),
+      objects: s.objects === undefined ? [] : list(s.objects, LIMITS.skipped, (v) => text(v, 300)),
+    },
+  };
+  const context = optional(m.context, (v) => text(v, 100));
+  if (context) out.context = context;
+  return out;
+}
+
+/** The choices of the conversions as the app sends them, checked and cleaned. */
+export function cleanMigration(value: unknown): MigrationFile {
+  const f = object(value, ['format', 'version', 'updatedAt', 'migrations']);
+  if (f.format !== MIGRATION_FORMAT || f.version !== 1) fail();
+  const out: MigrationFile = { format: MIGRATION_FORMAT, version: 1 };
+  if (f.migrations !== undefined) {
+    out.migrations = record(f.migrations, LIMITS.devices, (k) => text(k, 300), migration);
+  }
+  return out;
+}
+
+export const EMPTY_MIGRATION: MigrationFile = { format: MIGRATION_FORMAT, version: 1 };

@@ -14,20 +14,31 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { join } from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { cleanMap, EMPTY_MAP, type MapFile } from './map.js';
+import { cleanMigration, EMPTY_MIGRATION, type MigrationFile } from './migration.js';
 import { cleanRacks, EMPTY_RACKS, type RackFile } from './rack.js';
 
 /**
  * The files written by hand next to the index of a client: the map changed by hand (#15, part
- * 3) and the racks (#31). Each is checked field by field when written and when imported, and
+ * 3), the racks (#31) and the choices of the conversions to FortiGate (#69). Each is checked field by field when written and when imported, and
  * goes in the exported client with its size and sha256.
  */
 const DOCUMENTS = {
   map: { file: 'map.json', clean: cleanMap, empty: EMPTY_MAP, error: 'invalid-map' },
   rack: { file: 'rack.json', clean: cleanRacks, empty: EMPTY_RACKS, error: 'invalid-rack' },
+  migration: {
+    file: 'migration.json',
+    clean: cleanMigration,
+    empty: EMPTY_MIGRATION,
+    error: 'invalid-migration',
+  },
 } as const;
 type DocumentKind = keyof typeof DOCUMENTS;
 const DOCUMENT_KINDS = Object.keys(DOCUMENTS) as DocumentKind[];
-type DocumentOf<K extends DocumentKind> = K extends 'map' ? MapFile : RackFile;
+type DocumentOf<K extends DocumentKind> = K extends 'map'
+  ? MapFile
+  : K extends 'rack'
+    ? RackFile
+    : MigrationFile;
 
 /** Corrections of the recognition typed by the user, as the app sends them. */
 export type Overrides = Partial<Record<(typeof OVERRIDE_KEYS)[number], string>>;
@@ -44,6 +55,11 @@ export interface FileRecord {
   overrides: Overrides;
   /** When the user chose this file as the current configuration of its device. */
   pinnedAt?: string;
+  /**
+   * A configuration made by the app (#69), a proposal: never the current one of its device
+   * unless the user chooses it.
+   */
+  proposed?: true;
 }
 
 export interface ClientIndex {
@@ -283,7 +299,7 @@ export class Archive {
   updateFile(
     id: string,
     fileId: string,
-    changes: { overrides?: unknown; pinnedAt?: unknown },
+    changes: { overrides?: unknown; pinnedAt?: unknown; proposed?: unknown },
   ): Promise<FileRecord> {
     assertId(fileId);
     const overrides =
@@ -292,12 +308,18 @@ export class Archive {
       changes.pinnedAt === undefined || changes.pinnedAt === null
         ? changes.pinnedAt
         : cleanDate(changes.pinnedAt, 'invalid-date');
+    const proposed = changes.proposed;
+    if (proposed !== undefined && proposed !== true && proposed !== null) {
+      throw new ArchiveError(400, 'invalid-proposed');
+    }
     return this.change(id, (index) => {
       const record = index.files.find((f) => f.id === fileId);
       if (!record) throw new ArchiveError(404, 'not-found');
       if (overrides !== undefined) record.overrides = overrides;
       if (pinnedAt === null) delete record.pinnedAt;
       else if (pinnedAt !== undefined) record.pinnedAt = pinnedAt;
+      if (proposed === null) delete record.proposed;
+      else if (proposed === true) record.proposed = true;
       return { ...record };
     });
   }
@@ -325,6 +347,16 @@ export class Archive {
   /** The racks of the client (#31), or none. */
   readRacks(id: string): Promise<RackFile> {
     return this.readDocument(id, 'rack');
+  }
+
+  /** The choices of the conversions to FortiGate (#69), or none. */
+  readMigrations(id: string): Promise<MigrationFile> {
+    return this.readDocument(id, 'migration');
+  }
+
+  /** Saves the choices of the conversions, checked field by field and written in one go. */
+  writeMigrations(id: string, value: unknown): Promise<MigrationFile> {
+    return this.writeDocument(id, 'migration', value);
   }
 
   /** Saves the racks, checked field by field and written in one go. */
@@ -446,6 +478,7 @@ export class Archive {
       files?: unknown;
       map?: unknown;
       rack?: unknown;
+      migration?: unknown;
     };
     try {
       manifest = JSON.parse(strFromU8(manifestBytes)) as typeof manifest;
@@ -483,12 +516,14 @@ export class Archive {
           ...(item.pinnedAt !== undefined
             ? { pinnedAt: cleanDate(item.pinnedAt, 'invalid-zip') }
             : {}),
+          ...(item.proposed === true ? { proposed: true as const } : {}),
         },
       });
     }
-    // The map changed by hand, in the clients exported from 0.4.0 on, and the racks, from 0.10.0
-    // on: checked byte for byte and field by field. The clients exported before have none.
-    const documents: { kind: DocumentKind; doc: MapFile | RackFile }[] = [];
+    // The map changed by hand, in the clients exported from 0.4.0 on, the racks, from 0.10.0 on,
+    // and the conversions, from 0.23.0 on: checked byte for byte and field by field. The clients
+    // exported before have none.
+    const documents: { kind: DocumentKind; doc: MapFile | RackFile | MigrationFile }[] = [];
     for (const kind of DOCUMENT_KINDS) {
       if (manifest[kind] === undefined) continue;
       const item = (manifest[kind] ?? {}) as Record<string, unknown>;
@@ -505,7 +540,10 @@ export class Archive {
       }
       const { format, version, ...rest } = DOCUMENTS[kind].clean(parsed);
       const updatedAt = parsed.updatedAt === undefined ? now() : cleanDate(parsed.updatedAt, error);
-      documents.push({ kind, doc: { format, version, updatedAt, ...rest } as MapFile | RackFile });
+      documents.push({
+        kind,
+        doc: { format, version, updatedAt, ...rest } as MapFile | RackFile | MigrationFile,
+      });
     }
     const index: ClientIndex = {
       format: 'ncv-client',

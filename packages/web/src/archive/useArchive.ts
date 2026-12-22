@@ -1,9 +1,12 @@
 import {
   isEmptyEdits,
+  isEmptyMigrations,
   isEmptyRacks,
+  mergeMigrations,
   mergeRacks,
   rackFile,
   type MapEdits,
+  type MigrationFile,
   type RackFile,
 } from '@ncv/core';
 import { useCallback, useEffect, useRef, useState, type Dispatch } from 'react';
@@ -36,6 +39,8 @@ interface Deps {
   tabMap: { readonly current: MapEdits };
   /** The racks made in the tab (#31): they go with its files too. */
   tabRacks: { readonly current: RackFile };
+  /** The choices of the conversions made in the tab (#69): they go with its files too. */
+  tabMigrations: { readonly current: MigrationFile };
 }
 
 const code = (error: unknown) => (error instanceof ArchiveRequestError ? error.code : 'error');
@@ -97,7 +102,15 @@ const summaryOf = (index: {
  * The archive of the clients (#10): clients kept on the computer by the server of the app.
  * Without a client open, the files stay only on the page, as before.
  */
-export function useArchive({ dispatch, analyzer, files, closeFiles, tabMap, tabRacks }: Deps) {
+export function useArchive({
+  dispatch,
+  analyzer,
+  files,
+  closeFiles,
+  tabMap,
+  tabRacks,
+  tabMigrations,
+}: Deps) {
   const [state, setState] = useState<ArchiveState>({
     available: null,
     clients: [],
@@ -201,10 +214,11 @@ export function useArchive({ dispatch, analyzer, files, closeFiles, tabMap, tabR
       const latest = files.current.find((f) => f.id === entry.id);
       // Corrections made before the file was saved.
       if (!result.duplicate && latest?.type === 'text') {
-        if (Object.keys(latest.overrides).length > 0 || latest.pinnedAt) {
+        if (Object.keys(latest.overrides).length > 0 || latest.pinnedAt || latest.proposed) {
           await archiveApi.updateFile(clientId, result.record.id, {
             overrides: latest.overrides as Record<string, string>,
             ...(latest.pinnedAt ? { pinnedAt: latest.pinnedAt } : {}),
+            ...(latest.proposed ? { proposed: true as const } : {}),
           });
         }
       }
@@ -309,6 +323,13 @@ export function useArchive({ dispatch, analyzer, files, closeFiles, tabMap, tabR
           const racks = await archiveApi.getRacks(clientId);
           await archiveApi.putRacks(clientId, rackFile(mergeRacks(racks, tabRacks.current)));
         }
+        if (!isEmptyMigrations(tabMigrations.current)) {
+          const migrations = await archiveApi.getMigrations(clientId);
+          await archiveApi.putMigrations(
+            clientId,
+            mergeMigrations(migrations, tabMigrations.current),
+          );
+        }
         await refresh();
       } catch (error) {
         fail(error);
@@ -317,7 +338,7 @@ export function useArchive({ dispatch, analyzer, files, closeFiles, tabMap, tabR
       }
       await open(clientId);
     },
-    [fail, open, refresh, tabMap, tabRacks, unsaved, upload],
+    [fail, open, refresh, tabMap, tabMigrations, tabRacks, unsaved, upload],
   );
 
   const create = useCallback(

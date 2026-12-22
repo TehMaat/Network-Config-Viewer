@@ -553,15 +553,18 @@ function VersionLine({ file, role }: { file: TextEntry; role: 'current' | 'versi
         component="span"
         size="xs"
         variant="light"
-        color={role === 'current' ? 'teal' : 'gray'}
+        color={role === 'current' ? 'teal' : file.proposed ? 'violet' : 'gray'}
         tt="none"
         data-testid="version-badge"
+        data-proposed={file.proposed ? 'true' : undefined}
       >
         {role === 'current'
           ? file.pinnedAt
             ? t('files.currentPinned')
             : t('files.current')
-          : t('files.previous')}
+          : file.proposed
+            ? t('files.proposed')
+            : t('files.previous')}
       </Badge>
       {date && (
         <Text
