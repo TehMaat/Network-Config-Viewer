@@ -127,7 +127,8 @@
       "syntax": "FortiOS syntax (config, edit, set)",
       "hostname": "set hostname line in config system global",
       "vdoms": "config vdom block",
-      "encrypted": "no readable configuration after the header"
+      "encrypted": "no readable configuration after the header",
+      "fmg-template": "$(name) variables of a FortiManager CLI template"
     },
     "cisco": {
       "version-ios": "version 12 or 15 line: classic IOS (IOS-XE 3.x also reports 15)",
@@ -386,7 +387,9 @@
     "mac-table-missing": "MAC table not loaded: load the output of show mac address-table to see the devices on every port.",
     "ports-without-mac_one": "{{count}} configured port, not shut down, has learnt no MAC: maybe it is not used. The MAC table is a snapshot: MACs age out (usually after 300 seconds) and a device that is off or silent may not appear.",
     "ports-without-mac_other": "{{count}} configured ports, not shut down, have learnt no MAC: maybe they are not used. The MAC table is a snapshot: MACs age out (usually after 300 seconds) and a device that is off or silent may not appear.",
-    "junos-braces": "The configuration is in the format with braces: the app reads only the one with commands. On the SRX, export it with show configuration | display set."
+    "junos-braces": "The configuration is in the format with braces: the app reads only the one with commands. On the SRX, export it with show configuration | display set.",
+    "fmg-template-variable_one": "{{count}} line with variables of a FortiManager CLI template, $(name): FortiManager replaces them with the values of each device.",
+    "fmg-template-variable_other": "{{count}} lines with variables of a FortiManager CLI template, $(name): FortiManager replaces them with the values of each device."
   },
   "coverage": {
     "title": "Reading coverage",
@@ -2463,7 +2466,7 @@
     "unifi-backup": "UniFi backup: the file is encrypted and binary, so its database is shown here as JSON, one collection after the other. The file stays as it is: \"download\" gives the original .unf."
   },
   "migration": {
-    "intro": "The configuration of this firewall rewritten for a FortiGate: interfaces, zones, objects, rules, NAT and routes. Every element says whether it is translated, to review or not supported, and why. The loaded configuration does not change: the result is a new file, to download or to save in the client as a proposed version.",
+    "intro": "The configuration of this firewall rewritten for a FortiGate: interfaces, zones, objects, rules, NAT, routes, IPsec VPNs, dynamic routing, SD-WAN and admin access. Every element says whether it is translated, to review or not supported, and why. The loaded configuration does not change: the result is a new file, to download or to save in the client as a proposed version.",
     "context": "Context",
     "model": "FortiGate",
     "modelPlaceholder": "Choose the model",
@@ -2530,7 +2533,8 @@
       "nat": "NAT",
       "route": "Route",
       "vpn": "VPN",
-      "routing": "Routing"
+      "routing": "Routing",
+      "other": "Other"
     },
     "status": {
       "translated": "Translated",
@@ -2573,7 +2577,7 @@
       "vpn-column": "Only inside a VPN: check it",
       "outbound-rule": "Outbound rule: to redo by hand",
       "outbound-accept": "Outbound accept: not needed on the FortiGate",
-      "local-rule": "For the firewall itself: on the FortiGate these are the management accesses, not converted yet",
+      "local-rule": "For the firewall itself",
       "inline-layer": "From the layer",
       "inline-layer-overlap": "The layer and the rule overlap only in part: check it",
       "ordered-layer": "Additional ordered layer: not converted",
@@ -2599,10 +2603,43 @@
       "nat-linked": "Bound to the rule",
       "route-device": "Interface derived from the gateway",
       "blackhole": "Null route (blackhole)",
-      "vpn": "VPN: not converted yet",
-      "dynamic-routing": "Dynamic routing: not converted yet",
-      "policy-route": "Policy route: not converted yet",
-      "sdwan": "SD-WAN: not converted yet"
+      "vpn": "Goes through a tunnel not carried",
+      "dynamic-routing": "Dynamic routing",
+      "policy-route": "Policy route",
+      "sdwan": "Through the SD-WAN zone",
+      "tunnel": "Route-based IPsec tunnel",
+      "vpn-psk": "Pre-shared key to write by hand: the file has CHANGE-ME",
+      "vpn-certificate": "Certificate to import on the FortiGate",
+      "vpn-weak": "Weak algorithms replaced: agree on them with the other end",
+      "vpn-proposal": "Proposals not recognised: check",
+      "vpn-dialup": "Dial-up tunnel: the peer connects from an address that is not fixed",
+      "vpn-selectors": "{{a}} pairs of networks (phase2): check that the other end has the same",
+      "vpn-route": "Route to the networks of the tunnel",
+      "vpn-other": "VPN of a type not converted",
+      "vpn-column-tunnel": "The VPN column becomes the tunnel",
+      "vpn-local-skipped": "The interface the tunnel leaves from is not carried",
+      "bgp-neighbor": "BGP neighbor",
+      "bgp-group": "BGP neighbor group",
+      "bgp-range": "Dynamic neighbors",
+      "ospf-area": "Area {{a}} on {{b}}",
+      "ospf-interface": "Cost {{a}}",
+      "ospf-passive": "Passive",
+      "ospf-process": "Another OSPF process: not converted",
+      "redistribute": "Redistribution",
+      "route-map": "Route map to redo by hand",
+      "prefix-list": "Prefix list",
+      "pbr-gateway": "Gateway of the policy route",
+      "pbr-route-map": "Policy routing route map to redo by hand",
+      "sdwan-member": "{{a}} in the SD-WAN zone {{b}}",
+      "sdwan-rule": "SD-WAN rule",
+      "sdwan-health": "Link quality check",
+      "allowaccess": "Admin access {{a}} on {{b}}",
+      "local-in": "Local-in policy",
+      "local-in-deny": "Blocked by the FortiGate already: no rule",
+      "local-any": "Opens services to the firewall that are not for management: check",
+      "central-snat": "Central NAT",
+      "not-carried": "Not carried",
+      "vdom": "VDOMs are converted one at a time"
     },
     "cleanupHint_one": "The cleanup has {{count}} rule or object that can go: it can be left out.",
     "cleanupHint_other": "The cleanup has {{count}} rules or objects that can go: they can be left out.",
@@ -2665,6 +2702,22 @@
       "notVerified": "Verification not done",
       "count": "Count"
     },
-    "exportName": "migration"
+    "exportName": "migration",
+    "centralNat": "Central NAT",
+    "centralNatHelp": "Source NAT goes in the central-snat-map table instead of the policies, and VIPs apply to every policy.",
+    "output": {
+      "fortios": "FortiGate config",
+      "policyPackage": "FortiManager: Policy Package",
+      "deviceDatabase": "FortiManager: Device Database"
+    },
+    "outputHelp": {
+      "fortios": "The configuration to load on the FortiGate.",
+      "policyPackage": "CLI script to run on \"Policy Package or ADOM Database\": objects, services, VIPs, pools, policies and central NAT.",
+      "deviceDatabase": "CLI script to run on \"Device Database\": interfaces, zones, SD-WAN, VPN, routes, routing and local-in."
+    },
+    "outputFile": {
+      "policyPackage": "fmg-policy-package",
+      "deviceDatabase": "fmg-device-database"
+    }
   }
 }

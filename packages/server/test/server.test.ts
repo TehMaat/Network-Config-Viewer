@@ -816,6 +816,25 @@ describe('the conversions of a client', () => {
     expect((await putMigrations(app, client.id, EXAMPLE, { host: HOST })).statusCode).toBe(403);
   });
 
+  it('keeps the central NAT option of a conversion (#71)', async () => {
+    const { app } = await start();
+    const client = await createClient(app);
+    const value = {
+      format: 'ncv-migration',
+      version: 1,
+      migrations: {
+        'fgt-a': {
+          target: { model: 'FG-200F', version: '7.4' },
+          interfaces: {},
+          skip: { policies: [], objects: [] },
+          options: { centralNat: true },
+        },
+      },
+    };
+    expect((await putMigrations(app, client.id, value)).statusCode).toBe(200);
+    expect((await getMigrations(app, client.id)).json().migrations).toEqual(value.migrations);
+  });
+
   it('refuses choices that are not valid', async () => {
     const { app, dataDir } = await start();
     const client = await createClient(app);
@@ -846,6 +865,8 @@ describe('the conversions of a client', () => {
       withDevice({ skip: { policies: [1] } }),
       withDevice({ skip: { rules: [] } }),
       withDevice({ context: 'riga\nnuova' }),
+      withDevice({ options: { centralNat: 'yes' } }),
+      withDevice({ options: { psk: 'x' } }),
     ]) {
       const res = await putMigrations(app, client.id, bad);
       expect(res.statusCode, JSON.stringify(bad)).toBe(400);

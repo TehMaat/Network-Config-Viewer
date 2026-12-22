@@ -1,8 +1,8 @@
-// Conversion of a firewall of another vendor to a FortiGate (#45, part 8: #69), from the
-// neutral model: interfaces, zones, objects, services, policies, NAT (VIPs and IP pools, never
-// central NAT by default) and static routes. Every element of the source ends up in a list with
-// its state; nothing is dropped without saying so. VPNs, dynamic routing and the rules for the
-// device itself come in part 9.
+// Conversion of a firewall to a FortiGate (#45, parts 8 and 9: #69, #71), from the neutral model:
+// interfaces, zones, objects, services, policies, NAT (VIPs and IP pools, central NAT only when
+// chosen), static routes, IPsec tunnels on interfaces, BGP and OSPF, policy routes and SD-WAN,
+// the rules for the device itself. Every element of the source ends up in a list with its state;
+// nothing is dropped without saying so, and no key is ever copied.
 
 import {
   addressCovers,
@@ -28,19 +28,27 @@ import {
   modelCode,
   writeFortios,
   type FgtInterface,
+  type FgtCentralSnat,
   type FgtIpPool,
+  type FgtLocalIn,
   type FgtPolicy,
   type FgtRoute,
+  type FgtTunnel,
   type FgtVip,
   type FgtZone,
+  type FortigateConfig,
 } from '../generate/fortios';
-import { intToIp, ipToInt, prefixBounds } from '../model/ip';
+import { convertExtras, type ExtrasHost } from './extras';
+import { tunnelOf } from './vpn';
+import { intToIp, ipToInt, parsePrefix, prefixBounds } from '../model/ip';
 import type {
   DeviceModel,
   FirewallPolicy,
   LogicalContext,
   NatRule,
   NatSide,
+  Sdwan,
+  SdwanMember,
   Src,
 } from '../model/types';
 import type { OsId } from '../detect/types';
@@ -58,14 +66,16 @@ import {
   DEFAULT_FORTIOS_VERSION,
   type ConversionItem,
   type ConversionResult,
+  type ConvertedTunnel,
   type InterfaceMapping,
   type ItemReason,
   type MigrationPlan,
   type SourceInterface,
 } from './types';
 
-/** The firewalls the conversion starts from: all the readers but FortiOS and EdgeOS. */
+/** The firewalls the conversion starts from: all the readers but EdgeOS; FortiOS for a refresh. */
 export const CONVERTIBLE_OS: readonly OsId[] = [
+  'fortios',
   'asa',
   'gaia',
   'sfos',
@@ -92,6 +102,70 @@ export function emptyPlan(): MigrationPlan {
     interfaces: {},
     skip: { policies: [], objects: [] },
   };
+}
+
+/**
+ * The SD-WAN of the source: that of a FortiGate, or the gateway groups of pfSense and OPNsense
+ * the rules send to (#71). The member of the default route is preferred, as the source does.
+ */
+function sourceSdwan(ctx: LogicalContext): Sdwan | undefined {
+  if (ctx.sdwan?.enabled) return ctx.sdwan;
+  const routes = ctx.routing.policyRoutes.filter((p) => p.group);
+  if (routes.length === 0) return undefined;
+  const preferred = new Set(
+    ctx.routing.statics
+      .filter((r) => r.dst.prefix === 0 && r.enabled && r.device)
+      .map((r) => r.device!),
+  );
+  const members = new Map<string, SdwanMember>();
+  for (const pr of routes) {
+    for (const m of pr.group!.members) {
+      if (!m.device || members.has(m.device)) continue;
+      members.set(m.device, {
+        seq: members.size + 1,
+        interface: m.device,
+        zone: 'virtual-wan-link',
+        gateway: m.gateway,
+        priority: preferred.has(m.device) ? 1 : 10,
+        enabled: true,
+        src: pr.src,
+      });
+    }
+  }
+  return {
+    enabled: true,
+    zones: [{ name: 'virtual-wan-link', src: [] }],
+    members: [...members.values()],
+    healthChecks: [],
+    rules: routes.map((pr, n) => ({
+      id: n + 1,
+      name: pr.group!.name,
+      mode: 'manual',
+      srcaddr: pr.srcaddr,
+      dstaddr: pr.dstaddr,
+      internetService: [],
+      application: [],
+      sla: [],
+      priorityMembers: pr.group!.members.flatMap((m) => {
+        const x = m.device ? members.get(m.device) : undefined;
+        return x ? [x.seq] : [];
+      }),
+      priorityZones: [],
+      enabled: pr.enabled !== false,
+      src: pr.src,
+    })),
+    src: [],
+  };
+}
+
+/** The networks of a list of prefixes ("10.10.0.0/16"), as ranges. */
+function prefixRanges(list: readonly (string | undefined)[]): Ranges {
+  const out: [number, number][] = [];
+  for (const text of list) {
+    const p = text ? parsePrefix(text) : null;
+    if (p && p.prefix > 0) out.push(prefixBounds(p));
+  }
+  return normalize(out);
 }
 
 const POLICY_NAME_MAX = 35;
@@ -181,10 +255,34 @@ class Converter {
   private readonly ownRanges: Ranges;
   private readonly tunnelNames: Set<string>;
   private readonly skipPolicies: Set<string>;
+  private readonly fgtTunnels: FgtTunnel[] = [];
+  private readonly converted: ConvertedTunnel[] = [];
+  /**
+   * The tunnels without an interface of their own (crypto map, Check Point): by the root of the
+   * interface they leave from, the root of the tunnel and the networks behind the peer.
+   */
+  private readonly onLocal = new Map<string, { root: string; remote: Ranges }[]>();
+  /** Root of a tunnel carried → networks behind the peer, from its selectors. */
+  private readonly tunnelRemote = new Map<string, Ranges>();
+  /** Central NAT chosen (#71). */
+  private readonly central: boolean;
+  /** The SD-WAN of the source and the names of its zones on the FortiGate. */
+  private readonly sdwan: Sdwan | undefined;
+  private readonly sdwanZones = new Set<string>();
+  /** A FortiGate to a FortiGate (#71): the NAT of the policies, VIPs and IP pools as they are. */
+  private readonly fortios: boolean;
+  private readonly vipMap = new Map<string, string>();
+  private readonly poolMap = new Map<string, string>();
+  /** Central NAT from the NAT of the policies of a FortiGate. */
+  private readonly policySnats: FgtCentralSnat[] = [];
+  /** The rules for the device itself, converted after the others. */
+  private readonly localRules: { p: FirewallPolicy; item: ConversionItem }[] = [];
+  private readonly localIn: FgtLocalIn[] = [];
 
   constructor(
     readonly model: DeviceModel,
     readonly plan: MigrationPlan,
+    readonly sourceText?: string,
   ) {
     this.ctx = model.contexts.find((c) => c.name === plan.context) ?? model.contexts[0]!;
     this.host = model.hostname ?? 'source';
@@ -197,7 +295,29 @@ class Converter {
     }
     this.ifTarget = interfaceMap(this.interfaces, this.choices);
     this.tunnelNames = new Set(this.ctx.ipsec.map((t) => t.name));
+    for (const i of this.interfaces) {
+      if (i.kind !== 'tunnel' || !i.ipsec || !this.carried(i.name)) continue;
+      const t = this.ctx.ipsec.find((x) => x.name === i.ipsec)!;
+      const remote = prefixRanges(t.phase2.map((p) => p.dstSubnet));
+      this.tunnelRemote.set(i.name, remote);
+      // Through the interface it leaves from: the rules and the NAT of that interface see it.
+      if (i.policyBased && !t.zone && i.local && remote.length > 0)
+        this.onLocal.set(i.local, [...(this.onLocal.get(i.local) ?? []), { root: i.name, remote }]);
+    }
     this.skipPolicies = new Set(plan.skip.policies);
+    this.central = plan.options?.centralNat === true;
+    this.fortios = model.os === 'fortios';
+    // SD-WAN: its members are used through their zones, in policies and in routes.
+    this.sdwan = sourceSdwan(this.ctx);
+    for (const m of this.sdwan?.members ?? []) {
+      const root = this.rootOf.get(m.interface);
+      const i = root ? this.byRoot.get(root) : undefined;
+      if (!root || !i || !targetName(i, this.interfaces, this.choices)) continue;
+      const zone = m.zone ?? 'virtual-wan-link';
+      this.zoneOfRoot.set(root, zone);
+      this.zoneTarget.set(zone, zone);
+      this.sdwanZones.add(zone);
+    }
     this.objects = new ObjectBuilder({
       ctx: this.ctx,
       sourceHost: this.host,
@@ -220,10 +340,18 @@ class Converter {
     this.convertInterfaces();
     this.convertZones();
     this.objects.carryAll();
+    if (this.fortios) this.carryFortiosNat();
     this.convertNat();
     const policies = this.convertPolicies();
     this.convertRoutes();
-    this.part9();
+    this.convertVpn();
+    this.convertLocal();
+    const central = this.central
+      ? [...this.convertCentral(), ...this.policySnats.map((x, n) => ({ ...x, id: n + 1 }))]
+      : undefined;
+    central?.forEach((x, n) => (x.id = n + 1));
+    if (this.fortios) this.notCarried();
+    const extras = convertExtras(this.extrasHost());
     const fgtPolicies: FgtPolicy[] = [];
     const policyOrigin: Record<number, string> = {};
     policies.forEach((d, n) => {
@@ -256,7 +384,7 @@ class Converter {
     for (const item of this.items) {
       if (item.kind === 'policy') item.target = idsByKey.get(item.source) ?? [];
     }
-    const config = writeFortios({
+    const fortigate: FortigateConfig = {
       modelCode: modelCode(this.target.model),
       version: this.target.version,
       hostname: this.target.hostname,
@@ -270,7 +398,16 @@ class Converter {
       ippools: this.pools,
       policies: fgtPolicies,
       routes: this.routes,
-    });
+      tunnels: this.fgtTunnels,
+      localIn: this.localIn,
+      ...(central ? { centralSnat: central } : {}),
+      policyRoutes: extras.policyRoutes,
+      ...(extras.sdwan ? { sdwan: extras.sdwan } : {}),
+      prefixLists: extras.prefixLists,
+      ...(extras.bgp ? { bgp: extras.bgp } : {}),
+      ...(extras.ospf ? { ospf: extras.ospf } : {}),
+    };
+    const config = writeFortios(fortigate);
     const order: ConversionItem['kind'][] = [
       'interface',
       'zone',
@@ -283,6 +420,7 @@ class Converter {
       'route',
       'vpn',
       'routing',
+      'other',
     ];
     // The same reason once in an item.
     for (const item of [...this.items, ...this.objects.items]) {
@@ -306,6 +444,35 @@ class Converter {
       items,
       policyOrigin,
       interfaceMap: Object.fromEntries(this.ifTarget),
+      tunnels: this.converted,
+      fortigate,
+      options: { ...(this.central ? { centralNat: true } : {}) },
+    };
+  }
+
+  private extrasHost(): ExtrasHost {
+    return {
+      model: this.model,
+      ctx: this.ctx,
+      host: this.host,
+      item: (kind, source, label, src, target, status, reasons) =>
+        this.item(kind, source, label, src, target, status, reasons),
+      iface: (name) => this.ifTarget.get(name),
+      deviceOf: (gateway) => {
+        const ip = ipToInt(gateway);
+        if (ip === null) return undefined;
+        const c = this.connected
+          .filter((x) => ip >= x.range[0] && ip <= x.range[1])
+          .sort((a, b) => b.prefix - a.prefix)[0];
+        const i = c ? this.byRoot.get(c.root) : undefined;
+        return i ? targetName(i, this.interfaces, this.choices) : undefined;
+      },
+      addresses: (names) => this.mapAddresses(names, []),
+      sdwan: this.sdwan,
+      networksOf: (name) => {
+        const i = this.model.interfaces.find((x) => x.name === name);
+        return (i?.ipv4 ?? []).map((a) => ({ ip: intToIp(prefixBounds(a)[0]), prefix: a.prefix }));
+      },
     };
   }
 
@@ -348,12 +515,14 @@ class Converter {
       const l3 = this.model.interfaces.find((x) => x.name === i.l3);
       const label = i.aliases.length > 1 ? `${i.name} (${i.aliases.slice(1).join(', ')})` : i.name;
       if (i.kind === 'tunnel') {
-        this.item('interface', i.name, label, i.src, [], 'unsupported', [{ code: 'vpn' }]);
+        this.convertTunnelInterface(i, label, l3, c);
         continue;
       }
       if (c.skip || (!name && !i.carry)) {
+        // A link between VDOMs: the VDOMs are converted one at a time.
+        const vdomLink = l3?.kind === 'vdom-link';
         this.item('interface', i.name, label, i.src, [], 'skipped', [
-          { code: 'interface-skipped' },
+          { code: vdomLink ? 'vdom' : 'interface-skipped' },
         ]);
         continue;
       }
@@ -411,10 +580,14 @@ class Converter {
         (x) => i.aliases.includes(x.name) && x.kind === 'management',
       );
       if (fgt.ip || fgt.mode) fgt.allowaccess = mgmt ? ['ping', 'https', 'ssh'] : ['ping'];
+      // A FortiGate keeps its admin access as it is.
+      if (this.fortios && l3?.allowAccess) fgt.allowaccess = [...l3.allowAccess];
       if (i.kind === 'port' || i.kind === 'aggregate') {
         fgt.alias = l3?.nameif ?? i.l3;
         if (fgt.alias === name) delete fgt.alias;
         fgt.role = this.isWan(i) ? 'wan' : /dmz/i.test(i.aliases.join(' ')) ? 'dmz' : 'lan';
+        if (this.fortios && (l3?.role === 'wan' || l3?.role === 'lan' || l3?.role === 'dmz'))
+          fgt.role = l3.role;
       }
       if (i.description) fgt.description = i.description;
       if (i.kind === 'vlan') {
@@ -440,12 +613,184 @@ class Converter {
       else reasons.splice(0, reasons.length, { code: 'aggregate', names: [i.lag!] });
       this.item('interface', i.name, label, i.src, [name], status, reasons);
     }
-    // The ports first, then aggregates, then VLANs and loopbacks: FortiOS needs the parents.
-    const rank = { physical: 0, aggregate: 1, loopback: 2, vlan: 3 } as const;
+    // The ports first, then aggregates, then VLANs and loopbacks, then the tunnels: FortiOS
+    // needs the parents.
+    const rank = { physical: 0, aggregate: 1, loopback: 2, vlan: 3, tunnel: 4 } as const;
     this.fgtInterfaces.sort((a, b) => rank[a.type] - rank[b.type]);
   }
 
+  /**
+   * The interface of an IPsec tunnel (#71). A tunnel without an interface in the source has no
+   * item of its own: the item of the tunnel says what became of it.
+   */
+  private convertTunnelInterface(
+    i: SourceInterface,
+    label: string,
+    l3: DeviceModel['interfaces'][number] | undefined,
+    c: InterfaceMapping,
+  ) {
+    const name = targetName(i, this.interfaces, this.choices);
+    if (!i.ipsec) {
+      this.item('interface', i.name, label, i.src, [], 'unsupported', [{ code: 'vpn-other' }]);
+      return;
+    }
+    const local = i.local ? this.byRoot.get(i.local) : undefined;
+    const localName = local ? targetName(local, this.interfaces, this.choices) : undefined;
+    if (name && localName) {
+      const fgt: FgtInterface = { name, type: 'tunnel', parent: localName };
+      // FortiOS: the address of the tunnel as /32, the other end in "remote-ip".
+      const primary = l3?.ipv4[0];
+      if (primary) {
+        fgt.ip = { ip: primary.ip, prefix: 32 };
+        fgt.allowaccess = ['ping'];
+        const own = ipToInt(primary.ip)!;
+        const [lo, hi] = prefixBounds(primary);
+        const other =
+          primary.prefix === 31
+            ? own === lo
+              ? hi
+              : lo
+            : primary.prefix === 30
+              ? own === lo + 1
+                ? lo + 2
+                : lo + 1
+              : null;
+        if (l3?.remoteIp) fgt.remoteIp = l3.remoteIp;
+        else if (other !== null) fgt.remoteIp = { ip: intToIp(other), prefix: primary.prefix };
+      }
+      if (i.description) fgt.description = i.description;
+      this.fgtInterfaces.push(fgt);
+    }
+    if (i.policyBased) return;
+    if (c.skip) {
+      this.item('interface', i.name, label, i.src, [], 'skipped', [{ code: 'interface-skipped' }]);
+      return;
+    }
+    if (!name || !localName) {
+      this.item('interface', i.name, label, i.src, [], 'unsupported', [
+        { code: 'vpn-local-skipped', names: i.local ? [i.local] : [] },
+      ]);
+      return;
+    }
+    this.item('interface', i.name, label, i.src, [name], 'translated', [
+      { code: 'tunnel', names: [name] },
+    ]);
+  }
+
+  // ---- IPsec (#71) ----------------------------------------------------------------------
+
+  private convertVpn() {
+    const phase2Names = new Set<string>();
+    for (const t of this.ctx.ipsec) {
+      const root = this.rootOf.get(t.name);
+      const i = root ? this.byRoot.get(root) : undefined;
+      const localIf = i?.local ? this.byRoot.get(i.local) : undefined;
+      const name = i && localIf ? targetName(i, this.interfaces, this.choices) : undefined;
+      const local = localIf ? targetName(localIf, this.interfaces, this.choices) : undefined;
+      const label = t.name;
+      if (!i || !name || !local) {
+        const skipped = i && this.choices[i.name]?.skip;
+        this.item(
+          'vpn',
+          `vpn:${t.name}`,
+          label,
+          t.src,
+          [],
+          skipped ? 'skipped' : 'unsupported',
+          skipped
+            ? [{ code: 'interface-skipped' }]
+            : [{ code: 'vpn-local-skipped', names: t.interface ? [t.interface] : [] }],
+        );
+        continue;
+      }
+      const built = tunnelOf(t, name, local, phase2Names, this.fortios);
+      this.fgtTunnels.push(built.tunnel);
+      this.converted.push({
+        source: t.name,
+        target: name,
+        ...(i.local ? { local: this.byRoot.get(i.local)!.l3 } : {}),
+        policyBased: !!i.policyBased,
+        remote: t.phase2.flatMap((p) => (p.dstSubnet ? [p.dstSubnet] : [])),
+      });
+      const reasons = [{ code: 'tunnel' as const, names: [name] }, ...built.reasons];
+      this.item('vpn', `vpn:${t.name}`, label, t.src, [name], 'review', reasons);
+      // The routes to the networks behind the peer, which a crypto map does not need.
+      if (!i.policyBased) continue;
+      const routed = this.ctx.routing.statics.some(
+        (r) => r.device && this.rootOf.get(r.device) === i.name,
+      );
+      if (routed) continue;
+      for (const p of t.phase2) {
+        const dst = p.dstSubnet ? parsePrefix(p.dstSubnet) : null;
+        if (!dst || dst.prefix === 0) continue;
+        if (
+          this.routes.some(
+            (r) => r.device === name && r.dst.ip === dst.ip && r.dst.prefix === dst.prefix,
+          )
+        )
+          continue;
+        const id = this.routes.length + 1;
+        this.routes.push({ id, dst, device: name, comment: `${this.host}: ${t.name}` });
+        this.item(
+          'route',
+          `vpn-route:${t.name}:${p.dstSubnet}`,
+          `${p.dstSubnet} → ${name}`,
+          p.src,
+          [String(id)],
+          'translated',
+          [{ code: 'vpn-route', names: [t.name] }],
+        );
+      }
+    }
+  }
+
   // ---- zones --------------------------------------------------------------------------
+
+  /** Whether a root is a tunnel that goes to the FortiGate. */
+  private carried(root: string): boolean {
+    const i = this.byRoot.get(root);
+    return !!i && i.kind === 'tunnel' && !!targetName(i, this.interfaces, this.choices);
+  }
+
+  /** A tunnel of the source that does not go to the FortiGate. */
+  private deadTunnel(root: string): boolean {
+    return this.byRoot.get(root)?.kind === 'tunnel' && !this.carried(root);
+  }
+
+  /**
+   * The tunnels that leave from these interfaces without one of their own (ASA crypto map, Check
+   * Point): the addresses behind the peer go through the tunnel, the others through the interface.
+   */
+  private withTunnels(roots: Roots, set: AddressSet): Roots {
+    if (roots === null || this.onLocal.size === 0) return roots;
+    const out = new Set(roots);
+    for (const r of roots) {
+      const list = this.onLocal.get(r);
+      if (!list) continue;
+      let all: Ranges = [];
+      for (const t of list) {
+        if (set.opaque || set.unknown.length || intersects(t.remote, set.ranges)) out.add(t.root);
+        all = normalize([...all, ...t.remote]);
+      }
+      if (!set.opaque && !set.unknown.length && set.ranges.length && covers(all, set.ranges))
+        out.delete(r);
+    }
+    return out;
+  }
+
+  /** The interfaces of a zone of the source, or of a zone of its SD-WAN. */
+  private zoneMembers(name: string): string[] | undefined {
+    const zone = this.ctx.zones.find((z) => z.name === name);
+    if (zone) return zone.interfaces;
+    if (
+      !this.sdwan?.zones.some((z) => z.name === name) &&
+      !(name === 'virtual-wan-link' && this.sdwan)
+    )
+      return undefined;
+    return this.sdwan!.members.filter((m) => (m.zone ?? 'virtual-wan-link') === name).map(
+      (m) => m.interface,
+    );
+  }
 
   /** The roots of a list of names of interfaces or zones; null: any. */
   private roots(names: readonly string[]): { roots: Roots; tunnels: string[]; unknown: string[] } {
@@ -457,14 +802,14 @@ class Converter {
     const add = (name: string) => {
       const root = this.rootOf.get(name);
       if (root) {
-        if (this.byRoot.get(root)?.kind === 'tunnel') tunnels.push(name);
+        if (this.deadTunnel(root)) tunnels.push(name);
         else roots.add(root);
       } else if (this.tunnelNames.has(name)) tunnels.push(name);
       else unknown.push(name);
     };
     for (const n of names) {
-      const zone = this.ctx.zones.find((z) => z.name === n);
-      if (zone) zone.interfaces.forEach(add);
+      const members = this.zoneMembers(n);
+      if (members) members.forEach(add);
       else add(n);
     }
     return { roots, tunnels, unknown };
@@ -609,6 +954,21 @@ class Converter {
       }
       if (!root && !r.blackhole) continue;
       out.push({ range: prefixBounds(r.dst), prefix: r.dst.prefix, root });
+    }
+    // The networks behind a tunnel without routes of its own go through it (its selectors).
+    for (const i of this.interfaces) {
+      if (!i.policyBased || !i.ipsec) continue;
+      const t = this.ctx.ipsec.find((x) => x.name === i.ipsec)!;
+      for (const p of t.phase2) {
+        const dst = p.dstSubnet ? parsePrefix(p.dstSubnet) : null;
+        if (!dst || dst.prefix === 0) continue;
+        const range = prefixBounds(dst);
+        if (
+          out.some((x) => x.root === i.name && x.range[0] === range[0] && x.range[1] === range[1])
+        )
+          continue;
+        out.push({ range, prefix: dst.prefix, root: i.name });
+      }
     }
     this.routes0 = out;
     return out;
@@ -815,11 +1175,15 @@ class Converter {
   ) {
     const real = r.translatedDestination ?? r.originalDestination;
     const svcNames = r.originalService ? [r.originalService] : [];
+    const src = this.sideSet(r.originalSource, ingress);
+    const dst = real ? this.sideSet(real, egress) : ANY_ADDRESSES;
+    ingress = this.withTunnels(ingress, src);
+    egress = this.withTunnels(egress, dst);
     this.snats.push({
       rule: r,
-      src: this.sideSet(r.originalSource, ingress),
+      src,
       srcNames: r.originalSource.negate ? [] : r.originalSource.names,
-      dst: real ? this.sideSet(real, egress) : ANY_ADDRESSES,
+      dst,
       dstNames: real && !real.negate && !real.interface ? real.names : [],
       svc:
         svcNames.length && resolveService(svcNames[0]!, this.ctx).length
@@ -895,7 +1259,10 @@ class Converter {
     }
     const ext1 = extRoots && extRoots.size === 1 ? this.targetsOf(extRoots) : null;
     const extintf =
-      ext1 && ext1.targets.length === 1 && !this.zones.some((z) => z.name === ext1.targets[0])
+      ext1 &&
+      ext1.targets.length === 1 &&
+      !this.zones.some((z) => z.name === ext1.targets[0]) &&
+      !this.sdwanZones.has(ext1.targets[0]!)
         ? ext1.targets[0]!
         : extRoots && extRoots.size === 1
           ? (targetName(this.byRoot.get([...extRoots][0]!)!, this.interfaces, this.choices) ??
@@ -940,8 +1307,8 @@ class Converter {
       if (roots) {
         const real = [...roots].filter((r) => !r.startsWith('tunnel:'));
         tunnels = [...roots].filter((r) => r.startsWith('tunnel:')).map((r) => r.slice(7));
-        roots = new Set(real.filter((r) => this.byRoot.get(r)?.kind !== 'tunnel'));
-        tunnels.push(...real.filter((r) => this.byRoot.get(r)?.kind === 'tunnel'));
+        roots = new Set(real.filter((r) => !this.deadTunnel(r)));
+        tunnels.push(...real.filter((r) => this.deadTunnel(r)));
         reasons.push({ code: which === 'src' ? 'ingress-route' : 'egress-route' });
       }
     } else {
@@ -953,14 +1320,14 @@ class Converter {
         else rest.push(n);
       }
       const r = this.roots(rest);
-      roots = r.roots;
+      roots = this.withTunnels(r.roots, set);
       tunnels = r.tunnels;
       if (roots === null && rest.length > 0) return { targets: null, roots: null, empty: null };
       roots ??= new Set();
       for (const n of names) {
-        const zone = this.ctx.zones.find((z) => z.name === n);
-        if (zone && this.zoneTarget.has(n))
-          this.roots(zone.interfaces).roots?.forEach((x) => roots!.add(x));
+        const members = this.zoneMembers(n);
+        if (members && this.zoneTarget.has(n))
+          this.roots(members).roots?.forEach((x) => roots!.add(x));
       }
     }
     if (roots === null) {
@@ -981,7 +1348,7 @@ class Converter {
     if (names.length === 0) return ['all'];
     const out: string[] = [];
     for (const n of names) {
-      const t = this.objects.address(n);
+      const t = this.vipMap.get(n) ?? this.objects.address(n);
       if (!t) {
         reasons.push({ code: 'object-missing', names: [n] });
         return null;
@@ -1126,8 +1493,28 @@ class Converter {
       review({ code: 'schedule', names: [p.schedule] });
       disabled = true;
     }
-    if (p.vpn?.length) review({ code: 'vpn-column', names: p.vpn });
+    if (p.vpn?.length) {
+      // Check Point: the rule holds only for what the tunnels of the communities carry. On the
+      // FortiGate the same when one side is only those tunnels.
+      const own = new Set(
+        this.ctx.ipsec
+          .filter((t) => p.vpn!.includes(t.community ?? '') || p.vpn!.includes(t.name))
+          .flatMap((t) => {
+            const r = this.rootOf.get(t.name);
+            return r && this.carried(r) ? [r] : [];
+          }),
+      );
+      const only = (r: Roots) => r !== null && r.size > 0 && [...r].every((x) => own.has(x));
+      if (own.size > 0 && (only(src.roots) || only(dst.roots)))
+        reasons.push({ code: 'vpn-column-tunnel', names: p.vpn });
+      else review({ code: 'vpn-column', names: p.vpn });
+    }
     if (p.serviceNegate) reasons.push({ code: 'service-negate' });
+    // FortiOS: security profiles are not carried.
+    const profiles = Object.entries(p.profiles ?? {})
+      .filter(([, v]) => v && v !== 'disable')
+      .map(([k, v]) => `${k} ${v}`);
+    if (this.fortios && profiles.length) review({ code: 'not-carried', names: profiles });
     if (p.state && p.state.length) reasons.push({ code: 'state', names: p.state });
     const comments = `${this.host}: ${policyLabel(p)}${p.comments ? ` - ${p.comments}` : ''}`;
     return {
@@ -1320,6 +1707,29 @@ class Converter {
     const extra: Draft[] = [];
     if (d.action !== 'accept') return extra;
     const original = this.ctx.ruleDestination === 'original';
+    if (this.central) {
+      // Central NAT: the policies name the real addresses, the VIPs apply by themselves.
+      const real = (v: VipPlan) => {
+        const r = v.mapped.ranges[0]!;
+        return this.objects.rangeAddress(r[0], r[1], `${this.host}: ${this.natLabel(v.rule)}`);
+      };
+      if (p?.natRule) {
+        const v = this.vipPlans.find((x) => x.rule.name === p.natRule);
+        if (v) {
+          d.dstaddr = [real(v)];
+          d.dstaddrNegate = false;
+          reasons.push({ code: 'vip-only', names: [v.name] });
+        }
+        return extra;
+      }
+      if (!original || d.dstaddrNegate || d.dstaddr.includes('all')) return extra;
+      const names = this.vipPlans.filter((v) => addressCovers(d.D, v.ext)).map(real);
+      if (names.length) {
+        d.dstaddr = [...new Set([...d.dstaddr, ...names])];
+        reasons.push({ code: 'vip-added', names });
+      }
+      return extra;
+    }
     if (p?.natRule) {
       const v = this.vipPlans.find((x) => x.rule.name === p.natRule);
       if (v) {
@@ -1369,11 +1779,6 @@ class Converter {
         item.status = 'skipped';
         continue;
       }
-      if (p.stage === 'local') {
-        item.status = 'unsupported';
-        reasons.push({ code: 'local-rule' });
-        continue;
-      }
       if (first && p.ruleset && p.ruleset !== first && ordered.some((l) => l.name === p.ruleset)) {
         item.status = 'unsupported';
         reasons.push({ code: 'ordered-layer', names: [p.ruleset] });
@@ -1383,6 +1788,10 @@ class Converter {
         reasons.push({
           code: p.state.every((s) => s === 'invalid') ? 'invalid-state' : 'reply-only',
         });
+        continue;
+      }
+      if (p.stage === 'local') {
+        this.localRules.push({ p, item });
         continue;
       }
       if (p.stage === 'out') {
@@ -1433,7 +1842,11 @@ class Converter {
       }
       const { draft, status } = this.draft(p, reasons);
       item.status = status;
-      if (!draft) continue;
+      if (!draft) {
+        // A rule for the addresses of the device itself.
+        if (reasons.some((r) => r.code === 'local-rule')) this.localRules.push({ p, item });
+        continue;
+      }
       body.push(...this.finish(draft, p, reasons, item));
     }
     this.implicitPolicies(tail);
@@ -1450,12 +1863,210 @@ class Converter {
     const vipDrafts = this.attachVips(d, p, reasons);
     const out: Draft[] = [];
     for (const x of [...vipDrafts, d]) {
-      const splits = this.decideNat(x, p, reasons);
+      if (this.fortios && p && !this.ctx.natRules?.length) {
+        // A FortiGate: the NAT of the policy as it is.
+        this.policyNat(x, p, reasons);
+        out.push(x);
+        continue;
+      }
+      // Central NAT: the source NAT is in its own table, not in the policies.
+      const splits = this.central ? [] : this.decideNat(x, p, reasons);
       out.push(...splits, x);
     }
     if (reasons.some((r) => r.code === 'nat-partial') && item.status === 'translated')
       item.status = 'review';
     return out;
+  }
+
+  /** The NAT of a policy of a FortiGate on the FortiGate, or in central NAT. */
+  private policyNat(d: Draft, p: FirewallPolicy, reasons: ItemReason[]) {
+    if (!p.nat || d.action !== 'accept') return;
+    const pools = p.ippool ? p.poolname.flatMap((n) => this.poolMap.get(n) ?? []) : [];
+    reasons.push(pools.length ? { code: 'nat-pool', names: pools } : { code: 'nat-enable' });
+    if (this.central) {
+      this.policySnats.push({
+        id: 0,
+        srcintf: d.srcintf ?? ['any'],
+        dstintf: d.dstintf ?? ['any'],
+        origAddr: d.srcaddrNegate ? ['all'] : d.srcaddr,
+        dstAddr: d.dstaddrNegate
+          ? ['all']
+          : d.dstaddr.filter((x) => !this.vips.some((v) => v.name === x)),
+        nat: true,
+        ...(pools.length ? { natippool: pools } : {}),
+        comments: d.comments,
+      });
+      if (d.srcaddrNegate || d.dstaddrNegate) reasons.push({ code: 'central-snat' });
+      return;
+    }
+    d.nat = true;
+    d.poolname = pools;
+  }
+
+  /** The VIPs and IP pools of a FortiGate, as they are (#71). */
+  private carryFortiosNat() {
+    for (const p of this.ctx.ippools) {
+      const name = this.objects.addressLikeName(p.name);
+      this.poolMap.set(p.name, name);
+      if (!p.startip) {
+        this.item('nat', `ippool:${p.name}`, p.name, p.src, [], 'unsupported', [
+          { code: 'nat-unresolved' },
+        ]);
+        continue;
+      }
+      this.pools.push({
+        name,
+        type: p.type === 'one-to-one' ? 'one-to-one' : 'overload',
+        startip: p.startip,
+        endip: p.endip ?? p.startip,
+        ...(p.comment ? { comment: p.comment } : {}),
+      });
+      const reasons: ItemReason[] = [{ code: 'nat-pool', names: [name] }];
+      if (p.type && p.type !== 'overload' && p.type !== 'one-to-one')
+        reasons.push({ code: 'object-type', names: [p.type] });
+      this.item(
+        'nat',
+        `ippool:${p.name}`,
+        p.name,
+        p.src,
+        [name],
+        reasons.length > 1 ? 'review' : 'translated',
+        reasons,
+      );
+    }
+    for (const v of this.ctx.vips) {
+      const mapped = v.mappedip[0];
+      const extintf = !v.extintf || v.extintf === 'any' ? 'any' : this.ifTarget.get(v.extintf);
+      if (!v.extip || !mapped || !extintf || (v.type && v.type !== 'static-nat')) {
+        this.item('nat', `vip:${v.name}`, v.name, v.src, [], 'unsupported', [
+          !extintf
+            ? { code: 'interface-skipped', names: [v.extintf!] }
+            : { code: 'nat-unresolved', names: v.type ? [v.type] : [] },
+        ]);
+        continue;
+      }
+      const name = this.objects.addressLikeName(v.name);
+      this.vipMap.set(v.name, name);
+      const proto = v.protocol === 'udp' || v.protocol === 'sctp' ? v.protocol : 'tcp';
+      this.vips.push({
+        name,
+        extip: v.extip,
+        mappedip: mapped,
+        extintf,
+        ...(v.portforward && v.extport
+          ? {
+              portforward: {
+                protocol: proto,
+                extport: v.extport,
+                mappedport: v.mappedport ?? v.extport,
+              },
+            }
+          : {}),
+        ...(v.comment ? { comment: v.comment } : {}),
+      });
+      const reasons: ItemReason[] = [{ code: 'nat-vip', names: [name] }];
+      if (v.mappedip.length > 1) reasons.push({ code: 'object-type', names: v.mappedip.slice(1) });
+      this.item(
+        'nat',
+        `vip:${v.name}`,
+        v.name,
+        v.src,
+        [name],
+        reasons.length > 1 ? 'review' : 'translated',
+        reasons,
+      );
+    }
+  }
+
+  /**
+   * What a FortiGate has and the configuration does not carry (#71): its sections not written,
+   * and HA, managed switches and access points.
+   */
+  private notCarried() {
+    const written = new Set([
+      'system interface',
+      'system zone',
+      'system sdwan',
+      'system virtual-wan-link',
+      'firewall address',
+      'firewall addrgrp',
+      'firewall service custom',
+      'firewall service group',
+      'firewall policy',
+      'firewall vip',
+      'firewall ippool',
+      'firewall local-in-policy',
+      'firewall central-snat-map',
+      'router static',
+      'router policy',
+      'router bgp',
+      'router ospf',
+      'router prefix-list',
+      'vpn ipsec phase1-interface',
+      'vpn ipsec phase2-interface',
+      'vdom',
+      'global',
+    ]);
+    const seen = new Set<string>();
+    const lines = (this.sourceText ?? '').split(/\r?\n/);
+    // With VDOMs: the global sections and those of the VDOM converted.
+    const multi = this.model.features.includes('vdom');
+    let depth = 0;
+    let scope: string | null = multi ? null : this.ctx.name;
+    lines.forEach((line, n) => {
+      if (multi) {
+        if (line === 'end') {
+          depth = Math.max(0, depth - 1);
+          if (depth === 0) scope = null;
+          return;
+        }
+        if (line === 'config global' || line === 'config vdom') {
+          depth = 1;
+          scope = line === 'config global' ? this.ctx.name : null;
+          return;
+        }
+        const e = depth === 1 ? /^edit (.+?)\s*$/.exec(line) : null;
+        if (e) {
+          scope = e[1]!.replace(/^"|"$/g, '');
+          return;
+        }
+        if (line.startsWith('config ')) depth++;
+        if (depth !== 2 || scope !== this.ctx.name) return;
+      }
+      const m = /^config (.+?)\s*$/.exec(line);
+      if (!m) return;
+      const path = m[1]!
+        .replace(/\s+"[^"]*".*$/, '')
+        .replace(/^(system replacemsg|vpn certificate|firewall internet-service)\b.*$/, '$1');
+      if (written.has(path) || seen.has(path)) return;
+      seen.add(path);
+      // The end of the section: the next line "end" at the start.
+      let last = n;
+      while (last + 1 < lines.length && lines[last + 1] !== 'end') last++;
+      this.item(
+        'other',
+        `section:${path}`,
+        `config ${path}`,
+        [[n + 1, last + 2]],
+        [],
+        'unsupported',
+        [{ code: 'not-carried' }],
+      );
+    });
+    const others = this.model.contexts.filter((c) => c !== this.ctx).map((c) => c.name);
+    if (others.length)
+      this.item('other', 'vdom', this.ctx.name, [], [], 'unsupported', [
+        { code: 'vdom', names: others },
+      ]);
+    const features: [string, boolean][] = [
+      ['ha', this.model.features.includes('ha')],
+      ['fortiswitch', (this.model.managedSwitches?.length ?? 0) > 0],
+      ['fortiap', !!this.model.wireless],
+    ];
+    for (const [name, present] of features) {
+      if (!present || seen.has(name)) continue;
+      this.item('other', `feature:${name}`, name, [], [], 'unsupported', [{ code: 'not-carried' }]);
+    }
   }
 
   /** What the source does without a rule, when it is not to deny. */
@@ -1552,6 +2163,188 @@ class Converter {
     }
   }
 
+  // ---- the device itself (#71) --------------------------------------------------------
+
+  /** Admin access of FortiOS for the services of a rule; the rest is not admin access. */
+  private adminAccess(svc: ServiceSet): { access: string[]; other: boolean } {
+    const access = new Set<string>();
+    let other = svc.unknown.length > 0 || svc.opaque === true;
+    const has = (ranges: readonly (readonly [number, number])[], port: number) =>
+      ranges.some(([a, b]) => port >= a && port <= b);
+    for (const t of svc.tuples) {
+      const tcp = t.protocol === 6 || t.protocol === -1;
+      const udp = t.protocol === 17 || t.protocol === -1;
+      if (t.protocol === 1 || t.protocol === -1) access.add('ping');
+      if (tcp && has(t.dst, 443)) access.add('https');
+      if (tcp && has(t.dst, 22)) access.add('ssh');
+      if (tcp && has(t.dst, 80)) access.add('http');
+      if (udp && has(t.dst, 161)) access.add('snmp');
+      const known = [443, 22, 80, 161];
+      const width = t.dst.reduce((n, [a, b]) => n + (b - a + 1), 0);
+      if (
+        t.protocol === -1 ||
+        (t.protocol !== 1 && width > t.dst.filter(([a, b]) => a === b && known.includes(a)).length)
+      )
+        other = true;
+    }
+    return { access: [...access], other };
+  }
+
+  /**
+   * Adds admin access to interfaces (or to the interfaces of zones) of the FortiGate. A rule
+   * that opens everything opens only ping on a WAN: admin access from Internet is a choice.
+   */
+  private allow(
+    targets: readonly string[],
+    access: readonly string[],
+    everything: boolean,
+  ): string[] {
+    const names: string[] = [];
+    for (const t of targets) {
+      const zone = this.zones.find((z) => z.name === t);
+      const members = this.sdwanZones.has(t)
+        ? (this.zoneMembers(t) ?? []).flatMap((m) => {
+            const x = this.ifTarget.get(m);
+            return x ? [x] : [];
+          })
+        : undefined;
+      for (const n of zone ? zone.interfaces : (members ?? [t])) {
+        const i = this.fgtInterfaces.find((x) => x.name === n);
+        if (!i || (!i.ip && !i.mode)) continue;
+        const open = everything && i.role === 'wan' ? access.filter((a) => a === 'ping') : access;
+        if (open.length === 0) continue;
+        i.allowaccess = [...new Set([...(i.allowaccess ?? []), ...open])];
+        names.push(n);
+      }
+    }
+    return names;
+  }
+
+  private convertLocal() {
+    for (const { p, item } of this.localRules) {
+      const reasons = item.reasons.filter(
+        (r) => !['local-rule', 'egress-route', 'interface-any', 'nat-none'].includes(r.code),
+      );
+      item.reasons = reasons;
+      const action = ACCEPT.test(p.action) ? 'accept' : DENY.test(p.action) ? 'deny' : null;
+      if (!action) {
+        item.status = 'unsupported';
+        reasons.push({ code: 'object-type', names: [p.action] });
+        continue;
+      }
+      const S = this.addrSet(p.srcaddr, p.srcaddrNegate);
+      const scratch: ItemReason[] = [];
+      const side = this.side(p.srcintf, S, 'src', scratch);
+      if (side.empty) {
+        item.status = 'unsupported';
+        reasons.push(...scratch);
+        continue;
+      }
+      const srcaddr = this.mapAddresses(p.srcaddr, reasons);
+      const service = this.mapServices(p.service, reasons);
+      if (!srcaddr || !service) {
+        item.status = 'unsupported';
+        continue;
+      }
+      const intf = side.targets ?? ['any'];
+      const svc = this.svcSet(p.service);
+      const anyService = serviceCovers(svc, ANY_SERVICE);
+      const anySource = srcaddr.includes('all') && !p.srcaddrNegate;
+      const comments = `${this.host}: ${policyLabel(p)}${p.comments ? ` - ${p.comments}` : ''}`;
+      const add = (a: 'accept' | 'deny', from: string[], svcNames: string[]) => {
+        const id = this.localIn.length + 1;
+        this.localIn.push({
+          id,
+          intf,
+          srcaddr: from,
+          dstaddr: ['all'],
+          service: svcNames,
+          action: a,
+          ...(!p.enabled ? { disabled: true } : {}),
+          comments,
+        });
+        item.target.push(`local-in ${id}`);
+      };
+      if (action === 'deny') {
+        if (anyService && anySource) {
+          // What is not opened is closed on a FortiGate.
+          item.status = 'translated';
+          reasons.push({ code: 'local-in-deny' });
+        } else {
+          add('deny', srcaddr, service);
+          item.status = 'translated';
+          reasons.push({ code: 'local-in' });
+        }
+        continue;
+      }
+      const { access, other } = this.adminAccess(svc);
+      const open = anyService ? ['ping', 'https', 'ssh'] : access;
+      item.status = 'translated';
+      if (side.targets) {
+        const on = this.allow(side.targets, open, anyService && anySource);
+        if (open.length && on.length) {
+          reasons.push({ code: 'allowaccess', names: [open.join(' '), on.join(', ')] });
+          item.target.push(...on);
+        }
+      } else if (open.length) {
+        reasons.push({ code: 'local-any' });
+        item.status = 'review';
+      }
+      if (anyService || other) {
+        reasons.push(anyService ? { code: 'local-any' } : { code: 'local-any', names: p.service });
+        item.status = 'review';
+      }
+      // Only some sources: the others are kept out by a local-in policy after it.
+      if (!anySource && open.length) {
+        add('accept', srcaddr, service);
+        add('deny', ['all'], service);
+        reasons.push({ code: 'local-in' });
+      }
+      if (!p.enabled) reasons.push({ code: 'disabled' });
+    }
+  }
+
+  /** Central NAT (#71): the source NAT rules in their order, in central-snat-map. */
+  private convertCentral(): FgtCentralSnat[] {
+    const out: FgtCentralSnat[] = [];
+    const seen = new Set<Snat['rule']>();
+    for (const s of this.snats) {
+      if (seen.has(s.rule)) continue;
+      seen.add(s.rule);
+      const intf = (roots: Roots) => {
+        if (roots === null) return ['any'];
+        const t = this.targetsOf(roots);
+        return t.targets.length ? t.targets : null;
+      };
+      const srcintf = intf(s.ingress);
+      const dstintf = intf(s.egress);
+      const side = (names: string[], set: AddressSet) =>
+        names.length ? this.mapAddresses(names, []) : covers(set.ranges, ALL_IPS) ? ['all'] : null;
+      const orig = side(s.srcNames, s.src);
+      const dst = side(s.dstNames, s.dst);
+      if (!srcintf || !dstintf || !orig || !dst) {
+        s.item.status = 'review';
+        s.item.reasons.push({ code: 'central-snat' });
+        continue;
+      }
+      const id = out.length + 1;
+      out.push({
+        id,
+        srcintf,
+        dstintf,
+        origAddr: orig,
+        dstAddr: dst,
+        ...(s.pool === null ? {} : { nat: true }),
+        ...(s.pool ? { natippool: [s.pool] } : {}),
+        ...(!s.rule.enabled ? { disabled: true } : {}),
+        comments: `${this.host}: ${this.natLabel(s.rule)}`,
+      });
+      s.item.target.push(`central-snat ${id}`);
+      s.item.reasons.push({ code: 'central-snat', names: [String(id)] });
+    }
+    return out;
+  }
+
   // ---- routes and what comes later ---------------------------------------------------
 
   private convertRoutes() {
@@ -1559,8 +2352,36 @@ class Converter {
     this.ctx.routing.statics.forEach((r, n) => {
       if (r.kind !== 'route') return;
       const key = `route#${n + 1}`;
-      const label = `${r.dst.ip}/${r.dst.prefix}${r.gateway ? ` → ${r.gateway}` : ''}${r.device ? ` (${r.device})` : ''}`;
+      const label = `${r.dst.ip}/${r.dst.prefix}${r.gateway ? ` → ${r.gateway}` : ''}${r.device ? ` (${r.device})` : ''}${r.sdwanZones ? ` (${r.sdwanZones.join(', ')})` : ''}`;
       const reasons: ItemReason[] = [];
+      // Through SD-WAN: the zone of the member, or the zones of the source (FortiOS).
+      const root0 = r.device ? this.rootOf.get(r.device) : undefined;
+      const zone0 = root0 ? this.zoneOfRoot.get(root0) : undefined;
+      const zones =
+        r.sdwanZones?.filter((z) => this.sdwanZones.has(z)) ??
+        (zone0 && this.sdwanZones.has(zone0) ? [zone0] : undefined);
+      if (r.sdwanZones && !zones?.length) {
+        this.item('route', key, label, r.src, [], 'unsupported', [
+          { code: 'interface-skipped', names: r.sdwanZones },
+        ]);
+        return;
+      }
+      if (zones?.length && !r.blackhole) {
+        id++;
+        this.routes.push({
+          id,
+          dst: r.dst,
+          sdwanZone: zones,
+          ...(r.distance !== undefined ? { distance: r.distance } : {}),
+          ...(!r.enabled ? { disabled: true } : {}),
+          ...(r.name ? { comment: r.name } : {}),
+        });
+        this.item('route', key, label, r.src, [String(id)], 'translated', [
+          { code: 'sdwan', names: zones },
+          ...(!r.enabled ? [{ code: 'disabled' as const }] : []),
+        ]);
+        return;
+      }
       if (r.blackhole) {
         id++;
         this.routes.push({
@@ -1578,10 +2399,7 @@ class Converter {
       let root: string | undefined;
       if (r.device) {
         root = this.rootOf.get(r.device);
-        if (
-          (!root && this.tunnelNames.has(r.device)) ||
-          (root && this.byRoot.get(root)?.kind === 'tunnel')
-        ) {
+        if ((!root && this.tunnelNames.has(r.device)) || (root && this.deadTunnel(root))) {
           this.item('route', key, label, r.src, [], 'unsupported', [
             { code: 'vpn', names: [r.device] },
           ]);
@@ -1617,36 +2435,13 @@ class Converter {
       this.item('route', key, label, r.src, [String(id)], 'translated', reasons);
     });
   }
-
-  /** What part 9 will carry: VPNs, dynamic routing, policy routes. */
-  private part9() {
-    for (const t of this.ctx.ipsec) {
-      this.item('vpn', `vpn:${t.name}`, t.name, t.src, [], 'unsupported', [{ code: 'vpn' }]);
-    }
-    const routing = this.ctx.routing;
-    if (routing.bgp)
-      this.item('routing', 'bgp', 'BGP', routing.bgp.src, [], 'unsupported', [
-        { code: 'dynamic-routing' },
-      ]);
-    if (routing.ospf.length > 0)
-      this.item(
-        'routing',
-        'ospf',
-        'OSPF',
-        routing.ospf.flatMap((o) => o.src),
-        [],
-        'unsupported',
-        [{ code: 'dynamic-routing' }],
-      );
-    routing.policyRoutes.forEach((pr, n) =>
-      this.item('routing', `pbr#${n + 1}`, pr.id ?? `#${n + 1}`, pr.src, [], 'unsupported', [
-        { code: 'policy-route' },
-      ]),
-    );
-  }
 }
 
 /** Converts a firewall to a FortiGate with the choices of the plan. */
-export function convertToFortigate(model: DeviceModel, plan: MigrationPlan): ConversionResult {
-  return new Converter(model, plan).run();
+export function convertToFortigate(
+  model: DeviceModel,
+  plan: MigrationPlan,
+  sourceText?: string,
+): ConversionResult {
+  return new Converter(model, plan, sourceText).run();
 }

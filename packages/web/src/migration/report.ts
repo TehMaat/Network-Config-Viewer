@@ -24,7 +24,14 @@ export const STATUS_COLOR: Record<ItemStatus, string> = {
 };
 
 /** Codes whose text puts the names in itself; the others are followed by them. */
-const NAMES_IN_TEXT = new Set(['renamed']);
+const NAMES_IN_TEXT = new Set([
+  'renamed',
+  'allowaccess',
+  'ospf-area',
+  'ospf-interface',
+  'sdwan-member',
+  'vpn-selectors',
+]);
 
 export function reasonText(r: ItemReason, t: TFunction): string {
   const names = r.names?.filter(Boolean) ?? [];

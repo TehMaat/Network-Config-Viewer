@@ -1,7 +1,8 @@
-// Verification of a conversion to FortiGate (#69): the generated configuration is read again
+// Verification of a conversion to FortiGate (#69, #71): the generated configuration is read again
 // as the app reads any FortiOS backup (every line understood, no name missing), then flows built
 // from every rule of the source go through the lookup of the source and of the FortiGate: same
-// decision and same NAT, or a difference that the report explains.
+// decision and same NAT, or a difference that the report explains. The flows of the tunnels go
+// through the tunnels of the FortiGate.
 
 import { analyzeText } from '../analyze';
 import { isCertain, lookupFirewall, type FirewallLookup } from '../analysis/firewall';
@@ -15,7 +16,7 @@ import {
   type ServiceSet,
 } from '../analysis/sets';
 import { buildModel, modelHints } from '../drivers';
-import { intToIp, ipToInt, prefixBounds } from '../model/ip';
+import { intToIp, ipToInt, parsePrefix, prefixBounds, prefixContains } from '../model/ip';
 import type { DeviceModel, FirewallPolicy, LogicalContext } from '../model/types';
 import { splitLines } from '../text';
 import {
@@ -100,7 +101,12 @@ export function rereadConversion(result: ConversionResult): {
     const ctx = model.contexts[0]!;
     const ports = new Set(result.target.ports.map((p) => p.name));
     const interfaces = new Set([...model.interfaces.map((i) => i.name), ...ports]);
-    const intfs = new Set([...interfaces, ...ctx.zones.map((z) => z.name), 'any']);
+    const intfs = new Set([
+      ...interfaces,
+      ...ctx.zones.map((z) => z.name),
+      ...(ctx.sdwan?.enabled ? ['virtual-wan-link', ...ctx.sdwan.zones.map((z) => z.name)] : []),
+      'any',
+    ]);
     const addresses = new Set([
       ...ctx.addresses.map((a) => a.name),
       ...ctx.addressGroups.map((g) => g.name),
@@ -136,6 +142,65 @@ export function rereadConversion(result: ConversionResult): {
     ctx.routing.statics.forEach((r, n) => {
       if (r.device) check(`route ${n + 1}`, [r.device], interfaces);
     });
+    const tunnelNames = new Set(ctx.ipsec.map((t) => t.name));
+    for (const t of ctx.ipsec) {
+      if (t.interface) check(`phase1 ${t.name}`, [t.interface], interfaces);
+      // A tunnel is an interface of the same name.
+      check(`phase1 ${t.name}`, [t.name], interfaces);
+    }
+    for (const t of model.interfaces)
+      if (t.kind === 'tunnel') check(`interface ${t.name}`, [t.name], tunnelNames);
+    for (const r of ctx.natRules ?? []) {
+      const where = r.name ?? 'central-snat';
+      check(where, r.ingressInterfaces ?? [], intfs);
+      check(where, r.egressInterfaces ?? [], intfs);
+      check(where, [...r.originalSource.names, ...(r.originalDestination?.names ?? [])], addresses);
+      if (r.translatedSource && !r.translatedSource.interface)
+        check(where, r.translatedSource.names, pools);
+    }
+    const prefixLists = new Set(ctx.routing.prefixLists.map((l) => l.name));
+    const bgp = ctx.routing.bgp;
+    if (bgp) {
+      for (const n of [...bgp.neighbors, ...bgp.groups]) {
+        const where = `bgp ${n.address}`;
+        check(
+          where,
+          [n.interface, n.updateSource].filter((x): x is string => !!x),
+          interfaces,
+        );
+        check(
+          where,
+          [n.prefixListIn, n.prefixListOut].filter((x): x is string => !!x),
+          prefixLists,
+        );
+      }
+    }
+    for (const o of ctx.routing.ospf) {
+      check('ospf', o.passive, interfaces);
+      check(
+        'ospf',
+        o.interfaces.map((i) => i.name),
+        interfaces,
+      );
+    }
+    ctx.routing.policyRoutes.forEach((r) => {
+      const where = `router policy ${r.id ?? ''}`.trim();
+      check(where, [...r.inputDevices, ...(r.outputDevice ? [r.outputDevice] : [])], interfaces);
+      check(
+        where,
+        [...r.srcaddr, ...r.dstaddr].filter((x) => !x.includes('/')),
+        addresses,
+      );
+    });
+    if (ctx.sdwan) {
+      check(
+        'sdwan',
+        ctx.sdwan.members.map((m) => m.interface),
+        interfaces,
+      );
+      for (const r of ctx.sdwan.rules)
+        check(`sdwan ${r.id}`, [...r.srcaddr, ...r.dstaddr], addresses);
+    }
   }
   return {
     model,
@@ -289,10 +354,32 @@ export function verifyConversion(
       if (i.kind === 'policy' || i.kind === 'nat') items.set(i.source, i);
     const l3Of = new Map<string, string>();
     for (const i of result.interfaces) for (const a of i.aliases) l3Of.set(a, i.l3);
+    // The tunnels that did not go to the FortiGate: a difference through them is explained.
+    const carried = new Set(result.tunnels.map((t) => t.source));
     const tunnels = new Set(
+      result.interfaces
+        .filter((i) => i.kind === 'tunnel' && !(i.ipsec && carried.has(i.ipsec)))
+        .flatMap((i) => i.aliases),
+    );
+    for (const t of ctx.ipsec) if (!carried.has(t.name)) tunnels.add(t.name);
+    const allTunnels = new Set(
       result.interfaces.filter((i) => i.kind === 'tunnel').flatMap((i) => i.aliases),
     );
-    for (const t of ctx.ipsec) tunnels.add(t.name);
+    // A flow from behind the peer of a tunnel without an interface of its own (crypto map)
+    // comes in from the tunnel on the FortiGate.
+    const remoteTunnel = (ingress: string | undefined, source: string) => {
+      const ip = ipToInt(source);
+      if (!ingress || ip === null) return undefined;
+      return result.tunnels.find(
+        (t) =>
+          t.policyBased &&
+          t.local === ingress &&
+          t.remote.some((r) => {
+            const p = parsePrefix(r);
+            return p !== null && prefixContains(p, ip);
+          }),
+      )?.target;
+    };
     const specs: ProbeSpec[] = [];
     const seen = new Set<string>();
     const push = (item: string, flow: Flow) => {
@@ -307,7 +394,7 @@ export function verifyConversion(
         const zone = ctx.zones.find((z) => z.name === n);
         for (const m of zone ? zone.interfaces : [n]) {
           const l3 = l3Of.get(m);
-          if (l3 && !out.includes(l3) && !tunnels.has(m)) out.push(l3);
+          if (l3 && !out.includes(l3) && !allTunnels.has(m)) out.push(l3);
         }
       }
       return out;
@@ -377,11 +464,19 @@ export function verifyConversion(
     for (const spec of specs) {
       const s = lookupFirewall(source, ctx.name, spec.flow);
       const ingress = s.ingress.interfaces[0];
-      const mapped = ingress ? result.interfaceMap[ingress] : undefined;
+      const mapped = ingress
+        ? (remoteTunnel(ingress, spec.flow.source) ?? result.interfaceMap[ingress])
+        : undefined;
       const targetFlow: Flow = { ...spec.flow };
       delete targetFlow.ingress;
       if (mapped) targetFlow.ingress = mapped;
-      const t = lookupFirewall(model, 'root', targetFlow);
+      let t = lookupFirewall(model, 'root', targetFlow);
+      // SD-WAN on the FortiGate may choose among its members: the member the source goes
+      // out of, when it is one of them (a gateway group with its tiers, #71).
+      const out0 = s.egress.interfaces.length === 1 ? s.egress.interfaces[0] : undefined;
+      const outMapped = out0 ? result.interfaceMap[out0] : undefined;
+      if (outMapped && t.egress.interfaces.length > 1 && t.egress.interfaces.includes(outMapped))
+        t = lookupFirewall(model, 'root', { ...targetFlow, egress: outMapped });
       const a = side(s, source, labelOf);
       const b = side(t, model, targetLabel);
       // A port the NAT leaves as it was is not a change.

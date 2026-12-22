@@ -1,4 +1,232 @@
 {
+  "FGT-BR1": {
+    "os": "fortios",
+    "interfaces": {
+      "wan1": "wan1",
+      "wan2": "wan2",
+      "internal": "port1",
+      "VL20-VOICE": "VL20-VOICE",
+      "VL99-MGMT": "VL99-MGMT",
+      "HUB-WAN1": "HUB-WAN1",
+      "HUB-WAN2": "HUB-WAN2"
+    },
+    "items": {
+      "interface": {
+        "translated": 7
+      },
+      "zone": {
+        "translated": 1
+      },
+      "address": {
+        "translated": 10
+      },
+      "address-group": {
+        "translated": 2
+      },
+      "policy": {
+        "review": 1,
+        "translated": 3
+      },
+      "route": {
+        "translated": 1
+      },
+      "vpn": {
+        "review": 2
+      },
+      "routing": {
+        "translated": 10,
+        "review": 1
+      }
+    },
+    "policies": 4,
+    "vips": [],
+    "pools": [],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 7,
+      "same": 2,
+      "different": 0,
+      "expected": 1,
+      "unknown": 4
+    }
+  },
+  "FGT-BR2": {
+    "os": "fortios",
+    "interfaces": {
+      "wan1": "wan1",
+      "wan2": "wan2",
+      "dmz": "dmz",
+      "internal": "port1",
+      "VL20-VOICE": "VL20-VOICE",
+      "VL99-MGMT": "VL99-MGMT",
+      "HUB-WAN1": "HUB-WAN1",
+      "HUB-WAN2": "HUB-WAN2"
+    },
+    "items": {
+      "interface": {
+        "translated": 8
+      },
+      "zone": {
+        "translated": 1
+      },
+      "address": {
+        "translated": 10
+      },
+      "address-group": {
+        "translated": 2
+      },
+      "policy": {
+        "review": 1,
+        "translated": 3
+      },
+      "route": {
+        "translated": 1
+      },
+      "vpn": {
+        "review": 2
+      },
+      "routing": {
+        "translated": 10,
+        "review": 1
+      }
+    },
+    "policies": 4,
+    "vips": [],
+    "pools": [],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 7,
+      "same": 2,
+      "different": 0,
+      "expected": 1,
+      "unknown": 4
+    }
+  },
+  "FGT-CAMPUS": {
+    "os": "fortios",
+    "interfaces": {
+      "wan1": "wan1",
+      "wan2": "wan2",
+      "fortilink": "x1",
+      "VL10-DATA": "VL10-DATA",
+      "VL20-VOICE": "VL20-VOICE",
+      "VL60-AP": "VL60-AP",
+      "VL70-WIFI-CORP": "VL70-WIFI-CORP",
+      "VL71-WIFI-GUEST": "VL71-WIFI-GUEST",
+      "VL99-MGMT": "VL99-MGMT",
+      "HUB-WAN1": "HUB-WAN1"
+    },
+    "items": {
+      "interface": {
+        "translated": 10
+      },
+      "address": {
+        "translated": 10
+      },
+      "address-group": {
+        "translated": 2
+      },
+      "policy": {
+        "review": 2,
+        "translated": 1
+      },
+      "route": {
+        "translated": 1
+      },
+      "vpn": {
+        "review": 1
+      },
+      "routing": {
+        "translated": 2
+      },
+      "other": {
+        "unsupported": 2
+      }
+    },
+    "policies": 3,
+    "vips": [],
+    "pools": [],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 5,
+      "same": 3,
+      "different": 0,
+      "expected": 2,
+      "unknown": 0
+    }
+  },
+  "FGT-DC": {
+    "os": "fortios",
+    "interfaces": {
+      "mgmt": "mgmt"
+    },
+    "items": {
+      "interface": {
+        "translated": 1
+      },
+      "route": {
+        "translated": 1
+      },
+      "other": {
+        "unsupported": 1
+      }
+    },
+    "policies": 0,
+    "vips": [],
+    "pools": [],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 0,
+      "same": 0,
+      "different": 0,
+      "expected": 0,
+      "unknown": 0
+    }
+  },
+  "FGT-HQ": {
+    "os": "fortios",
+    "interfaces": {
+      "mgmt": "mgmt"
+    },
+    "items": {
+      "interface": {
+        "translated": 1,
+        "skipped": 2
+      },
+      "route": {
+        "translated": 1
+      },
+      "other": {
+        "unsupported": 2
+      }
+    },
+    "policies": 0,
+    "vips": [],
+    "pools": [],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 0,
+      "same": 0,
+      "different": 0,
+      "expected": 0,
+      "unknown": 0
+    }
+  },
   "FW-BR4": {
     "os": "asa",
     "interfaces": {
@@ -7,7 +235,8 @@
       "GigabitEthernet1/2.10": "inside",
       "GigabitEthernet1/2.20": "guest",
       "GigabitEthernet1/3": "dmz",
-      "Management1/1": "mgmt"
+      "Management1/1": "mgmt",
+      "OUTSIDE_MAP 10": "OUTSIDE_MAP-10"
     },
     "items": {
       "interface": {
@@ -30,17 +259,16 @@
         "translated": 4
       },
       "policy": {
-        "translated": 20,
-        "unsupported": 1
+        "translated": 21
       },
       "nat": {
         "translated": 5
       },
       "route": {
-        "translated": 2
+        "translated": 3
       },
       "vpn": {
-        "unsupported": 1
+        "review": 1
       }
     },
     "policies": 35,
@@ -72,7 +300,8 @@
       "bond1": "bond1",
       "eth3": "port2",
       "eth4": "port3",
-      "Mgmt": "mgmt"
+      "Mgmt": "mgmt",
+      "VPN-SEDE FGT-HQ": "VPN-SEDE-FGT-HQ"
     },
     "items": {
       "interface": {
@@ -92,18 +321,16 @@
         "translated": 1
       },
       "policy": {
-        "unsupported": 2,
-        "review": 3,
-        "translated": 7
+        "translated": 12
       },
       "nat": {
         "translated": 4
       },
       "route": {
-        "translated": 3
+        "translated": 4
       },
       "vpn": {
-        "unsupported": 1
+        "review": 1
       }
     },
     "policies": 17,
@@ -134,7 +361,8 @@
       "Port3": "port3",
       "Port4": "port4",
       "Port1.20": "vlan20",
-      "LAG-DMZ": "LAG-DMZ"
+      "LAG-DMZ": "LAG-DMZ",
+      "VPN-SEDE": "VPN-SEDE"
     },
     "items": {
       "interface": {
@@ -142,8 +370,7 @@
         "skipped": 1
       },
       "zone": {
-        "translated": 4,
-        "unsupported": 1
+        "translated": 5
       },
       "address": {
         "translated": 9
@@ -158,21 +385,20 @@
         "translated": 1
       },
       "policy": {
-        "unsupported": 4,
-        "translated": 6,
+        "translated": 10,
         "review": 1
       },
       "nat": {
         "translated": 4
       },
       "route": {
-        "translated": 2
+        "translated": 3
       },
       "vpn": {
-        "unsupported": 1
+        "review": 1
       }
     },
-    "policies": 9,
+    "policies": 11,
     "vips": [
       "VIP-DNAT-web: 192.0.2.83 → 10.26.30.10"
     ],
@@ -185,9 +411,9 @@
     },
     "verification": {
       "total": 11,
-      "same": 9,
+      "same": 11,
       "different": 0,
-      "expected": 2,
+      "expected": 0,
       "unknown": 0
     }
   },
@@ -195,6 +421,7 @@
     "os": "junos",
     "interfaces": {
       "ge-0/0/0": "wan1",
+      "st0.0": "VPN-SEDE",
       "ge-0/0/1": "port1",
       "ge-0/0/2.20": "vlan20",
       "ae0": "ae0",
@@ -206,13 +433,12 @@
     },
     "items": {
       "interface": {
-        "translated": 9,
-        "unsupported": 1,
-        "skipped": 1
+        "translated": 10,
+        "skipped": 1,
+        "unsupported": 1
       },
       "zone": {
-        "translated": 4,
-        "unsupported": 1
+        "translated": 5
       },
       "address": {
         "translated": 11
@@ -224,25 +450,22 @@
         "translated": 5
       },
       "policy": {
-        "translated": 7,
-        "unsupported": 3,
-        "review": 1
+        "translated": 11
       },
       "nat": {
         "translated": 4
       },
       "route": {
-        "translated": 2,
-        "unsupported": 1
+        "translated": 3
       },
       "vpn": {
-        "unsupported": 1
+        "review": 1
       },
       "routing": {
-        "unsupported": 1
+        "translated": 3
       }
     },
-    "policies": 9,
+    "policies": 12,
     "vips": [
       "VIP-STATIC-DA-INTERNET-STATIC-FTP: 192.0.2.100 → 10.27.30.20",
       "VIP-DNAT-DA-INTERNET-DNAT-WEB: 192.0.2.99 → 10.27.30.10"
@@ -256,10 +479,10 @@
     },
     "verification": {
       "total": 16,
-      "same": 12,
+      "same": 14,
       "different": 0,
-      "expected": 4,
-      "unknown": 0
+      "expected": 0,
+      "unknown": 2
     }
   },
   "fw-br8": {
@@ -271,7 +494,8 @@
       "igb2": "port2",
       "igb3": "port3",
       "igb0": "wan1",
-      "igb4": "port4"
+      "igb4": "port4",
+      "VPN-SEDE": "VPN-SEDE"
     },
     "items": {
       "interface": {
@@ -279,9 +503,8 @@
         "skipped": 1
       },
       "zone": {
-        "translated": 5,
-        "skipped": 1,
-        "unsupported": 1
+        "translated": 6,
+        "skipped": 1
       },
       "address": {
         "translated": 15
@@ -290,23 +513,22 @@
         "translated": 2
       },
       "service": {
-        "translated": 8
+        "translated": 10
       },
       "policy": {
-        "unsupported": 3,
-        "translated": 13
+        "translated": 16
       },
       "nat": {
         "translated": 7
       },
       "route": {
-        "translated": 2
+        "translated": 3
       },
       "vpn": {
-        "unsupported": 1
+        "review": 1
       }
     },
-    "policies": 18,
+    "policies": 20,
     "vips": [
       "VIP-10.28.30.20: 192.0.2.116 → 10.28.30.20",
       "VIP-10.28.30.10: 192.0.2.115 → 10.28.30.10"
@@ -321,9 +543,9 @@
     },
     "verification": {
       "total": 20,
-      "same": 17,
+      "same": 20,
       "different": 0,
-      "expected": 3,
+      "expected": 0,
       "unknown": 0
     }
   },
@@ -333,7 +555,8 @@
       "igc1": "port1",
       "vlan01": "OSPITI",
       "igc0": "wan1",
-      "igc2": "dmz"
+      "igc2": "dmz",
+      "VPN-SEDE": "VPN-SEDE"
     },
     "items": {
       "interface": {
@@ -341,9 +564,8 @@
         "skipped": 1
       },
       "zone": {
-        "translated": 5,
-        "skipped": 1,
-        "unsupported": 1
+        "translated": 6,
+        "skipped": 1
       },
       "address": {
         "translated": 11,
@@ -353,24 +575,24 @@
         "translated": 2
       },
       "service": {
-        "translated": 7
+        "translated": 8
       },
       "policy": {
-        "unsupported": 3,
-        "translated": 9,
+        "translated": 11,
+        "unsupported": 1,
         "review": 1
       },
       "nat": {
         "translated": 4
       },
       "route": {
-        "translated": 2
+        "translated": 3
       },
       "vpn": {
-        "unsupported": 1
+        "review": 1
       }
     },
-    "policies": 16,
+    "policies": 17,
     "vips": [
       "VIP-10.29.30.10: 192.0.2.130 → 10.29.30.10"
     ],
@@ -381,9 +603,9 @@
     },
     "verification": {
       "total": 17,
-      "same": 12,
+      "same": 14,
       "different": 0,
-      "expected": 3,
+      "expected": 1,
       "unknown": 2
     }
   },
@@ -394,46 +616,45 @@
       "Default": "port1",
       "Ospiti": "Ospiti",
       "Server": "Server",
-      "Gestione": "Gestione"
+      "Gestione": "Gestione",
+      "VPN-SEDE": "VPN-SEDE"
     },
     "items": {
       "interface": {
-        "translated": 5,
-        "skipped": 4,
-        "unsupported": 1
+        "translated": 6,
+        "skipped": 4
       },
       "zone": {
-        "translated": 4,
-        "unsupported": 3
+        "translated": 5,
+        "unsupported": 2
       },
       "address": {
-        "translated": 4
+        "translated": 5
       },
       "address-group": {
         "translated": 3
       },
       "service": {
-        "translated": 6
+        "translated": 8
       },
       "service-group": {
         "translated": 1
       },
       "policy": {
-        "translated": 22,
-        "unsupported": 18
+        "translated": 36,
+        "review": 4
       },
       "nat": {
         "translated": 2
       },
       "route": {
-        "translated": 3,
-        "unsupported": 1
+        "translated": 4
       },
       "vpn": {
-        "unsupported": 1
+        "review": 1
       }
     },
-    "policies": 22,
+    "policies": 33,
     "vips": [
       "VIP-Web-pubblico: 192.0.2.162 → 10.32.30.10"
     ],
@@ -444,9 +665,9 @@
     },
     "verification": {
       "total": 26,
-      "same": 24,
+      "same": 26,
       "different": 0,
-      "expected": 2,
+      "expected": 0,
       "unknown": 0
     }
   },
@@ -467,21 +688,20 @@
         "translated": 3
       },
       "address": {
-        "translated": 7
+        "translated": 8
       },
       "address-group": {
         "translated": 2
       },
       "service": {
-        "translated": 5
+        "translated": 8
       },
       "service-group": {
         "translated": 1
       },
       "policy": {
-        "translated": 14,
-        "unsupported": 9,
-        "review": 1
+        "translated": 21,
+        "review": 3
       },
       "nat": {
         "translated": 2

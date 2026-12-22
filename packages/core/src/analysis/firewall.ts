@@ -438,7 +438,9 @@ function evaluatePolicy(
       names: [...policy.internetService],
     });
   } else {
-    const matchVip = policy.matchVip === true && policy.action === 'deny';
+    // Central NAT: the policies see the destination after the VIP (#71).
+    const matchVip =
+      ctx.centralNat === true || (policy.matchVip === true && policy.action === 'deny');
     checks.push(
       addressCheck(
         'dstaddr',
@@ -684,6 +686,9 @@ function natSideHas(
 /** The first address of a side: the base of a one to one translation. */
 function natSideBase(side: NatSide | undefined, ctx: LogicalContext): number | null {
   if (!side || side.names.length === 0) return null;
+  // FortiOS central NAT: an IP pool.
+  const pool = ctx.ippools.find((p) => p.name === side.names[0]);
+  if (pool?.startip) return ipToInt(pool.startip);
   const a = resolveAddress(side.names[0]!, ctx).addresses[0];
   if (a?.subnet) return ipToInt(a.subnet.ip);
   if (a?.range) return ipToInt(a.range.start);
@@ -949,7 +954,8 @@ export function lookupFirewall(
     verdict: verdictOf(partial.decision),
     ...partial,
   });
-  if (ctx.centralNat) notes.push({ code: 'central-nat' });
+  // Central NAT without its table read cannot be judged.
+  if (ctx.centralNat && !ctx.natRules?.length) notes.push({ code: 'central-nat' });
 
   // 1. The interface the flow comes in from.
   let ingress: InterfaceChoice;

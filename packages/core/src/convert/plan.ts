@@ -63,6 +63,7 @@ function cleanPlan(plan: MigrationPlan): MigrationPlan {
     target,
     interfaces,
     skip: { policies: [...new Set(plan.skip.policies)], objects: [...new Set(plan.skip.objects)] },
+    ...(plan.options?.centralNat ? { options: { centralNat: true } } : {}),
   };
 }
 

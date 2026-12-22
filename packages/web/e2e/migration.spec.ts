@@ -114,3 +114,54 @@ test('keeps the choices in the example client and saves a proposed version', asy
     'attuale',
   );
 });
+
+test('refreshes a FortiGate one VDOM at a time, with central NAT and the FortiManager scripts', async ({
+  page,
+}) => {
+  await openApp(page);
+  await loadFiles(page, [samplePath('fortigate/fgt-hq-100f-fortios-7.2-vdom.conf')], 1);
+  await openMigration(page);
+  await page.getByTestId('migration-context').click();
+  await page.getByRole('option', { name: 'OFFICE', exact: true }).click();
+  await page.getByTestId('migration-model').click();
+  await page.getByRole('option', { name: 'FortiGate 200F', exact: true }).click();
+  await expect(page.getByTestId('migration-count-translated')).toContainText('Tradotto');
+
+  // The tunnels are carried, with a placeholder for the key; what is not carried is listed.
+  await page.getByTestId('migration-section').getByText('Elementi').click();
+  const rows = page.locator('[data-testid="row-migration-items"]');
+  await page.getByTestId('migration-kind-filter').click();
+  await page.getByRole('option', { name: 'VPN', exact: true }).click();
+  await expect(rows.filter({ hasText: 'VPN-DC' }).first()).toContainText('CHANGE-ME');
+  await page.getByTestId('migration-kind-filter').click();
+  await page.getByRole('option', { name: 'Altro', exact: true }).click();
+  await expect(rows.filter({ hasText: 'Le VDOM si convertono una alla volta' })).toContainText(
+    'root, DMZ',
+  );
+
+  // Central NAT: the source NAT in its own table.
+  await page.getByTestId('migration-central-nat').click();
+  await page.getByTestId('migration-section').getByText('Configurazione').click();
+  const config = page.getByTestId('migration-config');
+  await expect(config).toContainText('set central-nat enable');
+  await expect(config).toContainText('config firewall central-snat-map');
+  await expect(config).toContainText('set psksecret "CHANGE-ME"');
+
+  // The scripts of FortiManager: the policies apart from the device.
+  const output = page.getByTestId('migration-output');
+  await output.getByText('FortiManager: Policy Package').click();
+  await expect(config).toContainText('config firewall policy');
+  await expect(config).not.toContainText('config system interface');
+  const script = page.waitForEvent('download');
+  await page.getByTestId('migration-download').click();
+  expect((await script).suggestedFilename()).toMatch(/-fmg-policy-package\.txt$/);
+  await output.getByText('FortiManager: Device Database').click();
+  await expect(config).toContainText('config vpn ipsec phase1-interface');
+  await expect(config).not.toContainText('config firewall policy');
+
+  // The verification follows central NAT and the tunnels.
+  await page.getByTestId('migration-section').getByText('Verifica').click();
+  await page.getByTestId('migration-verify').click();
+  await expect(page.getByTestId('migration-reread')).toContainText('nessun nome mancante');
+  await expect(page.getByTestId('migration-verify-summary')).toContainText(', 0 diversi,');
+});

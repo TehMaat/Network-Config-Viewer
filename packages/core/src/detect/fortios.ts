@@ -5,6 +5,8 @@ import { detected, findLine, firstNonEmpty, unquote } from './util';
 const HEADER =
   /^#config-version=([A-Za-z0-9]+)-(\d+\.\d+\.\d+)-FW-build(\d+)-(\d{6})(?::(.*))?\s*$/;
 const STATEMENT = /^\s*(config|edit|set|unset|next|end)\b/;
+/** A variable of a CLI template of FortiManager in a "set": set ip $(lan_ip) 255.255.255.0. */
+export const TEMPLATE_VARIABLE = /^\s*(set|edit)\s.*\$\([A-Za-z_][\w-]*\)/;
 
 /** Detects a FortiOS configuration from its "#config-version" header (backup files). */
 export function detectFortiosHeader(lines: string[]): Detection | null {
@@ -68,6 +70,12 @@ export function detectFortiosSyntax(lines: string[]): Detection | null {
   // A FortiSwitch has its ports in "config switch physical-port" (#41).
   const ports = findLine(lines, /^config switch physical-port\s*$/, 0, limit);
   if (ports) result.os = detected('fortiswitchos', 'fortios.syntax', ports.index, lines);
+  // A CLI template of FortiManager: FortiOS with variables "$(name)" for each device (#71).
+  const variable = findLine(lines, TEMPLATE_VARIABLE, 0, limit);
+  if (variable && !ports) {
+    result.os = detected('fortios', 'fortios.fmg-template', variable.index, lines);
+    result.template = detected(true, 'fortios.fmg-template', variable.index, lines);
+  }
   const hostname = findHostname(lines);
   if (hostname) result.hostname = hostname;
   return result;

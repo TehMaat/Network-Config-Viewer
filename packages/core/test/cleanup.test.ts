@@ -256,13 +256,13 @@ describe('Cleanup of FortiGate policies', () => {
   });
 
   it('finds the uses of objects also in sections the driver does not read', () => {
-    const { model, lines } = fortios(`${OBJECTS}config firewall local-in-policy
+    const { model, lines } = fortios(`${OBJECTS}config firewall shaping-policy
     edit 1
-        set intf "wan1"
+        set srcintf "port1"
+        set dstintf "wan1"
         set srcaddr "NON-USATO"
         set dstaddr "all"
         set service "ALL"
-        set schedule "always"
     next
 end
 `);

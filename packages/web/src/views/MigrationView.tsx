@@ -35,6 +35,7 @@ import {
 import {
   convertToFortigate,
   FORTIOS_VERSIONS,
+  fortimanagerScripts,
   fortigateTypes,
   ITEM_STATUSES,
   policyKey,
@@ -86,13 +87,19 @@ const CUSTOM = '__custom__';
 const CLEANUP_CODES = new Set(['policy-shadowed', 'policy-redundant', 'object-unused']);
 
 type Section = 'interfaces' | 'items' | 'config' | 'verify';
+/** What the configuration section shows: the FortiGate, or the scripts of FortiManager (#71). */
+type Output = 'fortios' | 'policyPackage' | 'deviceDatabase';
+const OUTPUTS: readonly Output[] = ['fortios', 'policyPackage', 'deviceDatabase'];
 
 export function MigrationView({
   model,
+  text,
   cleanup,
   migration,
 }: {
   model: DeviceModel;
+  /** The text of the source: what a FortiGate has and is not carried (#71). */
+  text?: string;
   cleanup: CleanupReport | null;
   migration: MigrationProps;
 }) {
@@ -100,6 +107,7 @@ export function MigrationView({
   const { exportName } = useDeviceView();
   const { plan, onChange, saveState, onPropose } = migration;
   const [section, setSection] = useState<Section>('interfaces');
+  const [output, setOutput] = useState<Output>('fortios');
   const models = useMemo(
     () => fortigateTypes().map((m) => ({ value: m.key, label: m.name.replace(/^Fortinet /, '') })),
     [],
@@ -108,11 +116,12 @@ export function MigrationView({
   const [custom, setCustom] = useState(!plan.target.model && (plan.target.ports?.length ?? 0) > 0);
   const planKey = JSON.stringify(plan);
   const result = useMemo(
-    () => (hasTarget ? convertToFortigate(model, plan) : null),
+    () => (hasTarget ? convertToFortigate(model, plan, text) : null),
     // The plan by value: a new object with the same choices converts nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [model, planKey, hasTarget],
+    [model, planKey, hasTarget, text],
   );
+  const scripts = useMemo(() => (result ? fortimanagerScripts(result.config) : null), [result]);
   const context =
     model.contexts.find((c) => c.name === result?.source.context) ?? model.contexts[0]!;
 
@@ -239,6 +248,20 @@ export function MigrationView({
         }}
         data-testid="migration-hostname"
       />
+      <Tooltip multiline w={340} label={t('migration.centralNatHelp')}>
+        <Box>
+          <Switch
+            size="xs"
+            mb={6}
+            label={t('migration.centralNat')}
+            checked={plan.options?.centralNat === true}
+            onChange={(e) =>
+              change({ options: { ...plan.options, centralNat: e.currentTarget.checked } })
+            }
+            data-testid="migration-central-nat"
+          />
+        </Box>
+      </Tooltip>
       <Badge
         ml="auto"
         variant="light"
@@ -387,16 +410,35 @@ export function MigrationView({
             </Stack>
           )}
           {section === 'config' && (
-            <ConfigPreview
-              text={result.config}
-              fileName={`${result.target.hostname}.conf`}
-              {...(onPropose
-                ? {
-                    onPropose: (name: string, text: string) =>
-                      onPropose(name, text, model.hostname ?? result.source.hostname),
-                  }
-                : {})}
-            />
+            <Stack gap="xs">
+              <Group gap="xs">
+                <SegmentedControl
+                  size="xs"
+                  w="fit-content"
+                  value={output}
+                  onChange={(v) => setOutput(v as Output)}
+                  data={OUTPUTS.map((o) => ({ value: o, label: t(`migration.output.${o}`) }))}
+                  data-testid="migration-output"
+                />
+                <Text size="xs" c="dimmed" maw={560}>
+                  {t(`migration.outputHelp.${output}`)}
+                </Text>
+              </Group>
+              <ConfigPreview
+                text={output === 'fortios' ? result.config : scripts![output]}
+                fileName={
+                  output === 'fortios'
+                    ? `${result.target.hostname}.conf`
+                    : `${result.target.hostname}-${t(`migration.outputFile.${output}`)}.txt`
+                }
+                {...(onPropose && output === 'fortios'
+                  ? {
+                      onPropose: (name: string, text: string) =>
+                        onPropose(name, text, model.hostname ?? result.source.hostname),
+                    }
+                  : {})}
+              />
+            </Stack>
           )}
           {section === 'verify' && (
             <Stack gap="xs">

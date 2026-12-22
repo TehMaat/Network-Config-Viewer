@@ -3,7 +3,7 @@
 // and the services equal to a predefined one replaced by it.
 
 import { builtinAddresses, builtinServices } from '../drivers/fortios-builtins';
-import { ipToInt, prefixBounds } from '../model/ip';
+import { intToIp, ipToInt, prefixBounds } from '../model/ip';
 import type {
   AddressObject,
   LogicalContext,
@@ -396,6 +396,28 @@ export class ObjectBuilder {
     this.serviceMap.set(s.name, target);
     this.item('service', s.name, s.src, target, reasons);
     return target;
+  }
+
+  /**
+   * An address for a range of IPs that the source has no object for (the real addresses of a
+   * VIP with central NAT, #71), made once.
+   */
+  rangeAddress(lo: number, hi: number, comment: string): string {
+    const start = intToIp(lo);
+    const end = intToIp(hi);
+    const found = this.addresses.find(
+      (a) =>
+        (a.type === 'iprange' && a.start === start && a.end === end) ||
+        (lo === hi && a.type === 'ipmask' && a.subnet?.ip === start && a.subnet.prefix === 32),
+    );
+    if (found) return found.name;
+    const name = this.addressLikeName(lo === hi ? `h-${start}` : `r-${start}-${end}`);
+    this.addresses.push(
+      lo === hi
+        ? { name, type: 'ipmask', subnet: { ip: start, prefix: 32 }, comment }
+        : { name, type: 'iprange', start, end, comment },
+    );
+    return name;
   }
 
   /** A name for a VIP or an IP pool, unique among the addresses. */
