@@ -152,6 +152,8 @@ describe('Fronts from the NetBox devicetype-library (#43)', () => {
       // library.
       if (['gaia', 'sfos', 'junos', 'pfsense', 'opnsense', 'edgeos', 'unifi'].includes(m.os))
         continue;
+      // The library data has only the series the app reads: not the Aruba switches (#64).
+      if (m.unread) continue;
       const generic = /\//.test(m.model ?? '');
       expect(!!deviceType(m.model), `${hostname} ${m.model}`).toBe(!generic);
     }

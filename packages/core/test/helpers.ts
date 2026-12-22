@@ -6,6 +6,7 @@ import {
   assignPolicyParts,
   assignShows,
   buildModel,
+  buildPlaceholderModel,
   combineCheckpoint,
   readCheckpointPart,
   readUnifiBackup,
@@ -148,7 +149,9 @@ export function sampleClient(): CorrelationInput[] {
     const analysis = analyzeText(text);
     const lines = splitLines(text);
     if (analysis.detection.kind.value === 'config') {
-      const model = buildModel(lines, analysis.tree, modelHints(analysis.detection));
+      const hints = modelHints(analysis.detection);
+      // A system without a reader is on the map with its name only (#64).
+      const model = buildModel(lines, analysis.tree, hints) ?? buildPlaceholderModel(lines, hints);
       if (model?.hostname) {
         configs.push({
           id: rel,
@@ -156,7 +159,9 @@ export function sampleClient(): CorrelationInput[] {
           input: { hostname: model.hostname, file: rel, model },
         });
       }
-    } else if (analysis.detection.kind.value === 'show') {
+    }
+    // A session log with the configuration is also a file of shows (#66).
+    if (analysis.detection.kind.value === 'show' || analysis.detection.configLines) {
       const show = readShowFile(lines);
       shows.push({
         id: rel,

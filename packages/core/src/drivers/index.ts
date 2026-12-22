@@ -1,6 +1,7 @@
-import type { Detection, FileKind, OsId } from '../detect/types';
-import type { DeviceModel } from '../model/types';
+import { vendorOf, type Detection, type FileKind, type OsId } from '../detect/types';
+import type { DeviceModel, StackMember } from '../model/types';
 import type { SyntaxTree } from '../syntax/types';
+import { maskLines } from '../detect/util';
 import { buildAsaModel } from './asa';
 import { buildCiscoModel } from './cisco';
 import { buildEdgeosModel } from './edgeos';
@@ -68,6 +69,8 @@ export interface ModelHints {
   hostname?: string;
   /** The id of the file, for drivers that point to characters of it (Sophos). */
   file?: string;
+  /** The lines of the configuration in a session log with other commands (#66). */
+  configLines?: [number, number];
 }
 
 export function modelHints(detection: Detection): ModelHints {
@@ -77,6 +80,7 @@ export function modelHints(detection: Detection): ModelHints {
     ...(detection.version ? { version: detection.version.value } : {}),
     ...(detection.model ? { model: detection.model.value } : {}),
     ...(detection.hostname ? { hostname: detection.hostname.value } : {}),
+    ...(detection.configLines ? { configLines: detection.configLines } : {}),
   };
 }
 
@@ -92,7 +96,8 @@ export function buildModel(
   const os = hints.os;
   if (hints.kind !== 'config' || !hasDriver(os)) return null;
   const input = {
-    lines,
+    // In a session log, the driver sees only the lines of the configuration (#66).
+    lines: hints.configLines ? maskLines(lines, hints.configLines) : lines,
     tree,
     os,
     ...(hints.version ? { version: hints.version } : {}),
@@ -127,4 +132,73 @@ export function buildModel(
     default:
       return null;
   }
+}
+
+/** The SNMP location as every system without a reader writes it (#64). */
+const LOCATION: Partial<Record<OsId, RegExp>> = {
+  'aos-cx': /^snmp-server system-location\s+(.+?)\s*$/,
+  'arubaos-switch': /^snmp-server location\s+"?([^"]+?)"?\s*$/,
+  comware: /^\s*snmp-agent sys-info location\s+(.+?)\s*$/,
+  'nx-os': /^snmp-server location\s+(.+?)\s*$/,
+};
+
+/**
+ * A device whose operating system is recognised but has no reader yet (#64): its name, its
+ * SNMP location and, for AOS-CX, the members of the VSF stack. It is not shown as a model:
+ * it only puts the device on the map, in a site and in the racks, with its shows. Null when
+ * the system has a reader, is not known, or the device has no name.
+ */
+export function buildPlaceholderModel(lines: string[], hints: ModelHints): DeviceModel | null {
+  const os = hints.os;
+  if (hints.kind !== 'config' || !os || MODEL_OS.includes(os) || !hints.hostname?.trim())
+    return null;
+  const source = hints.configLines ? maskLines(lines, hints.configLines) : lines;
+  const total = source.reduce((n, line) => (line.trim() ? n + 1 : n), 0);
+  const model: DeviceModel = {
+    vendor: vendorOf(os),
+    os,
+    ...(hints.version ? { version: hints.version } : {}),
+    ...(hints.model ? { model: hints.model } : {}),
+    hostname: hints.hostname.trim(),
+    stack: [],
+    interfaces: [],
+    vlans: [],
+    contexts: [],
+    features: [],
+    references: [],
+    coverage: { total, understood: 0, ignored: 0, unknown: total, sections: [], unknownLines: [] },
+    warnings: [],
+    unread: true,
+  };
+  const location = LOCATION[os];
+  if (location) {
+    for (let i = 0; i < source.length; i++) {
+      const m = location.exec(source[i]!);
+      if (!m) continue;
+      model.location = { text: m[1]!, src: [[i + 1, i + 1]] };
+      break;
+    }
+  }
+  if (os === 'aos-cx') model.stack = vsfMembers(source);
+  if (model.stack.length > 1) model.features.push('stack');
+  return model;
+}
+
+/** "vsf member 2" followed by "    type jl727b": the members of an AOS-CX stack. */
+function vsfMembers(lines: string[]): StackMember[] {
+  const members: StackMember[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^vsf member (\d+)\s*$/.exec(lines[i]!);
+    if (!m) continue;
+    const member: StackMember = { member: Number(m[1]), src: [[i + 1, i + 1]] };
+    for (let j = i + 1; j < lines.length && /^\s/.test(lines[j]!); j++) {
+      const type = /^\s+type\s+(\S+)/.exec(lines[j]!);
+      if (type) {
+        member.model = type[1]!.toUpperCase();
+        member.src = [[i + 1, j + 1]];
+      }
+    }
+    members.push(member);
+  }
+  return members;
 }

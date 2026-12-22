@@ -68,7 +68,8 @@
     "juniper": "Juniper",
     "netgate": "Netgate",
     "deciso": "Deciso",
-    "ubiquiti": "Ubiquiti"
+    "ubiquiti": "Ubiquiti",
+    "hpe": "HPE Aruba"
   },
   "os": {
     "fortios": "FortiOS",
@@ -86,7 +87,10 @@
     "opnsense": "OPNsense",
     "edgeos": "Ubiquiti EdgeOS",
     "unifi": "Ubiquiti UniFi Network",
-    "unifi-switch": "UniFi switch"
+    "unifi-switch": "UniFi switch",
+    "aos-cx": "Aruba AOS-CX",
+    "arubaos-switch": "ArubaOS-Switch",
+    "comware": "HPE Comware"
   },
   "detection": {
     "title": "Recognition",
@@ -113,7 +117,8 @@
     "edited": "Corrected by hand",
     "goToLine": "Go to line {{line}}",
     "inferred": "recognised from the shape of the output",
-    "notReadYet": "In this version {{os}} content is shown but not interpreted yet."
+    "notReadYet": "In this version {{os}} content is shown but not interpreted yet: the device is on the map with its name only and can be put in a site.",
+    "session": "Session log: the config is on lines {{from}}–{{to}}; the other commands are the shows of the same device."
   },
   "evidence": {
     "fortios": {
@@ -191,6 +196,24 @@
       "gateway": "name of the gateway in the device collection",
       "udapi": "state file of ubios-udapi-server taken on the gateway: JSON with interfaces and identification",
       "udapi-hostname": "hostname in system, in the state file"
+    },
+    "aoscx": {
+      "version": "!Version AOS-CX (or ArubaOS-CX) line at the top of the config",
+      "vsf": "vsf member entries with their type",
+      "hostname": "hostname line",
+      "show-version": "output of show version with the AOS-CX header",
+      "show-system": "output of show system (Product Name, AOS-CX Version)"
+    },
+    "arubaos": {
+      "header": "first line \"; … Configuration Editor; Created on release #…\"",
+      "hostname": "hostname line",
+      "stacking": "stack members in stacking"
+    },
+    "comware": {
+      "version": "version … Release line at the top of the config",
+      "sysname": "sysname line",
+      "irf": "irf member entries",
+      "display-version": "output of display version (Comware Software)"
     }
   },
   "file": {
@@ -1218,7 +1241,8 @@
       "kind": "Closed site",
       "nodes_one": "{{count}} node",
       "nodes_other": "{{count}} nodes"
-    }
+    },
+    "unread": "{{os}} is not interpreted yet: the device is on the map with its name only, without ports or links from the config."
   },
   "problems": {
     "title": "Problems",

@@ -100,13 +100,19 @@ export function FileList({
   const { t } = useTranslation();
   // Every device with its versions and shows; the other files after them.
   const { devices, rest } = useMemo(() => {
-    const devices = groups.map((group) => ({
-      group,
-      shows: files.filter(
-        (f): f is TextEntry =>
-          f.type === 'text' && deviceOf.get(f.id)?.device.id === group.current.id,
-      ),
-    }));
+    const devices = groups.map((group) => {
+      // A session log with the configuration is listed once, as a version of the device (#66).
+      const own = new Set([group.current.id, ...group.versions.map((v) => v.id)]);
+      return {
+        group,
+        shows: files.filter(
+          (f): f is TextEntry =>
+            f.type === 'text' &&
+            !own.has(f.id) &&
+            deviceOf.get(f.id)?.device.id === group.current.id,
+        ),
+      };
+    });
     const placed = new Set(
       devices.flatMap(({ group, shows }) => [
         group.current.id,

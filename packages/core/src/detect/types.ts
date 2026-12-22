@@ -1,5 +1,13 @@
 export type Vendor =
-  'fortinet' | 'cisco' | 'checkpoint' | 'sophos' | 'juniper' | 'netgate' | 'deciso' | 'ubiquiti';
+  | 'fortinet'
+  | 'cisco'
+  | 'checkpoint'
+  | 'sophos'
+  | 'juniper'
+  | 'netgate'
+  | 'deciso'
+  | 'ubiquiti'
+  | 'hpe';
 
 export type OsId =
   | 'fortios'
@@ -18,7 +26,11 @@ export type OsId =
   /** The UniFi Network application: the database of a backup (#61). */
   | 'unifi'
   /** A UniFi switch adopted by the application, from its backup (#61). */
-  | 'unifi-switch';
+  | 'unifi-switch'
+  // HPE Aruba Networking switches (#64): recognised, not read yet.
+  | 'aos-cx'
+  | 'arubaos-switch'
+  | 'comware';
 
 /**
  * "policy": a part of the policy of a firewall kept apart from its configuration (Check Point
@@ -82,6 +94,18 @@ export type EvidenceRule =
   | 'unifi.gateway'
   | 'unifi.udapi'
   | 'unifi.udapi-hostname'
+  | 'aoscx.version'
+  | 'aoscx.vsf'
+  | 'aoscx.hostname'
+  | 'aoscx.show-version'
+  | 'aoscx.show-system'
+  | 'arubaos.header'
+  | 'arubaos.hostname'
+  | 'arubaos.stacking'
+  | 'comware.version'
+  | 'comware.sysname'
+  | 'comware.irf'
+  | 'comware.display-version'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'
@@ -123,6 +147,12 @@ export interface Detection {
   /** Encrypted FortiGate backup: the content cannot be read. */
   encrypted?: Detected<boolean>;
   commands?: ShowCommand[];
+  /**
+   * A session log with "show running-config" and other commands (#66): the 1-based first and
+   * last line of the configuration. The file is a configuration read on these lines only, and
+   * the other commands are its shows.
+   */
+  configLines?: [number, number];
   syntax: SyntaxFamily;
 }
 
@@ -133,6 +163,7 @@ export function vendorOf(os: OsId): Vendor {
   if (os === 'pfsense') return 'netgate';
   if (os === 'opnsense') return 'deciso';
   if (os === 'edgeos' || os === 'unifi' || os === 'unifi-switch') return 'ubiquiti';
+  if (os === 'aos-cx' || os === 'arubaos-switch' || os === 'comware') return 'hpe';
   return os === 'fortios' || os === 'fortiswitchos' ? 'fortinet' : 'cisco';
 }
 
@@ -146,7 +177,7 @@ export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFam
   if (os === 'unifi' || os === 'unifi-switch') return 'plain';
   if (os) return 'indent';
   if (vendor === 'fortinet') return 'fortios';
-  if (vendor === 'cisco' || vendor === 'checkpoint') return 'indent';
+  if (vendor === 'cisco' || vendor === 'checkpoint' || vendor === 'hpe') return 'indent';
   if (vendor === 'juniper' || vendor === 'ubiquiti') return 'set';
   return 'plain';
 }

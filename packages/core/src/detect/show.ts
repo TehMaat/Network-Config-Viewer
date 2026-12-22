@@ -1,4 +1,11 @@
-import type { Detected, Detection, OsId, ShowCommand, Vendor } from './types';
+import {
+  vendorOf,
+  type Detected,
+  type Detection,
+  type OsId,
+  type ShowCommand,
+  type Vendor,
+} from './types';
 import { detected, findLine, firstNonEmpty } from './util';
 
 export interface Prompt {
@@ -32,6 +39,9 @@ const OPNSENSE_PROMPT =
 const EDGEOS_PROMPT =
   /^[\w.-]+@([A-Za-z0-9][\w.-]*?):\S*?[$#] ((?:show|run|cat|configure|ping|traceroute)\b.*?)\s*$/;
 
+// Comware: <SW-BR1-DIST>display version (user view; "[SW-BR1-DIST]" is the system view).
+const COMWARE_PROMPT = /^<([A-Za-z0-9][\w.-]*)>\s?((?:display|dis|disp|ping|tracert)\b.*?)\s*$/;
+
 /** Finds the lines where a command was typed after a device prompt. */
 export function findPrompts(lines: string[]): Prompt[] {
   const prompts: Prompt[] = [];
@@ -44,6 +54,12 @@ export function findPrompts(lines: string[]): Prompt[] {
       const m = PFSENSE_PROMPT.exec(line);
       if (m)
         prompts.push({ index: i, vendor: 'netgate', hostname: m[1]!, command: normalize(m[2]!) });
+      continue;
+    }
+    // Comware: "<SW-01>display ...".
+    if (c === 60) {
+      const m = COMWARE_PROMPT.exec(line);
+      if (m) prompts.push({ index: i, vendor: 'hpe', hostname: m[1]!, command: normalize(m[2]!) });
       continue;
     }
     // Prompts start with a letter or a digit: skip indented and comment lines quickly.
@@ -102,11 +118,38 @@ export function isConfigDump(prompt: Prompt): boolean {
   // EdgeOS: "show configuration" (also "commands") and the file config.boot.
   if (prompt.vendor === 'ubiquiti')
     return /^show\s+configuration\b|^cat\s+\/config\/config\.boot\b/.test(cmd);
+  // Comware: "display current-configuration" (also "dis cu") and the saved one.
+  if (prompt.vendor === 'hpe') return /^dis\w*\s+(cu\w*|saved-configuration|saved)\b/.test(cmd);
   // Junos: "show configuration", also "| display set"; in configuration mode, "show".
   if (prompt.vendor === 'juniper') return /^show(?:\s+conf\w*\b.*|\s*\|.*)?$/.test(cmd);
   return /^(do\s+)?(show|sh|sho)\s+(run|runn|runni|runnin|running|running-config|start|startup|startup-config)\b/.test(
     cmd,
   );
+}
+
+/**
+ * A command whose output is the whole configuration, not a part of it ("show running-config",
+ * not "show running-config interface 1/1/1"): in a session log with other commands, it is the
+ * configuration of the device (#66).
+ */
+export function isFullConfigDump(prompt: Prompt): boolean {
+  if (!isConfigDump(prompt)) return false;
+  const cmd = prompt.command.toLowerCase().replace(/\s*\|\s*no-more\s*$/, '');
+  switch (prompt.vendor) {
+    case 'fortinet':
+      return /^show(\s+full-configuration)?$/.test(cmd);
+    case 'juniper':
+      return /^show(\s+conf\w*)?(\s*\|\s*display set)?$/.test(cmd);
+    case 'ubiquiti':
+      return /^show\s+configuration(\s+commands)?$|^cat\s+\/config\/config\.boot$/.test(cmd);
+    case 'netgate':
+    case 'deciso':
+      return /^cat\s+\/conf\/config\.xml$/.test(cmd);
+    case 'hpe':
+      return /^dis\w*\s+(cu[\w-]*|saved-configuration|saved)$/.test(cmd);
+    default:
+      return /^(do\s+)?(show|sh|sho)\s+(run[\w-]*|start[\w-]*)(\s+all)?$/.test(cmd);
+  }
 }
 
 /** Detection for a file containing commands typed after a prompt and their output. */
@@ -119,13 +162,29 @@ export function detectShowWithPrompts(lines: string[], prompts: Prompt[]): Detec
     commands: prompts.map((p) => ({ command: p.command, line: p.index + 1, inferred: false })),
     syntax: 'show',
   };
+  Object.assign(result, versionOfPrompts(lines, prompts));
+  return result;
+}
+
+/**
+ * What the version commands of a session log say about the device. The operating system
+ * decides the vendor: an AOS-CX switch has the same "host#" prompt as a Cisco one (#64).
+ */
+export function versionOfPrompts(
+  lines: string[],
+  prompts: Prompt[],
+): VersionInfo & Pick<Detection, 'vendor'> {
+  const info: VersionInfo & Pick<Detection, 'vendor'> = {};
   prompts.forEach((prompt, n) => {
     const end = prompts[n + 1]?.index ?? lines.length;
-    if (isVersionCommand(prompt)) {
-      Object.assign(result, versionInfo(lines, prompt.index + 1, end));
+    if (!isVersionCommand(prompt)) return;
+    for (const [key, value] of Object.entries(versionInfo(lines, prompt.index + 1, end))) {
+      const k = key as keyof VersionInfo;
+      if (value && !info[k]) Object.assign(info, { [k]: value });
     }
   });
-  return result;
+  if (info.os) info.vendor = { value: vendorOf(info.os.value), evidence: info.os.evidence };
+  return info;
 }
 
 function isVersionCommand(prompt: Prompt): boolean {
@@ -135,7 +194,9 @@ function isVersionCommand(prompt: Prompt): boolean {
   if (prompt.vendor === 'netgate') return /^cat\s+\/etc\/version\b/.test(cmd);
   if (prompt.vendor === 'deciso') return /^opnsense-version\b/.test(cmd);
   if (prompt.vendor === 'ubiquiti') return /^show\s+version\b/.test(cmd);
-  return /^(do\s+)?(show|sh|sho)\s+ver(s|si|sio|sion)?\b/.test(cmd);
+  if (prompt.vendor === 'hpe') return /^dis(p|pl|pla|play)?\s+ver(s|si|sio|sion)?\b/.test(cmd);
+  // "show system" is the AOS-CX command with the model and the serial number (#64).
+  return /^(do\s+)?(show|sh|sho)\s+(ver(s|si|sio|sion)?\b|system\s*$)/.test(cmd);
 }
 
 interface Signature {
@@ -361,6 +422,43 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
   if (pfsense) {
     set('os', detected<OsId>('pfsense', rule, pfsense.index, lines));
     set('version', detected(pfsense.match[1]!, rule, pfsense.index, lines));
+    return info;
+  }
+
+  // AOS-CX (#64): "show version" ("AOS-CX" alone on a line, then "Version : ML.10.16.1040")
+  // and "show system" ("Product Name : JL727B 6200F ...", "AOS-CX Version : ...").
+  const cxHeader = findLine(lines, /^AOS-CX\s*$/, from, to);
+  const cxSystem = findLine(lines, /^AOS-CX Version\s*:\s*(\S+)/, from, to);
+  if (cxHeader || cxSystem) {
+    const cxRule = cxSystem ? 'aoscx.show-system' : 'aoscx.show-version';
+    const version = cxSystem ?? findLine(lines, /^Version\s*:\s*(\S+)/, from, to);
+    const anchor = cxSystem ?? cxHeader!;
+    set('os', detected<OsId>('aos-cx', cxRule, anchor.index, lines));
+    if (version) set('version', detected(version.match[1]!, cxRule, version.index, lines));
+    const product = findLine(lines, /^Product Name\s*:\s*(J[LH]\d+\w)\b/i, from, to);
+    if (product) {
+      set('model', detected(product.match[1]!.toUpperCase(), cxRule, product.index, lines));
+    }
+    const host = findLine(lines, /^Hostname\s*:\s*(\S+)/, from, to);
+    if (host) set('hostname', detected(host.match[1]!, cxRule, host.index, lines));
+    return info;
+  }
+
+  // Comware (#64): "HPE Comware Software, Version 7.1.070, Release 3208P02" and
+  // "HPE 5130 24G 4SFP+ EI Switch uptime is ...".
+  const comware = findLine(
+    lines,
+    /Comware Software, Version (\d+\.\d+\.\d+),\s*(?:Release|ESS|Feature)\s+(\S+)/,
+    from,
+    to,
+  );
+  if (comware) {
+    const cwRule = 'comware.display-version';
+    set('os', detected<OsId>('comware', cwRule, comware.index, lines));
+    set('version', detected(comware.match[1]!, cwRule, comware.index, lines));
+    set('build', detected(comware.match[2]!, cwRule, comware.index, lines));
+    const model = findLine(lines, /^(?:HPE|H3C|HP)\s+(.+?)\s+uptime is\b/, from, to);
+    if (model) set('model', detected(model.match[1]!, cwRule, model.index, lines));
     return info;
   }
 

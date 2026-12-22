@@ -64,3 +64,12 @@ export function unquote(value: string): string {
   if (v.length >= 2 && v.startsWith('"') && v.endsWith('"')) return v.slice(1, -1);
   return v;
 }
+
+/**
+ * The lines of a part of a file, with the others emptied: the line numbers stay those of the
+ * file (#66). `range` is 1-based, first and last line included.
+ */
+export function maskLines(lines: string[], range: readonly [number, number]): string[] {
+  const [from, to] = range;
+  return lines.map((line, i) => (i + 1 >= from && i + 1 <= to ? line : ''));
+}

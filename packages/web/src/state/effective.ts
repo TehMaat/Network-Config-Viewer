@@ -32,6 +32,8 @@ export interface EffectiveDetection {
   stack: Field<number>;
   vdoms: Field<string[]>;
   commands: ShowCommand[];
+  /** In a session log, the lines of the configuration (#66). */
+  configLines?: [number, number];
   encrypted: boolean;
   edited: boolean;
 }
@@ -82,6 +84,7 @@ export function effectiveDetection(detection: Detection, overrides: Overrides): 
     stack: detectedField(detection.stack),
     vdoms: detectedField(detection.vdoms),
     commands: detection.commands ?? [],
+    ...(detection.configLines ? { configLines: detection.configLines } : {}),
     encrypted: detection.encrypted?.value === true,
     edited: Object.values(overrides).some((v) => v !== undefined),
   };

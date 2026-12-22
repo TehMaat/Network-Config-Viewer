@@ -252,6 +252,11 @@ export function NodePanel({ node, ...props }: PanelProps & { node: string }) {
             ))}
         </Table.Tbody>
       </Table>
+      {device?.unread && (
+        <Text size="xs" c="dimmed" data-testid="map-node-unread">
+          {t('map.unread', { os: t(`os.${device.os}`) })}
+        </Text>
+      )}
       <Group gap={6}>
         {[...counts].map(([kind, n]) => (
           <Tooltip key={kind} label={t(`map.kind.${kind}`)}>
