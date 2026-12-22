@@ -33,7 +33,7 @@
 | Primo firewall | FortiGate |
 | Primo switch | Cisco IOS/IOS-XE e, insieme, Cisco Small Business, frequenti tra i clienti |
 | Casi d'uso | Tutti: visualizzazione, migrazione switch, migrazione firewall, in sequenza (vedi [Roadmap](#11-roadmap)) |
-| Migrazioni firewall | Tutte le sorgenti verso FortiGate: prima ASA, Check Point, Sophos e Juniper, poi pfSense e OPNsense, EdgeRouter e gateway UniFi ([#61](https://github.com/TehMaat/Network-Config-Viewer/issues/61): dal modello neutro, con zone e policy, port forward, NAT di uscita; Site Magic e WireGuard da ripensare come IPsec) |
+| Migrazioni firewall | Tutte le sorgenti verso FortiGate: prima ASA, Check Point, Sophos e Juniper, poi pfSense e OPNsense, e i gateway UniFi ([#61](https://github.com/TehMaat/Network-Config-Viewer/issues/61): dal modello neutro, con zone e policy, port forward, NAT di uscita; Site Magic e WireGuard da ripensare come IPsec) |
 | Destinazioni delle migrazioni | FortiGate, Aruba (CX/AP), Cisco, Meraki |
 | FortiConverter | Insufficiente (qualità scarsa, nessun supporto switch): la conversione la facciamo noi, con verifica integrata |
 | FortiManager | Sia in lettura (template e policy package esistenti) sia in generazione |
@@ -707,7 +707,7 @@ I flussi tra le sedi degli esempi, con le risposte attese, sono nella sezione `p
 
 ### 7.2 Firewall verso FortiGate
 
-**Sorgenti**: tutte. Ordine: ASA (testo, la più diffusa), Check Point, Sophos, Juniper, poi pfSense e OPNsense, EdgeRouter e gateway UniFi.
+**Sorgenti**: tutte. Ordine: ASA (testo, la più diffusa), Check Point, Sophos, Juniper, poi pfSense e OPNsense, e i gateway UniFi.
 
 **Perché non basta FortiConverter.** Fortinet ha un tool ufficiale per questa migrazione, [FortiConverter](https://docs.fortinet.com/document/forticonverter/7.0.3/online-help/220359), ma l'esperienza sul campo è che la qualità del risultato non basta e che non copre gli switch. La conversione quindi la facciamo noi, con queste caratteristiche:
 
