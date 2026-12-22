@@ -1,7 +1,8 @@
 // The example client of the samples, samples/cliente-esempio.zip, made again from the samples
 // after a change to them (#15): the same names, dates and corrections, the bytes of the samples
-// the map of samples/mappa-esempio.json and the racks of samples/rack-esempio.json, each with
-// its size and sha256 as the app exports them.
+// the map of samples/mappa-esempio.json, the racks of samples/rack-esempio.json and the choices
+// of the conversion to FortiGate of samples/migrazione-esempio.json, each with its size and
+// sha256 as the app exports them.
 //   node scripts/example-client.mjs
 // @ts-check
 
@@ -15,6 +16,7 @@ const SAMPLES = fileURLToPath(new URL('../samples/', import.meta.url));
 export const EXAMPLE_ZIP = join(SAMPLES, 'cliente-esempio.zip');
 export const EXAMPLE_MAP = join(SAMPLES, 'mappa-esempio.json');
 export const EXAMPLE_RACKS = join(SAMPLES, 'rack-esempio.json');
+export const EXAMPLE_MIGRATIONS = join(SAMPLES, 'migrazione-esempio.json');
 
 const sha256 = (/** @type {Uint8Array} */ bytes) =>
   createHash('sha256').update(bytes).digest('hex');
@@ -89,6 +91,13 @@ export function rebuildExampleClient(zip) {
   const racks = new Uint8Array(readFileSync(EXAMPLE_RACKS));
   out['rack.json'] = [racks, { mtime: new Date(manifest.exportedAt) }];
   manifest.rack = { entry: 'rack.json', size: racks.length, sha256: sha256(racks) };
+  const migrations = new Uint8Array(readFileSync(EXAMPLE_MIGRATIONS));
+  out['migration.json'] = [migrations, { mtime: new Date(manifest.exportedAt) }];
+  manifest.migration = {
+    entry: 'migration.json',
+    size: migrations.length,
+    sha256: sha256(migrations),
+  };
   out['client.json'] = strToU8(`${JSON.stringify(manifest, null, 2)}\n`);
   return zipSync(out, { level: 6 });
 }

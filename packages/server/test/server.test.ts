@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp, MODIFIED_HEADER, PATH_HEADER, type AppOptions } from '../src/app.js';
 import type { ClientIndex, ClientSummary, FileRecord } from '../src/archive.js';
 import { cleanMap, MAX_MAP_BYTES, type MapFile } from '../src/map.js';
+import { cleanMigration, MAX_MIGRATION_BYTES, type MigrationFile } from '../src/migration.js';
 import { cleanRacks, MAX_RACK_BYTES, type RackFile } from '../src/rack.js';
 import { hostName, isLocalHost, SECURITY_HEADERS } from '../src/security.js';
 
@@ -260,6 +261,11 @@ describe('files', () => {
     expect((await patch({ overrides: { password: 'x' } })).statusCode).toBe(400);
     expect((await patch({ overrides: { hostname: 'a\u0000b' } })).statusCode).toBe(400);
     expect((await patch({ pinnedAt: 'ieri' })).statusCode).toBe(400);
+    // A configuration made by the app (#69): a proposal, until the user says otherwise.
+    expect((await patch({ proposed: true })).json<FileRecord>().proposed).toBe(true);
+    expect((await patch({ proposed: null })).json<FileRecord>().proposed).toBeUndefined();
+    expect((await patch({ proposed: false })).statusCode).toBe(400);
+    expect((await patch({ proposed: 'sì' })).statusCode).toBe(400);
 
     const removed = await app.inject({
       method: 'DELETE',
@@ -763,6 +769,158 @@ describe('the racks of a client', () => {
     const racks = (await getRacks(app, res.json<ClientSummary>().id)).json<RackFile>();
     expect(racks.racks).toEqual(EXAMPLE.racks);
     expect(racks.updatedAt).toBe(EXAMPLE.updatedAt);
+  });
+});
+
+describe('the conversions of a client', () => {
+  // The choices of the example client: the same file is in samples/cliente-esempio.zip.
+  const EXAMPLE = JSON.parse(
+    readFileSync(new URL('../../../samples/migrazione-esempio.json', import.meta.url), 'utf8'),
+  ) as MigrationFile;
+
+  const putMigrations = (
+    app: FastifyInstance,
+    client: string,
+    value: unknown,
+    headers: Record<string, string> = CHANGE,
+  ) =>
+    app.inject({
+      method: 'PUT',
+      url: `/api/clients/${client}/migrations`,
+      headers: { ...headers, 'content-type': 'application/json' },
+      payload: typeof value === 'string' ? value : JSON.stringify(value),
+    });
+  const getMigrations = (app: FastifyInstance, client: string) =>
+    app.inject({ url: `/api/clients/${client}/migrations`, headers: { host: HOST } });
+
+  it('accepts the choices of the example client as they are', () => {
+    const { updatedAt: _updatedAt, ...rest } = EXAMPLE;
+    expect(cleanMigration(EXAMPLE)).toEqual(rest);
+  });
+
+  it('keeps the choices next to the index, readable by hand, also after a restart', async () => {
+    const { app, dataDir } = await start();
+    const client = await createClient(app);
+    expect((await getMigrations(app, client.id)).json()).toEqual({
+      format: 'ncv-migration',
+      version: 1,
+    });
+    const saved = await putMigrations(app, client.id, EXAMPLE);
+    expect(saved.statusCode).toBe(200);
+    const value = saved.json<MigrationFile>();
+    expect(value.migrations).toEqual(EXAMPLE.migrations);
+    const file = readFileSync(join(dataDir, 'clients', client.id, 'migration.json'), 'utf8');
+    expect(file).toBe(`${JSON.stringify(value, null, 2)}\n`);
+    const again = await start({}, dataDir);
+    expect((await getMigrations(again.app, client.id)).json()).toEqual(value);
+    expect((await putMigrations(app, client.id, EXAMPLE, { host: HOST })).statusCode).toBe(403);
+  });
+
+  it('refuses choices that are not valid', async () => {
+    const { app, dataDir } = await start();
+    const client = await createClient(app);
+    const base = { format: 'ncv-migration', version: 1 };
+    const one = {
+      target: { model: 'FG-100F', version: '7.4' },
+      interfaces: { port1: { port: 'port1' } },
+      skip: { policies: [], objects: [] },
+    };
+    const withDevice = (extra: Record<string, unknown>) => ({
+      ...base,
+      migrations: { 'fw-a': { ...one, ...extra } },
+    });
+    for (const bad of [
+      null,
+      { ...base, version: 2 },
+      { ...base, extra: true },
+      { ...base, migrations: [] },
+      withDevice({ target: { version: '6.4' } }),
+      withDevice({ target: { version: '7.4', ports: ['port1', 'port1'] } }),
+      withDevice({ target: { version: '7.4', ports: ['porta uno'] } }),
+      withDevice({ target: { version: '7.4', hostname: 'h'.repeat(36) } }),
+      withDevice({ target: { version: '7.4', password: 'x' } }),
+      withDevice({ interfaces: { port1: { port: 'port1', skip: true } } }),
+      withDevice({ interfaces: { port1: { skip: false } } }),
+      withDevice({ interfaces: { port1: { name: 'nome con spazi' } } }),
+      withDevice({ interfaces: { port1: { name: 'n'.repeat(16) } } }),
+      withDevice({ skip: { policies: [1] } }),
+      withDevice({ skip: { rules: [] } }),
+      withDevice({ context: 'riga\nnuova' }),
+    ]) {
+      const res = await putMigrations(app, client.id, bad);
+      expect(res.statusCode, JSON.stringify(bad)).toBe(400);
+      expect(res.json()).toEqual({ error: 'invalid-migration' });
+    }
+    // A name that would change an object: refused when it is read.
+    expect(
+      (
+        await putMigrations(
+          app,
+          client.id,
+          `{"format":"ncv-migration","version":1,"migrations":{"__proto__":{}}}`,
+        )
+      ).statusCode,
+    ).toBe(400);
+    const big = { ...base, note: 'x'.repeat(MAX_MIGRATION_BYTES) };
+    expect((await putMigrations(app, client.id, big)).statusCode).toBe(413);
+    expect(readdirSync(join(dataDir, 'clients', client.id)).sort()).toEqual([
+      'client.json',
+      'files',
+    ]);
+  });
+
+  it('goes in the exported client with the proposals, and comes back with them', async () => {
+    const { app } = await start();
+    const client = await createClient(app, 'Con migrazione');
+    const { record } = (await upload(app, client.id, OTHER, ['FGT-BR4.conf'])).json<{
+      record: FileRecord;
+    }>();
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/clients/${client.id}/files/${record.id}`,
+      headers: CHANGE,
+      payload: { proposed: true },
+    });
+    const value = (await putMigrations(app, client.id, EXAMPLE)).json<MigrationFile>();
+    const zip = new Uint8Array(
+      (await app.inject({ url: `/api/clients/${client.id}/export`, headers: { host: HOST } }))
+        .rawPayload,
+    );
+    const entries = unzipSync(zip);
+    expect(Object.keys(entries).sort()).toEqual([
+      'client.json',
+      'files/0001-FGT-BR4.conf',
+      'migration.json',
+    ]);
+    const imported = await app.inject({
+      method: 'POST',
+      url: '/api/import',
+      headers: { ...CHANGE, 'content-type': 'application/zip' },
+      payload: Buffer.from(zip),
+    });
+    expect(imported.statusCode).toBe(201);
+    const copy = imported.json<ClientSummary>().id;
+    expect((await getMigrations(app, copy)).json()).toEqual(value);
+    const index = (
+      await app.inject({ url: `/api/clients/${copy}`, headers: { host: HOST } })
+    ).json<{
+      files: FileRecord[];
+    }>();
+    expect(index.files[0]!.proposed).toBe(true);
+  });
+
+  it('imports the example client with its choices', async () => {
+    const { app } = await start();
+    const zip = readFileSync(new URL('../../../samples/cliente-esempio.zip', import.meta.url));
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/import',
+      headers: { ...CHANGE, 'content-type': 'application/zip' },
+      payload: zip,
+    });
+    expect(res.statusCode).toBe(201);
+    const value = (await getMigrations(app, res.json<ClientSummary>().id)).json<MigrationFile>();
+    expect(value).toEqual(EXAMPLE);
   });
 });
 

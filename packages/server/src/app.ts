@@ -7,6 +7,7 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { Archive, ArchiveError, DEFAULT_ARCHIVE_LIMITS, type ArchiveLimits } from './archive.js';
 import { MAX_MAP_BYTES } from './map.js';
+import { MAX_MIGRATION_BYTES } from './migration.js';
 import { MAX_RACK_BYTES } from './rack.js';
 import { REFUSAL_MESSAGES, refusal, SECURITY_HEADERS } from './security.js';
 
@@ -134,10 +135,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       .send(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length));
   });
 
-  app.patch<{ Params: FileParams; Body: { overrides?: unknown; pinnedAt?: unknown } }>(
-    '/api/clients/:id/files/:fileId',
-    async (request) =>
-      archive.updateFile(request.params.id, request.params.fileId, request.body ?? {}),
+  app.patch<{
+    Params: FileParams;
+    Body: { overrides?: unknown; pinnedAt?: unknown; proposed?: unknown };
+  }>('/api/clients/:id/files/:fileId', async (request) =>
+    archive.updateFile(request.params.id, request.params.fileId, request.body ?? {}),
   );
 
   app.delete<{ Params: FileParams }>('/api/clients/:id/files/:fileId', async (request, reply) => {
@@ -165,6 +167,17 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     '/api/clients/:id/racks',
     { bodyLimit: MAX_RACK_BYTES },
     async (request) => archive.writeRacks(request.params.id, request.body),
+  );
+
+  // The choices of the conversions to FortiGate (#69), checked before they are written.
+  app.get<{ Params: IdParams }>('/api/clients/:id/migrations', async (request) =>
+    archive.readMigrations(request.params.id),
+  );
+
+  app.put<{ Params: IdParams; Body: unknown }>(
+    '/api/clients/:id/migrations',
+    { bodyLimit: MAX_MIGRATION_BYTES },
+    async (request) => archive.writeMigrations(request.params.id, request.body),
   );
 
   app.get<{ Params: IdParams }>('/api/clients/:id/export', async (request, reply) => {
