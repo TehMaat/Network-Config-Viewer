@@ -33,10 +33,10 @@ export function sampleFiles(): string[] {
       const full = join(dir, name);
       if (statSync(full).isDirectory()) walk(full);
       // The exported example client is an archive of the app, and its map is a file of the
-      // app too, like its racks: not samples to read.
+      // app too, like its racks and the choices of its conversions: not samples to read.
       else if (
         name !== 'README.md' &&
-        !/^(expected|mappa|rack).*\.json$/.test(name) &&
+        !/^(expected|mappa|rack|migrazione).*\.json$/.test(name) &&
         !name.endsWith('.zip') &&
         // The sources of the UniFi backups: the samples are the .unf files made from them.
         !full.includes(`${sep}unifi-sorgenti${sep}`)
