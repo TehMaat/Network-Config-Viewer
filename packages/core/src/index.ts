@@ -5,6 +5,15 @@ export * from './detect';
 export * from './input/decode';
 export * from './input/load';
 export { isTar, readTar, TarError, type TarEntry } from './input/tar';
+export {
+  decryptUnifiBackup,
+  looksLikeUnifiBackup,
+  readUnifiBackup,
+  renderUnifiBackup,
+  UnifiBackupError,
+  type UnifiBackup,
+} from './input/unifi';
+export { readBsonStream, type BsonDocument, type BsonValue } from './input/bson';
 export * from './syntax';
 export * from './text';
 export * from './drivers';

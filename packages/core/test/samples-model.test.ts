@@ -147,7 +147,7 @@ function summarizeFirewall(m: DeviceModel) {
         .map((i) => `${i.name} ${i.ipv4.map((a) => `${a.ip}/${a.prefix}`).join(' ')}`),
       vlans: m.interfaces
         .filter((i) => i.vlanId !== undefined)
-        .map((i) => `${i.name} ${i.vlanId} on ${i.parent}`),
+        .map((i) => `${i.name} ${i.vlanId}${i.parent ? ` on ${i.parent}` : ''}`),
     },
     contexts: m.contexts.map((c) => ({
       name: c.name,

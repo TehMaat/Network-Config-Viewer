@@ -114,6 +114,13 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
   { id: 'show bgp summary', words: [['show', 'bgp', 'summary']] },
   // pfSense and OPNsense (#60): the FreeBSD shell.
   { id: 'cat /etc/version', words: [['cat', '/etc/version']] },
+  {
+    id: 'cat ubios-udapi-server.state',
+    words: [
+      ['cat', 'ubios-udapi-server.state'],
+      ['cat', '/data/udapi-config/ubios-udapi-server/ubios-udapi-server.state'],
+    ],
+  },
   { id: 'opnsense-version', words: [['opnsense-version']] },
   {
     id: 'netstat -rn',

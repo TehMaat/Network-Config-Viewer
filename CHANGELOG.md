@@ -4,6 +4,16 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-22
+
+### New
+- **UniFi gateways** (#61): the `.unf` backup of the UniFi Network application (Cloud Gateway, Dream Machine, UXG) is decrypted in the browser and read with the ports of the gateway and its WAN, networks and VLANs, static routes (blackhole too), address and port groups, the zones and the policies between zones of Network 9 with the predefined ones last, the rules of the rulesets of earlier versions with the automatic ones and the default action, port forwards with their automatic rule, outbound NAT on the WANs and site-to-site IPsec VPNs. The config view shows the database of the backup as JSON, and the download is the original backup. Site Magic, WireGuard and OpenVPN are counted as not interpreted; field names and predefined policies are to be checked against real backups.
+- **UniFi switches and access points** (#61): the switches of the same backup are managed devices of the gateway, with ports and their profiles, aggregates, PoE and disabled ports; the access points with their SSIDs, security, RADIUS server and VLAN. On the map they hang from the uplink the controller knows, even without LLDP.
+- **Flow lookup, path, cleanup and comparison on UniFi gateways** (#61): the lookup applies the port forward first, then the policies between the zones (or the rules of the ingress ruleset); the gateways are in the cleanup, in the comparison and in the path between sites, with their IPsec tunnels on the map.
+- **State of a UniFi gateway** (#61): the state file of `ubios-udapi-server`, taken with SSH, goes with its gateway by hostname and adds the state of the ports and the routes; the networks and static routes that the backup and the gateway do not have alike are new problems.
+- **UniFi Security Gateway** (#61): the old USG, exported with `show configuration commands`, is read with the EdgeRouter reader and recognised by its model.
+- **Examples** (#61): branch 11 with a UniFi Cloud Gateway, two switches and two access points, linked to the head office by an IPsec tunnel, with the state of the gateway; branch 12 with a Dream Machine Pro and the rules of the earlier versions.
+
 ## [0.21.0] - 2026-12-22
 
 ### New

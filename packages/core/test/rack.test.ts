@@ -148,8 +148,10 @@ describe('Fronts from the NetBox devicetype-library (#43)', () => {
   it('has the models of the examples; the families of the Small Business stay generic', () => {
     for (const { hostname, model: m } of inputs) {
       // A Gaia configuration, an Entities.xml, a Junos "display set", a config.xml and the
-      // commands of an EdgeRouter do not say the model.
-      if (['gaia', 'sfos', 'junos', 'pfsense', 'opnsense', 'edgeos'].includes(m.os)) continue;
+      // commands of an EdgeRouter do not say the model; the UniFi gateways are not in the
+      // library.
+      if (['gaia', 'sfos', 'junos', 'pfsense', 'opnsense', 'edgeos', 'unifi'].includes(m.os))
+        continue;
       // The library data has only the series the app reads: not the Aruba switches (#64).
       if (m.unread) continue;
       const generic = /\//.test(m.model ?? '');

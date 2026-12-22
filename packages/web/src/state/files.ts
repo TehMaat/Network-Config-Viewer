@@ -27,6 +27,8 @@ export interface TextEntry {
   encoding: TextEncodingName;
   bom: boolean;
   eol: Eol;
+  /** The text is made from the file, which is not text: a UniFi backup shown as JSON (#61). */
+  rendered?: 'unifi-backup';
   lineCount: number;
   detection: Detection;
   overrides: Overrides;

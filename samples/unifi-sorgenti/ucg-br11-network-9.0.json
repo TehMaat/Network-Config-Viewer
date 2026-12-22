@@ -1,0 +1,593 @@
+{
+  "file": "ucg-br11-network-9.0_backup.unf",
+  "version": "9.0.114",
+  "collections": {
+    "site": [
+      {
+        "_id": "656000000000000000b11000",
+        "name": "default",
+        "desc": "Filiale 11",
+        "attr_hidden_id": "default",
+        "attr_no_delete": true
+      }
+    ],
+    "setting": [
+      { "_id": "656000000000000000b11a01", "key": "country", "code": 380, "site_id": "656000000000000000b11000" },
+      { "_id": "656000000000000000b11a02", "key": "ntp", "ntp_server_1": "ntp.example.org", "site_id": "656000000000000000b11000" },
+      { "_id": "656000000000000000b11a03", "key": "mgmt", "x_ssh_enabled": true, "x_ssh_username": "esempio", "site_id": "656000000000000000b11000" }
+    ],
+    "networkconf": [
+      {
+        "_id": "656000000000000000b11001",
+        "name": "Internet 1",
+        "purpose": "wan",
+        "wan_networkgroup": "WAN",
+        "wan_type": "static",
+        "wan_ip": "192.0.2.162",
+        "wan_netmask": "255.255.255.248",
+        "wan_gateway": "192.0.2.161",
+        "wan_dns1": "192.0.2.53",
+        "enabled": true,
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11002",
+        "name": "Default",
+        "purpose": "corporate",
+        "networkgroup": "LAN",
+        "ip_subnet": "10.32.10.1/24",
+        "vlan_enabled": false,
+        "dhcpd_enabled": true,
+        "dhcpd_start": "10.32.10.100",
+        "dhcpd_stop": "10.32.10.199",
+        "domain_name": "br11.example.org",
+        "enabled": true,
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11003",
+        "name": "Ospiti",
+        "purpose": "guest",
+        "networkgroup": "LAN",
+        "ip_subnet": "10.32.20.1/24",
+        "vlan_enabled": true,
+        "vlan": 20,
+        "dhcpd_enabled": true,
+        "dhcpd_start": "10.32.20.10",
+        "dhcpd_stop": "10.32.20.250",
+        "enabled": true,
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11004",
+        "name": "Server",
+        "purpose": "corporate",
+        "networkgroup": "LAN",
+        "ip_subnet": "10.32.30.1/24",
+        "vlan_enabled": true,
+        "vlan": 30,
+        "dhcpd_enabled": false,
+        "enabled": true,
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11005",
+        "name": "Gestione",
+        "purpose": "corporate",
+        "networkgroup": "LAN",
+        "ip_subnet": "10.32.99.1/24",
+        "vlan_enabled": true,
+        "vlan": 99,
+        "dhcpd_enabled": true,
+        "dhcpd_start": "10.32.99.100",
+        "dhcpd_stop": "10.32.99.150",
+        "enabled": true,
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11006",
+        "name": "VPN-SEDE",
+        "purpose": "site-vpn",
+        "vpn_type": "ipsec-vpn",
+        "ipsec_interface": "wan",
+        "ipsec_local_ip": "192.0.2.162",
+        "ipsec_peer_ip": "203.0.113.2",
+        "remote_vpn_subnets": ["10.10.0.0/16"],
+        "route_distance": 30,
+        "x_ipsec_pre_shared_key": "ESEMPIO-SINTETICO-NON-REALE-ucg-br11",
+        "ipsec_key_exchange": "ikev2",
+        "ipsec_ike_encryption": "aes256",
+        "ipsec_ike_hash": "sha256",
+        "ipsec_ike_dh_group": 14,
+        "ipsec_ike_lifetime": 28800,
+        "ipsec_esp_encryption": "aes256",
+        "ipsec_esp_hash": "sha256",
+        "ipsec_esp_dh_group": 14,
+        "ipsec_esp_lifetime": 3600,
+        "ipsec_pfs": true,
+        "ipsec_dynamic_routing": true,
+        "ifname": "vti64",
+        "enabled": true,
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "firewall_zone": [
+      {
+        "_id": "656000000000000000b11101",
+        "name": "Internal",
+        "zone_key": "internal",
+        "default_zone": true,
+        "network_ids": ["656000000000000000b11002", "656000000000000000b11005"],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11102",
+        "name": "External",
+        "zone_key": "external",
+        "default_zone": true,
+        "network_ids": ["656000000000000000b11001"],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11103",
+        "name": "Gateway",
+        "zone_key": "gateway",
+        "default_zone": true,
+        "network_ids": [],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11104",
+        "name": "VPN",
+        "zone_key": "vpn",
+        "default_zone": true,
+        "network_ids": ["656000000000000000b11006"],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11105",
+        "name": "Hotspot",
+        "zone_key": "hotspot",
+        "default_zone": true,
+        "network_ids": ["656000000000000000b11003"],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11106",
+        "name": "DMZ",
+        "zone_key": "dmz",
+        "default_zone": true,
+        "network_ids": [],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11107",
+        "name": "Server",
+        "default_zone": false,
+        "network_ids": ["656000000000000000b11004"],
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "firewall_policy": [
+      {
+        "_id": "656000000000000000b11201",
+        "name": "Uffici verso il web dei server",
+        "enabled": true,
+        "action": "ALLOW",
+        "index": 10000,
+        "predefined": false,
+        "protocol": "tcp",
+        "ip_version": "IPV4",
+        "logging": true,
+        "connection_state_type": "ALL",
+        "schedule": { "mode": "ALWAYS" },
+        "source": {
+          "zone_id": "656000000000000000b11101",
+          "matching_target": "NETWORK",
+          "network_ids": ["656000000000000000b11002"],
+          "port_matching_type": "ANY"
+        },
+        "destination": {
+          "zone_id": "656000000000000000b11107",
+          "matching_target": "IP",
+          "matching_target_type": "OBJECT",
+          "ip_group_id": "656000000000000000b11301",
+          "port_matching_type": "OBJECT",
+          "port_group_id": "656000000000000000b11302"
+        },
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11202",
+        "name": "HTTPS verso il web dei server",
+        "enabled": true,
+        "action": "ALLOW",
+        "index": 10001,
+        "predefined": false,
+        "protocol": "tcp",
+        "ip_version": "IPV4",
+        "logging": true,
+        "connection_state_type": "ALL",
+        "schedule": { "mode": "ALWAYS" },
+        "source": {
+          "zone_id": "656000000000000000b11101",
+          "matching_target": "NETWORK",
+          "network_ids": ["656000000000000000b11002"],
+          "port_matching_type": "ANY"
+        },
+        "destination": {
+          "zone_id": "656000000000000000b11107",
+          "matching_target": "IP",
+          "matching_target_type": "SPECIFIC",
+          "ips": ["10.32.30.10"],
+          "port_matching_type": "SPECIFIC",
+          "port": "443"
+        },
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11203",
+        "name": "Server non aprono verso gli uffici",
+        "enabled": true,
+        "action": "BLOCK",
+        "index": 10002,
+        "predefined": false,
+        "protocol": "all",
+        "ip_version": "IPV4",
+        "logging": true,
+        "connection_state_type": "ALL",
+        "schedule": { "mode": "ALWAYS" },
+        "source": { "zone_id": "656000000000000000b11107", "matching_target": "ANY", "port_matching_type": "ANY" },
+        "destination": { "zone_id": "656000000000000000b11101", "matching_target": "ANY", "port_matching_type": "ANY" },
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11204",
+        "name": "Sede verso i server",
+        "enabled": true,
+        "action": "ALLOW",
+        "index": 10003,
+        "predefined": false,
+        "protocol": "all",
+        "ip_version": "IPV4",
+        "logging": false,
+        "connection_state_type": "ALL",
+        "schedule": { "mode": "ALWAYS" },
+        "source": {
+          "zone_id": "656000000000000000b11104",
+          "matching_target": "IP",
+          "matching_target_type": "SPECIFIC",
+          "ips": ["10.10.0.0/16"],
+          "port_matching_type": "ANY"
+        },
+        "destination": { "zone_id": "656000000000000000b11107", "matching_target": "ANY", "port_matching_type": "ANY" },
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11205",
+        "name": "Uffici verso la sede",
+        "enabled": true,
+        "action": "ALLOW",
+        "index": 10004,
+        "predefined": false,
+        "protocol": "all",
+        "ip_version": "IPV4",
+        "logging": true,
+        "connection_state_type": "ALL",
+        "schedule": { "mode": "ALWAYS" },
+        "source": { "zone_id": "656000000000000000b11101", "matching_target": "ANY", "port_matching_type": "ANY" },
+        "destination": {
+          "zone_id": "656000000000000000b11104",
+          "matching_target": "IP",
+          "matching_target_type": "SPECIFIC",
+          "ips": ["10.10.0.0/16"],
+          "port_matching_type": "ANY"
+        },
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11206",
+        "name": "Gestione verso i server",
+        "enabled": true,
+        "action": "ALLOW",
+        "index": 10005,
+        "predefined": false,
+        "protocol": "all",
+        "ip_version": "IPV4",
+        "logging": true,
+        "connection_state_type": "ALL",
+        "schedule": { "mode": "ALWAYS" },
+        "source": {
+          "zone_id": "656000000000000000b11101",
+          "matching_target": "NETWORK",
+          "network_ids": ["656000000000000000b11005"],
+          "port_matching_type": "ANY"
+        },
+        "destination": { "zone_id": "656000000000000000b11107", "matching_target": "ANY", "port_matching_type": "ANY" },
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11207",
+        "name": "Prova SSH da Internet",
+        "enabled": false,
+        "action": "ALLOW",
+        "index": 10006,
+        "predefined": false,
+        "protocol": "tcp",
+        "ip_version": "IPV4",
+        "logging": false,
+        "connection_state_type": "ALL",
+        "schedule": { "mode": "ALWAYS" },
+        "source": { "zone_id": "656000000000000000b11102", "matching_target": "ANY", "port_matching_type": "ANY" },
+        "destination": {
+          "zone_id": "656000000000000000b11107",
+          "matching_target": "IP",
+          "matching_target_type": "SPECIFIC",
+          "ips": ["10.32.30.10"],
+          "port_matching_type": "SPECIFIC",
+          "port": "22"
+        },
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "firewallgroup": [
+      {
+        "_id": "656000000000000000b11301",
+        "name": "SRV-WEB-BR11",
+        "group_type": "address-group",
+        "group_members": ["10.32.30.10"],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11302",
+        "name": "PORTE-WEB",
+        "group_type": "port-group",
+        "group_members": ["80", "443"],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11303",
+        "name": "VECCHI-SERVER",
+        "group_type": "address-group",
+        "group_members": ["10.32.30.99"],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11304",
+        "name": "SRV-WEB-BR11-BIS",
+        "group_type": "address-group",
+        "group_members": ["10.32.30.10"],
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "portforward": [
+      {
+        "_id": "656000000000000000b11401",
+        "name": "Web pubblico",
+        "enabled": true,
+        "pfwd_interface": "wan",
+        "src": "any",
+        "dst_port": "443",
+        "fwd": "10.32.30.10",
+        "fwd_port": "8443",
+        "proto": "tcp",
+        "log": true,
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "routing": [
+      {
+        "_id": "656000000000000000b11501",
+        "name": "Laboratorio",
+        "type": "static-route",
+        "static-route_type": "nexthop-route",
+        "static-route_network": "10.32.50.0/24",
+        "static-route_nexthop": "10.32.30.254",
+        "static-route_distance": 1,
+        "enabled": true,
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11502",
+        "name": "Vecchia rete di prova",
+        "type": "static-route",
+        "static-route_type": "blackhole",
+        "static-route_network": "10.32.200.0/24",
+        "static-route_distance": 1,
+        "enabled": false,
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "portconf": [
+      {
+        "_id": "656000000000000000b11601",
+        "name": "All",
+        "forward": "all",
+        "native_networkconf_id": "656000000000000000b11002",
+        "attr_no_delete": true,
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11602",
+        "name": "Disabled",
+        "forward": "disabled",
+        "attr_no_delete": true,
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11603",
+        "name": "Uffici",
+        "forward": "customize",
+        "native_networkconf_id": "656000000000000000b11002",
+        "tagged_vlan_mgmt": "block_all",
+        "poe_mode": "auto",
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11604",
+        "name": "Access point",
+        "forward": "customize",
+        "native_networkconf_id": "656000000000000000b11005",
+        "tagged_vlan_mgmt": "custom",
+        "excluded_networkconf_ids": ["656000000000000000b11004"],
+        "poe_mode": "auto",
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11605",
+        "name": "Server",
+        "forward": "customize",
+        "native_networkconf_id": "656000000000000000b11004",
+        "tagged_vlan_mgmt": "block_all",
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "device": [
+      {
+        "_id": "656000000000000000b11701",
+        "mac": "02:00:5e:11:00:01",
+        "serial": "ESEMPIOUCG11",
+        "type": "udm",
+        "model": "UCGMAX",
+        "name": "UCG-BR11",
+        "version": "4.1.13",
+        "adopted": true,
+        "ip": "10.32.10.1",
+        "ethernet_overrides": [{ "ifname": "eth4", "networkgroup": "WAN" }],
+        "port_overrides": [
+          { "port_idx": 1, "name": "Verso USW-BR11-CORE", "portconf_id": "656000000000000000b11601" },
+          { "port_idx": 4, "name": "Riserva", "portconf_id": "656000000000000000b11602" }
+        ],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11702",
+        "mac": "02:00:5e:11:00:02",
+        "serial": "ESEMPIOSW1101",
+        "type": "usw",
+        "model": "US24PRO",
+        "name": "USW-BR11-CORE",
+        "version": "7.1.26",
+        "adopted": true,
+        "ip": "10.32.99.2",
+        "config_network": { "type": "static", "ip": "10.32.99.2", "netmask": "255.255.255.0", "gateway": "10.32.99.1" },
+        "mgmt_network_id": "656000000000000000b11005",
+        "last_uplink": { "uplink_mac": "02:00:5e:11:00:01", "uplink_remote_port": 1, "port_idx": 25, "type": "wire" },
+        "port_overrides": [
+          { "port_idx": 1, "name": "Ufficio 1", "portconf_id": "656000000000000000b11603" },
+          { "port_idx": 2, "name": "Ufficio 2", "portconf_id": "656000000000000000b11603" },
+          { "port_idx": 3, "name": "Ufficio 3", "portconf_id": "656000000000000000b11603" },
+          { "port_idx": 4, "name": "Ufficio 4", "portconf_id": "656000000000000000b11603" },
+          { "port_idx": 8, "name": "Verso USW-BR11-MAG", "portconf_id": "656000000000000000b11601" },
+          { "port_idx": 9, "name": "AP-BR11-01", "portconf_id": "656000000000000000b11604" },
+          { "port_idx": 10, "name": "AP-BR11-02", "portconf_id": "656000000000000000b11604" },
+          { "port_idx": 11, "name": "Server web", "portconf_id": "656000000000000000b11605", "poe_mode": "off" },
+          {
+            "port_idx": 23,
+            "name": "NAS (LAG)",
+            "portconf_id": "656000000000000000b11605",
+            "op_mode": "aggregate",
+            "aggregate_num_ports": 2
+          },
+          { "port_idx": 24, "name": "NAS (LAG)", "portconf_id": "656000000000000000b11605" },
+          { "port_idx": 25, "name": "Verso UCG-BR11", "portconf_id": "656000000000000000b11601" },
+          { "port_idx": 26, "name": "Riserva", "portconf_id": "656000000000000000b11602" }
+        ],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11703",
+        "mac": "02:00:5e:11:00:03",
+        "serial": "ESEMPIOSW1102",
+        "type": "usw",
+        "model": "USL8LP",
+        "name": "USW-BR11-MAG",
+        "version": "7.1.26",
+        "adopted": true,
+        "ip": "10.32.99.3",
+        "mgmt_network_id": "656000000000000000b11005",
+        "last_uplink": { "uplink_mac": "02:00:5e:11:00:02", "uplink_remote_port": 8, "port_idx": 8, "type": "wire" },
+        "port_overrides": [
+          { "port_idx": 1, "name": "Magazzino 1", "portconf_id": "656000000000000000b11603" },
+          { "port_idx": 2, "name": "Magazzino 2", "portconf_id": "656000000000000000b11603" },
+          { "port_idx": 8, "name": "Verso USW-BR11-CORE", "portconf_id": "656000000000000000b11601" }
+        ],
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11704",
+        "mac": "02:00:5e:11:00:04",
+        "serial": "ESEMPIOAP1101",
+        "type": "uap",
+        "model": "UALR6",
+        "name": "AP-BR11-01",
+        "version": "6.6.77",
+        "adopted": true,
+        "ip": "10.32.99.11",
+        "last_uplink": { "uplink_mac": "02:00:5e:11:00:02", "uplink_remote_port": 9, "type": "wire" },
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11705",
+        "mac": "02:00:5e:11:00:05",
+        "serial": "ESEMPIOAP1102",
+        "type": "uap",
+        "model": "UALR6",
+        "name": "AP-BR11-02",
+        "version": "6.6.77",
+        "adopted": true,
+        "ip": "10.32.99.12",
+        "last_uplink": { "uplink_mac": "02:00:5e:11:00:02", "uplink_remote_port": 10, "type": "wire" },
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "wlanconf": [
+      {
+        "_id": "656000000000000000b11801",
+        "name": "BR11-Uffici",
+        "enabled": true,
+        "security": "wpaeap",
+        "wpa_mode": "wpa2",
+        "networkconf_id": "656000000000000000b11002",
+        "radiusprofile_id": "656000000000000000b11901",
+        "site_id": "656000000000000000b11000"
+      },
+      {
+        "_id": "656000000000000000b11802",
+        "name": "BR11-Ospiti",
+        "enabled": true,
+        "security": "wpapsk",
+        "wpa_mode": "wpa2",
+        "is_guest": true,
+        "x_passphrase": "ESEMPIO-SINTETICO-NON-REALE",
+        "networkconf_id": "656000000000000000b11003",
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "radiusprofile": [
+      {
+        "_id": "656000000000000000b11901",
+        "name": "RADIUS-SEDE",
+        "auth_servers": [{ "ip": "10.10.100.20", "port": 1812, "x_secret": "ESEMPIO-SINTETICO-NON-REALE" }],
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "user": [
+      {
+        "_id": "656000000000000000b11c01",
+        "mac": "02:00:5e:11:10:01",
+        "hostname": "pc-01.br11.example.org",
+        "site_id": "656000000000000000b11000"
+      }
+    ],
+    "event": [
+      {
+        "_id": "656000000000000000b11b01",
+        "key": "EVT_SW_Upgraded",
+        "msg": "Switch USW-BR11-CORE aggiornato",
+        "time": 1762160400000,
+        "site_id": "656000000000000000b11000"
+      }
+    ]
+  }
+}

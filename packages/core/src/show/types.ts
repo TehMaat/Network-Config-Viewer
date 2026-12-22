@@ -69,7 +69,9 @@ export type ShowCommandId =
   // the prompt is an EdgeOS one.
   | 'show interfaces'
   | 'show ip route'
-  | 'show vpn ipsec sa';
+  | 'show vpn ipsec sa'
+  // UniFi gateways (#61): the state of ubios-udapi-server, as JSON.
+  | 'cat ubios-udapi-server.state';
 
 /** One command of a file, with the lines of its output. */
 export interface ShowOutput {

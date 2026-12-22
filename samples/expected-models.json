@@ -1309,10 +1309,10 @@
       "vip"
     ],
     "warnings": [
-      "policy-disabled OFFICE 745",
-      "policy-any-any OFFICE 745",
-      "policy-no-log OFFICE 759",
-      "policy-all-management OFFICE 759"
+      "policy-disabled OFFICE 773",
+      "policy-any-any OFFICE 773",
+      "policy-no-log OFFICE 787",
+      "policy-all-management OFFICE 787"
     ],
     "interfaces": {
       "kinds": {
@@ -1320,12 +1320,12 @@
         "management": 1,
         "physical": 7,
         "subinterface": 6,
-        "tunnel": 10,
+        "tunnel": 11,
         "vdom-link": 2
       },
       "byContext": {
         "DMZ": 2,
-        "OFFICE": 22,
+        "OFFICE": 23,
         "root": 3
       },
       "shutdown": 0,
@@ -1386,7 +1386,7 @@
         "zones": [
           "OVERLAY: ADVPN-WAN1 ADVPN-WAN2"
         ],
-        "addresses": "20 + 1 built in",
+        "addresses": "21 + 1 built in",
         "addressGroups": [
           "GRP-CORPORATE 6",
           "GRP-DNS 2"
@@ -1422,7 +1422,9 @@
           "24. #24 Sede-verso-Filiale9 VL10-DATA>VPN-BR9 LAN-HQ>LAN-BR9 ALL accept log all",
           "25. #25 Filiale9-verso-Sede VPN-BR9>VL10-DATA,VL100-SRV LAN-BR9>LAN-HQ ALL accept log all",
           "26. #26 Sede-verso-Filiale10 VL10-DATA>VPN-BR10 LAN-HQ>LAN-BR10 ALL accept log all",
-          "27. #27 Filiale10-verso-Sede VPN-BR10>VL10-DATA,VL100-SRV LAN-BR10>LAN-HQ ALL accept log all"
+          "27. #27 Filiale10-verso-Sede VPN-BR10>VL10-DATA,VL100-SRV LAN-BR10>LAN-HQ ALL accept log all",
+          "28. #28 Sede-verso-Filiale11 VL10-DATA>VPN-BR11 LAN-HQ>LAN-BR11 ALL accept log all",
+          "29. #29 Filiale11-verso-Sede VPN-BR11>VL10-DATA,VL100-SRV LAN-BR11>LAN-HQ ALL accept log all"
         ],
         "vips": [
           "VIP-MAIL-SMTP 203.0.113.3 > 10.10.100.25"
@@ -1442,7 +1444,8 @@
             "10.27.10.0/24 VPN-BR7 ad 10",
             "10.28.10.0/24 VPN-BR8 ad 10",
             "10.29.10.0/24 VPN-BR9 ad 10",
-            "10.31.10.0/24 VPN-BR10 ad 10"
+            "10.31.10.0/24 VPN-BR10 ad 10",
+            "10.32.0.0/16 VPN-BR11 ad 10"
           ],
           "policyRoutes": [
             "VL50-GUEST 10.10.50.0/24 -> 0.0.0.0/0 via 198.51.100.9 wan2"
@@ -1468,7 +1471,8 @@
           "VPN-BR7 static ike2 wan1 192.0.2.98 phase2 1",
           "VPN-BR8 static ike2 wan1 192.0.2.114 phase2 1",
           "VPN-BR9 static ike2 wan1 192.0.2.130 phase2 1",
-          "VPN-BR10 static ike2 wan1 192.0.2.146 phase2 1"
+          "VPN-BR10 static ike2 wan1 192.0.2.146 phase2 1",
+          "VPN-BR11 static ike2 wan1 192.0.2.162 phase2 1"
         ],
         "sdwan": null
       },
@@ -1498,11 +1502,11 @@
         "sdwan": null
       }
     ],
-    "references": 196,
+    "references": 209,
     "coverage": {
-      "total": 1164,
-      "understood": 1039,
-      "ignored": 67,
+      "total": 1220,
+      "understood": 1092,
+      "ignored": 70,
       "unknown": 58
     }
   },
@@ -2170,6 +2174,246 @@
       "total": 245,
       "understood": 218,
       "ignored": 27,
+      "unknown": 0
+    }
+  },
+  "ubiquiti/ucg-br11-network-9.0_backup.unf": {
+    "hostname": "UCG-BR11",
+    "model": "UniFi Cloud Gateway Max",
+    "version": "9.0.114",
+    "management": "10.32.10.1 Default",
+    "features": [
+      "ipsec",
+      "nat",
+      "static-routes",
+      "svi",
+      "unifi-ap",
+      "unifi-switch"
+    ],
+    "warnings": [
+      "policy-no-log default 294",
+      "policy-disabled default 383"
+    ],
+    "interfaces": {
+      "kinds": {
+        "physical": 6,
+        "svi": 3,
+        "tunnel": 1,
+        "virtual": 1
+      },
+      "byContext": {
+        "default": 11
+      },
+      "shutdown": 1,
+      "lags": [],
+      "layer3": [
+        "Internet 1 192.0.2.162/29",
+        "Default 10.32.10.1/24",
+        "Ospiti 10.32.20.1/24",
+        "Server 10.32.30.1/24",
+        "Gestione 10.32.99.1/24"
+      ],
+      "vlans": [
+        "Ospiti 20",
+        "Server 30",
+        "Gestione 99"
+      ]
+    },
+    "contexts": [
+      {
+        "name": "default",
+        "zones": [
+          "Internal: Default Gestione",
+          "External: Internet 1",
+          "Gateway: ",
+          "VPN: VPN-SEDE",
+          "Hotspot: Ospiti",
+          "DMZ: ",
+          "Server: Server"
+        ],
+        "addresses": "7 + 0 built in",
+        "addressGroups": [
+          "SRV-WEB-BR11 1",
+          "VECCHI-SERVER 1",
+          "SRV-WEB-BR11-BIS 1"
+        ],
+        "services": "10 + 0 built in",
+        "serviceGroups": [
+          "PORTE-WEB 2"
+        ],
+        "policies": [
+          "1. #20000 port forward Web pubblico External> any>any any accept log all",
+          "2. #10000 Uffici verso il web dei server Internal>Server Default net>SRV-WEB-BR11 tcp/PORTE-WEB accept log all",
+          "3. #10001 HTTPS verso il web dei server Internal>Server Default net>10.32.30.10 tcp/443 accept log all",
+          "4. #10002 Server non aprono verso gli uffici Server>Internal any>any any deny log all",
+          "5. #10003 Sede verso i server VPN>Server 10.10.0.0/16>any any accept log disable",
+          "6. #10004 Uffici verso la sede Internal>VPN any>10.10.0.0/16 any accept log all",
+          "7. #10005 Gestione verso i server Internal>Server Gestione net>any any accept log all",
+          "8. #10006 Prova SSH da Internet External>Server any>10.32.30.10 tcp/22 accept disabled log disable",
+          "9. #30000 Allow Return Traffic > any>any any accept log disable",
+          "10. #30001 Allow Return Traffic > any>any any accept log disable",
+          "11. #30002 Allow All Traffic Internal>Internal any>any any accept log disable",
+          "12. #30003 Allow All Traffic Internal>External any>any any accept log disable",
+          "13. #30004 Allow All Traffic Internal>VPN any>any any accept log disable",
+          "14. #30005 Allow All Traffic Internal>Hotspot any>any any accept log disable",
+          "15. #30006 Allow All Traffic Internal>Server any>any any accept log disable",
+          "16. #30007 Allow All Traffic Internal> any>any any accept log disable",
+          "17. #30008 Block All Traffic External>Internal any>any any deny log disable",
+          "18. #30009 Block All Traffic External>VPN any>any any deny log disable",
+          "19. #30010 Block All Traffic External>Hotspot any>any any deny log disable",
+          "20. #30011 Block All Traffic External>Server any>any any deny log disable",
+          "21. #30012 Block All Traffic External> any>any any deny log disable",
+          "22. #30013 Allow All Traffic VPN>Internal any>any any accept log disable",
+          "23. #30014 Allow All Traffic VPN>External any>any any accept log disable",
+          "24. #30015 Allow All Traffic VPN>VPN any>any any accept log disable",
+          "25. #30016 Block All Traffic VPN>Hotspot any>any any deny log disable",
+          "26. #30017 Allow All Traffic VPN>Server any>any any accept log disable",
+          "27. #30018 Allow All Traffic VPN> any>any any accept log disable",
+          "28. #30019 Block All Traffic Hotspot>Internal any>any any deny log disable",
+          "29. #30020 Allow All Traffic Hotspot>External any>any any accept log disable",
+          "30. #30021 Block All Traffic Hotspot>VPN any>any any deny log disable",
+          "31. #30022 Allow All Traffic Hotspot>Hotspot any>any any accept log disable",
+          "32. #30023 Block All Traffic Hotspot>Server any>any any deny log disable",
+          "33. #30024 Allow DHCP and DNS Hotspot> any>any udp/53,67,tcp/53 accept log disable",
+          "34. #30025 Block All Traffic Hotspot> any>any any deny log disable",
+          "35. #30026 Block All Traffic Server>Internal any>any any deny log disable",
+          "36. #30027 Allow All Traffic Server>External any>any any accept log disable",
+          "37. #30028 Block All Traffic Server>VPN any>any any deny log disable",
+          "38. #30029 Block All Traffic Server>Hotspot any>any any deny log disable",
+          "39. #30030 Allow All Traffic Server>Server any>any any accept log disable",
+          "40. #30031 Allow All Traffic Server> any>any any accept log disable"
+        ],
+        "vips": [],
+        "ippools": [],
+        "routing": {
+          "statics": [
+            "0.0.0.0/0 Internet 1 192.0.2.161 ad 1",
+            "10.10.0.0/16 VPN-SEDE ad 30",
+            "10.32.50.0/24 10.32.30.254 ad 1",
+            "10.32.200.0/24  ad 1"
+          ],
+          "policyRoutes": [],
+          "ospf": [],
+          "bgp": null,
+          "routeMaps": [],
+          "prefixLists": []
+        },
+        "ipsec": [
+          "VPN-SEDE static ike2 Internet 1 203.0.113.2 phase2 1"
+        ],
+        "sdwan": null
+      }
+    ],
+    "references": 0,
+    "coverage": {
+      "total": 785,
+      "understood": 656,
+      "ignored": 129,
+      "unknown": 0
+    }
+  },
+  "ubiquiti/udm-br12-network-8.6_autobackup_2025-11-01.unf": {
+    "hostname": "UDM-BR12",
+    "model": "UniFi Dream Machine Pro",
+    "version": "8.6.9",
+    "management": "10.33.10.1 Default",
+    "features": [
+      "nat",
+      "static-routes",
+      "svi",
+      "unifi-ap",
+      "unifi-switch"
+    ],
+    "warnings": [
+      "policy-disabled default 177",
+      "policy-no-log default 159",
+      "policy-no-log default 96"
+    ],
+    "interfaces": {
+      "kinds": {
+        "physical": 12,
+        "svi": 2,
+        "virtual": 1
+      },
+      "byContext": {
+        "default": 15
+      },
+      "shutdown": 0,
+      "lags": [],
+      "layer3": [
+        "Internet 1 192.0.2.178/29",
+        "Default 10.33.10.1/24",
+        "Ospiti 10.33.20.1/24",
+        "Telecamere 10.33.40.1/24"
+      ],
+      "vlans": [
+        "Ospiti 20",
+        "Telecamere 40"
+      ]
+    },
+    "contexts": [
+      {
+        "name": "default",
+        "zones": [
+          "LAN: Default Telecamere",
+          "GUEST: Ospiti",
+          "WAN: Internet 1"
+        ],
+        "addresses": "10 + 0 built in",
+        "addressGroups": [
+          "RETI-PRIVATE 3",
+          "NVR 1"
+        ],
+        "services": "9 + 0 built in",
+        "serviceGroups": [
+          "PORTE-ALTE 1"
+        ],
+        "policies": [
+          "1. #1 port forward NVR da remoto WAN> any>any any accept log disable",
+          "2. #2 Prova accesso remoto WAN> any>10.33.10.50 tcp/3389 accept disabled log disable",
+          "3. #3 allow established/related WAN> any>any any accept log disable",
+          "4. #4 drop invalid state WAN> any>any any deny log disable",
+          "5. #5 default-action WAN> any>any any deny log disable",
+          "6. #6 Ping dal provider WAN> 198.51.100.0/24>any icmp accept log disable",
+          "7. #7 allow established/related WAN> any>any any accept log disable",
+          "8. #8 drop invalid state WAN> any>any any deny log disable",
+          "9. #9 default-action WAN> any>any any deny log disable",
+          "10. #10 Telecamere solo verso Internet LAN> Telecamere net>RETI-PRIVATE any deny log all",
+          "11. #11 Telecamere verso l'NVR LAN> Telecamere net>NVR tcp/554 accept log disable",
+          "12. #12 Uffici verso l'NVR LAN> Default net>NVR tcp/443 accept log all",
+          "13. #13 default-action LAN> any>any any accept log disable",
+          "14. #14 default-action LAN> any>any any accept log disable",
+          "15. #15 Ospiti fuori dalle reti private GUEST> any>RETI-PRIVATE any deny log all",
+          "16. #16 allow established/related GUEST> any>any any accept log disable",
+          "17. #17 drop invalid state GUEST> any>any any deny log disable",
+          "18. #18 guest restricted access GUEST> any>10.0.0.0/8,172.16.0.0/12,192.168.0.0/16 any deny log disable",
+          "19. #19 default-action GUEST> any>any any accept log disable",
+          "20. #20 allow established/related GUEST> any>any any accept log disable",
+          "21. #21 drop invalid state GUEST> any>any any deny log disable",
+          "22. #22 allow DHCP and DNS GUEST> any>any udp/53,67,tcp/53 accept log disable",
+          "23. #23 default-action GUEST> any>any any deny log disable"
+        ],
+        "vips": [],
+        "ippools": [],
+        "routing": {
+          "statics": [
+            "0.0.0.0/0 Internet 1 192.0.2.177 ad 1"
+          ],
+          "policyRoutes": [],
+          "ospf": [],
+          "bgp": null,
+          "routeMaps": [],
+          "prefixLists": []
+        },
+        "ipsec": [],
+        "sdwan": null
+      }
+    ],
+    "references": 0,
+    "coverage": {
+      "total": 347,
+      "understood": 293,
+      "ignored": 54,
       "unknown": 0
     }
   },

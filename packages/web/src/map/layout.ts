@@ -17,6 +17,7 @@ export const LAYER_OF: Record<LinkKind, Layer> = {
   wan: 'cables',
   fortilink: 'cables',
   capwap: 'cables',
+  'unifi-ap': 'cables',
   internet: 'cables',
   subnet: 'subnets',
   ipsec: 'vpn',
@@ -110,7 +111,7 @@ export function visibleExternals(infra: Infrastructure, links: readonly Link[]):
 }
 
 /** Links that place the nodes of a site from the top down: cables, FortiLink, the FortiAPs. */
-const CABLE: ReadonlySet<LinkKind> = new Set(['cable', 'lag', 'fortilink', 'capwap']);
+const CABLE: ReadonlySet<LinkKind> = new Set(['cable', 'lag', 'fortilink', 'capwap', 'unifi-ap']);
 
 export function computeLayout(
   infra: Infrastructure,
@@ -136,7 +137,10 @@ export function computeLayout(
     if (e.kind === 'segment' && e.site && siteNodes.has(e.site)) {
       segments.set(e.site, [...(segments.get(e.site) ?? []), e]);
     } else if (
-      (e.kind === 'neighbor' || e.kind === 'manual' || e.kind === 'ap-group') &&
+      (e.kind === 'neighbor' ||
+        e.kind === 'manual' ||
+        e.kind === 'ap-group' ||
+        e.kind === 'access-point') &&
       e.site &&
       siteNodes.has(e.site)
     ) {

@@ -6,6 +6,7 @@ import { detectArubaOsSwitch, detectAosCx, detectComware } from './hpe';
 import { detectJunos } from './junos';
 import { detectPfsense } from './pfsense';
 import { detectSophos } from './sophos';
+import { detectUdapi, detectUnifi } from './unifi';
 import {
   detectShowSignature,
   detectShowWithPrompts,
@@ -23,6 +24,8 @@ export * from './types';
 export { maskLines } from './util';
 
 const CONFIG_DETECTORS = [
+  // Before the JSON of Check Point: the JSON made from a UniFi backup.
+  detectUnifi,
   detectFortiosHeader,
   detectCiscoSb,
   detectAsa,
@@ -72,6 +75,7 @@ export function detect(lines: string[]): Detection {
 
   return (
     detectConfig(lines) ??
+    detectUdapi(lines) ??
     detectShowSignature(lines) ?? {
       kind: { value: 'unknown', evidence: { rule: 'none' } },
       syntax: 'plain',

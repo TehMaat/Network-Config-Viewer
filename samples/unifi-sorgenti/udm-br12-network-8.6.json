@@ -1,0 +1,299 @@
+{
+  "file": "udm-br12-network-8.6_autobackup_2025-11-01.unf",
+  "version": "8.6.9",
+  "collections": {
+    "site": [
+      {
+        "_id": "656000000000000000b12000",
+        "name": "default",
+        "desc": "Filiale 12",
+        "attr_hidden_id": "default",
+        "attr_no_delete": true
+      }
+    ],
+    "setting": [
+      { "_id": "656000000000000000b12a01", "key": "country", "code": 380, "site_id": "656000000000000000b12000" }
+    ],
+    "networkconf": [
+      {
+        "_id": "656000000000000000b12001",
+        "name": "Internet 1",
+        "purpose": "wan",
+        "wan_networkgroup": "WAN",
+        "wan_type": "static",
+        "wan_ip": "192.0.2.178",
+        "wan_netmask": "255.255.255.248",
+        "wan_gateway": "192.0.2.177",
+        "enabled": true,
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12002",
+        "name": "Default",
+        "purpose": "corporate",
+        "networkgroup": "LAN",
+        "ip_subnet": "10.33.10.1/24",
+        "vlan_enabled": false,
+        "dhcpd_enabled": true,
+        "dhcpd_start": "10.33.10.100",
+        "dhcpd_stop": "10.33.10.199",
+        "enabled": true,
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12003",
+        "name": "Ospiti",
+        "purpose": "guest",
+        "networkgroup": "LAN",
+        "ip_subnet": "10.33.20.1/24",
+        "vlan_enabled": true,
+        "vlan": 20,
+        "dhcpd_enabled": true,
+        "enabled": true,
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12004",
+        "name": "Telecamere",
+        "purpose": "corporate",
+        "networkgroup": "LAN",
+        "ip_subnet": "10.33.40.1/24",
+        "vlan_enabled": true,
+        "vlan": 40,
+        "dhcpd_enabled": true,
+        "enabled": true,
+        "site_id": "656000000000000000b12000"
+      }
+    ],
+    "firewallrule": [
+      {
+        "_id": "656000000000000000b12201",
+        "name": "Telecamere solo verso Internet",
+        "ruleset": "LAN_IN",
+        "rule_index": 2000,
+        "action": "drop",
+        "enabled": true,
+        "protocol": "all",
+        "logging": true,
+        "src_networkconf_id": "656000000000000000b12004",
+        "src_networkconf_type": "NETv4",
+        "src_firewallgroup_ids": [],
+        "dst_firewallgroup_ids": ["656000000000000000b12301"],
+        "state_established": false,
+        "state_related": false,
+        "state_new": false,
+        "state_invalid": false,
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12202",
+        "name": "Telecamere verso l'NVR",
+        "ruleset": "LAN_IN",
+        "rule_index": 2001,
+        "action": "accept",
+        "enabled": true,
+        "protocol": "tcp",
+        "logging": false,
+        "src_networkconf_id": "656000000000000000b12004",
+        "src_networkconf_type": "NETv4",
+        "src_firewallgroup_ids": [],
+        "dst_firewallgroup_ids": ["656000000000000000b12302"],
+        "dst_port": "554",
+        "state_established": false,
+        "state_related": false,
+        "state_new": false,
+        "state_invalid": false,
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12203",
+        "name": "Uffici verso l'NVR",
+        "ruleset": "LAN_IN",
+        "rule_index": 2002,
+        "action": "accept",
+        "enabled": true,
+        "protocol": "tcp",
+        "logging": true,
+        "src_networkconf_id": "656000000000000000b12002",
+        "src_networkconf_type": "NETv4",
+        "src_firewallgroup_ids": [],
+        "dst_firewallgroup_ids": ["656000000000000000b12302"],
+        "dst_port": "443",
+        "state_established": false,
+        "state_related": false,
+        "state_new": false,
+        "state_invalid": false,
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12204",
+        "name": "Ospiti fuori dalle reti private",
+        "ruleset": "GUEST_IN",
+        "rule_index": 2000,
+        "action": "drop",
+        "enabled": true,
+        "protocol": "all",
+        "logging": true,
+        "src_firewallgroup_ids": [],
+        "dst_firewallgroup_ids": ["656000000000000000b12301"],
+        "state_established": false,
+        "state_related": false,
+        "state_new": false,
+        "state_invalid": false,
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12205",
+        "name": "Ping dal provider",
+        "ruleset": "WAN_LOCAL",
+        "rule_index": 2000,
+        "action": "accept",
+        "enabled": true,
+        "protocol": "icmp",
+        "logging": false,
+        "src_address": "198.51.100.0/24",
+        "src_firewallgroup_ids": [],
+        "dst_firewallgroup_ids": [],
+        "state_established": false,
+        "state_related": false,
+        "state_new": false,
+        "state_invalid": false,
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12206",
+        "name": "Prova accesso remoto",
+        "ruleset": "WAN_IN",
+        "rule_index": 2000,
+        "action": "accept",
+        "enabled": false,
+        "protocol": "tcp",
+        "logging": false,
+        "dst_address": "10.33.10.50",
+        "dst_port": "3389",
+        "src_firewallgroup_ids": [],
+        "dst_firewallgroup_ids": [],
+        "state_established": false,
+        "state_related": false,
+        "state_new": false,
+        "state_invalid": false,
+        "site_id": "656000000000000000b12000"
+      }
+    ],
+    "firewallgroup": [
+      {
+        "_id": "656000000000000000b12301",
+        "name": "RETI-PRIVATE",
+        "group_type": "address-group",
+        "group_members": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"],
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12302",
+        "name": "NVR",
+        "group_type": "address-group",
+        "group_members": ["10.33.40.10"],
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12303",
+        "name": "PORTE-ALTE",
+        "group_type": "port-group",
+        "group_members": ["8000-9000"],
+        "site_id": "656000000000000000b12000"
+      }
+    ],
+    "portforward": [
+      {
+        "_id": "656000000000000000b12401",
+        "name": "NVR da remoto",
+        "enabled": true,
+        "pfwd_interface": "wan",
+        "src": "any",
+        "dst_port": "7443",
+        "fwd": "10.33.40.10",
+        "fwd_port": "443",
+        "proto": "tcp",
+        "log": false,
+        "site_id": "656000000000000000b12000"
+      }
+    ],
+    "routing": [],
+    "portconf": [
+      {
+        "_id": "656000000000000000b12601",
+        "name": "All",
+        "forward": "all",
+        "native_networkconf_id": "656000000000000000b12002",
+        "attr_no_delete": true,
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12602",
+        "name": "Telecamere",
+        "forward": "native",
+        "native_networkconf_id": "656000000000000000b12004",
+        "poe_mode": "auto",
+        "site_id": "656000000000000000b12000"
+      }
+    ],
+    "device": [
+      {
+        "_id": "656000000000000000b12701",
+        "mac": "02:00:5e:12:00:01",
+        "serial": "ESEMPIOUDM12",
+        "type": "udm",
+        "model": "UDMPRO",
+        "name": "UDM-BR12",
+        "version": "4.0.21",
+        "adopted": true,
+        "ip": "10.33.10.1",
+        "ethernet_overrides": [{ "ifname": "eth8", "networkgroup": "WAN" }],
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12702",
+        "mac": "02:00:5e:12:00:02",
+        "serial": "ESEMPIOSW1201",
+        "type": "usw",
+        "model": "USL8LP",
+        "name": "USW-BR12-01",
+        "version": "7.0.50",
+        "adopted": true,
+        "ip": "10.33.10.2",
+        "last_uplink": { "uplink_mac": "02:00:5e:12:00:01", "uplink_remote_port": 1, "port_idx": 1, "type": "wire" },
+        "port_overrides": [
+          { "port_idx": 1, "name": "Verso UDM-BR12", "portconf_id": "656000000000000000b12601" },
+          { "port_idx": 5, "name": "Telecamera ingresso", "portconf_id": "656000000000000000b12602" },
+          { "port_idx": 6, "name": "Telecamera retro", "portconf_id": "656000000000000000b12602" }
+        ],
+        "site_id": "656000000000000000b12000"
+      },
+      {
+        "_id": "656000000000000000b12703",
+        "mac": "02:00:5e:12:00:03",
+        "serial": "ESEMPIOAP1201",
+        "type": "uap",
+        "model": "U7PG2",
+        "name": "AP-BR12-01",
+        "version": "6.5.62",
+        "adopted": true,
+        "ip": "10.33.10.11",
+        "last_uplink": { "uplink_mac": "02:00:5e:12:00:02", "uplink_remote_port": 8, "type": "wire" },
+        "site_id": "656000000000000000b12000"
+      }
+    ],
+    "wlanconf": [
+      {
+        "_id": "656000000000000000b12801",
+        "name": "BR12-Uffici",
+        "enabled": true,
+        "security": "wpapsk",
+        "wpa_mode": "wpa2",
+        "x_passphrase": "ESEMPIO-SINTETICO-NON-REALE",
+        "networkconf_id": "656000000000000000b12002",
+        "site_id": "656000000000000000b12000"
+      }
+    ]
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "system": {
+    "hostname": "UCG-BR11",
+    "version": "4.1.13",
+    "timezone": "Europe/Rome"
+  },
+  "interfaces": [
+    {
+      "identification": {
+        "id": "eth0",
+        "type": "ethernet"
+      },
+      "status": {
+        "enabled": true,
+        "plugged": true,
+        "speed": 1000
+      },
+      "addresses": []
+    },
+    {
+      "identification": {
+        "id": "eth1",
+        "type": "ethernet"
+      },
+      "status": {
+        "enabled": true,
+        "plugged": false
+      },
+      "addresses": []
+    },
+    {
+      "identification": {
+        "id": "eth2",
+        "type": "ethernet"
+      },
+      "status": {
+        "enabled": true,
+        "plugged": false
+      },
+      "addresses": []
+    },
+    {
+      "identification": {
+        "id": "eth3",
+        "type": "ethernet"
+      },
+      "status": {
+        "enabled": false,
+        "plugged": false
+      },
+      "addresses": []
+    },
+    {
+      "identification": {
+        "id": "eth4",
+        "type": "ethernet"
+      },
+      "status": {
+        "enabled": true,
+        "plugged": true,
+        "speed": 1000
+      },
+      "addresses": [
+        {
+          "type": "static",
+          "version": "v4",
+          "cidr": "192.0.2.162/29"
+        }
+      ]
+    },
+    {
+      "identification": {
+        "id": "br0",
+        "type": "bridge"
+      },
+      "status": {
+        "enabled": true
+      },
+      "addresses": [
+        {
+          "type": "static",
+          "version": "v4",
+          "cidr": "10.32.10.1/24"
+        }
+      ]
+    },
+    {
+      "identification": {
+        "id": "br20",
+        "type": "bridge"
+      },
+      "status": {
+        "enabled": true
+      },
+      "vlan": 20,
+      "addresses": [
+        {
+          "type": "static",
+          "version": "v4",
+          "cidr": "10.32.20.1/24"
+        }
+      ]
+    },
+    {
+      "identification": {
+        "id": "br30",
+        "type": "bridge"
+      },
+      "status": {
+        "enabled": true
+      },
+      "vlan": 30,
+      "addresses": [
+        {
+          "type": "static",
+          "version": "v4",
+          "cidr": "10.32.30.1/24"
+        }
+      ]
+    },
+    {
+      "identification": {
+        "id": "br99",
+        "type": "bridge"
+      },
+      "status": {
+        "enabled": true
+      },
+      "vlan": 99,
+      "addresses": [
+        {
+          "type": "static",
+          "version": "v4",
+          "cidr": "10.32.99.1/24"
+        }
+      ]
+    },
+    {
+      "identification": {
+        "id": "vti64",
+        "type": "vti"
+      },
+      "status": {
+        "enabled": true
+      },
+      "addresses": []
+    }
+  ],
+  "routes": [
+    {
+      "destination": "0.0.0.0/0",
+      "nextHop": "192.0.2.161",
+      "distance": 1
+    },
+    {
+      "destination": "10.10.0.0/16",
+      "interface": "vti64",
+      "distance": 30
+    },
+    {
+      "destination": "10.32.60.0/24",
+      "nextHop": "10.32.30.253",
+      "distance": 1
+    }
+  ]
+}

@@ -86,6 +86,8 @@
     "pfsense": "pfSense",
     "opnsense": "OPNsense",
     "edgeos": "Ubiquiti EdgeOS",
+    "unifi": "Ubiquiti UniFi Network",
+    "unifi-switch": "UniFi switch",
     "aos-cx": "Aruba AOS-CX",
     "arubaos-switch": "ArubaOS-Switch",
     "comware": "HPE Comware"
@@ -185,7 +187,15 @@
       "set": "set commands of show configuration commands (firewall name, interfaces ethernet, service nat, vpn ipsec…)",
       "braces": "config.boot file of the backup: hierarchy with braces (firewall {, interfaces {…)",
       "version": "Release version line at the end of config.boot",
-      "hostname": "host-name line in system"
+      "hostname": "host-name line in system",
+      "usg": "DHCP networks named net_… and rules 3001 of WAN_IN, LAN_IN, GUEST_IN: the UniFi application writes them on a USG"
+    },
+    "unifi": {
+      "backup": ".unf backup of the Network application: shown as JSON, starts with unifiBackup",
+      "version": "version of the Network application in unifiBackup",
+      "gateway": "name of the gateway in the device collection",
+      "udapi": "state file of ubios-udapi-server taken on the gateway: JSON with interfaces and identification",
+      "udapi-hostname": "hostname in system, in the state file"
     },
     "aoscx": {
       "version": "!Version AOS-CX (or ArubaOS-CX) line at the top of the config",
@@ -263,7 +273,8 @@
     "archive-unsupported": "In the archive this file uses an unsupported compression method. Create the archive again with standard compression.",
     "archive-too-deep": "There are too many archives inside each other: this one was not opened.",
     "archive-limit": "The limit on files or size for archives was exceeded: this file was not opened.",
-    "worker-error": "Unexpected error while reading: {{message}}"
+    "worker-error": "Unexpected error while reading: {{message}}",
+    "unifi-unreadable": "It looks like a UniFi backup (.unf), but it cannot be decrypted or its database cannot be read. Download the backup again from the Network application (Settings › System › Backups)."
   },
   "encrypted": {
     "title": "Encrypted backup",
@@ -286,7 +297,8 @@
     "wifi": "Wi-Fi",
     "cleanup": "Cleanup",
     "compare": "Compare",
-    "nat": "NAT"
+    "nat": "NAT",
+    "unifiSwitch": "UniFi switches"
   },
   "table": {
     "filter": "Filter the table",
@@ -354,7 +366,9 @@
     "advpn": "ADVPN",
     "ha": "High availability",
     "nat": "NAT",
-    "vip": "VIPs"
+    "vip": "VIPs",
+    "unifi-switch": "UniFi switches",
+    "unifi-ap": "UniFi access points"
   },
   "warning": {
     "vtp-vlans-not-in-config": "The VLANs are not written in the config: with VTP in server or client mode they are kept in the vlan.dat file of the switch. To see their names, load the output of show vlan brief.",
@@ -736,7 +750,9 @@
     "orderHelpInterfaces": "The rules apply on the interface the traffic comes in from, from top to bottom: first the automatic ones, then the floating ones with quick, those of the interface groups and those of the interface; the first one that matches decides. Floating rules without quick come after, and the last one that matches decides. Port forwards and 1:1 NAT come before, and the rules see the translated destination and port. Traffic that matches none is blocked; what comes in can go out, because there are no outbound rules.",
     "state": "Connection state",
     "natRule": "Only for the NAT",
-    "orderHelpRulesets": "Each interface applies its rulesets: in to what comes in, out to what goes out, local to what is addressed to the router. In a ruleset the rules apply in order of number, the first that matches decides and, when none matches, the default-action decides (drop when it is not written). An interface without rulesets lets everything through. The rules see the answers too: a rule with state established lets them through. The port forward and the destination NAT come first, and the rules see the translated destination and port; the automatic rules of the port forward only apply to the connections it translated."
+    "orderHelpRulesets": "Each interface applies its rulesets: in to what comes in, out to what goes out, local to what is addressed to the router. In a ruleset the rules apply in order of number, the first that matches decides and, when none matches, the default-action decides (drop when it is not written). An interface without rulesets lets everything through. The rules see the answers too: a rule with state established lets them through. The port forward and the destination NAT come first, and the rules see the translated destination and port; the automatic rules of the port forward only apply to the connections it translated.",
+    "orderHelpUnifiZones": "The UniFi gateway evaluates the policies of the pair of zones the traffic enters from and leaves to, in the order of the table: the first that matches decides. The predefined ones (answers, between zones, to the gateway) come after those written by hand and are to be checked. The port forward comes first, and the policies see the translated destination and port.",
+    "orderHelpUnifiRules": "In the versions without zones the UniFi gateway applies the rulesets of the network the traffic enters from (LAN_IN, GUEST_IN, WAN_IN; LOCAL for traffic to the gateway): rules apply in order of number, first those under 3000, then the automatic ones, then the others; the first that matches decides, then the default action. The port forward comes first, and the rules see the translated destination and port."
   },
   "objects": {
     "kind": {
@@ -1039,7 +1055,8 @@
       "shortcut": "ADVPN shortcut",
       "wan": "Private WAN",
       "fortilink": "FortiLink",
-      "capwap": "FortiAP (CAPWAP)"
+      "capwap": "FortiAP (CAPWAP)",
+      "unifi-ap": "UniFi access point"
     },
     "type": {
       "firewall": "FW",
@@ -1058,7 +1075,8 @@
       "manual": "added by hand",
       "missing": "no longer in the client",
       "ap-group": "managed access points",
-      "site": "closed site"
+      "site": "closed site",
+      "access-point": "UniFi access point"
     },
     "state": {
       "up": "up",
@@ -1098,7 +1116,9 @@
       "fortilink": "Managed switch in the configuration of {{device}} (serial number {{text}})",
       "fortilink-state": "Switch \"{{text}}\" in the shows of {{device}}",
       "mclag": "MCLAG pair in the configuration of {{device}} (trunk {{text}})",
-      "capwap": "{{text}} FortiAPs in the configuration of {{device}}"
+      "capwap": "{{text}} FortiAPs in the configuration of {{device}}",
+      "controller": "Uplink seen by the Network application of {{device}} ({{text}})",
+      "unifi-ap": "Access point {{text}} adopted by the Network application of {{device}}"
     },
     "sourceKind": {
       "lldp": "LLDP",
@@ -1116,7 +1136,9 @@
       "fortilink": "FortiLink",
       "fortilink-state": "FortiLink in the shows",
       "mclag": "MCLAG",
-      "capwap": "CAPWAP"
+      "capwap": "CAPWAP",
+      "controller": "UniFi controller",
+      "unifi-ap": "UniFi"
     },
     "row": {
       "vdom": "VDOM",
@@ -1453,6 +1475,16 @@
         "title": "{{device}} {{port}}: {{valueA}} for {{fortigate}}, {{valueB}} in the configuration of the switch",
         "why": "For {{fortigate}} the port is {{valueA}}; in the configuration taken on the switch it is {{valueB}}. The FortiGate pushes its configuration to the switch: the port was changed on the switch, or the two configurations are from different times.",
         "fix": "Bring the port up or down from {{fortigate}} (set status on the port of the managed switch), then take the two configurations again."
+      },
+      "unifi-not-applied": {
+        "title": "{{device}}: {{prefix}} ({{detail}}) is in the backup, but the gateway does not use it",
+        "why": "The backup of the Network application has {{prefix}} ({{detail}}), but the state file taken on the gateway (ubios-udapi-server) does not. The application pushes its configuration to the gateway: the push failed, the network or route was removed on the gateway, or the backup and the state are from different times.",
+        "fix": "Check in the Network application that the gateway is up to date (provisioning); if needed, force the push of the configuration, then take the backup and the state file again."
+      },
+      "unifi-not-in-backup": {
+        "title": "{{device}}: {{prefix}} ({{detail}}) is on the gateway, but not in the backup",
+        "why": "The gateway uses {{prefix}} ({{detail}}), but the backup of the Network application does not have it: it was added by hand on the gateway and will go away with the next push of the configuration, or the backup and the state are from different times.",
+        "fix": "If it is needed, add the network or route in the Network application; otherwise remove it from the gateway. Then take the backup and the state file again."
       }
     },
     "portState": {
@@ -1617,7 +1649,9 @@
       "role": "Role",
       "status": "Status (from the shows)",
       "version": "Version",
-      "address": "Management address"
+      "address": "Management address",
+      "uplink": "Uplink",
+      "mac": "MAC"
     },
     "mclag": {
       "title": "MCLAG pair",
@@ -1633,7 +1667,10 @@
       "loaded": "The configuration taken on the switch is loaded too ({{file}}): it adds the version, the management address and the interfaces of the switch. The ports stay the ones of the FortiGate; the differences are among the problems.",
       "missing": "Only the configuration of the FortiGate. You can also load the configuration taken on the switch (show full-configuration): the app joins it to this switch and reports the ports set differently.",
       "open": "Open the configuration of the switch"
-    }
+    },
+    "introUnifi": "The switches adopted by the Network application, read from its backup. Click a switch to see its ports and VLANs, in the same colours as the gateway. The uplink is the one the application saw last.",
+    "byUnifi": "Adopted by the Network application of {{gateway}}: its lines are in the backup of the gateway.",
+    "navDescriptionUnifi": "{{model}} · adopted by the Network application"
   },
   "wifi": {
     "ssids": "SSIDs",
@@ -2419,5 +2456,8 @@
       "clear": "Clear the ticks",
       "empty": "No device in this site."
     }
+  },
+  "rendered": {
+    "unifi-backup": "UniFi backup: the file is encrypted and binary, so its database is shown here as JSON, one collection after the other. The file stays as it is: \"download\" gives the original .unf."
   }
 }

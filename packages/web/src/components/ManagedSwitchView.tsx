@@ -46,6 +46,8 @@ export interface ManagedSwitchViewProps {
   /** The configuration of the FortiGate that manages the switch. */
   fortigate: TextEntry;
   fortigateName: string;
+  /** The model of the device that manages the switch. */
+  fortigateModel?: DeviceModel;
   sw: ManagedSwitch;
   /** The switch as a device: its model and its state, from the FortiGate. */
   model: DeviceModel;
@@ -64,6 +66,7 @@ export interface ManagedSwitchViewProps {
 export function ManagedSwitchView({
   fortigate,
   fortigateName,
+  fortigateModel,
   sw,
   model,
   state,
@@ -100,6 +103,9 @@ export function ManagedSwitchView({
     [fortigate.id, state, onOpenFile, fileName, sw.name, infra, key, modelOf, onOpenMap],
   );
   const live = state?.managedSwitches[0];
+  // A switch of a UniFi application (#61): no FortiLink, no configuration of its own.
+  const unifi = sw.platform === 'unifi';
+  const above = sw.uplink ? uplinkName(fortigateModel, sw.uplink.mac) : undefined;
   const problems = problemsOf(infra, key);
   const trunks = sw.ports.filter((p) => p.kind === 'lag');
   const physical = sw.ports.filter((p) => p.kind === 'physical');
@@ -129,7 +135,13 @@ export function ManagedSwitchView({
               <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }} spacing="sm">
                 {fact(t('managed.col.serial'), sw.serial)}
                 {fact(t('managed.col.model'), sw.model ?? '')}
-                {fact(t('managed.col.fortilink'), sw.fortilink ?? '')}
+                {unifi
+                  ? fact(
+                      t('managed.col.uplink'),
+                      sw.uplink ? `${above ?? sw.uplink.mac} ${sw.uplink.port ?? ''}`.trim() : '',
+                    )
+                  : fact(t('managed.col.fortilink'), sw.fortilink ?? '')}
+                {unifi && fact(t('managed.col.mac'), sw.mac ?? '')}
                 {fact(t('managed.col.version'), live?.version ?? model.version ?? '')}
                 {fact(t('managed.col.address'), live?.address ?? model.management?.ip ?? '')}
                 {fact(t('managed.col.ports'), physical.length)}
@@ -140,29 +152,31 @@ export function ManagedSwitchView({
                 {fact(t('managed.col.down'), physical.filter((p) => p.shutdown).length)}
               </SimpleGrid>
             </Paper>
-            <Paper withBorder p="sm" data-testid="managed-own">
-              <Group justify="space-between" gap="xs">
-                <Box miw={0}>
-                  <Title order={5}>{t('managed.own.title')}</Title>
-                  <Text size="sm" c="dimmed">
-                    {ownFile
-                      ? t('managed.own.loaded', { file: fileName(ownFile) })
-                      : t('managed.own.missing')}
-                  </Text>
-                </Box>
-                {ownFile && (
-                  <Button
-                    size="compact-sm"
-                    variant="light"
-                    rightSection={<IconArrowRight size={14} />}
-                    onClick={() => onOpenFile(ownFile)}
-                    data-testid="btn-open-own"
-                  >
-                    {t('managed.own.open')}
-                  </Button>
-                )}
-              </Group>
-            </Paper>
+            {!unifi && (
+              <Paper withBorder p="sm" data-testid="managed-own">
+                <Group justify="space-between" gap="xs">
+                  <Box miw={0}>
+                    <Title order={5}>{t('managed.own.title')}</Title>
+                    <Text size="sm" c="dimmed">
+                      {ownFile
+                        ? t('managed.own.loaded', { file: fileName(ownFile) })
+                        : t('managed.own.missing')}
+                    </Text>
+                  </Box>
+                  {ownFile && (
+                    <Button
+                      size="compact-sm"
+                      variant="light"
+                      rightSection={<IconArrowRight size={14} />}
+                      onClick={() => onOpenFile(ownFile)}
+                      data-testid="btn-open-own"
+                    >
+                      {t('managed.own.open')}
+                    </Button>
+                  )}
+                </Group>
+              </Paper>
+            )}
             {trunks.length > 0 && (
               <Paper withBorder p="sm" data-testid="managed-trunks">
                 <Title order={5} mb="xs">
@@ -221,7 +235,9 @@ export function ManagedSwitchView({
                 {sw.name}
               </Title>
               <Text size="sm" c="dimmed">
-                {t('managed.by', { fortigate: fortigateName, fortilink: sw.fortilink ?? '—' })}
+                {unifi
+                  ? t('managed.byUnifi', { gateway: fortigateName })
+                  : t('managed.by', { fortigate: fortigateName, fortilink: sw.fortilink ?? '—' })}
               </Text>
             </Box>
             <Group gap={6}>
@@ -280,4 +296,11 @@ export function ManagedSwitchView({
       </Stack>
     </DeviceViewContext.Provider>
   );
+}
+
+/** The name of the device of a UniFi application with a MAC address: its gateway or a switch. */
+function uplinkName(gateway: DeviceModel | null | undefined, mac: string): string | undefined {
+  if (!gateway) return undefined;
+  if (gateway.mac === mac) return gateway.hostname;
+  return gateway.managedSwitches?.find((s) => s.mac === mac)?.name;
 }

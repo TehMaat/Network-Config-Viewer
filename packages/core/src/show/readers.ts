@@ -4,6 +4,7 @@
 import { junosModel } from '../detect/show';
 import { isIpv4 } from '../model/ip';
 import { normalizeInterfaceName, normalizeMac } from '../model/names';
+import { readUdapiState } from './udapi';
 import type {
   DeviceState,
   MacType,
@@ -1842,6 +1843,10 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   ifconfig: pfIfconfig,
   'swanctl --list-sas': pfSwanctlSas,
   'arp -an': pfArp,
+  'cat ubios-udapi-server.state': (r) => {
+    const [a, b] = range(r);
+    return readUdapiState(r.lines, a, b + 1, r.state);
+  },
 };
 
 /** Reads one output into the state; returns whether anything was read. */

@@ -336,7 +336,12 @@ export function FileList({
                             <ProblemDot problems={problemsOf(infra, d.key)} />
                           </Group>
                         }
-                        description={t('managed.navDescription', { model: d.model ?? '' })}
+                        description={t(
+                          d.vendor === 'ubiquiti'
+                            ? 'managed.navDescriptionUnifi'
+                            : 'managed.navDescription',
+                          { model: d.model ?? '' },
+                        )}
                         leftSection={<IconSitemap size={18} />}
                         data-testid="managed-item"
                         data-device={d.hostname}

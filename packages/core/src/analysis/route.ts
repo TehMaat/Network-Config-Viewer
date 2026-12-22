@@ -3,7 +3,14 @@
 // It gives the interface a flow goes out of and, looking up the source, the interface it
 // should come in from (the reverse path check that FortiOS does).
 
-import { ipToInt, parsePrefix, prefixBounds, prefixContains } from '../model/ip';
+import {
+  formatPrefix,
+  ipToInt,
+  networkOf,
+  parsePrefix,
+  prefixBounds,
+  prefixContains,
+} from '../model/ip';
 import type { DeviceModel, LogicalContext, Prefix, Src } from '../model/types';
 import type { DeviceState } from '../show/types';
 import { configRoutes } from '../query/routes';
@@ -48,10 +55,38 @@ function showRoutes(model: DeviceModel, contextName: string, state: DeviceState 
   const nameifs = new Map(
     model.interfaces.filter((i) => i.nameif).map((i) => [i.nameif!, i.name] as const),
   );
+  // UniFi: the state names the interfaces as the gateway does ("br30"), the backup by the
+  // network ("Server"): a connected network of the show is the interface with that network.
+  const aliases = new Map<string, string>();
+  for (const r of state.routes) {
+    if (r.code !== 'C' || !r.interface || names.has(r.interface) || nameifs.has(r.interface))
+      continue;
+    const prefix = parsePrefix(r.prefix);
+    const owner = prefix
+      ? model.interfaces.find((i) =>
+          i.ipv4.some(
+            (a) =>
+              a.prefix === prefix.prefix &&
+              formatPrefix(networkOf({ ip: a.ip, prefix: a.prefix })) === formatPrefix(prefix),
+          ),
+        )
+      : undefined;
+    if (owner) aliases.set(r.interface, owner.name);
+  }
+  // And a route of the show to an unknown interface is the route of the config to the same
+  // network: the tunnel of a VPN ("vti64" is "VPN-SEDE").
+  const config = configRoutes(model, multi ? contextName : undefined);
+  for (const r of state.routes) {
+    if (!r.interface || names.has(r.interface) || nameifs.has(r.interface)) continue;
+    if (aliases.has(r.interface)) continue;
+    const same = config.find((c) => c.interface && formatPrefix(c.prefix) === r.prefix);
+    if (same) aliases.set(r.interface, same.interface!);
+  }
   // ADVPN shortcuts and dial-up peers are instances of a tunnel: "ADVPN-WAN1_0".
   const base = (name: string) => {
     if (names.has(name)) return name;
     if (nameifs.has(name)) return nameifs.get(name)!;
+    if (aliases.has(name)) return aliases.get(name)!;
     const m = /^(.+)_\d+$/.exec(name);
     return m && names.has(m[1]!) ? m[1]! : name;
   };
@@ -67,8 +102,8 @@ function showRoutes(model: DeviceModel, contextName: string, state: DeviceState 
       ...(r.gateway ? { gateway: r.gateway } : {}),
       origin: 'show',
       type: r.code,
-      // Cisco Null0, Junos "Discard" and "Reject".
-      ...(r.interface && /^(?:null0|discard|reject)$/i.test(r.interface)
+      // Cisco Null0, Junos "Discard" and "Reject", UniFi "blackhole".
+      ...(r.interface && /^(?:null0|discard|reject|blackhole)$/i.test(r.interface)
         ? { blackhole: true }
         : {}),
       src: r.src,

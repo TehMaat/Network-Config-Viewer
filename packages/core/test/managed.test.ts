@@ -149,7 +149,7 @@ describe('managed devices in the infrastructure', () => {
   const infra = correlate(sampleClient());
 
   it('puts the switches in the site of their FortiGate, linked through FortiLink', () => {
-    const switches = infra.devices.filter((d) => d.managedBy);
+    const switches = infra.devices.filter((d) => d.managedBy && d.vendor === 'fortinet');
     expect(
       switches.map((d) => `${d.hostname} ${d.type} ${d.site} ${d.managedBy} ${d.serial}`),
     ).toEqual([

@@ -447,6 +447,11 @@ function TextView({
           )}
         </Alert>
       )}
+      {entry.rendered && (
+        <Alert color="blue" variant="light" mt="sm" p="xs" data-testid="rendered-alert">
+          {t(`rendered.${entry.rendered}`)}
+        </Alert>
+      )}
       {entry.diagnostics.length > 0 && (
         <Alert
           color="yellow"
@@ -617,7 +622,11 @@ function TextView({
           <Tabs.List className="ncv-tab-list">
             {tabs.map((name) => (
               <Tabs.Tab key={name} value={name} data-testid={`tab-${name}`}>
-                {t(`tabs.${name}`)}
+                {t(
+                  name === 'fortiswitch' && model.vendor === 'ubiquiti'
+                    ? 'tabs.unifiSwitch'
+                    : `tabs.${name}`,
+                )}
               </Tabs.Tab>
             ))}
             {vdomSelector}

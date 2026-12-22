@@ -44,13 +44,39 @@ export function FortiSwitchView({
   const { t } = useTranslation();
   const { state } = useDeviceView();
   const switches = model.managedSwitches ?? [];
+  // The switches of a UniFi application (#61): the uplink instead of FortiLink.
+  const unifi = switches.some((s) => s.platform === 'unifi');
+  const nameOf = (mac: string) =>
+    model.mac === mac ? model.hostname : switches.find((s) => s.mac === mac)?.name;
   const status = (serial: string) => state?.managedSwitches.find((s) => s.serial === serial);
   const columns = useMemo<ColumnDef<ManagedSwitch, unknown>[]>(
     () => [
       { id: 'name', header: t('managed.col.name'), accessorFn: (s) => s.name },
       { id: 'serial', header: t('managed.col.serial'), accessorFn: (s) => s.serial },
       { id: 'model', header: t('managed.col.model'), accessorFn: (s) => s.model ?? '' },
-      { id: 'fortilink', header: t('managed.col.fortilink'), accessorFn: (s) => s.fortilink ?? '' },
+      unifi
+        ? {
+            id: 'uplink',
+            header: t('managed.col.uplink'),
+            accessorFn: (s: ManagedSwitch) =>
+              s.uplink
+                ? `${nameOf(s.uplink.mac) ?? s.uplink.mac} ${s.uplink.port ?? ''}`.trim()
+                : '',
+          }
+        : {
+            id: 'fortilink',
+            header: t('managed.col.fortilink'),
+            accessorFn: (s: ManagedSwitch) => s.fortilink ?? '',
+          },
+      ...(unifi
+        ? [
+            {
+              id: 'address',
+              header: t('managed.col.address'),
+              accessorFn: (s: ManagedSwitch) => s.ip ?? '',
+            },
+          ]
+        : []),
       {
         id: 'ports',
         header: t('managed.col.ports'),
@@ -98,14 +124,14 @@ export function FortiSwitchView({
     ],
     // status reads only the state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, state],
+    [t, state, model],
   );
   const mclag = mclagPair(switches);
   const trunkText = (trunk: Interface) => shortList(trunk.members ?? [], 80);
   return (
     <Stack gap="md" p="md" data-testid="view-fortiswitch">
       <Text size="sm" c="dimmed">
-        {t('managed.intro')}
+        {t(unifi ? 'managed.introUnifi' : 'managed.intro')}
       </Text>
       <DataTable
         name="managed-switches"
@@ -179,6 +205,8 @@ export function WifiView({ model }: { model: DeviceModel }) {
   const { t } = useTranslation();
   const wireless = model.wireless ?? { ssids: [], profiles: [], accessPoints: [] };
   const profileOf = (name: string | undefined) => wireless.profiles.find((p) => p.name === name);
+  // UniFi (#61): every access point sends every SSID; no profiles.
+  const unifi = wireless.platform === 'unifi';
   const ssidColumns = useMemo<ColumnDef<WifiSsid, unknown>[]>(
     () => [
       { id: 'ssid', header: t('wifi.col.ssid'), accessorFn: (s) => s.ssid },
@@ -217,12 +245,28 @@ export function WifiView({ model }: { model: DeviceModel }) {
       { id: 'name', header: t('wifi.col.ap'), accessorFn: (a) => a.name },
       { id: 'serial', header: t('managed.col.serial'), accessorFn: (a) => a.serial },
       { id: 'model', header: t('managed.col.model'), accessorFn: (a) => a.model ?? '' },
-      { id: 'profile', header: t('wifi.col.profile'), accessorFn: (a) => a.profile ?? '' },
+      ...(unifi
+        ? [
+            {
+              id: 'address',
+              header: t('managed.col.address'),
+              accessorFn: (a: AccessPoint) => a.ip ?? '',
+            },
+          ]
+        : [
+            {
+              id: 'profile',
+              header: t('wifi.col.profile'),
+              accessorFn: (a: AccessPoint) => a.profile ?? '',
+            },
+          ]),
       {
         id: 'ssids',
         header: t('wifi.col.ssids'),
         accessorFn: (a) =>
-          [...new Set(profileOf(a.profile)?.radios.flatMap((r) => r.ssids) ?? [])].join(', '),
+          unifi
+            ? wireless.ssids.map((s) => s.ssid).join(', ')
+            : [...new Set(profileOf(a.profile)?.radios.flatMap((r) => r.ssids) ?? [])].join(', '),
       },
       {
         id: 'enabled',
@@ -278,29 +322,37 @@ export function WifiView({ model }: { model: DeviceModel }) {
           height={260}
         />
       </Box>
-      <Paper withBorder p="sm" data-testid="ap-profiles">
-        <Title order={5} mb={4}>
-          {t('wifi.profiles')}
-        </Title>
-        <Stack gap={6}>
-          {wireless.profiles.map((p) => (
-            <Group key={p.name} gap="xs" wrap="nowrap" align="flex-start" data-testid="ap-profile">
-              <Text size="sm" fw={600}>
-                {p.name}
-              </Text>
-              {p.platform && (
-                <Badge size="sm" variant="default" tt="none">
-                  {p.platform}
-                </Badge>
-              )}
-              <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
-                {radios(p)}
-              </Text>
-              <SourceButton src={p.src} />
-            </Group>
-          ))}
-        </Stack>
-      </Paper>
+      {!unifi && (
+        <Paper withBorder p="sm" data-testid="ap-profiles">
+          <Title order={5} mb={4}>
+            {t('wifi.profiles')}
+          </Title>
+          <Stack gap={6}>
+            {wireless.profiles.map((p) => (
+              <Group
+                key={p.name}
+                gap="xs"
+                wrap="nowrap"
+                align="flex-start"
+                data-testid="ap-profile"
+              >
+                <Text size="sm" fw={600}>
+                  {p.name}
+                </Text>
+                {p.platform && (
+                  <Badge size="sm" variant="default" tt="none">
+                    {p.platform}
+                  </Badge>
+                )}
+                <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
+                  {radios(p)}
+                </Text>
+                <SourceButton src={p.src} />
+              </Group>
+            ))}
+          </Stack>
+        </Paper>
+      )}
     </Stack>
   );
 }

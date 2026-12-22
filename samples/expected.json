@@ -443,12 +443,32 @@
     "os": "edgeos",
     "hostname": "ER-BR10"
   },
+  "ubiquiti/ucg-br11-network-9.0_backup.unf": {
+    "kind": "config",
+    "vendor": "ubiquiti",
+    "os": "unifi",
+    "version": "9.0.114",
+    "hostname": "UCG-BR11"
+  },
+  "ubiquiti/udm-br12-network-8.6_autobackup_2025-11-01.unf": {
+    "kind": "config",
+    "vendor": "ubiquiti",
+    "os": "unifi",
+    "version": "8.6.9",
+    "hostname": "UDM-BR12"
+  },
   "versioni/er-br10-er4-edgeos-2.0_2025-09-15.boot": {
     "kind": "config",
     "vendor": "ubiquiti",
     "os": "edgeos",
     "version": "2.0.9-hotfix.6",
     "hostname": "ER-BR10"
+  },
+  "show/ucg-br11_ubios-udapi-server.state": {
+    "kind": "show",
+    "vendor": "ubiquiti",
+    "hostname": "UCG-BR11",
+    "commands": ["cat ubios-udapi-server.state"]
   },
   "show/er-br10_sessione.txt": {
     "kind": "show",

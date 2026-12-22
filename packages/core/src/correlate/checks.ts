@@ -3,13 +3,14 @@
 // the ADVPN shortcuts from starting. Every problem names its devices and the lines it comes
 // from; a value that is only an unconfirmed default never makes an error.
 
-import { intToIp, parsePrefix, prefixBounds } from '../model/ip';
+import { formatPrefix, intToIp, networkOf, parsePrefix, prefixBounds } from '../model/ip';
 import type {
   BgpNeighbor,
   Interface,
   IpsecPhase2,
   IpsecTunnel,
   LogicalContext,
+  Src,
   Switchport,
   VlanSet,
 } from '../model/types';
@@ -20,7 +21,7 @@ import type { DescriptionMismatch } from './cables';
 import type { DeviceInfo } from './devices';
 import type { LinkEditResult } from './edits';
 import type { SubnetResult } from './l3';
-import { configEvidence } from './links';
+import { configEvidence, showEvidence } from './links';
 import type {
   Advpn,
   Infrastructure,
@@ -117,6 +118,7 @@ export function findProblems(input: CheckInput): { problems: Problem[]; advpn: A
   }
   checkDiscovery(infra.links, byKey, out);
   checkOwnSwitches(byKey, out);
+  checkUnifiState(byKey, out);
   // A session down over a tunnel whose sides do not agree: the tunnel is the first suspect.
   for (const p of out.list) {
     if (p.code !== 'bgp-down') continue;
@@ -833,6 +835,81 @@ function checkOwnSwitches(byKey: ReadonlyMap<string, DeviceInfo>, out: Problems)
         evidence,
         { key: `${d.key}|${port.name}` },
       );
+    }
+  }
+}
+
+// ---- UniFi ---------------------------------------------------------------------------
+
+/**
+ * A UniFi gateway with the state of ubios-udapi-server (#61): the networks and the static
+ * routes of the backup of the application that the gateway does not run, and those it runs that
+ * the backup does not have. The application sends its configuration to the gateway: a
+ * difference is a provisioning that failed, a change made on the gateway, or a backup of
+ * another time.
+ */
+function checkUnifiState(byKey: ReadonlyMap<string, DeviceInfo>, out: Problems): void {
+  for (const d of byKey.values()) {
+    if (d.model.os !== 'unifi' || !d.state) continue;
+    if (!d.state.commands.some((c) => c.id === 'cat ubios-udapi-server.state')) continue;
+    const ctx = d.model.contexts[0];
+    if (!ctx) continue;
+    const net = (ip: string, prefix: number) => formatPrefix(networkOf({ ip, prefix }));
+    // The networks: the addresses of the gateway on its LANs and WANs.
+    const networks = new Map<string, { name: string; src: Src }>();
+    for (const i of d.model.interfaces) {
+      if (i.shutdown || i.kind === 'tunnel') continue;
+      for (const a of i.ipv4) networks.set(net(a.ip, a.prefix), { name: i.name, src: i.src });
+    }
+    const connected = d.state.routes.filter((r) => r.code === 'C');
+    // The static routes written in the application, the default route aside.
+    const statics = ctx.routing.statics.filter(
+      (r) => r.enabled !== false && r.dst.prefix > 0 && (r.gateway || r.blackhole),
+    );
+    // The routes through a tunnel are the remote networks of the VPNs: not written by hand.
+    const running = d.state.routes.filter(
+      (r) =>
+        r.code === 'S' &&
+        !r.prefix.endsWith('/0') &&
+        (r.gateway !== undefined || r.interface === 'blackhole'),
+    );
+    const add = (
+      kind: 'network' | 'route',
+      side: 'controller' | 'gateway',
+      prefix: string,
+      evidence: LinkEvidence[],
+      extra: Record<string, string> = {},
+    ) =>
+      out.add(
+        side === 'controller' ? 'unifi-not-applied' : 'unifi-not-in-backup',
+        'warning',
+        [d.key],
+        { device: d.input.hostname, kind, prefix, ...extra },
+        evidence,
+        { key: `${d.key}|${kind}|${prefix}` },
+      );
+    for (const [prefix, n] of networks) {
+      if (!connected.some((r) => r.prefix === prefix))
+        add('network', 'controller', prefix, configEvidence(d.key, n.src), { detail: n.name });
+    }
+    for (const r of connected) {
+      if (!networks.has(r.prefix))
+        add('network', 'gateway', r.prefix, showEvidence(d.key, r), {
+          detail: r.interface ?? '',
+        });
+    }
+    for (const r of statics) {
+      const prefix = formatPrefix(r.dst);
+      const hop = r.gateway ?? 'blackhole';
+      if (!running.some((s) => s.prefix === prefix && (s.gateway ?? s.interface) === hop))
+        add('route', 'controller', prefix, configEvidence(d.key, r.src), { detail: `→ ${hop}` });
+    }
+    for (const s of running) {
+      const hop = s.gateway ?? s.interface ?? '';
+      if (
+        !statics.some((r) => formatPrefix(r.dst) === s.prefix && (r.gateway ?? 'blackhole') === hop)
+      )
+        add('route', 'gateway', s.prefix, showEvidence(d.key, s), { detail: `→ ${hop}` });
     }
   }
 }

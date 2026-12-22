@@ -10,6 +10,7 @@ import { buildFortiswitchModel } from './fortiswitch';
 import { buildGaiaModel } from './gaia';
 import { buildJunosModel } from './junos';
 import { buildPfsenseModel } from './pfsense';
+import { buildUnifiModel } from './unifi';
 import { buildSophosModel } from './sophos';
 
 export { buildAsaModel } from './asa';
@@ -28,6 +29,7 @@ export { buildSophosModel } from './sophos';
 export { buildJunosModel } from './junos';
 export { buildPfsenseModel } from './pfsense';
 export { buildEdgeosModel, edgeosStatements } from './edgeos';
+export { buildUnifiModel } from './unifi';
 export { parseXml, XmlError, type XmlElement } from './xml';
 export { JsonError, parseJson, type JsonDocument, type JsonValue } from './json';
 export { buildCiscoModel, parseAclEntry, poeCapable, type DriverInput } from './cisco';
@@ -51,6 +53,7 @@ export const MODEL_OS: readonly OsId[] = [
   'pfsense',
   'opnsense',
   'edgeos',
+  'unifi',
 ];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
@@ -124,6 +127,8 @@ export function buildModel(
       return buildPfsenseModel(input);
     case 'edgeos':
       return buildEdgeosModel(input);
+    case 'unifi':
+      return buildUnifiModel(input);
     default:
       return null;
   }

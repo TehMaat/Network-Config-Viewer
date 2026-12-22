@@ -80,7 +80,8 @@ describe('decodeBytes', () => {
   });
 
   it('decodes every sample exactly: re-encoding gives back the original bytes', () => {
-    for (const rel of sampleFiles()) {
+    // A UniFi backup is binary: the app shows the JSON made from it (#61).
+    for (const rel of sampleFiles().filter((f) => !f.endsWith('.unf'))) {
       const original = readSample(rel);
       const value = decoded(original);
       expect(value.encoding, rel).toBe('utf-8');
