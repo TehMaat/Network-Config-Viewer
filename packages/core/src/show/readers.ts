@@ -8,6 +8,7 @@ import { aoscxReader } from './aoscx';
 import { arubaosReader } from './arubaos';
 import { COMWARE_READERS } from './comware';
 import { INSTANT_READERS, instantReader } from './instant';
+import { edgeswitchReader } from './edgeswitch';
 import { jetstreamReader } from './jetstream';
 import { readUdapiState } from './udapi';
 import type {
@@ -2148,6 +2149,7 @@ export function readOutput(lines: string[], out: ShowOutput, state: DeviceState)
         : undefined;
   const reader = out.id
     ? (instantReader(lines, out) ??
+      edgeswitchReader(lines, out) ??
       jetstreamReader(lines, out) ??
       arubaosReader(lines, out) ??
       aoscxReader(lines, out) ??

@@ -445,6 +445,35 @@
     "os": "edgeos",
     "hostname": "ER-BR10"
   },
+  "ubiquiti/sw-br10-acc-es-24-250w.txt": {
+    "kind": "config",
+    "vendor": "ubiquiti",
+    "os": "edgeswitch",
+    "version": "1.9.3",
+    "build": "5447152",
+    "model": "ES-24-250W",
+    "hostname": "SW-BR10-ACC"
+  },
+  "ubiquiti/sw-br10-dmz-es-8-150w_sessione.txt": {
+    "kind": "config",
+    "vendor": "ubiquiti",
+    "os": "edgeswitch",
+    "version": "1.9.3",
+    "build": "5447152",
+    "model": "ES-8-150W",
+    "hostname": "SW-BR10-DMZ",
+    "commands": [
+      "show sysinfo",
+      "show interfaces status all",
+      "show mac-addr-table",
+      "show arp switch",
+      "show lldp remote-device all"
+    ],
+    "configLines": [
+      12,
+      90
+    ]
+  },
   "ubiquiti/ucg-br11-network-9.0_backup.unf": {
     "kind": "config",
     "vendor": "ubiquiti",
@@ -823,6 +852,27 @@
       "show mac address-table",
       "show lldp neighbor-information interface",
       "show power inline information interface"
+    ]
+  },
+  "show/sw-br10-acc_sessione.txt": {
+    "kind": "show",
+    "vendor": "ubiquiti",
+    "os": "edgeswitch",
+    "version": "1.9.3",
+    "build": "5447152",
+    "model": "ES-24-250W",
+    "hostname": "SW-BR10-ACC",
+    "commands": [
+      "show version",
+      "show interfaces status all",
+      "show vlan",
+      "show mac-addr-table",
+      "show arp",
+      "show lldp remote-device all",
+      "show lldp remote-device detail 0/24",
+      "show port-channel 3/1",
+      "show poe status all",
+      "show ip route"
     ]
   }
 }

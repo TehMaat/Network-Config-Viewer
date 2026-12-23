@@ -99,6 +99,19 @@ export const JETSTREAM_DEFAULTS: SwitchDefaults = {
 };
 
 /**
+ * Ubiquiti EdgeSwitch (#91): every port is untagged in VLAN 1 with PVID 1, PoE is on, and a port
+ * with nothing else is not written at all. A trunk of the newer firmware carries every VLAN.
+ */
+export const EDGESWITCH_DEFAULTS: SwitchDefaults = {
+  switchportMode: 'access',
+  accessVlan: 1,
+  nativeVlan: 1,
+  trunkAllowed: 'all',
+  poe: 'auto',
+  unverified: [],
+};
+
+/**
  * The first letters of an AOS-CX version say the series ("ML.10.16.1040" is a 6200). The ports
  * of the campus switches (4100i, 6000 to 6400) are born on and in VLAN 1; those of the switches
  * for the core and the datacenter (8xxx, 9300, 10000) are born off and routed.

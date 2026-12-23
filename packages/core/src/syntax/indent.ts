@@ -6,7 +6,7 @@ import {
   type SyntaxTree,
 } from './types';
 
-export type IndentDialect = 'cisco' | 'cisco-sb' | 'comware' | 'jetstream';
+export type IndentDialect = 'cisco' | 'cisco-sb' | 'comware' | 'jetstream' | 'edgeswitch';
 
 interface Frame {
   node: SyntaxNode;
@@ -40,6 +40,20 @@ const SB_EXIT_BLOCKS = [
   /^ipv6 dhcp pool \S+$/,
 ];
 
+/** Ubiquiti EdgeSwitch (#91): every block ends with "exit", "class" is inside a policy map. */
+const EDGESWITCH_BLOCKS = [
+  /^(vlan database|stack|captive-portal)$/,
+  /^line (console|ssh|telnet)$/,
+  /^interface\s/,
+  /^(ip|ipv6|mac|arp) access-list( extended)? (?!resequence)\S+$/,
+  /^(class-map|policy-map|route-map|time-range)\s/,
+  /^(ip|ipv6) dhcp pool \S/,
+  /^(ipv6 )?router\s/,
+  /^aaa ias-user username\s/,
+  /^tacacs-server host\s/,
+];
+const EDGESWITCH_INNER = [/^class\s/, /^configuration \d+$/];
+
 const MAX_RECOVERIES = 20;
 
 /**
@@ -48,7 +62,8 @@ const MAX_RECOVERIES = 20;
  * banners with a delimiter, PEM blocks, certificate chains ending with "quit" and, for
  * Small Business, blocks closed by "exit" and the file header. In a Comware file (#83) the "#"
  * lines close the block above, and the global lines after them are indented too. A TP-Link
- * JetStream (#89) separates its blocks with "#" and writes its model after a "!".
+ * JetStream (#89) separates its blocks with "#" and writes its model after a "!". A Ubiquiti
+ * EdgeSwitch (#91) does not indent anything: every block is closed by its "exit".
  */
 export function parseIndented(lines: string[], dialect: IndentDialect = 'cisco'): SyntaxTree {
   const ignored = new Map<number, DiagnosticCode>();
@@ -74,7 +89,9 @@ function parseOnce(
   const stack: Frame[] = [];
   let open: OpenBlock | null = null;
   let lastIndent = 0;
-  const sb = dialect === 'cisco-sb';
+  const edge = dialect === 'edgeswitch';
+  /** The blocks are closed by "exit". */
+  const exits = dialect === 'cisco-sb' || edge;
 
   const extend = (lineNo: number) => {
     for (const frame of stack) frame.node.endLine = lineNo;
@@ -93,11 +110,11 @@ function parseOnce(
 
     const text = raw.trim();
     if (text === '') continue;
-    let indent = measureIndent(raw);
+    let indent = edge ? 0 : measureIndent(raw);
     // Certificate chains end with "<spaces><tab>quit": keep it with the hex lines.
     if (text === 'quit' && indent > lastIndent) indent = lastIndent;
 
-    if (sb && indent === 0 && text === 'exit') {
+    if (exits && indent === 0 && text === 'exit') {
       const exitIndex = lastExitFrame(stack);
       if (exitIndex !== -1) {
         // "exit" belongs to its block, not to the last line inside it.
@@ -119,7 +136,7 @@ function parseOnce(
       if (
         top.type === 'exit' &&
         indent === 0 &&
-        (isSbExitBlock(text) || /^interface\s/.test(text))
+        (isExitBlock(text, dialect, top.node) || (!edge && /^interface\s/.test(text)))
       ) {
         diagnostics.push({ line: top.node.line, code: 'unclosed-block' });
         stack.pop();
@@ -150,7 +167,12 @@ function parseOnce(
         continue;
       }
     }
-    if (sb && indent === 0 && isSbExitBlock(text)) {
+    if (
+      exits &&
+      indent === 0 &&
+      (isExitBlock(text, dialect, parent ?? undefined) ||
+        (edge && parent && EDGESWITCH_INNER.some((re) => re.test(text))))
+    ) {
       node.kind = 'block';
       stack.push({ node, indent, type: 'exit' });
       continue;
@@ -186,8 +208,12 @@ function lastExitFrame(stack: Frame[]): number {
   return -1;
 }
 
-function isSbExitBlock(text: string): boolean {
-  return SB_EXIT_BLOCKS.some((re) => re.test(text));
+function isExitBlock(text: string, dialect: IndentDialect, inside?: SyntaxNode): boolean {
+  // "interface 0/5" of a captive portal is a line of it, not the block of the port.
+  if (dialect === 'edgeswitch' && inside && /^configuration \d+$/.test(inside.text)) return false;
+  return (dialect === 'edgeswitch' ? EDGESWITCH_BLOCKS : SB_EXIT_BLOCKS).some((re) =>
+    re.test(text),
+  );
 }
 
 /** Constructs whose following lines belong to this line regardless of indentation. */

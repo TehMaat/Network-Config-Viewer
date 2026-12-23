@@ -48,6 +48,7 @@ import {
   AOS_CX_DEFAULTS,
   CISCO_IOS_DEFAULTS,
   COMWARE_DEFAULTS,
+  EDGESWITCH_DEFAULTS,
   JETSTREAM_DEFAULTS,
   CISCO_NXOS_DEFAULTS,
   CISCO_SB_DEFAULTS,
@@ -129,7 +130,9 @@ export class CiscoReader {
             ? COMWARE_DEFAULTS
             : input.os === 'jetstream'
               ? JETSTREAM_DEFAULTS
-              : CISCO_IOS_DEFAULTS;
+              : input.os === 'edgeswitch'
+                ? EDGESWITCH_DEFAULTS
+                : CISCO_IOS_DEFAULTS;
   }
 
   /** An interface as the file writes it, with the one name the model uses for it. */

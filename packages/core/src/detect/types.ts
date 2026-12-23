@@ -35,7 +35,8 @@ export type OsId =
   /** The virtual controller of a cluster of Aruba access points (#85). */
   | 'aruba-instant'
   /** TP-Link JetStream and Omada managed switches (#89). */
-  | 'jetstream';
+  | 'jetstream'
+  | 'edgeswitch';
 
 /**
  * "policy": a part of the policy of a firewall kept apart from its configuration (Check Point
@@ -127,6 +128,11 @@ export type EvidenceRule =
   | 'tplink.hostname'
   | 'tplink.show-system'
   | 'tplink.show-command'
+  | 'edgeswitch.header'
+  | 'edgeswitch.syntax'
+  | 'edgeswitch.hostname'
+  | 'edgeswitch.show-version'
+  | 'edgeswitch.show-prompt'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'
@@ -185,7 +191,8 @@ export function vendorOf(os: OsId): Vendor {
   if (os === 'junos') return 'juniper';
   if (os === 'pfsense') return 'netgate';
   if (os === 'opnsense') return 'deciso';
-  if (os === 'edgeos' || os === 'unifi' || os === 'unifi-switch') return 'ubiquiti';
+  if (os === 'edgeos' || os === 'edgeswitch' || os === 'unifi' || os === 'unifi-switch')
+    return 'ubiquiti';
   if (os === 'aos-cx' || os === 'arubaos-switch' || os === 'comware' || os === 'aruba-instant')
     return 'hpe';
   if (os === 'jetstream') return 'tplink';

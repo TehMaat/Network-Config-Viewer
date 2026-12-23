@@ -9,7 +9,8 @@ export * from './commands';
 export * from './types';
 
 /** A prompt with nothing typed after it, as found at the end of a terminal log. */
-const BARE_PROMPT = /^[A-Za-z0-9][\w.\-/:]*(?:\([^)]*\))?(?: \([^)\s]+\))?\s?[#>$]\s*$/;
+const BARE_PROMPT =
+  /^(?:[A-Za-z0-9][\w.\-/:]*(?:\([^)]*\))?(?: \([^)\s]+\))?|\([A-Za-z0-9][\w .-]*\)(?:\s?\([^)]*\))?)\s?[#>$]\s*$/;
 
 /**
  * Splits a file of command outputs into its commands: after each prompt in a session log,

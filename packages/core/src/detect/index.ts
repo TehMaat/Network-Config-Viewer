@@ -1,6 +1,7 @@
 import { detectCheckpointJson, detectGaia } from './checkpoint';
 import { detectAsa, detectCiscoSb, detectCiscoSyntax, detectIos, detectNxos } from './cisco';
 import { detectEdgeos } from './edgeos';
+import { detectEdgeswitch } from './edgeswitch';
 import { detectFortiosHeader, detectFortiosSyntax } from './fortios';
 import { detectArubaInstant, detectArubaOsSwitch, detectAosCx, detectComware } from './hpe';
 import { detectJunos } from './junos';
@@ -21,6 +22,7 @@ import { syntaxFor, type Detection } from './types';
 import { detected, maskLines } from './util';
 
 export * from './date';
+export { edgeswitchModel } from './edgeswitch';
 export { tplinkModel } from './tplink';
 export * from './types';
 export { maskLines } from './util';
@@ -43,6 +45,7 @@ const CONFIG_DETECTORS = [
   detectComware,
   detectArubaInstant,
   detectJetstream,
+  detectEdgeswitch,
   detectNxos,
   detectIos,
   detectFortiosSyntax,

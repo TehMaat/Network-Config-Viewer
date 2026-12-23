@@ -14,24 +14,17 @@ import type {
   Interface,
   PortMatch,
   StackMember,
-  Switchport,
   VirtualIp,
   Vlan,
   VlanSet,
 } from '../model/types';
-import {
-  parseVlanList,
-  vlanSetAdd,
-  vlanSetFrom,
-  vlanSetHas,
-  vlanSetNone,
-  vlanSetRemove,
-} from '../model/vlans';
+import { parseVlanList, vlanSetAdd, vlanSetFrom, vlanSetNone, vlanSetRemove } from '../model/vlans';
 import { deviceType } from '../rack/devicetypes';
 import { tplinkModel } from '../detect/tplink';
 import type { SyntaxNode } from '../syntax/types';
 import { CiscoReader, wildcardText, type DriverInput } from './cisco';
 import { lineSrc, nodeSrc } from './context';
+import { switchportOfLists } from './portvlans';
 
 /** Reads a JetStream configuration into the neutral model. */
 export function buildJetstreamModel(input: DriverInput): DeviceModel {
@@ -71,12 +64,6 @@ interface PendingAcl {
   target: string;
   line: number;
 }
-
-const only = (set: VlanSet, vlan: number | undefined) =>
-  vlan !== undefined &&
-  set.ranges.length === 1 &&
-  set.ranges[0]!.from === vlan &&
-  set.ranges[0]!.to === vlan;
 
 /** "\"Uffici\"" and "Uffici": the switch writes the quotes when there are spaces. */
 const plain = (text: string) =>
@@ -406,33 +393,18 @@ class JetstreamReader extends CiscoReader {
       i.switchport = { mode: 'access', accessVlan: own.access ?? 1 };
       if (own.access === undefined) defaults.push('switchport.accessVlan');
     } else {
-      const { tagged, untagged } = own;
-      const pvid = own.pvid ?? 1;
       const wanted = own.voipVlan ?? (own.voice ? this.voiceVlanGlobal : undefined);
-      const phones = wanted ?? this.voiceVlanGlobal;
-      let sp: Switchport;
-      if (
-        own.mode !== 'trunk' &&
-        only(untagged, pvid) &&
-        (tagged.ranges.length === 0 || only(tagged, phones))
-      ) {
-        // One VLAN without a tag, and at most the one of the phones with it: a computer.
-        sp = { mode: 'access', accessVlan: pvid };
-        const voice = wanted ?? (tagged.ranges.length > 0 ? phones : undefined);
-        if (voice !== undefined) sp.voiceVlan = voice;
-        if (own.pvid === undefined) defaults.push('switchport.accessVlan');
-        if (!own.mode && !own.written) defaults.push('switchport.mode');
-      } else {
-        // Without its PVID in the lists, what comes without a tag is thrown away.
-        const carried = vlanSetAdd(untagged, tagged.ranges);
-        const native = vlanSetHas(carried, pvid) ? { nativeVlan: pvid } : {};
-        if (own.pvid === undefined && native.nativeVlan) defaults.push('switchport.nativeVlan');
-        sp =
-          own.mode === 'trunk' || untagged.ranges.length === 0 || only(untagged, pvid)
-            ? { mode: 'trunk', ...native, allowed: carried }
-            : { mode: 'general', ...native, allowed: tagged, untagged };
-        if (wanted !== undefined) sp.voiceVlan = wanted;
-      }
+      const sp = switchportOfLists({
+        tagged: own.tagged,
+        untagged: own.untagged,
+        pvid: own.pvid ?? 1,
+        trunk: own.mode === 'trunk',
+        ...(wanted !== undefined ? { voice: wanted } : {}),
+        ...(this.voiceVlanGlobal !== undefined ? { phones: this.voiceVlanGlobal } : {}),
+      });
+      if (own.pvid === undefined && sp.mode === 'access') defaults.push('switchport.accessVlan');
+      if (own.pvid === undefined && sp.nativeVlan) defaults.push('switchport.nativeVlan');
+      if (sp.mode === 'access' && !own.mode && !own.written) defaults.push('switchport.mode');
       i.switchport = sp;
     }
     if (defaults.length > 0) i.defaults = [...(i.defaults ?? []), ...defaults];

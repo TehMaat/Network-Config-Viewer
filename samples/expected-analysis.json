@@ -1563,13 +1563,28 @@
         "port": 443
       },
       "starts": [
-        "er-br10/root (source)"
+        "er-br10/root (source)",
+        "sw-br10-acc/default (source)"
       ],
       "routes": [
         {
           "outcome": "one-way",
           "forward": [
-            "ER-BR10 - > eth1: yes policy 11",
+            "ER-BR10 - > eth1: yes policy 11 [start-several]",
+            "= delivered eth1"
+          ],
+          "back": [
+            [
+              "ER-BR10 eth1 > -: no policy 2 [session, reply-blocked]",
+              "= blocked"
+            ]
+          ]
+        },
+        {
+          "outcome": "one-way",
+          "forward": [
+            "SW-BR10-ACC - > vlan10: yes no-acl [start-several]",
+            "ER-BR10 switch0 > eth1: yes policy 11 via next-hop",
             "= delivered eth1"
           ],
           "back": [
@@ -2101,6 +2116,16 @@
         "info object-unused (root) address-group VECCHI_SERVER",
         "info policy-disabled (root) policy 6"
       ]
+    },
+    "ubiquiti/sw-br10-acc-es-24-250w.txt": {
+      "notJudged": 0,
+      "findings": [
+        "info acl-entry-partly-covered OSPITI deny ip 10.31.20.0 0.0.0.255 10.0.0.0 0.255.255.255 log ← permit udp any any eq 67"
+      ]
+    },
+    "ubiquiti/sw-br10-dmz-es-8-150w_sessione.txt": {
+      "notJudged": 0,
+      "findings": []
     },
     "ubiquiti/ucg-br11-network-9.0_backup.unf": {
       "notJudged": 1,

@@ -1,0 +1,147 @@
+(SW-BR10-DMZ) #show sysinfo
+
+System Description............................. EdgeSwitch 8-Port 150W, 1.9.3.5447152, Linux 3.6.5-03329b4a, 1.1.0.5102011
+System Name.................................... SW-BR10-DMZ
+System Location................................ Filiale 10 - armadio di piano - rack R1
+System Contact................................. 
+System Object ID............................... 1.3.6.1.4.1.4413
+System Up Time................................. 41 days 3 hrs 5 mins 21 secs
+Current SNTP Synchronized Time................. Oct 14 09:40:12 2025 UTC
+
+(SW-BR10-DMZ) #show running-config
+
+!Current Configuration:
+!
+!System Description "EdgeSwitch 8-Port 150W, 1.9.3.5447152, Linux 3.6.5-03329b4a, 1.1.0.5102011"
+!System Software Version "1.9.3.5447152"
+!System Up Time          "41 days 3 hrs 5 mins 21 secs"
+!Additional Packages     QOS,IPv6 Management,Routing
+!Current SNTP Synchronized Time: Oct 14 09:40:12 2025 UTC
+!
+vlan database
+vlan 10,30
+vlan name 10 "UFFICI"
+vlan name 30 "DMZ"
+exit
+network protocol none
+network parms 10.31.10.3 255.255.255.0 10.31.10.1
+network mgmt_vlan 10
+configure
+snmp-server sysname "SW-BR10-DMZ"
+snmp-server location "Filiale 10 - armadio di piano - rack R1"
+username "admin" password EXAMPLEONLYEXAMPLEONLY level 15 encrypted
+line console
+exit
+line telnet
+exit
+line ssh
+exit
+ip ssh server enable
+no ip telnet server enable
+interface 0/1
+description 'ER-BR10 eth1'
+switchport mode access
+switchport access vlan 30
+poe opmode shutdown
+lldp transmit
+lldp receive
+lldp transmit-tlv port-desc
+lldp transmit-tlv sys-name
+lldp transmit-mgmt
+exit
+interface 0/2
+description 'Web'
+switchport mode access
+switchport access vlan 30
+poe opmode shutdown
+spanning-tree edgeport
+exit
+interface 0/3
+description 'Posta'
+switchport mode access
+switchport access vlan 30
+poe opmode shutdown
+spanning-tree edgeport
+exit
+interface 0/9
+description 'SW-BR10-ACC 0/25'
+addport 3/1
+lldp transmit
+lldp receive
+lldp transmit-tlv port-desc
+lldp transmit-tlv sys-name
+lldp transmit-mgmt
+exit
+interface 0/10
+description 'SW-BR10-ACC 0/26'
+addport 3/1
+lldp transmit
+lldp receive
+lldp transmit-tlv port-desc
+lldp transmit-tlv sys-name
+lldp transmit-mgmt
+exit
+interface lag 1
+description 'Verso SW-BR10-ACC'
+no port-channel static
+switchport mode trunk
+switchport trunk allowed vlan 10,30
+exit
+exit
+
+(SW-BR10-DMZ) #show interfaces status all
+
+                                         Link    Physical    Physical    Media               Flow Control
+Port       Name                          State   Mode        Status      Type                Status
+---------  ----------------------------  ------  ----------  ----------  ------------------  ------------
+0/1        ER-BR10 eth1                  Up      Auto        1000 Full   Unknown             Inactive
+0/2        Web                           Up      Auto        1000 Full   Unknown             Inactive
+0/3        Posta                         Up      Auto        1000 Full   Unknown             Inactive
+0/4                                      Down    Auto                    Unknown             Inactive
+0/5                                      Down    Auto                    Unknown             Inactive
+0/6                                      Down    Auto                    Unknown             Inactive
+0/7                                      Down    Auto                    Unknown             Inactive
+0/8                                      Down    Auto                    Unknown             Inactive
+0/9        SW-BR10-ACC 0/25              Up      Auto        1000 Full   1000BASE-SX         Inactive
+0/10       SW-BR10-ACC 0/26              Up      Auto        1000 Full   1000BASE-SX         Inactive
+3/1        Verso SW-BR10-ACC             Up
+
+Flow Control:Disabled
+
+(SW-BR10-DMZ) #show mac-addr-table
+
+Address Aging Timeout..........................300
+
+VLAN ID  MAC Address         Interface              IfIndex  Status
+-------  ------------------  ---------------------  -------  ------------
+30       00:00:5E:00:53:D1   0/2                    2        Learned
+30       00:00:5E:00:53:D2   0/3                    3        Learned
+30       00:00:5E:00:53:9B   0/1                    1        Learned
+10       00:00:5E:00:53:9C   3/1                    65       Learned
+10       00:00:5E:00:53:9D   5/1                    130      Management
+
+(SW-BR10-DMZ) #show arp switch
+
+  IP Address       MAC Address     Interface
+---------------  -----------------  ------------
+10.31.10.1       00:00:5E:00:53:9B  Management
+
+(SW-BR10-DMZ) #show lldp remote-device all
+
+LLDP Remote Device Summary
+
+Local
+Interface RemID    Chassis ID                            Port ID                          System Name
+------- -------    --------------------                  ------------------               ------------------
+0/1       1        00:00:5E:00:53:9B                     eth1                             ER-BR10.br10.example.org
+0/2
+0/3
+0/4
+0/5
+0/6
+0/7
+0/8
+0/9       2        00:00:5E:00:53:9C                     0/25                             SW-BR10-ACC
+0/10      3        00:00:5E:00:53:9C                     0/26                             SW-BR10-ACC
+
+(SW-BR10-DMZ) #

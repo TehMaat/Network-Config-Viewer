@@ -1,0 +1,253 @@
+!Current Configuration:
+!
+!System Description "EdgeSwitch 24-Port 250W, 1.9.3.5447152, Linux 3.6.5-03329b4a, 1.1.0.5102011"
+!System Software Version "1.9.3.5447152"
+!System Up Time          "41 days 3 hrs 5 mins 21 secs"
+!Additional Packages     QOS,IPv6 Management,Routing
+!Current SNTP Synchronized Time: Oct 14 09:40:12 2025 UTC
+!
+network protocol none
+vlan database
+vlan 10,20,30,50
+vlan name 10 "UFFICI"
+vlan name 20 "OSPITI"
+vlan name 30 "DMZ"
+vlan name 50 "VOCE"
+vlan routing 10 1
+exit
+hostname "SW-BR10-ACC"
+configure
+sntp client mode unicast
+sntp server "10.10.100.123"
+clock timezone 1 minutes 0 zone "CET"
+ip routing
+ip access-list OSPITI
+permit udp any any eq 67
+deny ip 10.31.20.0 0.0.0.255 10.0.0.0 0.255.255.255 log
+permit every
+exit
+mac access-list extended STAMPANTI
+permit 00:00:5E:00:53:2A 00:00:00:00:00:00 any
+exit
+ip access-group OSPITI vlan 20 in 1
+username "admin" password EXAMPLEONLYEXAMPLEONLY level 15 encrypted
+line console
+exit
+line telnet
+exit
+line ssh
+exit
+snmp-server sysname "SW-BR10-ACC"
+snmp-server location "Filiale 10 - armadio di piano - rack R1"
+snmp-server contact "noc@example.org"
+snmp-server community "ESEMPIO-RO" ro
+spanning-tree bpduguard
+voice vlan
+port-security
+radius server host auth "10.40.100.61" name "RADIUS-DC"
+radius server key auth "10.40.100.61" encrypted EXAMPLEONLYEXAMPLEONLY
+aaa authentication dot1x default radius
+dot1x system-auth-control
+ip ssh server enable
+no ip telnet server enable
+logging host "10.40.100.60" ipv4 514 informational
+ip route default 10.31.10.1
+interface 0/1
+description 'Postazione con telefono'
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+vlan participation include 50
+vlan tagging 50
+voice vlan vlan-id 50
+dot1x port-control mac-based
+dot1x mac-auth-bypass
+dot1x guest-vlan 20
+spanning-tree edgeport
+exit
+interface 0/2
+description 'Postazione con telefono'
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+vlan participation include 50
+vlan tagging 50
+voice vlan vlan-id 50
+dot1x port-control mac-based
+dot1x mac-auth-bypass
+dot1x guest-vlan 20
+spanning-tree edgeport
+exit
+interface 0/3
+description 'Postazione con telefono'
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+vlan participation include 50
+vlan tagging 50
+voice vlan vlan-id 50
+dot1x port-control mac-based
+dot1x mac-auth-bypass
+dot1x guest-vlan 20
+spanning-tree edgeport
+exit
+interface 0/4
+description 'Postazione con telefono'
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+vlan participation include 50
+vlan tagging 50
+voice vlan vlan-id 50
+dot1x port-control mac-based
+dot1x mac-auth-bypass
+dot1x guest-vlan 20
+spanning-tree edgeport
+exit
+interface 0/5
+description 'Postazione con telefono'
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+vlan participation include 50
+vlan tagging 50
+voice vlan vlan-id 50
+dot1x port-control mac-based
+dot1x mac-auth-bypass
+dot1x guest-vlan 20
+spanning-tree edgeport
+exit
+interface 0/6
+description 'Postazione con telefono'
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+vlan participation include 50
+vlan tagging 50
+voice vlan vlan-id 50
+dot1x port-control mac-based
+dot1x mac-auth-bypass
+dot1x guest-vlan 20
+spanning-tree edgeport
+exit
+interface 0/7
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+spanning-tree edgeport
+exit
+interface 0/8
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+spanning-tree edgeport
+exit
+interface 0/9
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+spanning-tree edgeport
+exit
+interface 0/10
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+spanning-tree edgeport
+exit
+interface 0/11
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+spanning-tree edgeport
+exit
+interface 0/12
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+spanning-tree edgeport
+exit
+interface 0/13
+description 'Stampante'
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+dot1x port-control force-authorized
+port-security
+port-security max-dynamic 1
+port-security mac-address sticky
+port-security mac-address sticky 00:00:5E:00:53:2A 10
+mac access-group STAMPANTI in 1
+exit
+interface 0/14
+description 'AP-BR10-01'
+vlan pvid 20
+vlan participation exclude 1
+vlan participation include 20
+dot1x port-control force-authorized
+exit
+interface 0/15
+description 'Sala riunioni'
+vlan pvid 10
+vlan participation include 10
+dot1x port-control force-authorized
+exit
+interface 0/16
+description 'Centralino'
+vlan pvid 50
+vlan participation exclude 1
+vlan participation include 50
+dot1x port-control force-authorized
+poe opmode shutdown
+exit
+interface 0/23
+description 'Guasta'
+shutdown
+exit
+interface 0/24
+description 'ER-BR10 eth2'
+vlan pvid 10
+vlan participation exclude 1
+vlan participation include 10
+vlan participation include 20
+vlan tagging 20
+dot1x port-control force-authorized
+poe opmode shutdown
+lldp transmit
+lldp receive
+lldp transmit-tlv port-desc
+lldp transmit-tlv sys-name
+lldp transmit-mgmt
+exit
+interface 0/25
+description 'SW-BR10-DMZ 0/9'
+addport 3/1
+dot1x port-control force-authorized
+lldp transmit
+lldp receive
+lldp transmit-tlv port-desc
+lldp transmit-tlv sys-name
+lldp transmit-mgmt
+exit
+interface 0/26
+description 'SW-BR10-DMZ 0/10'
+addport 3/1
+dot1x port-control force-authorized
+lldp transmit
+lldp receive
+lldp transmit-tlv port-desc
+lldp transmit-tlv sys-name
+lldp transmit-mgmt
+exit
+interface lag 1
+description 'Verso SW-BR10-DMZ'
+no port-channel static
+vlan acceptframe vlanonly
+vlan participation exclude 1
+vlan participation include 10,30
+vlan tagging 10,30
+exit
+interface vlan 10
+routing
+ip address 10.31.10.2 255.255.255.0
+exit
+exit

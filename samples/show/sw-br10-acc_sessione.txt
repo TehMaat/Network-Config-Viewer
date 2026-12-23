@@ -1,0 +1,201 @@
+(SW-BR10-ACC) #show version
+
+Switch: 1
+
+System Description............................. EdgeSwitch 24-Port 250W, 1.9.3.5447152, Linux 3.6.5-03329b4a, 1.1.0.5102011
+Machine Type................................... EdgeSwitch 24-Port 250W
+Machine Model.................................. ES-24-250W
+Serial Number.................................. 0000BR10AC01
+Burned In MAC Address.......................... 00:00:5E:00:53:9C
+Software Version............................... 1.9.3.5447152
+
+(SW-BR10-ACC) #show interfaces status all
+
+                                         Link    Physical    Physical    Media               Flow Control
+Port       Name                          State   Mode        Status      Type                Status
+---------  ----------------------------  ------  ----------  ----------  ------------------  ------------
+0/1        Postazione con telefono       Up      Auto        1000 Full   Unknown             Inactive
+0/2        Postazione con telefono       Up      Auto        1000 Full   Unknown             Inactive
+0/3        Postazione con telefono       Up      Auto        1000 Full   Unknown             Inactive
+0/4        Postazione con telefono       Down    Auto                    Unknown             Inactive
+0/5        Postazione con telefono       Up      Auto        1000 Full   Unknown             Inactive
+0/6        Postazione con telefono       Down    Auto                    Unknown             Inactive
+0/7                                      Up      Auto        1000 Full   Unknown             Inactive
+0/8                                      Up      Auto        1000 Full   Unknown             Inactive
+0/9                                      Down    Auto                    Unknown             Inactive
+0/10                                     Down    Auto                    Unknown             Inactive
+0/11                                     Down    Auto                    Unknown             Inactive
+0/12                                     Down    Auto                    Unknown             Inactive
+0/13       Stampante                     Up      Auto        1000 Full   Unknown             Inactive
+0/14       AP-BR10-01                    Up      Auto        1000 Full   Unknown             Inactive
+0/15       Sala riunioni                 Down    Auto                    Unknown             Inactive
+0/16       Centralino                    Up      Auto        1000 Full   Unknown             Inactive
+0/17                                     Down    Auto                    Unknown             Inactive
+0/18                                     Down    Auto                    Unknown             Inactive
+0/19                                     Down    Auto                    Unknown             Inactive
+0/20                                     Down    Auto                    Unknown             Inactive
+0/21                                     Down    Auto                    Unknown             Inactive
+0/22                                     Down    Auto                    Unknown             Inactive
+0/23       Guasta                        Down    Disabled                Unknown             Inactive
+0/24       ER-BR10 eth2                  Up      Auto        1000 Full   Unknown             Inactive
+0/25       SW-BR10-DMZ 0/9               Up      Auto        1000 Full   1000BASE-SX         Inactive
+0/26       SW-BR10-DMZ 0/10              Up      Auto        1000 Full   1000BASE-SX         Inactive
+3/1        Verso SW-BR10-DMZ             Up
+4/1                                      Up
+
+Flow Control:Disabled
+
+(SW-BR10-ACC) #show vlan
+
+VLAN ID VLAN Name                        VLAN Type
+------- -------------------------------- -------------------
+1       default                          Default
+10      UFFICI                           Static
+20      OSPITI                           Static
+30      DMZ                              Static
+50      VOCE                             Static
+
+(SW-BR10-ACC) #show mac-addr-table
+
+Address Aging Timeout..........................300
+
+VLAN ID  MAC Address         Interface              IfIndex  Status
+-------  ------------------  ---------------------  -------  ------------
+10       00:00:5E:00:53:B1   0/1                    1        Learned
+50       00:00:5E:00:53:9E   0/1                    1        Learned
+10       00:00:5E:00:53:B2   0/3                    3        Learned
+10       00:00:5E:00:53:2A   0/13                   13       Static
+20       00:00:5E:00:53:C1   0/14                   14       Learned
+10       00:00:5E:00:53:9B   0/24                   24       Learned
+20       00:00:5E:00:53:9B   0/24                   24       Learned
+10       00:00:5E:00:53:9D   3/1                    65       Learned
+10       00:00:5E:00:53:9C   4/1                    129      Management
+
+(SW-BR10-ACC) #show arp
+
+Age Time (seconds)............................. 1200
+Response Time (seconds)........................ 1
+Retries........................................ 4
+Cache Size..................................... 1920
+Dynamic Renew Mode............................. Disable
+Total Entry Count Current / Peak............... 3 / 5
+Static Entry Count Configured / Active / Max... 0 / 0 / 128
+
+  IP Address       MAC Address        Interface       Type           Age
+---------------  -----------------  --------------  --------  -----------
+10.31.10.1       00:00:5E:00:53:9B  4/1             Gateway   0h 0m 41s
+10.31.10.2       00:00:5E:00:53:9C  4/1             Local     n/a
+10.31.10.20      00:00:5E:00:53:B1  4/1             Dynamic   0h 3m 12s
+
+(SW-BR10-ACC) #show lldp remote-device all
+
+LLDP Remote Device Summary
+
+Local
+Interface RemID    Chassis ID                            Port ID                          System Name
+------- -------    --------------------                  ------------------               ------------------
+0/1
+0/2
+0/3
+0/4
+0/5
+0/6
+0/7
+0/8
+0/9
+0/10
+0/11
+0/12
+0/13
+0/14
+0/15
+0/16
+0/17
+0/18
+0/19
+0/20
+0/21
+0/22
+0/23
+0/24      1        00:00:5E:00:53:9B                     eth2                             ER-BR10.br10.example.org
+0/25      2        00:00:5E:00:53:9D                     0/9                              SW-BR10-DMZ
+0/26      3        00:00:5E:00:53:9D                     0/10                             SW-BR10-DMZ
+
+(SW-BR10-ACC) #show lldp remote-device detail 0/24
+
+LLDP Remote Device Detail
+
+Local Interface: 0/24
+
+Remote Identifier: 1
+Chassis ID Subtype: MAC Address
+Chassis ID: 00:00:5E:00:53:9B
+Port ID Subtype: Interface Name
+Port ID: eth2
+System Name: ER-BR10.br10.example.org
+System Description: EdgeOS v2.0.9-hotfix.7
+Port Description:
+System Capabilities Supported: router
+System Capabilities Enabled: router
+Management Address:
+    Type: IPv4
+    Address: 10.31.10.1
+Time to Live: 101 seconds
+
+(SW-BR10-ACC) #show port-channel 3/1
+
+Local Interface................................ 3/1
+Channel Name................................... ch1
+Link State..................................... Up
+Admin Mode..................................... Enabled
+Type........................................... Dynamic
+Load Balance Option............................ 3
+(Src/Dest MAC, VLAN, EType, incoming port)
+
+Mbr    Device/       Port      Port
+Ports  Timeout       Speed     Active
+------ ------------- --------- -------
+0/25   actor/long    Auto      True
+       partner/long
+0/26   actor/long    Auto      True
+       partner/long
+
+(SW-BR10-ACC) #show poe status all
+
+Intf      Detection      Class   Consumed(W) Voltage(V) Current(mA) Temperature(C)
+--------- -------------- ------- ----------- ---------- ----------- --------------
+0/1       Good           Class2         3.10      53.10       58.40             41
+0/2       Good           Class2         3.10      53.10       58.40             41
+0/3       Good           Class2         3.10      53.10       58.40             41
+0/4       Open Circuit   Unknown        0.00       0.00        0.00             41
+0/5       Good           Class2         3.10      53.10       58.40             41
+0/6       Open Circuit   Unknown        0.00       0.00        0.00             41
+0/7       Open Circuit   Unknown        0.00       0.00        0.00             41
+0/8       Open Circuit   Unknown        0.00       0.00        0.00             41
+0/9       Open Circuit   Unknown        0.00       0.00        0.00             41
+0/10      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/11      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/12      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/13      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/14      Good           Class3         6.40      53.00      120.80             41
+0/15      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/16      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/17      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/18      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/19      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/20      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/21      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/22      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/23      Open Circuit   Unknown        0.00       0.00        0.00             41
+0/24      Open Circuit   Unknown        0.00       0.00        0.00             41
+
+(SW-BR10-ACC) #show ip route
+
+Route Codes: C - Connected, S - Static
+
+Default gateway is 10.31.10.1
+
+S      0.0.0.0/0 [1/0] via 10.31.10.1,   4/1
+C      10.31.10.0/24 [0/1] directly connected,   4/1
+
+(SW-BR10-ACC) #

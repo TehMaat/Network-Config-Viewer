@@ -79,6 +79,8 @@ SERIES = {
         r"ProCurve-(1910|A5800)",
         r"OfficeConnect-1920-",
     ],
+    # Not the EdgeSwitch X (ES-10X), another system (#91).
+    "Ubiquiti": [r"ES-(?!10X)"],
     # Not the "TL-SG1", which have no configuration.
     "TP-Link": [r"SG[23]\d{3}", r"T[1-3]\d{3}", r"TL-S[GXL][23]\d{3}"],
 }

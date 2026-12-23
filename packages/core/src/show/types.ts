@@ -55,6 +55,13 @@ export type ShowCommandId =
   | 'show system-info'
   | 'show lldp neighbor-information'
   | 'show power inline information'
+  // Ubiquiti EdgeSwitch (#91); the commands EdgeOS has too are told by the prompt.
+  | 'show sysinfo'
+  | 'show interfaces description'
+  | 'show mac-addr-table'
+  | 'show lldp remote-device'
+  | 'show port-channel'
+  | 'show poe status'
   // HPE Comware (#83).
   | 'display version'
   | 'display device manuinfo'

@@ -127,6 +127,15 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     words: [['show', 'power', 'inline', 'information']],
     args: true,
   },
+  // Ubiquiti EdgeSwitch (#91): "all", or the ports.
+  { id: 'show sysinfo', words: [['show', 'sysinfo']] },
+  { id: 'show interfaces description', words: [['show', 'interfaces', 'description']] },
+  { id: 'show mac-addr-table', words: [['show', 'mac-addr-table']], args: true },
+  { id: 'show lldp remote-device', words: [['show', 'lldp', 'remote-device']], args: true },
+  { id: 'show poe status', words: [['show', 'poe', 'status']], args: true },
+  { id: 'show port-channel', words: [['show', 'port-channel']], args: true },
+  { id: 'show interfaces status', words: [['show', 'interfaces', 'status', 'all']] },
+  { id: 'show arp', words: [['show', 'arp', 'switch']] },
   // HPE Comware (#83): "dis int br".
   {
     id: 'display version',

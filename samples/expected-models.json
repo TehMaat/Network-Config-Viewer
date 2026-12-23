@@ -3376,6 +3376,167 @@
       "unknown": 0
     }
   },
+  "ubiquiti/sw-br10-acc-es-24-250w.txt": {
+    "hostname": "SW-BR10-ACC",
+    "model": "ES-24-250W",
+    "version": "1.9.3",
+    "stack": [
+      "1 ES-24-250W"
+    ],
+    "management": "10.31.10.2 vlan10",
+    "features": [
+      "acl",
+      "dot1x",
+      "ip-routing",
+      "lag",
+      "poe",
+      "port-security",
+      "static-routes",
+      "svi",
+      "voice-vlan"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 1,
+        "physical": 26,
+        "svi": 1
+      },
+      "modes": {
+        "access": 22,
+        "general": 1,
+        "trunk": 4
+      },
+      "shutdown": 1,
+      "uplinks": [
+        "0/25",
+        "0/26"
+      ],
+      "lags": [
+        "lag1: 0/25 0/26"
+      ],
+      "layer3": [
+        "vlan10 10.31.10.2/24"
+      ],
+      "poe": {
+        "auto": 22,
+        "never": 2
+      },
+      "dot1x": 19,
+      "portSecurity": 1,
+      "voice": 6,
+      "trunks": {
+        "general ": 1,
+        "trunk 10,20": 1,
+        "trunk 10,30": 3
+      },
+      "withDefaults": 22,
+      "unverified": {}
+    },
+    "vlans": [
+      "1 default (implicit)",
+      "10 UFFICI",
+      "20 OSPITI",
+      "30 DMZ",
+      "50 VOCE (voice)"
+    ],
+    "acls": [
+      "OSPITI extended 3: vlan20 in",
+      "STAMPANTI mac 1: 0/13 in"
+    ],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.31.10.1"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 74,
+    "coverage": {
+      "total": 253,
+      "understood": 227,
+      "ignored": 8,
+      "unknown": 18
+    }
+  },
+  "ubiquiti/sw-br10-dmz-es-8-150w_sessione.txt": {
+    "hostname": "SW-BR10-DMZ",
+    "model": "ES-8-150W",
+    "version": "1.9.3",
+    "stack": [
+      "1 ES-8-150W"
+    ],
+    "management": "10.31.10.3 network",
+    "features": [
+      "lag",
+      "poe",
+      "static-routes",
+      "svi"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 1,
+        "physical": 10,
+        "svi": 1
+      },
+      "modes": {
+        "access": 8,
+        "trunk": 3
+      },
+      "shutdown": 0,
+      "uplinks": [
+        "0/9",
+        "0/10"
+      ],
+      "lags": [
+        "lag1: 0/9 0/10"
+      ],
+      "layer3": [
+        "network 10.31.10.3/24"
+      ],
+      "poe": {
+        "auto": 5,
+        "never": 3
+      },
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {
+        "trunk 10,30": 3
+      },
+      "withDefaults": 6,
+      "unverified": {}
+    },
+    "vlans": [
+      "1 default (implicit)",
+      "10 UFFICI",
+      "30 DMZ"
+    ],
+    "acls": [],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.31.10.1 (default-gateway)"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 10,
+    "coverage": {
+      "total": 78,
+      "understood": 61,
+      "ignored": 8,
+      "unknown": 9
+    }
+  },
   "ubiquiti/ucg-br11-network-9.0_backup.unf": {
     "hostname": "UCG-BR11",
     "model": "UniFi Cloud Gateway Max",

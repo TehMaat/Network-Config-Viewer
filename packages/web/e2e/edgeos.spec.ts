@@ -97,7 +97,7 @@ test('across the sites: the offices reach the DMZ, but its rules drop the answer
   const group = page.getByTestId('path-group');
   await expect(group).toHaveAttribute('data-outcome', 'one-way');
   const back = page.getByTestId('path-back');
-  await expect(back.locator('[data-testid="path-note"][data-code="reply-blocked"]')).toContainText(
-    'DMZ_IN',
-  );
+  // The way there may start on the router or on the switch in front of it: both have a way back.
+  const blocked = back.locator('[data-testid="path-note"][data-code="reply-blocked"]');
+  await expect(blocked.first()).toContainText('DMZ_IN');
 });
