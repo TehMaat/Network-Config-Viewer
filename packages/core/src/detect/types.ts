@@ -100,6 +100,7 @@ export type EvidenceRule =
   | 'aoscx.vsf'
   | 'aoscx.hostname'
   | 'aoscx.show-version'
+  | 'aoscx.show-command'
   | 'aoscx.show-system'
   | 'arubaos.header'
   | 'arubaos.hostname'

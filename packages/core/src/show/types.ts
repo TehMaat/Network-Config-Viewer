@@ -32,6 +32,16 @@ export type ShowCommandId =
   // Cisco Nexus (#77).
   | 'show port-channel summary'
   | 'show vpc'
+  // Aruba AOS-CX (#79); "show version", "show vlan", "show arp" and the MAC table have a format
+  // of their own, told by its header.
+  | 'show system'
+  | 'show interface brief'
+  | 'show vsf'
+  | 'show lacp interfaces'
+  | 'show lldp neighbor-info'
+  | 'show vsx brief'
+  | 'show vsx status'
+  | 'show power-over-ethernet brief'
   // Cisco ASA (#45, part 1); "show ip interface brief" of IOS has the same columns.
   | 'show interface ip brief'
   | 'show route'
@@ -143,7 +153,7 @@ export interface EtherChannel extends StateItem {
   members: { name: string; flags: string }[];
 }
 
-/** A LAG of a pair of switches, as one of the two sees it ("show vpc", #77). */
+/** A LAG of a pair of switches, as one of the two sees it ("show vpc", #77; VSX, #79). */
 export interface PairLagState extends StateItem {
   /** The number the two switches give to it. */
   id: string;
@@ -157,9 +167,9 @@ export interface PairLagState extends StateItem {
   reason?: string;
 }
 
-/** The state of a pair of switches, as one of the two sees it ("show vpc", #77). */
+/** The state of a pair of switches, as one of the two sees it ("show vpc", #77; VSX, #79). */
 export interface PairState extends StateItem {
-  kind: 'vpc';
+  kind: 'vpc' | 'vsx';
   domain?: string;
   role?: string;
   /** The other switch is seen across the peer-link. */
@@ -218,6 +228,8 @@ export interface StackUnit extends StateItem {
   model?: string;
   serial?: string;
   version?: string;
+  /** In a VSF stack (#79): "Conductor", "Standby", "Member". */
+  role?: string;
 }
 
 export interface TunnelState extends StateItem {

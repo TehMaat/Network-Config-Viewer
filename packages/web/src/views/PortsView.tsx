@@ -361,7 +361,9 @@ const LIVE_MARKS: [string, string][] = [
 
 function PortDetail({ port }: { port: Interface }) {
   const { t } = useTranslation();
-  const { state, peers } = useDeviceView();
+  const { state, peers, modelOf, deviceKey } = useDeviceView();
+  // The words of the pair the switch is half of: vPC, or VSX (#79).
+  const pairKind = (deviceKey ? modelOf(deviceKey) : null)?.pair?.kind;
   const sp = port.switchport;
   const rows: [string, ReactNode][] = [];
   const add = (label: string, value: ReactNode) => {
@@ -413,9 +415,12 @@ function PortDetail({ port }: { port: Interface }) {
     add(t('ports.col.mode'), t(`ports.kind.${port.kind}`));
   }
   if (port.lag) add(t('ports.col.lag'), `${port.lag.group} (${port.lag.mode ?? ''})`);
-  if (port.mclag) add(t('ports.detail.vpc'), port.mclag.id);
+  if (port.mclag) add(t('ports.detail.vpc', { context: pairKind }), port.mclag.id);
   if (port.trunkRole === 'icl' && !port.mclag)
-    add(t('ports.detail.vpc'), t('ports.detail.peerLink'));
+    add(
+      t('ports.detail.vpc', { context: pairKind }),
+      t('ports.detail.peerLink', { context: pairKind }),
+    );
   if (port.fex !== undefined) add('FEX', port.fex);
   if (port.members) add(t('ports.detail.members'), port.members.join(', '));
   if (port.poe) {
@@ -430,6 +435,12 @@ function PortDetail({ port }: { port: Interface }) {
     add(
       t('ports.col.dot1x'),
       [port.dot1x.dot1x ? '802.1X' : '', port.dot1x.mab ? 'MAB' : ''].filter(Boolean).join(' + '),
+    );
+    add(
+      t('ports.detail.dot1xRoles'),
+      port.dot1x.roles
+        ?.map((r) => `${r.event}: ${r.role}${r.vlan ? ` (VLAN ${r.vlan})` : ''}`)
+        .join(' · '),
     );
   }
   if (port.portSecurity) {
@@ -469,13 +480,16 @@ function PortDetail({ port }: { port: Interface }) {
       )
       .join(', '),
   );
-  // The addresses shared with the other switch of a pair, HSRP and VRRP (#77).
+  // The addresses shared with the other switch of a pair, HSRP and VRRP (#77), or the active
+  // gateway of a VSX pair (#79).
   add(
     t('ports.detail.virtualIp'),
     port.virtualIps
       ?.map((v) =>
         t('ports.detail.virtualIpValue', {
+          context: v.protocol,
           ip: v.ip,
+          mac: v.mac ?? '—',
           protocol: v.protocol.toUpperCase(),
           group: v.group,
           priority: v.priority ?? 100,

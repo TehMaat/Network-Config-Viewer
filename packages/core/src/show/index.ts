@@ -95,12 +95,17 @@ export function mergeStates(parts: { file: string; state: DeviceState }[]): Devi
     out.model ??= state.model;
     out.uptime ??= state.uptime;
     out.time ??= state.time;
-    if (!out.pair && state.pair)
-      out.pair = {
+    if (state.pair) {
+      const pair = {
         file,
         ...state.pair,
         lags: state.pair.lags.map((l) => ({ file, ...l })),
       };
+      // The state of a VSX pair is in more commands (#79): one file may have what another lacks.
+      out.pair = out.pair
+        ? { ...pair, ...out.pair, lags: out.pair.lags.length > 0 ? out.pair.lags : pair.lags }
+        : pair;
+    }
     for (const s of state.serials) if (!out.serials.includes(s)) out.serials.push(s);
     const tag = <T extends object>(items: T[]) => items.map((x) => ({ file, ...x }));
     for (const u of tag(state.units)) {

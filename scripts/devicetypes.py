@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 
 # The series the app reads: FortiGate, FortiWiFi, FortiSwitch; Catalyst, Nexus with its fabric
-# extenders (#77), Cisco Small Business, ASA and the Firepower that run it.
+# extenders (#77), Cisco Small Business, ASA and the Firepower that run it; Aruba CX (#79).
 SERIES = {
     "Fortinet": [r"FG-", r"FGR-", r"FWF-", r"FS-", r"fortigate-"],
     "Cisco": [
@@ -49,6 +49,17 @@ SERIES = {
         r"FPR31",
         r"FPR41",
         r"FPR42",
+    ],
+    "HPE": [
+        r"Aruba-4100i",
+        r"Aruba-6000",
+        r"Aruba-6100",
+        r"Aruba-6200",
+        r"Aruba-6300",
+        r"Aruba-64",
+        r"Aruba-8[1-4]\d\d",
+        r"Aruba-9300",
+        r"Aruba-10000",
     ],
 }
 
@@ -117,7 +128,7 @@ def main() -> None:
     for vendor, prefixes in SERIES.items():
         folder = library / "device-types" / vendor
         for path in sorted(folder.glob("*.y*ml")):
-            if not any(path.stem.startswith(p) for p in prefixes):
+            if not any(re.match(p, path.stem) for p in prefixes):
                 continue
             data = yaml.safe_load(path.read_text(encoding="utf-8"))
             ports = port_entries(data.get("interfaces"))

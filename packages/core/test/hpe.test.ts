@@ -157,41 +157,37 @@ ${COMWARE}<SW-BR1-DIST>`,
     expect(d.commands?.map((c) => c.command)).toEqual(['display version']);
   });
 
-  it('puts a system without a reader on the map with its name, place and stack', () => {
-    const cx = analyse(CX_SESSION);
-    expect(cx.model).toBeNull();
-    const placeholder = cx.placeholder!;
-    expect(placeholder).toMatchObject({
+  it('puts a system without a reader on the map with its name and place', () => {
+    const aos = analyse(ARUBAOS_SWITCH);
+    expect(aos.model).toBeNull();
+    expect(aos.placeholder).toMatchObject({
       vendor: 'hpe',
-      os: 'aos-cx',
-      hostname: 'SW-DC-CX',
-      model: 'JL727B',
+      os: 'arubaos-switch',
+      hostname: 'SW BR1 ACC',
+      model: 'JL256A',
       unread: true,
-      location: { text: 'Datacenter - rack R2' },
+      location: { text: 'Filiale 1 - piano terra' },
+      interfaces: [],
     });
-    expect(placeholder.stack.map((s) => [s.member, s.model])).toEqual([
-      [1, 'JL727B'],
-      [2, 'JL727B'],
-    ]);
-    expect(placeholder.interfaces).toEqual([]);
-
-    expect(analyse(ARUBAOS_SWITCH).placeholder?.location?.text).toBe('Filiale 1 - piano terra');
     expect(analyse(COMWARE).placeholder?.location?.text).toBe('Filiale 1 - CED');
     // A system with a reader has its model, not a placeholder; a file without a name has none.
     expect(analyse(C9200).placeholder).toBeNull();
-    expect(analyse(AOS_CX.replace('hostname SW-BR1-CORE\n', '')).placeholder).toBeNull();
+    expect(analyse(AOS_CX).placeholder).toBeNull();
+    expect(analyse(COMWARE.replace(' sysname SW-BR1-DIST\n', '')).placeholder).toBeNull();
   });
 
   it('places the device in the site of its location, and moves it by hand', () => {
     const input = (hostname: string, model: DeviceModel) => ({ hostname, file: hostname, model });
-    const cx = analyse(CX_SESSION).placeholder!;
-    const infra = correlate([input('SW-DC-CX', cx)]);
-    const device = infra.devices.find((d) => d.key === 'sw-dc-cx')!;
-    expect(device).toMatchObject({ type: 'switch', vendor: 'hpe', os: 'aos-cx', unread: true });
-    expect(infra.sites.find((s) => s.id === device.site)?.name).toBe('Datacenter');
+    const unread = analyse(COMWARE).placeholder!;
+    const infra = correlate([input('SW-BR1-DIST', unread)]);
+    const device = infra.devices.find((d) => d.key === 'sw-br1-dist')!;
+    expect(device).toMatchObject({ type: 'switch', vendor: 'hpe', os: 'comware', unread: true });
+    expect(infra.sites.find((s) => s.id === device.site)?.name).toBe('Filiale 1');
 
-    const moved = correlate([input('SW-DC-CX', cx)], { deviceSites: { 'SW-DC-CX': 'Magazzino' } });
-    const site = moved.sites.find((s) => s.devices.includes('sw-dc-cx'));
+    const moved = correlate([input('SW-BR1-DIST', unread)], {
+      deviceSites: { 'SW-BR1-DIST': 'Magazzino' },
+    });
+    const site = moved.sites.find((s) => s.devices.includes('sw-br1-dist'));
     expect(site).toMatchObject({ name: 'Magazzino', source: 'manual' });
   });
 });
@@ -261,10 +257,15 @@ ${VERSION}`);
   it('reads the configuration of the AOS-CX sample and its shows', () => {
     const s = analyse(CX_SESSION);
     const d = s.analysis.detection;
-    expect(d.configLines).toEqual([9, 107]);
+    expect(d.configLines).toEqual([9, 122]);
     expect(d.commands?.map((c) => c.command)).toEqual([
       'show system',
       'show version',
+      'show vsf',
+      'show interface brief',
+      'show lacp interfaces',
+      'show mac-address-table',
+      'show arp',
       'show lldp neighbor-info',
     ]);
     const shows = readShowFile(s.lines);

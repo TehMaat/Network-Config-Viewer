@@ -102,3 +102,23 @@ export function normalizeMac(text: string): string | null {
   if (!/^[0-9a-f.:-]+$/i.test(text.trim())) return null;
   return hex.match(/.{2}/g)!.join(':');
 }
+
+/**
+ * Interface names of Aruba AOS-CX (#79): "interface lag 10" is "lag10" in the shows, "vlan 100"
+ * is "vlan100"; the ports have no word, "1/1/5" (member, slot, port).
+ */
+export function aoscxInterfaceName(raw: string): string {
+  const name = raw.trim().toLowerCase();
+  const m = /^(lag|vlan|loopback|tunnel|vxlan)\s*(\d+)$/.exec(name);
+  return m ? `${m[1]}${m[2]}` : name;
+}
+
+export function aoscxInterfaceKind(name: string): InterfaceKind {
+  if (/^vlan\d+$/.test(name)) return 'svi';
+  if (/^lag\d+$/.test(name)) return 'lag';
+  if (/^loopback\d+$/.test(name)) return 'loopback';
+  if (/^(?:tunnel|vxlan)\d+$/.test(name)) return 'tunnel';
+  if (name === 'mgmt') return 'management';
+  if (/\.\d+$/.test(name)) return 'subinterface';
+  return 'physical';
+}

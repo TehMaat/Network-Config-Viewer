@@ -500,11 +500,16 @@
     "commands": [
       "show system",
       "show version",
+      "show vsf",
+      "show interface brief",
+      "show lacp interfaces",
+      "show mac-address-table",
+      "show arp",
       "show lldp neighbor-info"
     ],
     "configLines": [
       9,
-      107
+      122
     ]
   },
   "cisco-nxos/sw-dc-nx1-n93180-nxos-10.3.txt": {
@@ -557,6 +562,84 @@
       "show ip arp vrf all",
       "show cdp neighbors detail",
       "show lldp neighbors detail"
+    ]
+  },
+  "aruba-cx/sw-st-core1-8360-aoscx-10.13.txt": {
+    "kind": "config",
+    "vendor": "hpe",
+    "os": "aos-cx",
+    "version": "LL.10.13.1050",
+    "hostname": "SW-ST-CORE1"
+  },
+  "show/sw-st-core1_sessione.txt": {
+    "kind": "show",
+    "vendor": "hpe",
+    "os": "aos-cx",
+    "version": "LL.10.13.1050",
+    "model": "JL700C",
+    "hostname": "SW-ST-CORE1",
+    "commands": [
+      "show version",
+      "show system",
+      "show vsx brief",
+      "show vsx status",
+      "show interface brief",
+      "show lacp interfaces",
+      "show mac-address-table",
+      "show arp",
+      "show lldp neighbor-info"
+    ]
+  },
+  "aruba-cx/sw-st-core2-8360-aoscx-10.13.txt": {
+    "kind": "config",
+    "vendor": "hpe",
+    "os": "aos-cx",
+    "version": "LL.10.13.1050",
+    "hostname": "SW-ST-CORE2"
+  },
+  "show/sw-st-core2_sessione.txt": {
+    "kind": "show",
+    "vendor": "hpe",
+    "os": "aos-cx",
+    "version": "LL.10.13.1050",
+    "model": "JL700C",
+    "hostname": "SW-ST-CORE2",
+    "commands": [
+      "show version",
+      "show system",
+      "show vsx brief",
+      "show vsx status",
+      "show interface brief",
+      "show lacp interfaces",
+      "show mac-address-table",
+      "show arp",
+      "show lldp neighbor-info"
+    ]
+  },
+  "aruba-cx/sw-st-acc1-6300m-aoscx-10.13.txt": {
+    "kind": "config",
+    "vendor": "hpe",
+    "os": "aos-cx",
+    "version": "FL.10.13.1050",
+    "model": "JL661A",
+    "hostname": "SW-ST-ACC1"
+  },
+  "show/sw-st-acc1_sessione.txt": {
+    "kind": "show",
+    "vendor": "hpe",
+    "os": "aos-cx",
+    "version": "FL.10.13.1050",
+    "model": "JL661A",
+    "hostname": "SW-ST-ACC1",
+    "commands": [
+      "show version",
+      "show system",
+      "show interface brief",
+      "show lacp interfaces",
+      "show mac-address-table",
+      "show arp",
+      "show power-over-ethernet brief",
+      "show lldp neighbor-info"
     ]
   }
 }

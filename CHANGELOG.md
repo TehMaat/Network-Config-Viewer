@@ -4,6 +4,18 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-23
+
+### New
+
+- **Aruba CX** (#79): AOS-CX configurations are read, with the same views as the other switches: ports with VLANs and LAGs, the members of a VSF stack, the line cards of a 6400, VRFs with their routes, ACLs with address and port groups, 802.1X and MAC authentication with their roles, port security, PoE, OSPF and BGP. Until now an Aruba CX was on the map with its name only.
+- **VSX pairs** (#79): the summary of an Aruba CX shows its pair, with the other switch, the ISL, the keepalive and every multi-chassis LAG with the ports of the two switches side by side; the map joins the two with the ISL. The checks compare the two switches as for a vPC pair: system MAC, role, keepalive, missing ISL, LAGs on one switch only, different mode, native VLAN, MTU, allowed VLANs or active gateways, VLANs missing on the ISL, and the state in the shows.
+- **Shows of an Aruba CX** (#79): `show system`, `show vsf`, `show vsx brief`, `show vsx status`, `show interface brief`, `show lacp interfaces`, `show vlan`, `show mac-address-table`, `show arp`, `show lldp neighbor-info` and `show power-over-ethernet brief` fill the real state of the ports, of the stack and of the pair. Aruba CX 6000 to 10000 have their front panel in the racks, from the NetBox devicetype-library.
+
+### Fixed
+
+- **LAGs with a space in descriptions** (#79): a description such as "SW-CORE port-channel 10" leads to that port-channel.
+
 ## [0.27.0] - 2026-12-23
 
 ### New

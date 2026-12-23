@@ -445,11 +445,8 @@ describe('checks between the two switches of a vPC pair (#77)', () => {
 
   it('finds the problems of the example client, and only those', () => {
     const infra = correlate(sampleClient());
-    expect(codes(infra.problems)).toEqual([
-      'pair-lag-one-side',
-      'pair-lag-vlans',
-      'pair-virtual-ip',
-    ]);
+    const nexus = infra.problems.filter((p) => p.values.kind !== 'vsx');
+    expect(codes(nexus)).toEqual(['pair-lag-one-side', 'pair-lag-vlans', 'pair-virtual-ip']);
     // A LAG across the two switches has fewer cables on each of them: not a problem.
     expect(
       infra.problems.filter((p) => p.code === 'lag-cables' && p.devices.some((d) => /nx/.test(d))),

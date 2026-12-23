@@ -40,7 +40,7 @@ const OS_IDS: OsId[] = [
 ];
 const KINDS: FileKind[] = ['config', 'show', 'policy', 'unknown'];
 /** Systems recognised in this version but not interpreted yet. */
-const NOT_READ_YET: OsId[] = ['aos-cx', 'arubaos-switch', 'comware'];
+const NOT_READ_YET: OsId[] = ['arubaos-switch', 'comware'];
 
 interface Props {
   effective: EffectiveDetection;

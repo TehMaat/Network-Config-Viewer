@@ -24,7 +24,7 @@ export function detectAosCx(lines: string[]): Detection | null {
   const host = findLine(lines, /^hostname\s+(\S+)\s*$/);
   if (host) result.hostname = detected(host.match[1]!, 'aoscx.hostname', host.index, lines);
   const members = findLines(lines, /^vsf member (\d+)\s*$/);
-  const type = findLine(lines, /^\s+type (j[lh]\d+\w)\s*$/i);
+  const type = findLine(lines, /^\s+type ([jrs]\w{5})\s*$/i);
   if (type && members.length > 0) {
     result.model = detected(type.match[1]!.toUpperCase(), 'aoscx.vsf', type.index, lines);
   }

@@ -1,5 +1,5 @@
-// Two switches that work as a pair (#77): the vPC domain of two Nexus. The peers are found, the
-// link between them gets its source, and the two halves are compared: what is set on both must
+// Two switches that work as a pair: the vPC domain of two Nexus (#77), the VSX pair of two Aruba
+// CX (#79). The peers are found, the link between them gets its source, and the two halves are compared: what is set on both must
 // be the same, or the pair suspends the LAG or the VLAN that differs.
 
 import type { Interface, Switchport, VlanSet } from '../model/types';
@@ -26,6 +26,7 @@ const owns = (d: DeviceInfo, ip: string | undefined) =>
  */
 export function findPairs(devices: readonly DeviceInfo[], cables: readonly NewLink[]): PairResult {
   const halves = devices.filter((d) => d.model.pair);
+  const kind = (d: DeviceInfo) => d.model.pair!.kind;
   const peerOf = new Map<string, DeviceInfo>();
   const pairs: DevicePair[] = [];
   const links: NewLink[] = [];
@@ -41,7 +42,9 @@ export function findPairs(devices: readonly DeviceInfo[], cables: readonly NewLi
           return !!link && link === end.interface;
         }),
     );
-  const same = (x: DeviceInfo, y: DeviceInfo) => x.model.pair!.domain === y.model.pair!.domain;
+  // A VSX pair without its system MAC has nothing to compare.
+  const same = (x: DeviceInfo, y: DeviceInfo) =>
+    !!x.model.pair!.domain && x.model.pair!.domain === y.model.pair!.domain;
   // From the surest to the least sure.
   for (const test of [
     (x: DeviceInfo, y: DeviceInfo) => keepalive(x, y) && keepalive(y, x) && same(x, y),
@@ -51,7 +54,9 @@ export function findPairs(devices: readonly DeviceInfo[], cables: readonly NewLi
   ]) {
     for (const x of halves) {
       if (peerOf.has(x.key)) continue;
-      const found = halves.filter((y) => y !== x && !peerOf.has(y.key) && test(x, y));
+      const found = halves.filter(
+        (y) => y !== x && kind(y) === kind(x) && !peerOf.has(y.key) && test(x, y),
+      );
       // More than one: the same addresses in two sites, and nothing says which.
       if (found.length !== 1) continue;
       const y = found[0]!;
@@ -113,6 +118,9 @@ export type AddProblem = (
   options?: { link?: string; key?: string; unverified?: boolean },
 ) => Problem;
 
+/** What the pair is called, for the messages: they say "vPC" or "VSX" (#79). */
+const kindOf = (d: DeviceInfo) => ({ kind: d.model.pair!.kind });
+
 const own = (d: DeviceInfo, item: { src: Interface['src'] } | undefined) =>
   item ? configEvidence(d.key, item.src) : [];
 
@@ -154,6 +162,7 @@ export function checkPairs(
       'info',
       [key],
       {
+        ...kindOf(d),
         device: d.input.hostname,
         domain: pair.domain,
         ip: pair.keepalive?.destination ?? '',
@@ -168,7 +177,7 @@ export function checkPairs(
         'pair-peer-link',
         'error',
         [d.key],
-        { device: d.input.hostname, domain: d.model.pair.domain },
+        { ...kindOf(d), device: d.input.hostname, domain: d.model.pair.domain },
         own(d, d.model.pair),
       );
     checkPeerLinkVlans(d, add);
@@ -180,13 +189,19 @@ export function checkPairs(
 function checkPair(da: DeviceInfo, db: DeviceInfo, add: AddProblem): void {
   const pa = da.model.pair!;
   const pb = db.model.pair!;
-  const names = { a: da.input.hostname, b: db.input.hostname };
+  const names = { ...kindOf(da), a: da.input.hostname, b: db.input.hostname };
   const both = [da.key, db.key];
   if (pa.domain !== pb.domain)
-    add('pair-domain', 'error', both, { ...names, valueA: pa.domain, valueB: pb.domain }, [
-      ...own(da, pa),
-      ...own(db, pb),
-    ]);
+    add(
+      'pair-domain',
+      'error',
+      both,
+      { ...names, valueA: pa.domain || '—', valueB: pb.domain || '—' },
+      [...own(da, pa), ...own(db, pb)],
+    );
+  // VSX: one switch is primary and the other secondary, or the pair does not form (#79).
+  if (pa.role && pa.role === pb.role)
+    add('pair-role', 'error', both, { ...names, value: pa.role }, [...own(da, pa), ...own(db, pb)]);
   for (const [x, y] of [
     [da, db],
     [db, da],
@@ -197,8 +212,13 @@ function checkPair(da: DeviceInfo, db: DeviceInfo, add: AddProblem): void {
       'pair-keepalive',
       'warning',
       [x.key, y.key],
-      { device: x.input.hostname, peer: y.input.hostname, ip: k?.destination ?? '' },
-      [...own(x, k ?? x.model.pair), ...own(y, y.iface('mgmt0'))],
+      {
+        ...kindOf(x),
+        device: x.input.hostname,
+        peer: y.input.hostname,
+        ip: k?.destination ?? '',
+      },
+      [...own(x, k ?? x.model.pair), ...own(y, y.iface('mgmt0') ?? y.iface('mgmt'))],
       { key: x.key },
     );
   }
@@ -215,6 +235,7 @@ function checkPair(da: DeviceInfo, db: DeviceInfo, add: AddProblem): void {
         'warning',
         [x.key, y.key],
         {
+          ...kindOf(x),
           device: x.input.hostname,
           peer: y.input.hostname,
           id: lag.mclag.id,
@@ -276,7 +297,13 @@ function checkPair(da: DeviceInfo, db: DeviceInfo, add: AddProblem): void {
     const ib = db.iface(ia.name);
     if (!ib || ib.shutdown) continue;
     const of = (i: Interface) =>
-      (i.virtualIps ?? []).map((v) => `${v.protocol.toUpperCase()} ${v.group}: ${v.ip}`).sort();
+      (i.virtualIps ?? [])
+        .map((v) =>
+          v.protocol === 'active-gateway'
+            ? [v.ip, v.mac].filter(Boolean).join(' ')
+            : `${v.protocol.toUpperCase()} ${v.group}: ${v.ip}`,
+        )
+        .sort();
     const [va, vb] = [of(ia).join(', '), of(ib).join(', ')];
     if (va === vb) continue;
     add(
@@ -303,15 +330,15 @@ function checkPeerLinkVlans(d: DeviceInfo, add: AddProblem): void {
     'pair-peer-link-vlans',
     'warning',
     [d.key],
-    { device: d.input.hostname, port: link.name, vlans: list(absent) },
+    { ...kindOf(d), device: d.input.hostname, port: link.name, vlans: list(absent) },
     own(d, link),
   );
 }
 
-/** What the switch says of its pair ("show vpc"). */
+/** What the switch says of its pair ("show vpc", "show vsx status"). */
 function checkState(d: DeviceInfo, add: AddProblem): void {
   const s = d.state?.pair;
-  if (!s) return;
+  if (!s || !d.model.pair) return;
   const at = (
     what: 'peer' | 'keepalive' | 'consistency' | 'lag',
     severity: Severity,
@@ -324,7 +351,7 @@ function checkState(d: DeviceInfo, add: AddProblem): void {
       'pair-state',
       severity,
       [d.key],
-      { device: d.input.hostname, what, state: text, ...extra },
+      { ...kindOf(d), device: d.input.hostname, what, state: text, ...extra },
       showEvidence(d.key, item),
       { key: `${d.key}|${what}|${key}` },
     );

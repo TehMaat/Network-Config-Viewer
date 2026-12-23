@@ -111,24 +111,29 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
   const management = model.management
     ? `${model.management.ip}${model.management.interface ? ` (${model.management.interface})` : ''}`
     : null;
+  /** What "show vsf" says of a member of the stack (#79): "Conductor", "Standby". */
+  const role = (member: number) => state?.units.find((u) => u.member === member)?.role;
   const stack =
     model.stack.length > 0
       ? model.stack
-          .map((s) =>
-            s.kind
-              ? t(`ports.panel.${s.kind}`, { member: s.member })
-              : s.model
-                ? `${s.member}: ${s.model}`
-                : String(s.member),
-          )
+          .map((s) => {
+            if (s.kind) return t(`ports.panel.${s.kind}`, { member: s.member });
+            const text = s.model ? `${s.member}: ${s.model}` : String(s.member);
+            return role(s.member) ? `${text} (${role(s.member)})` : text;
+          })
           .join(' · ')
       : null;
+  // A Nexus is never a stack: its modules and its fabric extenders, when it has them (#77), as
+  // the line cards of an Aruba CX (#79).
+  const modular = model.os === 'nx-os' || model.stack.some((s) => s.kind);
+  const stackable =
+    (model.vendor === 'cisco' && model.os !== 'nx-os') ||
+    (['cisco', 'hpe'].includes(model.vendor) && model.stack.length > 1);
   const facts: [string, string, ReactNode][] = [
     ['management', t('summary.management'), management],
-    // A Nexus is never a stack: its modules and its fabric extenders, when it has them (#77).
-    ...(model.vendor === 'cisco' && (model.os !== 'nx-os' || model.stack.length > 1)
+    ...(stackable
       ? [
-          ['stack', t(model.os === 'nx-os' ? 'summary.modules' : 'detection.stack'), stack] as [
+          ['stack', t(modular ? 'summary.modules' : 'detection.stack'), stack] as [
             string,
             string,
             ReactNode,

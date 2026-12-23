@@ -71,7 +71,7 @@ export function portLive(iface: Interface, state: DeviceState | null | undefined
   const live: PortLive = { macs: [], neighbors: [], noMac: false };
   if (!state) return live;
   const name = iface.name;
-  const same = (n: string) => normalizeInterfaceName(n) === name;
+  const same = (n: string) => n === name || normalizeInterfaceName(n) === name;
   const status = state.ports.find((p) => same(p.name));
   if (status) live.status = status;
   const sticky = new Set(

@@ -91,10 +91,16 @@ export interface Ipv4Address {
   secondary?: boolean;
 }
 
-/** A virtual address of a first-hop redundancy group, held by one of the devices of the group. */
+/**
+ * A virtual address of a first-hop redundancy group, held by one of the devices of the group; or
+ * the active gateway of an Aruba CX (#79), which both switches of a VSX pair answer for.
+ */
 export interface VirtualIp extends Element {
-  protocol: 'hsrp' | 'vrrp';
-  group: number;
+  protocol: 'hsrp' | 'vrrp' | 'active-gateway';
+  /** Absent for an active gateway, which has no group. */
+  group?: number;
+  /** The virtual MAC address of an active gateway. */
+  mac?: string;
   ip: string;
   secondary?: boolean;
   priority?: number;
@@ -102,13 +108,17 @@ export interface VirtualIp extends Element {
 }
 
 /**
- * Two switches that work as one for the LAGs of the devices below (#77): the vPC domain of a
- * Cisco Nexus. The other switch has its own configuration, with the same domain.
+ * Two switches that work as one for the LAGs of the devices below: the vPC domain of a Cisco
+ * Nexus (#77) or the VSX pair of an Aruba CX (#79). The other switch has its own configuration,
+ * with the same domain.
  */
 export interface SwitchPair extends Element {
-  kind: 'vpc';
+  kind: 'vpc' | 'vsx';
+  /** The number of the vPC domain; the system MAC of a VSX pair, empty when it is not written. */
   domain: string;
-  /** The aggregate between the two switches (vPC peer-link). */
+  /** VSX: "primary" or "secondary", as configured. */
+  role?: string;
+  /** The link between the two switches (vPC peer-link, VSX inter-switch link). */
   peerLink?: string;
   /** Where the switch checks that the other one is alive, out of the peer-link. */
   keepalive?: { destination: string; source?: string; vrf?: string; src: Src };
@@ -151,7 +161,12 @@ export interface Interface extends Element {
   parent?: string;
   vlanId?: number;
   poe?: { mode: string };
-  dot1x?: { dot1x: boolean; mab: boolean };
+  dot1x?: {
+    dot1x: boolean;
+    mab: boolean;
+    /** Aruba CX (#79): the role a client gets when nothing else gives it one, and its VLAN. */
+    roles?: { event: string; role: string; vlan?: string }[];
+  };
   stp?: { portfast?: boolean; bpduguard?: boolean };
   portSecurity?: { enabled: boolean; maximum?: number; sticky: boolean; macs: PortSecurityMac[] };
   speed?: string;
@@ -171,8 +186,9 @@ export interface Interface extends Element {
    */
   trunkRole?: 'icl' | 'mclag' | 'fortilink';
   /**
-   * The number the two switches of a pair give to the same aggregate ("vpc 10" on a Nexus,
-   * #77): the LAG is one for the device below, with a side on each switch.
+   * The number the two switches of a pair give to the same aggregate ("vpc 10" on a Nexus, #77;
+   * "interface lag 10 multi-chassis" on an Aruba CX, #79): the LAG is one for the device below,
+   * with a side on each switch.
    */
   mclag?: { id: string };
   /** Virtual addresses of the gateway shared with another device: HSRP and VRRP (#77). */
@@ -854,6 +870,8 @@ export type FeatureCode =
   | 'vpc'
   | 'fhrp'
   | 'fex'
+  /** Aruba CX: a VSX pair (#79). */
+  | 'vsx'
   | 'fortiap'
   /** Switches and access points adopted by a UniFi Network application (#61). */
   | 'unifi-switch'

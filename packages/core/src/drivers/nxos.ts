@@ -17,13 +17,10 @@ import type {
   Interface,
   ObjectGroup,
   ObjectGroupEntry,
-  Ospf,
-  PortMatch,
   StackMember,
   StaticRoute,
   SwitchPair,
   SwitchportMode,
-  VirtualIp,
   VlanSet,
 } from '../model/types';
 import {
@@ -61,7 +58,6 @@ const FIRST_FEX = 100;
 
 class NxosReader extends CiscoReader {
   private readonly facts = new Map<string, PortFacts>();
-  private readonly passive = new Map<string, boolean>();
   private readonly fexes = new Map<number, { description?: string; line: number }>();
   private pair?: SwitchPair;
   /** "system default switchport" and "system default switchport shutdown". */
@@ -266,42 +262,6 @@ class NxosReader extends CiscoReader {
       ps.macs.push({ mac, sticky: false, ...(m[2] ? { vlan: Number(m[2]) } : {}) });
     } else return /^(violation|aging)\b/.test(rest);
     return true;
-  }
-
-  /** "hsrp 10" and "vrrp 10" with their addresses, priority and preemption. */
-  private readGatewayGroup(
-    iface: Interface,
-    protocol: VirtualIp['protocol'],
-    group: number,
-    node: SyntaxNode,
-  ) {
-    const own: VirtualIp[] = [];
-    let priority: number | undefined;
-    let preempt = false;
-    for (const child of node.children) {
-      const t = child.text;
-      let m: RegExpExecArray | null;
-      if ((m = /^(?:ip|address)\s+(\d+\.\d+\.\d+\.\d+)(\s+secondary)?/.exec(t)))
-        own.push({
-          protocol,
-          group,
-          ip: m[1]!,
-          ...(m[2] ? { secondary: true } : {}),
-          src: nodeSrc(node),
-        });
-      else if ((m = /^priority\s+(\d+)/.exec(t))) priority = Number(m[1]);
-      else if (/^preempt\b/.test(t)) preempt = true;
-      else if (!/^(timers|authentication|track|name|description|(no )?shutdown|vrrpv2)\b/.test(t))
-        continue;
-      this.ctx.understood(child);
-    }
-    for (const v of own) {
-      if (priority !== undefined) v.priority = priority;
-      if (preempt) v.preempt = true;
-    }
-    if (own.length === 0) return;
-    (iface.virtualIps ??= []).push(...own);
-    this.features.add('fhrp');
   }
 
   protected override finishInterfaces(): void {
@@ -527,19 +487,8 @@ class NxosReader extends CiscoReader {
   }
 
   protected override finishOspf(): void {
-    for (const ospf of this.context.routing.ospf) {
-      for (const [name, passive] of this.passive) {
-        if (this.interfaces.get(name)?.ospf?.process !== ospf.process) continue;
-        (passive ? ospf.passive : ospf.notPassive).push(name);
-      }
-    }
     super.finishOspf();
-    for (const ospf of this.context.routing.ospf) this.passiveLoopbacks(ospf);
-  }
-
-  /** A loopback has nobody to talk to: it is announced, and never a neighbour. */
-  private passiveLoopbacks(ospf: Ospf) {
-    for (const i of ospf.interfaces) if (/^Loopback/.test(i.name)) i.passive = true;
+    this.passiveLoopbacks();
   }
 
   private readNxosBgp(node: SyntaxNode, asn: string) {
@@ -692,28 +641,6 @@ class NxosReader extends CiscoReader {
   }
 
   protected override finish(): void {
-    // "eq" with a group of ports: its ports, when one condition says them all. A group with a
-    // range and more is kept by name, and an entry with it is "maybe" in the lookups.
-    const resolve = (match: PortMatch | undefined, line: number): PortMatch | undefined => {
-      const name = /^portgroup:(.+)$/.exec(match?.ports[0] ?? '')?.[1];
-      if (!name) return match;
-      this.ctx.ref(line, name, 'object-group');
-      const ports = this.context.objectGroups
-        .find((g) => g.name === name)
-        ?.entries.flatMap((e) => (e.kind === 'service' && e.port ? [e.port] : []));
-      if (ports?.length === 1) return ports[0]!;
-      if (ports && ports.length > 0 && ports.every((p) => p.op === 'eq'))
-        return { op: 'eq', ports: ports.flatMap((p) => p.ports) };
-      return { op: 'eq', ports: [name] };
-    };
-    for (const acl of this.context.acls) {
-      for (const e of acl.entries) {
-        const line = e.src[0]?.[0] ?? 0;
-        const source = resolve(e.sourcePort, line);
-        const destination = resolve(e.destinationPort, line);
-        if (source) e.sourcePort = source;
-        if (destination) e.destinationPort = destination;
-      }
-    }
+    this.resolvePortGroups();
   }
 }

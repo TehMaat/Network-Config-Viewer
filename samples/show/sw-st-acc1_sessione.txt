@@ -1,0 +1,197 @@
+SW-ST-ACC1# show version
+-----------------------------------------------------------------------------
+AOS-CX
+(c) Copyright 2017-2025 Hewlett Packard Enterprise Development LP
+-----------------------------------------------------------------------------
+Version      : FL.10.13.1050                                                 
+Build Date   : 2025-02-12 20:09:00 UTC                                       
+Active Image : primary                       
+
+Service OS Version : FL.01.14.0002                 
+SW-ST-ACC1# show system
+Hostname               : SW-ST-ACC1                 
+System Description     : FL.10.13.1050                 
+System Contact         :                               
+System Location        : Stabilimento - sala rete - rack S1          
+
+Vendor                 : Aruba                         
+Product Name           : JL661A 6300M 48G CL4 PoE 4SFP56 Swch  
+Chassis Serial Nbr     : SG00EXMPL53                  
+Base MAC Address       : 00005e-005353                 
+AOS-CX Version         : FL.10.13.1050                 
+
+Up Time                : 21 weeks, 1 day, 3 hours, 22 minutes   
+SW-ST-ACC1# show interface brief
+-----------------------------------------------------------------------------------------------------------------
+Port           Native  Mode   Type           Enabled Status  Reason                  Speed   Description
+               VLAN                                                              (Mb/s)
+-----------------------------------------------------------------------------------------------------------------
+1/1/1          10      access 1GbT           yes     up                              1000    Ufficio produzione 01
+1/1/2          10      access 1GbT           yes     up                              1000    Ufficio produzione 02
+1/1/3          10      access 1GbT           yes     up                              1000    Ufficio produzione 03
+1/1/4          10      access 1GbT           yes     down    Waiting for link        --      Ufficio produzione 04
+1/1/5          10      access 1GbT           yes     down    Waiting for link        --      Ufficio produzione 05
+1/1/6          10      access 1GbT           yes     down    Waiting for link        --      Ufficio produzione 06
+1/1/7          10      access 1GbT           yes     down    Waiting for link        --      Ufficio produzione 07
+1/1/8          10      access 1GbT           yes     down    Waiting for link        --      Ufficio produzione 08
+1/1/9          30      access 1GbT           yes     up                              100     PLC linea 1
+1/1/10         30      access 1GbT           yes     up                              100     PLC linea 2
+1/1/11         30      access 1GbT           yes     up                              100     PLC linea 3
+1/1/12         30      access 1GbT           yes     down    Waiting for link        --      PLC linea 4
+1/1/13         99      access 1GbT           yes     up                              1000    Lettore badge ingresso
+1/1/14         10      access 1GbT           yes     up                              1000    Stampante reparto
+1/1/15         1       access 1GbT           no      down    Administratively down   --      --
+1/1/16         1       access 1GbT           no      down    Administratively down   --      --
+1/1/17         1       access 1GbT           no      down    Administratively down   --      --
+1/1/18         1       access 1GbT           no      down    Administratively down   --      --
+1/1/19         1       access 1GbT           no      down    Administratively down   --      --
+1/1/20         1       access 1GbT           no      down    Administratively down   --      --
+1/1/21         1       access 1GbT           no      down    Administratively down   --      --
+1/1/22         1       access 1GbT           no      down    Administratively down   --      --
+1/1/23         1       access 1GbT           no      down    Administratively down   --      --
+1/1/24         1       access 1GbT           no      down    Administratively down   --      --
+1/1/25         1       access 1GbT           no      down    Administratively down   --      --
+1/1/26         1       access 1GbT           no      down    Administratively down   --      --
+1/1/27         1       access 1GbT           no      down    Administratively down   --      --
+1/1/28         1       access 1GbT           no      down    Administratively down   --      --
+1/1/29         1       access 1GbT           no      down    Administratively down   --      --
+1/1/30         1       access 1GbT           no      down    Administratively down   --      --
+1/1/31         1       access 1GbT           no      down    Administratively down   --      --
+1/1/32         1       access 1GbT           no      down    Administratively down   --      --
+1/1/33         1       access 1GbT           no      down    Administratively down   --      --
+1/1/34         1       access 1GbT           no      down    Administratively down   --      --
+1/1/35         1       access 1GbT           no      down    Administratively down   --      --
+1/1/36         1       access 1GbT           no      down    Administratively down   --      --
+1/1/37         1       access 1GbT           no      down    Administratively down   --      --
+1/1/38         1       access 1GbT           no      down    Administratively down   --      --
+1/1/39         1       access 1GbT           no      down    Administratively down   --      --
+1/1/40         1       access 1GbT           no      down    Administratively down   --      --
+1/1/41         1       access 1GbT           no      down    Administratively down   --      --
+1/1/42         1       access 1GbT           no      down    Administratively down   --      --
+1/1/43         1       access 1GbT           no      down    Administratively down   --      --
+1/1/44         1       access 1GbT           no      down    Administratively down   --      --
+1/1/45         1       access 1GbT           no      down    Administratively down   --      --
+1/1/46         1       access 1GbT           no      down    Administratively down   --      --
+1/1/47         1       access 1GbT           no      down    Administratively down   --      --
+1/1/48         1       access 1GbT           no      down    Administratively down   --      --
+1/1/49         1       trunk  10G-SR         yes     up                              10000   SW-ST-CORE1 1/1/1
+1/1/50         1       trunk  10G-SR         yes     up                              10000   SW-ST-CORE2 1/1/1
+1/1/51         1       access --             no      down    Administratively down   --      --
+1/1/52         1       access --             no      down    Administratively down   --      --
+lag1           1       trunk  --             yes     up                              20000   SW-ST-CORE1 e SW-ST-CORE2 (VSX) lag 10
+vlan99         --      --     --             yes     up                              --      Gestione
+SW-ST-ACC1# show lacp interfaces
+State abbreviations :
+A - Active        P - Passive      F - Aggregable I - Individual
+S - Short-timeout L - Long-timeout N - InSync     O - OutofSync
+C - Collecting    D - Distributing
+X - State m/c expired              E - Default neighbor state
+
+Actor details of all interfaces:
+----------------------------------------------------------------------------------
+Intf       Aggr       Port  Port  State   System-ID         System Aggr Forwarding
+           Name       Id    Pri                             Pri    Key  State
+----------------------------------------------------------------------------------
+1/1/49     lag1       49    1     ALFNCD  00:00:5e:00:53:53 65534  1    up
+1/1/50     lag1       50    1     ALFNCD  00:00:5e:00:53:53 65534  1    up
+
+
+Partner details of all interfaces:
+----------------------------------------------------------------------------------
+Intf       Aggr       Port  Port  State   System-ID         System Aggr Forwarding
+           Name       Id    Pri                             Pri    Key  State
+----------------------------------------------------------------------------------
+1/1/49     lag1       1     1     ALFNCD  02:01:00:00:50:00 65534  10
+1/1/50     lag1       1001  1     ALFNCD  02:01:00:00:50:00 65534  10
+SW-ST-ACC1# show mac-address-table
+MAC age-time            : 300 seconds
+Number of MAC addresses : 11
+
+MAC Address          VLAN     Type                      Port
+--------------------------------------------------------------
+00:00:5e:00:53:71    10       port-access-security      1/1/1
+00:00:5e:00:53:72    10       port-access-security      1/1/2
+00:00:5e:00:53:81    20       port-access-security      1/1/1
+00:00:5e:00:53:73    10       port-access-security      1/1/3
+00:00:5e:00:53:69    30       port-access-security      1/1/9
+00:00:5e:00:53:6a    30       port-access-security      1/1/10
+00:00:5e:00:53:6b    30       port-access-security      1/1/11
+00:00:5e:00:53:74    99       dynamic                   1/1/13
+00:00:5e:00:53:75    10       dynamic                   1/1/14
+00:00:5e:00:53:51    99       dynamic                   lag1
+00:00:5e:00:53:52    99       dynamic                   lag1
+SW-ST-ACC1# show arp
+IPv4 Address     MAC                Port         Physical Port                          State
+----------------------------------------------------------------------------------------------
+10.50.99.2       00:00:5e:00:53:51  vlan99       lag1                                   reachable
+10.50.99.3       00:00:5e:00:53:52  vlan99       lag1                                   reachable
+
+Total Number Of ARP Entries Listed- 2.
+----------------------------------------------------------------------------------------------
+SW-ST-ACC1# show power-over-ethernet brief
+Status and Configuration Information
+
+  Available: 740 W  Used: 17.3 W  Remaining: 722.7 W
+
+PoE     Pwr  Power    Pre-std Alloc  PSE Pwr  PD Pwr   PoE Port     PD   Type
+Port    En   Priority Detect  Act    Rsrvd    Draw     Status       Cls
+------- ---- -------- ------- ------ -------- -------- ------------ ---- ----
+1/1/1    Yes  low      off     usage   5.6 W    5.2 W   Delivering   2    4
+1/1/2    Yes  low      off     usage   5.2 W    4.8 W   Delivering   2    4
+1/1/3    Yes  low      off     usage   0.0 W    0.0 W   Searching    0    4
+1/1/4    Yes  low      off     usage   0.0 W    0.0 W   Searching    0    4
+1/1/5    Yes  low      off     usage   0.0 W    0.0 W   Searching    0    4
+1/1/6    Yes  low      off     usage   0.0 W    0.0 W   Searching    0    4
+1/1/7    Yes  low      off     usage   0.0 W    0.0 W   Searching    0    4
+1/1/8    Yes  low      off     usage   0.0 W    0.0 W   Searching    0    4
+1/1/9    No   low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/10   No   low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/11   No   low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/12   No   low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/13   Yes  high     off     usage   6.5 W    6.1 W   Delivering   3    4
+1/1/14   No   low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/15   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/16   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/17   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/18   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/19   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/20   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/21   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/22   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/23   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/24   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/25   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/26   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/27   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/28   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/29   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/30   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/31   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/32   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/33   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/34   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/35   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/36   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/37   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/38   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/39   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/40   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/41   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/42   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/43   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/44   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/45   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/46   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/47   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/48   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+SW-ST-ACC1# show lldp neighbor-info
+LLDP Neighbor Information 
+=========================
+
+Total Neighbor Entries          : 2
+
+LOCAL-PORT  CHASSIS-ID         PORT-ID                      PORT-DESC                    TTL      SYS-NAME    
+-----------------------------------------------------------------------------------------------------------
+1/1/49      00:00:5e:00:53:51  1/1/1                        SW-ST-ACC1 1/1/49            120      SW-ST-CORE1                        
+1/1/50      00:00:5e:00:53:52  1/1/1                        SW-ST-ACC1 1/1/50            120      SW-ST-CORE2                        
+SW-ST-ACC1#
