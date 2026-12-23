@@ -62,6 +62,7 @@ export const hasMacTable = (state: DeviceState | null | undefined): boolean =>
   !!state?.commands.some(
     (c) =>
       c.id === 'show mac address-table' ||
+      c.id === 'display mac-address' ||
       c.id === 'diagnose switch mac-address list' ||
       (!!state.managed && c.id === 'diagnose switch-controller switch-info mac-table'),
   );

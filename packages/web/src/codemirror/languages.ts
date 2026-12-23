@@ -99,7 +99,7 @@ interface CiscoState {
 }
 
 const INTERFACE_NAME =
-  /^(?:GigabitEthernet|TenGigabitEthernet|TwentyFiveGigE|FortyGigabitEthernet|HundredGigE|TwoGigabitEthernet|FiveGigabitEthernet|AppGigabitEthernet|FastEthernet|Ethernet|Port-channel|port-channel|Vlan|vlan|Loopback|loopback|Tunnel|mgmt|Management|Gi|Te|Fa|Fo|Hu|Po|Lo|Tu|Eth|gi|te|fa|lag|Trk|trk)\s?\d+(?:\/\d+)*(?:\.\d+)?|^\d+\/\d+\/\d+(?![\d/])/;
+  /^(?:GigabitEthernet|TenGigabitEthernet|TwentyFiveGigE|FortyGigabitEthernet|HundredGigE|TwoGigabitEthernet|FiveGigabitEthernet|AppGigabitEthernet|FastEthernet|Ethernet|Port-channel|port-channel|Vlan|vlan|Loopback|loopback|Tunnel|mgmt|Management|Gi|Te|Fa|Fo|Hu|Po|Lo|Tu|Eth|gi|te|fa|lag|Trk|trk|Ten-GigabitEthernet|Twenty-FiveGigE|FortyGigE|M-GigabitEthernet|Bridge-Aggregation|Route-Aggregation|Vlan-interface|LoopBack|NULL)\s?\d+(?:\/\d+)*(?:\.\d+)?|^\d+\/\d+\/\d+(?![\d/])/;
 const CISCO_ATOM =
   /^(permit|deny|any|host|eq|access|trunk|active|passive|on|auto|enable|disable)(?![\w-])/;
 const TEXT_COMMANDS =
@@ -129,13 +129,13 @@ const cisco: StreamParser<CiscoState> = {
       stream.skipToEnd();
       return 'string';
     }
-    // "!" on Cisco and AOS-CX, ";" at the top of an ArubaOS-Switch (#81).
-    if (state.firstWord && (stream.peek() === '!' || stream.peek() === ';')) {
+    // "!" on Cisco and AOS-CX, ";" at the top of an ArubaOS-Switch (#81), "#" on Comware (#83).
+    if (state.firstWord && /[!;#]/.test(stream.peek() ?? '')) {
       stream.skipToEnd();
       return 'comment';
     }
     if (state.firstWord) {
-      if (stream.match(/^no(?=\s)/)) return 'negation';
+      if (stream.match(/^(?:no|undo)(?=\s)/)) return 'negation';
       const word = stream.match(/^[\w-]+/) as RegExpMatchArray | null;
       if (!word) {
         stream.next();

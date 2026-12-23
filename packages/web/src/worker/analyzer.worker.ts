@@ -4,7 +4,6 @@ import {
   analyzeLines,
   assignPolicyParts,
   buildModel,
-  buildPlaceholderModel,
   cleanupReport,
   combineCheckpoint,
   readCheckpointPart,
@@ -87,7 +86,6 @@ function structureData(
     outline: structure.outline,
     diagnostics: structure.tree.diagnostics,
     model,
-    placeholder: model ? null : buildPlaceholderModel(lines, hints),
     show: hints.kind === 'show' || session ? readShowFile(lines) : null,
     // Comparing every rule with the ones before it can take a while: here, not in the page.
     cleanup: model ? cleanupReport(model, lines) : null,

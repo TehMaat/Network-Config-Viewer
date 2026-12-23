@@ -111,14 +111,17 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
   const management = model.management
     ? `${model.management.ip}${model.management.interface ? ` (${model.management.interface})` : ''}`
     : null;
-  /** What "show vsf" says of a member of the stack (#79): "Conductor", "Standby". */
-  const role = (member: number) => state?.units.find((u) => u.member === member)?.role;
+  /** What "show vsf" and "display irf" say of a member of the stack: "Conductor", "Standby". */
+  const unit = (member: number) => state?.units.find((u) => u.member === member);
+  const role = (member: number) => unit(member)?.role;
   const stack =
     model.stack.length > 0
       ? model.stack
           .map((s) => {
             if (s.kind) return t(`ports.panel.${s.kind}`, { member: s.member });
-            const text = s.model ? `${s.member}: ${s.model}` : String(s.member);
+            // An IRF stack has the model of its members only in the shows (#83).
+            const hardware = s.model ?? unit(s.member)?.model;
+            const text = hardware ? `${s.member}: ${hardware}` : String(s.member);
             return role(s.member) ? `${text} (${role(s.member)})` : text;
           })
           .join(' · ')

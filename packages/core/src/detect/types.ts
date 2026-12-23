@@ -27,7 +27,7 @@ export type OsId =
   | 'unifi'
   /** A UniFi switch adopted by the application, from its backup (#61). */
   | 'unifi-switch'
-  // HPE Aruba Networking switches (#64): recognised, not read yet.
+  // HPE and HPE Aruba Networking switches (#64).
   | 'aos-cx'
   | 'arubaos-switch'
   | 'comware';

@@ -42,6 +42,21 @@ const EDGEOS_PROMPT =
 // Comware: <SW-BR1-DIST>display version (user view; "[SW-BR1-DIST]" is the system view).
 const COMWARE_PROMPT = /^<([A-Za-z0-9][\w.-]*)>\s?((?:display|dis|disp|ping|tracert)\b.*?)\s*$/;
 
+const COMWARE_VIEW = /^\[~?([A-Za-z0-9][\w./:-]*)\]\s?((?:display|dis|disp)\b.*?)\s*$/;
+
+/** The name of the switch in a prompt of the system view: the longest "<name>" it begins with. */
+function comwareName(lines: string[], view: string): string | undefined {
+  let name: string | undefined;
+  for (const line of lines) {
+    if (!line.startsWith('<')) continue;
+    const own = /^<([A-Za-z0-9][\w.-]*)>/.exec(line)?.[1];
+    if (own && (view === own || view.startsWith(`${own}-`)) && own.length > (name?.length ?? 0))
+      name = own;
+  }
+  // Without a user view in the log, only a name that is not one of a view inside.
+  return name ?? (/[/:]|-(?:vlan|line|acl|ospf|bgp|aggregation)/i.test(view) ? undefined : view);
+}
+
 /** Finds the lines where a command was typed after a device prompt. */
 export function findPrompts(lines: string[]): Prompt[] {
   const prompts: Prompt[] = [];
@@ -54,6 +69,19 @@ export function findPrompts(lines: string[]): Prompt[] {
       const m = PFSENSE_PROMPT.exec(line);
       if (m)
         prompts.push({ index: i, vendor: 'netgate', hostname: m[1]!, command: normalize(m[2]!) });
+      else {
+        // Comware from the system view, "[SW-01]display ...", or from a view inside it,
+        // "[SW-01-Vlan-interface10]display this": the name is the one of the user view (#83).
+        const view = COMWARE_VIEW.exec(line);
+        const name = view && comwareName(lines, view[1]!);
+        if (name)
+          prompts.push({
+            index: i,
+            vendor: 'hpe',
+            hostname: name,
+            command: normalize(view[2]!),
+          });
+      }
       continue;
     }
     // Comware: "<SW-01>display ...".
@@ -330,6 +358,56 @@ const SIGNATURES: Signature[] = [
     command: 'show lldp info remote-device',
     vendor: 'hpe',
   },
+  // HPE Comware (#83).
+  {
+    re: /^(?:HPE|HP|H3C) Comware (?:Platform )?Software, Version/,
+    command: 'display version',
+    vendor: 'hpe',
+    version: true,
+  },
+  {
+    re: /^(?:The )?[Bb]rief information (?:on|of) interfaces?(?:\(s\))? (?:in|under) \S+ mode/,
+    command: 'display interface brief',
+    vendor: 'hpe',
+  },
+  {
+    re: /^Aggregat(?:e|ion) Interface: (?:Bridge|Route)-Aggregation/,
+    command: 'display link-aggregation verbose',
+    vendor: 'hpe',
+  },
+  {
+    re: /^Brief information about all VLANs/,
+    command: 'display vlan brief',
+    vendor: 'hpe',
+  },
+  {
+    re: /^MAC ADDR(?:ESS)?\s+VLAN ID\s+STATE\s+PORT/i,
+    command: 'display mac-address',
+    vendor: 'hpe',
+  },
+  {
+    re: /^\s*IP address\s+MAC address\s+VLAN(?:\/VSI name| ID)?\s+Interface/i,
+    command: 'display arp',
+    vendor: 'hpe',
+  },
+  {
+    re: /^LLDP neighbor-information of port \d+/,
+    command: 'display lldp neighbor-information verbose',
+    vendor: 'hpe',
+  },
+  {
+    re: /^(?:System Name\s+)?Local Interface\s+Chassis ID\s+Port ID/,
+    command: 'display lldp neighbor-information list',
+    vendor: 'hpe',
+  },
+  { re: /^MemberID\s+Role\s+Priority\s+CPU-Mac/i, command: 'display irf', vendor: 'hpe' },
+  { re: /^DEVICE_NAME\s+: /, command: 'display device manuinfo', vendor: 'hpe' },
+  { re: /^Interface\s+PoE\s+Priority\s+CurPower/, command: 'display poe interface', vendor: 'hpe' },
+  {
+    re: /^Destination\/Mask\s+Proto\s+Pre\s+Cost/,
+    command: 'display ip routing-table',
+    vendor: 'hpe',
+  },
   // Cisco Small Business.
   {
     re: /^Port\s+Type\s+Duplex\s+Speed\s+Neg\s+ctrl\s+State/,
@@ -544,7 +622,7 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
   // "HPE 5130 24G 4SFP+ EI Switch uptime is ...".
   const comware = findLine(
     lines,
-    /Comware Software, Version (\d+\.\d+\.\d+),\s*(?:Release|ESS|Feature)\s+(\S+)/,
+    /Comware (?:Platform )?Software, Version (\d+(?:\.\d+)+),?\s*(?:Release|ESS|Feature)\s+(\S+)/,
     from,
     to,
   );

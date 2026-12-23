@@ -34,6 +34,7 @@ export function sampleFilesByName() {
     'cisco-nxos',
     'aruba-cx',
     'aruba-switch',
+    'hpe-comware',
     'checkpoint',
     'sophos',
     'juniper',

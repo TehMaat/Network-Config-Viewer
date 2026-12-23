@@ -134,7 +134,6 @@ export function correlate(
       contexts: m.contexts.length > 1 ? m.contexts.map((c) => c.name) : [],
       ...(m.management ? { managementIp: m.management.ip } : {}),
       ...(m.location ? { location: m.location.text } : {}),
-      ...(m.unread ? { unread: true as const } : {}),
       ...(d.input.managedBy
         ? {
             managedBy: hostKey(d.input.managedBy),

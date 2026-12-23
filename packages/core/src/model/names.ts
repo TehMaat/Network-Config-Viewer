@@ -38,6 +38,15 @@ export function shortInterfaceName(name: string): string {
     [/^FortyGigabitEthernet/, 'Fo'],
     [/^TwentyFiveGigE/, 'Twe'],
     [/^TenGigabitEthernet/, 'Te'],
+    // Comware (#83), as its shows write them.
+    [/^Ten-GigabitEthernet/, 'XGE'],
+    [/^Twenty-FiveGigE/, 'WGE'],
+    [/^FortyGigE/, 'FGE'],
+    [/^M-GigabitEthernet/, 'M-GE'],
+    [/^Bridge-Aggregation/, 'BAGG'],
+    [/^Route-Aggregation/, 'RAGG'],
+    [/^Vlan-interface/, 'Vlan'],
+    [/^LoopBack/, 'Loop'],
     [/^FiveGigabitEthernet/, 'Fi'],
     [/^TwoGigabitEthernet/, 'Tw'],
     [/^AppGigabitEthernet/, 'Ap'],
@@ -56,9 +65,9 @@ export function shortInterfaceName(name: string): string {
 /** Relative speed class of an interface type, used to tell uplinks from access ports. */
 export function speedClass(name: string): number {
   if (/^HundredGigE/.test(name)) return 100;
-  if (/^FortyGigabitEthernet/.test(name)) return 40;
-  if (/^TwentyFiveGigE/.test(name)) return 25;
-  if (/^TenGigabitEthernet/.test(name)) return 10;
+  if (/^FortyGig/.test(name)) return 40;
+  if (/^Twenty-?FiveGigE/.test(name)) return 25;
+  if (/^Ten-?GigabitEthernet/.test(name)) return 10;
   if (/^FiveGigabitEthernet/.test(name)) return 5;
   if (/^TwoGigabitEthernet/.test(name)) return 2.5;
   if (/^GigabitEthernet/.test(name)) return 1;
@@ -143,4 +152,42 @@ export function arubaosInterfaceKind(name: string): InterfaceKind {
   if (/^(?:Trk|Dyn)\d+$/.test(name)) return 'lag';
   if (/^loopback\d+$/.test(name)) return 'loopback';
   return name === 'oobm' ? 'management' : 'physical';
+}
+
+const COMWARE_NAMES: [RegExp, string][] = [
+  [/^(?:m-gigabitethernet|m-ge)(?=\d)/i, 'M-GigabitEthernet'],
+  [/^(?:hundredgige|hge)(?=\d)/i, 'HundredGigE'],
+  [/^(?:fortygige|fge)(?=\d)/i, 'FortyGigE'],
+  [/^(?:twenty-fivegige|wge)(?=\d)/i, 'Twenty-FiveGigE'],
+  [/^(?:ten-gigabitethernet|tengigabitethernet|xge|te)(?=\d)/i, 'Ten-GigabitEthernet'],
+  [/^(?:gigabitethernet|ge|gi)(?=\d)/i, 'GigabitEthernet'],
+  [/^(?:ethernet|eth)(?=\d)/i, 'Ethernet'],
+  [/^(?:bridge-aggregation|bagg)(?=\d)/i, 'Bridge-Aggregation'],
+  [/^(?:route-aggregation|ragg)(?=\d)/i, 'Route-Aggregation'],
+  [/^(?:vlan-interface|vlan-int|vlan)(?=\d)/i, 'Vlan-interface'],
+  [/^(?:inloopback|inloop)(?=\d)/i, 'InLoopBack'],
+  [/^(?:loopback|loop)(?=\d)/i, 'LoopBack'],
+  [/^(?:tunnel|tun)(?=\d)/i, 'Tunnel'],
+  [/^null(?=\d)/i, 'NULL'],
+];
+
+/**
+ * Interface names of Comware (#83): the shows write "XGE1/0/49", "BAGG1" and "Vlan10" for the
+ * "Ten-GigabitEthernet1/0/49", "Bridge-Aggregation1" and "Vlan-interface10" of the configuration.
+ */
+export function comwareInterfaceName(raw: string): string {
+  const compact = raw.trim().replace(/^([A-Za-z-]+)\s+(?=\d)/, '$1');
+  for (const [re, full] of COMWARE_NAMES) if (re.test(compact)) return compact.replace(re, full);
+  return compact;
+}
+
+export function comwareInterfaceKind(name: string): InterfaceKind {
+  if (/^Vlan-interface\d+$/.test(name)) return 'svi';
+  if (/^(?:Bridge|Route)-Aggregation\d+$/.test(name)) return 'lag';
+  if (/^(?:In)?LoopBack\d+$/.test(name)) return 'loopback';
+  if (/^Tunnel\d+$/.test(name)) return 'tunnel';
+  if (/^NULL\d+$|^Vsi-interface/i.test(name)) return 'virtual';
+  if (/^M-/.test(name)) return 'management';
+  if (/\.\d+$/.test(name)) return 'subinterface';
+  return 'physical';
 }

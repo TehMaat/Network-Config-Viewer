@@ -73,6 +73,19 @@ export const AOS_CX_DEFAULTS: SwitchDefaults = {
 };
 
 /**
+ * HPE Comware (#83): a port is an access port in VLAN 1, a trunk and a hybrid port carry only
+ * VLAN 1 until told otherwise, and PoE is off on a port without "poe enable".
+ */
+export const COMWARE_DEFAULTS: SwitchDefaults = {
+  switchportMode: 'access',
+  accessVlan: 1,
+  nativeVlan: 1,
+  trunkAllowed: 'none',
+  poe: 'never',
+  unverified: [],
+};
+
+/**
  * The first letters of an AOS-CX version say the series ("ML.10.16.1040" is a 6200). The ports
  * of the campus switches (4100i, 6000 to 6400) are born on and in VLAN 1; those of the switches
  * for the core and the datacenter (8xxx, 9300, 10000) are born off and routed.

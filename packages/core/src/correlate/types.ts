@@ -56,8 +56,6 @@ export interface InfraDevice {
   serial?: string;
   /** The file of the own configuration of a managed FortiSwitch, when it was loaded (#41). */
   ownFile?: string;
-  /** Its operating system has no reader yet: only the name and the place are known (#64). */
-  unread?: true;
 }
 
 /** How the site of a device was found: SNMP location, hostname, cables, by hand, or not at all. */

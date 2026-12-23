@@ -118,7 +118,6 @@
     "edited": "Corrected by hand",
     "goToLine": "Go to line {{line}}",
     "inferred": "recognised from the shape of the output",
-    "notReadYet": "In this version {{os}} content is shown but not interpreted yet: the device is on the map with its name only and can be put in a site.",
     "session": "Session log: the config is on lines {{from}}–{{to}}; the other commands are the shows of the same device."
   },
   "evidence": {
@@ -393,7 +392,7 @@
     "policy-any-any_other": "{{count}} policies allow everything: source all, destination all, service ALL.",
     "policy-all-management_one": "{{count}} policy opens a management service (SSH, Telnet, SNMP, RDP, VNC) to any source.",
     "policy-all-management_other": "{{count}} policies open a management service (SSH, Telnet, SNMP, RDP, VNC) to any source.",
-    "mac-table-missing": "MAC table not loaded: load the output of show mac address-table to see the devices on every port.",
+    "mac-table-missing": "MAC table not loaded: load the output of show mac address-table (display mac-address on Comware) to see the devices on every port.",
     "ports-without-mac_one": "{{count}} configured port, not shut down, has learnt no MAC: maybe it is not used. The MAC table is a snapshot: MACs age out (usually after 300 seconds) and a device that is off or silent may not appear.",
     "ports-without-mac_other": "{{count}} configured ports, not shut down, have learnt no MAC: maybe they are not used. The MAC table is a snapshot: MACs age out (usually after 300 seconds) and a device that is off or silent may not appear.",
     "junos-braces": "The configuration is in the format with braces: the app reads only the one with commands. On the SRX, export it with show configuration | display set.",
@@ -521,7 +520,7 @@
       "macsOn": "The MACs are on the port-channel {{name}}.",
       "noMac": "Configured, but no MAC learnt: maybe it is not used. A device that is off or silent may not appear in the MAC table.",
       "noMacShort": "none",
-      "noMacTable": "MAC table not loaded: load the output of show mac address-table to see the connected devices.",
+      "noMacTable": "MAC table not loaded: load the output of show mac address-table (display mac-address on Comware) to see the connected devices.",
       "macCount_one": "{{count}} MAC",
       "macCount_other": "{{count}} MACs",
       "showMacs": "show the list",
@@ -1273,8 +1272,7 @@
       "kind": "Closed site",
       "nodes_one": "{{count}} node",
       "nodes_other": "{{count}} nodes"
-    },
-    "unread": "{{os}} is not interpreted yet: the device is on the map with its name only, without ports or links from the config."
+    }
   },
   "problems": {
     "title": "Problems",
@@ -1889,6 +1887,7 @@
     "aclDecision": {
       "entry": "With this flow, entry {{entry}} decides.",
       "implicit-deny": "With this flow no entry matches: the implicit deny at the end of the ACL blocks it.",
+      "implicit-permit": "With this flow no entry matches: it passes, because the packet filter of Comware only blocks what an entry denies.",
       "not-ipv4": "MAC or IPv6 ACL: it does not apply to an IPv4 flow."
     },
     "path": {

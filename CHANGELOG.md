@@ -4,6 +4,13 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-23
+
+### New
+
+- **HPE Comware** (#83): the configurations of the HPE FlexNetwork and FlexFabric switches, Comware 5.20 and 7.1, are read, with the same views as the other switches: access, trunk and hybrid ports with their VLANs, LAGs with their members, IRF stacks, addresses, helpers, VRRP and VPN instances, static routes, OSPF, BGP, route policies, ACLs by number and by name, 802.1X and MAC authentication, port security, voice VLAN and PoE. Until now these switches were on the map with their name only. The lookup of a flow knows that what no rule of a `packet-filter` matches passes.
+- **Outputs of a Comware switch** (#83): `display version`, `display device manuinfo`, `display irf`, `display interface brief`, `display link-aggregation verbose`, `display vlan brief`, `display vlan all`, `display mac-address`, `display arp`, `display lldp neighbor-information`, `display poe interface`, `display ip routing-table` and `display bgp peer` fill the real state of the ports, of the LAGs and of the stack. The FlexNetwork, FlexFabric and HP models of the NetBox devicetype-library have their front panel in the racks, also for every member of a stack.
+
 ## [0.29.0] - 2026-12-23
 
 ### New
