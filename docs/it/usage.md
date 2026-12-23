@@ -133,6 +133,10 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - gli elementi si spostano trascinandoli o con le frecce; etichetta, note, altezza e membro dello stack si cambiano nel pannello a lato;
   - un apparato che non è più tra le config resta al suo posto, ed è segnalato;
   - ogni **presa di un patch panel** si collega a una porta di uno switch, o si segna libera, e ha un nome e una nota; un clic sulla presa la apre. L'app propone la porta, dalle descrizioni delle porte (il nome della presa, il patch panel e il suo numero, lo stesso numero in fondo) o dall'ordine con lo switch più vicino nel rack: sono solo ipotesi, mai prese senza una conferma, una per una o tutte insieme, e qualsiasi porta del cliente si può scegliere a mano. Della porta collegata o proposta si vede quello che vedono le show: VLAN, stato, indirizzi MAC con il loro IP, vicini LLDP/CDP e PoE. Le prese si numerano in sequenza (PDL-201, PDL-202…); due prese sulla stessa porta, o una porta che non c'è, sono segnalate;
+  - le **prese già documentate si importano** da un file, con *Importa prese*. Il file riempie i patch panel che sono nei rack, non li crea, e non esce dal PC:
+    - **Excel o CSV**: il modello Excel da scaricare ha una riga per ogni presa dei rack, con quello che si sa già. Va bene anche il foglio di un installatore: le colonne sito, rack, patch panel, presa, nome, apparato, porta, libera e nota si trovano dal nome, in italiano o in inglese, in qualsiasi ordine e anche sotto un titolo. Servono solo patch panel e presa. Vanno bene i nomi corti delle porte (`Gi1/0/5`), e una cella vuota non cancella niente;
+    - **NetBox**: il CSV di *Export → All Data* di front port, rear port e cavi, un file solo o tutti insieme, con le intestazioni in inglese o in italiano. Il patch panel è il dispositivo con lo stesso nome della sua etichetta nel rack, e la presa è il numero nel nome della porta. La porta dello switch è all'altro capo del cavo della front port, il nome della presa è l'etichetta della front port o della sua rear port. Una presa senza cavo non si segna libera. I formati vengono dal codice di NetBox (3.4, 3.7, 4.2 e quello attuale) e sono da verificare con un'esportazione reale;
+    - **prima di confermare** si vedono le prese nuove, quelle che cambiano, con quello che avevano, e le righe che non tornano, con la riga e il motivo: un rack, un patch panel, una presa, un apparato o una porta che non c'è, la stessa presa o la stessa porta due volte, una porta che Excel ha trasformato in una data. Se non torna solo la porta, il nome e la nota si importano lo stesso. Con un interruttore le prese già compilate restano come sono;
   - ogni rack si esporta come immagine PNG o SVG;
   - senza un cliente aperto i rack restano nella scheda, e vanno nel cliente con i file.
 - **Esporta in Excel**, con il file creato nel browser:
@@ -342,6 +346,13 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/sockets-dark.png">
     <img src="../img/screenshot/it/sockets-light.png" width="720" alt="Il rack della filiale 1: la prima presa del patch panel collegata a una porta dello switch, con la VLAN, gli indirizzi MAC e il telefono PoE che le show vedono lì; le prese ancora da rilevare sono tratteggiate">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/sockets-import-dark.png">
+    <img src="../img/screenshot/it/sockets-import-light.png" width="720" alt="L'importazione delle prese della filiale 1 dal foglio dell'installatore: le righe che non tornano, con il motivo, e le prese che cambiano, con la porta che avevano">
   </picture>
 </p>
 

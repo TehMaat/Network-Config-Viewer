@@ -1,0 +1,26 @@
+﻿Rilievo cablaggio Filiale 1;;;;;;;
+
+Armadio;Pannello;Presa;Etichetta;Switch;Porta;Libera;Note
+Rack filiale;PP-F1;4;PDL-004;SW-BR1-ACC;Gi2/0/4;;Spostata sul secondo membro dello stack
+Rack filiale;PP-F1;5;PDL-005;SW-BR1-ACC;Gi1/0/5;;
+Rack filiale;PP-F1;6;PDL-006;SW-BR1-ACC;Gi1/0/6;;
+Rack filiale;PP-F1;7;PDL-007;SW-BR1-ACC;Gi1/0/7;;
+Rack filiale;PP-F1;8;PDL-008;SW-BR1-ACC;Gi1/0/8;;
+Rack filiale;PP-F1;9;PDL-009;;;sì;Presa dietro l'armadio, mai usata
+Rack filiale;PP-F1;10;PDL-010;SW-BR1-ACC;Gi1/0/10;;
+Rack filiale;PP-F1;11;PDL-011;SW-BR1-ACC;Gi1/0/11;;
+Rack filiale;PP-F1;12;PDL-012;SW-BR1-ACC;Gi1/0/60;;
+Rack filiale;PP-F1;13;PDL-013;SW-BR1-ACC;Gi1/0/13;;
+Rack filiale;PP-F1;14;PDL-014;SW-BR1-ACC;Gi1/0/1;;
+Rack filiale;PP-F1;15;PDL-015;SW-BR1-ACC;Gi1/0/15;;
+Rack filiale;PP-F1;16;PDL-016;SW-BR1-NEW;Gi1/0/16;;
+Rack filiale;PP-F1;17;PDL-017;SW-BR1-ACC;Gi1/0/17;;
+Rack filiale;PP-F1;18;PDL-018;;;;
+Rack filiale;PP-F1;19;PDL-019;SW-BR1-ACC;Gi1/0/19;;
+Rack filiale;PP-F1;20;PDL-020;SW-BR1-ACC;Gi1/0/20;;
+Rack filiale;PP-F1;21;PDL-021;SW-BR1-ACC;Gi1/0/20;;
+Rack filiale;PP-F1;22;PDL-022;SW-BR1-ACC;Gi1/0/22;;
+Rack filiale;PP-F1;23;PDL-023;SW-BR1-ACC;Gi1/0/23;;
+Rack filiale;PP-F1;24;PDL-024;SW-BR1-ACC;Gi1/0/24;;"Sala riunioni; vicino alla porta"
+Rack filiale;PP-F2;1;PDL-101;SW-BR1-ACC;Gi2/0/1;;
+Rack filiale;PP-F1;25;PDL-025;SW-BR1-ACC;Gi2/0/25;;

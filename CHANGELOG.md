@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-23
+
+### New
+
+- **Sockets from a file** (#94): *Import sockets*, in the racks, fills the sockets of the patch panels from an Excel or CSV file. The Excel template to download already has every socket of the racks; the sheet of an installer works too, with its columns in any order, in English or in Italian.
+- **Sockets from NetBox** (#94): the CSV export of front ports, rear ports and cables, one file or all together. No connection to NetBox is needed.
+- **Preview of the import** (#94): the new sockets, those that change with what they had, and the rows that do not add up, with the line and the reason. Nothing changes before you confirm, and the sockets already filled in can be left alone.
+
 ## [0.33.0] - 2026-12-23
 
 ### New

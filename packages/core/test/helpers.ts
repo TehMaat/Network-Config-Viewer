@@ -39,7 +39,9 @@ export function sampleFiles(): string[] {
         !/^(expected|mappa|rack|migrazione).*\.json$/.test(name) &&
         !name.endsWith('.zip') &&
         // The sources of the UniFi backups: the samples are the .unf files made from them.
-        !full.includes(`${sep}unifi-sorgenti${sep}`)
+        !full.includes(`${sep}unifi-sorgenti${sep}`) &&
+        // The files of the sockets are read by their own import (#94).
+        !full.includes(`${sep}prese${sep}`)
       ) {
         out.push(relative(SAMPLES_DIR, full).split(sep).join('/'));
       }
