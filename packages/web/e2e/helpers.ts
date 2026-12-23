@@ -21,6 +21,7 @@ export const clientFiles = (): string[] =>
     'aruba-switch',
     'hpe-comware',
     'aruba-instant',
+    'tplink',
     'checkpoint',
     'sophos',
     'juniper',

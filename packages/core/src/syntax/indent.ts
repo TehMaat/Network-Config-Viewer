@@ -6,7 +6,7 @@ import {
   type SyntaxTree,
 } from './types';
 
-export type IndentDialect = 'cisco' | 'cisco-sb' | 'comware';
+export type IndentDialect = 'cisco' | 'cisco-sb' | 'comware' | 'jetstream';
 
 interface Frame {
   node: SyntaxNode;
@@ -47,7 +47,8 @@ const MAX_RECOVERIES = 20;
  * Small Business, and many other vendors). Handles the constructs that break the rule:
  * banners with a delimiter, PEM blocks, certificate chains ending with "quit" and, for
  * Small Business, blocks closed by "exit" and the file header. In a Comware file (#83) the "#"
- * lines close the block above, and the global lines after them are indented too.
+ * lines close the block above, and the global lines after them are indented too. A TP-Link
+ * JetStream (#89) separates its blocks with "#" and writes its model after a "!".
  */
 export function parseIndented(lines: string[], dialect: IndentDialect = 'cisco'): SyntaxTree {
   const ignored = new Map<number, DiagnosticCode>();
@@ -128,7 +129,12 @@ function parseOnce(
     }
 
     const parent = stack.length > 0 ? stack[stack.length - 1]!.node : null;
-    const comment = dialect === 'comware' ? /^#/.test(text) : text.startsWith('!');
+    const comment =
+      dialect === 'comware'
+        ? /^#/.test(text)
+        : dialect === 'jetstream'
+          ? /^[#!]/.test(text)
+          : text.startsWith('!');
     const node = newNode(lineNo, text, comment ? 'comment' : 'statement');
     (parent ? parent.children : nodes).push(node);
     if (parent) parent.kind = 'block';

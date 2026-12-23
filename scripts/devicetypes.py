@@ -23,7 +23,7 @@ import yaml
 
 # The series the app reads: FortiGate, FortiWiFi, FortiSwitch; Catalyst, Nexus with its fabric
 # extenders (#77), Cisco Small Business, ASA and the Firepower that run it; Aruba CX (#79),
-# ArubaOS-Switch (#81) and HPE Comware (#83).
+# ArubaOS-Switch (#81) and HPE Comware (#83); TP-Link JetStream (#89).
 SERIES = {
     "Fortinet": [r"FG-", r"FGR-", r"FWF-", r"FS-", r"fortigate-"],
     "Cisco": [
@@ -79,6 +79,8 @@ SERIES = {
         r"ProCurve-(1910|A5800)",
         r"OfficeConnect-1920-",
     ],
+    # Not the "TL-SG1", which have no configuration.
+    "TP-Link": [r"SG[23]\d{3}", r"T[1-3]\d{3}", r"TL-S[GXL][23]\d{3}"],
 }
 
 OUT = Path(__file__).resolve().parent.parent / "packages/core/src/rack/devicetypes.json"
@@ -135,6 +137,28 @@ def port_entries(interfaces: list[dict]) -> list[list[str]]:
     return out
 
 
+JETSTREAM_SPEED = [
+    ("10gbase", "TenGigabitEthernet"),
+    ("2.5gbase", "TwoGigabitEthernet"),
+    ("100base", "FastEthernet"),
+    ("", "GigabitEthernet"),
+]
+
+
+def jetstream_ports(interfaces: list[dict]) -> list[dict]:
+    """The ports of a TP-Link with the names of its configuration (#89).
+
+    The library calls them "1", "eth1", "sfp26", "Port 1", "ten-gigabitEthernet 1/0/25": they are
+    in their order, so the number is their place. "21F" is the other half of a combo port."""
+    out = []
+    for i in interfaces or []:
+        if re.search(r"\dF$", str(i["name"])):
+            continue
+        word = next(w for t, w in JETSTREAM_SPEED if str(i["type"]).startswith(t))
+        out.append({**i, "name": f"{word}1/0/{len(out) + 1}"})
+    return out
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -149,7 +173,10 @@ def main() -> None:
             if not any(re.match(p, path.stem) for p in prefixes):
                 continue
             data = yaml.safe_load(path.read_text(encoding="utf-8"))
-            ports = port_entries(data.get("interfaces"))
+            interfaces = data.get("interfaces")
+            if vendor == "TP-Link":
+                interfaces = jetstream_ports(interfaces)
+            ports = port_entries(interfaces)
             if not ports:
                 continue
             key = str(data.get("part_number") or path.stem).upper()
@@ -160,6 +187,9 @@ def main() -> None:
             # the model is what show version writes, with -X.
             if path.stem.startswith("ASA"):
                 key = str(data["model"]).upper()
+            # "T1500G-10PS (TL-SG2210P)", "SG3218XP-M2 V1": the first name, without the revision.
+            if vendor == "TP-Link":
+                key = str(data["model"]).split(" ")[0].upper()
             entry = {
                 "name": f"{data['manufacturer']} {data['model']}",
                 "u": data.get("u_height", 1),

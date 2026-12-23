@@ -6,6 +6,7 @@ import { buildAoscxModel } from './aoscx';
 import { buildArubaosModel } from './arubaos';
 import { buildComwareModel } from './comware';
 import { buildInstantModel } from './instant';
+import { buildJetstreamModel } from './jetstream';
 import { buildAsaModel } from './asa';
 import { buildCiscoModel } from './cisco';
 import { buildEdgeosModel } from './edgeos';
@@ -22,6 +23,7 @@ export { buildAoscxModel, parseAoscxEntry } from './aoscx';
 export { buildArubaosModel, expandPorts, parseArubaosEntry } from './arubaos';
 export { buildComwareModel, comwareVlans, parseComwareRule } from './comware';
 export { buildInstantModel, parseInstantRule } from './instant';
+export { buildJetstreamModel, parseJetstreamRule } from './jetstream';
 export { buildAsaModel } from './asa';
 export {
   assignPolicyParts,
@@ -69,6 +71,7 @@ export const MODEL_OS: readonly OsId[] = [
   'arubaos-switch',
   'comware',
   'aruba-instant',
+  'jetstream',
 ];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
@@ -154,6 +157,8 @@ export function buildModel(
       return buildComwareModel(input);
     case 'aruba-instant':
       return buildInstantModel(input);
+    case 'jetstream':
+      return buildJetstreamModel(input);
     default:
       return null;
   }

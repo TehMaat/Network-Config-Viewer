@@ -6,6 +6,7 @@ import {
   aoscxInterfaceName,
   arubaosInterfaceName,
   comwareInterfaceName,
+  jetstreamInterfaceName,
   normalizeInterfaceName,
 } from '../model/names';
 import type { OsId } from '../detect/types';
@@ -18,6 +19,7 @@ const OWN_NAMES: Partial<Record<OsId, (raw: string) => string>> = {
   'aos-cx': aoscxInterfaceName,
   'arubaos-switch': arubaosInterfaceName,
   comware: comwareInterfaceName,
+  jetstream: jetstreamInterfaceName,
 };
 
 export class DeviceInfo {

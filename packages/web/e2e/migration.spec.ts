@@ -89,7 +89,7 @@ test('keeps the choices in the example client, saves a proposed version and trie
   await openApp(page);
   await page.getByTestId('btn-start-import').click();
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(70);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(74);
   await selectFile(page, 'fw-br4-asa5508-9.16.txt');
   await openMigration(page);
   await expect(page.getByTestId('migration-save-state')).toHaveAttribute('data-state', 'saved');

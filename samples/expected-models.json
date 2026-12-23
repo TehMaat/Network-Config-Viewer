@@ -3104,6 +3104,166 @@
       "unknown": 24
     }
   },
+  "tplink/sw-br7-acc-t2600g-52ts.txt": {
+    "hostname": "SW-BR7-ACC",
+    "model": "T2600G-52TS",
+    "stack": [
+      "1 T2600G-52TS"
+    ],
+    "management": "10.27.10.2 Vlan10",
+    "features": [
+      "acl",
+      "dot1x",
+      "port-security",
+      "static-routes",
+      "svi",
+      "voice-vlan"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "physical": 52,
+        "svi": 2
+      },
+      "modes": {
+        "access": 49,
+        "general": 1,
+        "trunk": 2
+      },
+      "shutdown": 21,
+      "uplinks": [
+        "GigabitEthernet1/0/49",
+        "GigabitEthernet1/0/50",
+        "GigabitEthernet1/0/51",
+        "GigabitEthernet1/0/52"
+      ],
+      "lags": [],
+      "layer3": [
+        "Vlan10 10.27.10.2/24",
+        "Vlan99 10.27.99.3/24"
+      ],
+      "poe": {},
+      "dot1x": 8,
+      "portSecurity": 1,
+      "voice": 8,
+      "trunks": {
+        "general ": 1,
+        "trunk 20": 1,
+        "trunk 30,99": 1
+      },
+      "withDefaults": 21,
+      "unverified": {}
+    },
+    "vlans": [
+      "1 System-VLAN (implicit)",
+      "10 UFFICI",
+      "20 OSPITI",
+      "30 DMZ",
+      "50 VOCE (voice)",
+      "99 GESTIONE"
+    ],
+    "acls": [
+      "OSPITI extended 3: Vlan20 in",
+      "STAMPANTI mac 1: GigabitEthernet1/0/12 in"
+    ],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.27.10.1"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 83,
+    "coverage": {
+      "total": 401,
+      "understood": 308,
+      "ignored": 77,
+      "unknown": 16
+    }
+  },
+  "tplink/sw-br7-dmz-tl-sg3428xmp.txt": {
+    "hostname": "SW-BR7-DMZ",
+    "model": "TL-SG3428XMP",
+    "stack": [
+      "1 TL-SG3428XMP"
+    ],
+    "management": "10.27.99.4 Vlan99",
+    "features": [
+      "acl",
+      "lag",
+      "poe",
+      "static-routes",
+      "svi"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 1,
+        "physical": 28,
+        "svi": 1
+      },
+      "modes": {
+        "access": 28,
+        "trunk": 1
+      },
+      "shutdown": 17,
+      "uplinks": [
+        "TenGigabitEthernet1/0/25",
+        "TenGigabitEthernet1/0/26",
+        "TenGigabitEthernet1/0/27",
+        "TenGigabitEthernet1/0/28"
+      ],
+      "lags": [
+        "Port-channel1: GigabitEthernet1/0/1 GigabitEthernet1/0/2"
+      ],
+      "layer3": [
+        "Vlan99 10.27.99.4/24"
+      ],
+      "poe": {
+        "auto": 21,
+        "never": 3
+      },
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {
+        "trunk 99": 1
+      },
+      "withDefaults": 25,
+      "unverified": {}
+    },
+    "vlans": [
+      "1 System-VLAN (implicit)",
+      "30 DMZ",
+      "31 TELECAMERE",
+      "99 GESTIONE"
+    ],
+    "acls": [
+      "DMZ-ENTRATA extended 4: GigabitEthernet1/0/9 in, GigabitEthernet1/0/10 in"
+    ],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.27.99.2"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 28,
+    "coverage": {
+      "total": 175,
+      "understood": 120,
+      "ignored": 46,
+      "unknown": 9
+    }
+  },
   "ubiquiti/er-br10-er4-edgeos-2.0.txt": {
     "hostname": "ER-BR10",
     "management": "10.31.10.1 switch0",

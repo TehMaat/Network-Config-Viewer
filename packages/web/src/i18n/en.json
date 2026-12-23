@@ -70,7 +70,8 @@
     "netgate": "Netgate",
     "deciso": "Deciso",
     "ubiquiti": "Ubiquiti",
-    "hpe": "HPE Aruba"
+    "hpe": "HPE Aruba",
+    "tplink": "TP-Link"
   },
   "os": {
     "fortios": "FortiOS",
@@ -92,7 +93,8 @@
     "aos-cx": "Aruba AOS-CX",
     "arubaos-switch": "ArubaOS-Switch",
     "comware": "HPE Comware",
-    "aruba-instant": "Aruba Instant"
+    "aruba-instant": "Aruba Instant",
+    "jetstream": "TP-Link JetStream"
   },
   "detection": {
     "title": "Recognition",
@@ -227,6 +229,13 @@
       "name": "name line of the virtual controller",
       "show-version": "output of show version with ArubaOS (MODEL: …)",
       "show-command": "show commands only Aruba Instant has (show aps, show swarm, show port status…)"
+    },
+    "tplink": {
+      "header": "first line “!” with the model",
+      "syntax": "commands only JetStream writes (switchport general allowed vlan … tagged, interface gigabitEthernet 1/0/1)",
+      "hostname": "hostname line",
+      "show-system": "show system-info output (Hardware Version, Software Version)",
+      "show-command": "show commands only JetStream has (show system-info, show lldp neighbor-information…)"
     }
   },
   "file": {
