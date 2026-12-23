@@ -1,6 +1,7 @@
 // The texts and the reports of the conversion of a switch (#96), from the same rows as its tables.
 
 import {
+  cableTotals,
   portId,
   SWITCH_ITEM_STATUSES,
   type SwitchConversion,
@@ -11,6 +12,7 @@ import {
 } from '@ncv/core';
 import type { TFunction } from 'i18next';
 import type { Sheet } from '../export/xlsx';
+import { cableText, cableTotalsText, socketName } from './cabling';
 import { escapeHtml, htmlPage, htmlTable, type ReportMeta } from './report';
 
 /** Codes whose text puts the names in itself; the others are followed by them. */
@@ -67,7 +69,47 @@ interface Part {
   classOf?(row: number): string;
 }
 
-function parts(result: SwitchConversion, v: SwitchVerification, t: TFunction): Part[] {
+/** The cables of the sockets, before and after (#98); without sockets there is no such part. */
+function cablingPart(
+  result: SwitchConversion,
+  t: TFunction,
+  language: string,
+  nameOf: (key: string) => string,
+): Part[] {
+  const cables = result.cabling?.cables ?? [];
+  if (cables.length === 0) return [];
+  return [
+    {
+      name: t('switchMigration.section.cabling'),
+      columns: [
+        t('switchMigration.cabling.socket'),
+        t('switchMigration.cabling.label'),
+        t('switchMigration.port.device'),
+        t('switchMigration.port.source'),
+        t('switchMigration.cabling.cable'),
+        t('switchMigration.port.target'),
+        t('switchMigration.cabling.cableNew'),
+      ],
+      rows: cables.map((c) => [
+        socketName(c, t),
+        c.label ?? '',
+        nameOf(c.device),
+        c.port,
+        cableText(c.before, t, language),
+        c.target ?? '',
+        cableText(c.after, t, language),
+      ]),
+      text: [0, 1, 3, 5],
+    },
+  ];
+}
+
+function parts(
+  result: SwitchConversion,
+  v: SwitchVerification,
+  t: TFunction,
+  language: string,
+): Part[] {
   const names = new Map(result.sources.map((s) => [s.key, s.hostname]));
   const nameOf = (key: string) => names.get(key) ?? key;
   const counts = switchCounts(result);
@@ -99,6 +141,19 @@ function parts(result: SwitchConversion, v: SwitchVerification, t: TFunction): P
         ]),
         ...SWITCH_ITEM_STATUSES.map((s) => [status(s), String(counts[s])]),
         [t('migration.report.verification'), switchVerifyText(v, t)],
+        ...(result.cabling?.cables.length
+          ? [
+              [
+                t('switchMigration.section.cabling'),
+                [
+                  t('switchMigration.cabling.crossings', result.cabling.crossings),
+                  cableTotalsText(cableTotals(result.cabling.cables, 'after'), language),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              ],
+            ]
+          : []),
       ],
     },
     {
@@ -122,6 +177,7 @@ function parts(result: SwitchConversion, v: SwitchVerification, t: TFunction): P
       text: [1, 3],
       classOf: (n) => portItems[n]!.status,
     },
+    ...cablingPart(result, t, language, nameOf),
     {
       name: t('migration.report.items'),
       columns: [
@@ -189,8 +245,9 @@ export const switchReportSheets = (
   result: SwitchConversion,
   v: SwitchVerification,
   t: TFunction,
+  language: string,
 ): Sheet[] =>
-  parts(result, v, t).map(({ name, columns, rows, text }) => ({
+  parts(result, v, t, language).map(({ name, columns, rows, text }) => ({
     name,
     columns,
     rows,
@@ -207,7 +264,7 @@ export function switchReportHtml(
     source: result.sources.map((s) => s.hostname).join(' + '),
     target: result.target.hostname,
   });
-  const sections = parts(result, v, t).flatMap((p) => [
+  const sections = parts(result, v, t, meta.language).flatMap((p) => [
     `<h2>${escapeHtml(p.name)}</h2>`,
     htmlTable(p.columns, p.rows, p.classOf?.bind(p)),
   ]);

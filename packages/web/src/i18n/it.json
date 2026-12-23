@@ -3087,6 +3087,7 @@
     },
     "section": {
       "ports": "Porte",
+      "cabling": "Cablaggio",
       "items": "Elementi",
       "config": "Configurazione",
       "verify": "Verifica"
@@ -3233,6 +3234,47 @@
       "copper": "rame",
       "sfp": "SFP",
       "qsfp": "QSFP"
+    },
+    "cabling": {
+      "none": "Nessuna presa dei patch panel è collegata a questo switch. Rileva le prese nella vista Rack, o importale da un file: da lì l'app propone il cablaggio del nuovo switch.",
+      "strategy": "Come proporre le porte",
+      "by": {
+        "number": "Stesso numero",
+        "column": "Cavi dritti",
+        "vlan": "Per VLAN"
+      },
+      "help": {
+        "number": "Ogni porta tiene il suo numero: i cavi restano com'erano, anche gli incroci.",
+        "column": "Ogni presa va sulla porta della stessa colonna, o sulla più vicina, senza incroci. La configurazione segue la presa.",
+        "vlan": "Le porte sono raggruppate per VLAN, nell'ordine delle prese. La configurazione segue la presa."
+      },
+      "place": "Posto nel rack",
+      "placeOf": "Posto dello switch {{n}}",
+      "noRack": "Scegli il rack",
+      "unit": "Unità",
+      "unitName": "U{{unit}}",
+      "oldPlace": "Torna al posto proposto",
+      "problem": {
+        "no-rack": "Il rack scelto non c'è più.",
+        "taken": "Le unità scelte sono occupate o fuori dal rack."
+      },
+      "today": "Oggi",
+      "afterwards": "Dopo la migrazione",
+      "sockets_one": "{{count}} presa",
+      "sockets_other": "{{count}} prese",
+      "crossings": "Incroci: {{before}} oggi, {{after}} dopo",
+      "estimate": "Lunghezze stimate dalle unità e dalle colonne, senza il giro nei passacavi e la profondità del rack.",
+      "todayHelp": "I cavi di oggi, dal rilievo delle prese. Il colore è quello della VLAN.",
+      "dragHelp": "Trascina una presa su una porta del nuovo switch, oppure cliccala per vederla. Se la porta è occupata, le due si scambiano.",
+      "selected": "Scelta la presa {{socket}}: clicca una porta del nuovo switch per spostarla",
+      "rack": "Rack",
+      "socket": "Presa",
+      "label": "Etichetta",
+      "cable": "Cavo",
+      "cableNew": "Cavo nuovo",
+      "otherRack": "in un altro rack",
+      "newConfig": "Configurazione della porta nuova",
+      "plan": "Pianifica la sostituzione"
     }
   },
   "hits": {

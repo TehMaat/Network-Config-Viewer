@@ -317,19 +317,23 @@ export function App() {
       onChange: (plan: Parameters<typeof withSwitchPlan>[2]) =>
         migrations.update((file) => withSwitchPlan(file, key, plan)),
       saveState: migrations.state,
+      racks: racks.racks,
       ...(clientOpenId ? { onPropose: addProposal } : {}),
     }),
-    [migrations, clientOpenId, addProposal],
+    [migrations, racks.racks, clientOpenId, addProposal],
   );
 
   // A device opened from a rack (#31), on a port when one was clicked.
   const [goToPort, setGoToPort] = useState<{ id: string; port: string } | null>(null);
+  // A switch opened from a rack on the cabling of the one that takes its place (#98).
+  const [goToCabling, setGoToCabling] = useState<string | null>(null);
   const openPicker = () => fileInput.current?.click();
   const openImport = () => importInput.current?.click();
 
   const select = (id: string) => {
     dispatch({ type: 'select', id });
     setGoToPort(null);
+    setGoToCabling(null);
     closeNav();
   };
 
@@ -539,6 +543,18 @@ export function App() {
       const id = deviceViewId(device);
       dispatch({ type: 'select', id });
       setGoToPort(port ? { id, port } : null);
+      setGoToCabling(null);
+    },
+    [infra],
+  );
+  const planSwitch = useCallback(
+    (key: string) => {
+      const device = infra.devices.find((d) => d.key === key);
+      if (!device) return;
+      const id = deviceViewId(device);
+      dispatch({ type: 'select', id });
+      setGoToPort(null);
+      setGoToCabling(id);
     },
     [infra],
   );
@@ -672,6 +688,7 @@ export function App() {
                 onRacksChange={racks.update}
                 racksSaveState={racks.state}
                 onOpenDevice={openDevice}
+                onPlanSwitch={planSwitch}
                 onOpenSite={(id) => select(siteViewId(id))}
                 onOpenMap={openMap}
               />
@@ -710,6 +727,7 @@ export function App() {
                 saveState={racks.state}
                 exportName={archive.state.current?.name ?? t('rack.exportName')}
                 onOpenDevice={openDevice}
+                onPlanSwitch={planSwitch}
               />
             </Suspense>
           ) : managedSwitch && managedModel && managedInput && managedFortigate?.type === 'text' ? (
@@ -728,6 +746,7 @@ export function App() {
               onOpenMap={openMap}
               fileName={fileName}
               initialPort={goToPort?.id === state.selectedId ? goToPort.port : null}
+              toCabling={goToCabling === state.selectedId}
               migration={switchMigrationOf}
             />
           ) : selected ? (
@@ -747,6 +766,7 @@ export function App() {
               goTo={goTo?.id === selected.id ? goTo : null}
               onGoToDone={() => setGoTo(null)}
               goToPort={goToPort?.id === selected.id ? goToPort.port : null}
+              toCabling={goToCabling === selected.id}
               migration={migrationOf}
               switchMigration={switchMigrationOf}
               policy={{

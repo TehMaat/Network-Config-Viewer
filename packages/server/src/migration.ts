@@ -25,6 +25,9 @@ export const SWITCH_VERSIONS = {
   'aos-cx': ['10.10', '10.13', '10.16'],
 } as const satisfies Record<string, readonly string[]>;
 
+/** The ports proposed from the sockets of the patch panels (#98). */
+const CABLING = ['number', 'column', 'vlan'] as const;
+
 export interface MigrationInterface {
   port?: string;
   name?: string;
@@ -54,10 +57,12 @@ export interface SwitchMigration {
   target: {
     os: keyof typeof SWITCH_VERSIONS;
     version?: string;
-    members: { model: string; module?: string }[];
+    members: { model: string; module?: string; rack?: string; unit?: number }[];
     hostname?: string;
   };
   with?: string[];
+  /** How the ports are proposed (#98); absent: the same number. */
+  cabling?: (typeof CABLING)[number];
   ports: Record<string, Record<string, SwitchPort>>;
 }
 
@@ -155,16 +160,29 @@ function switchPort(value: unknown): SwitchPort {
 }
 
 function switchMigration(value: unknown): SwitchMigration {
-  const m = object(value, ['target', 'with', 'ports']);
+  const m = object(value, ['target', 'with', 'cabling', 'ports']);
   const t = object(m.target, ['os', 'version', 'members', 'hostname']);
   const os = t.os;
   if (os !== 'ios-xe' && os !== 'aos-cx') return fail();
   const target: SwitchMigration['target'] = {
     os,
     members: list(t.members, LIMITS.members, (v) => {
-      const own = object(v, ['model', 'module']);
+      const own = object(v, ['model', 'module', 'rack', 'unit']);
       const module = optional(own.module, (x) => text(x, 40));
-      return { model: text(own.model, 40), ...(module ? { module } : {}) };
+      // Its place in a rack: both or none.
+      const rack = optional(own.rack, (x) => text(x, 40));
+      const unit = own.unit;
+      if ((rack === undefined) !== (unit === undefined)) fail();
+      if (
+        unit !== undefined &&
+        !(Number.isInteger(unit) && Number(unit) >= 1 && Number(unit) <= 60)
+      )
+        fail();
+      return {
+        model: text(own.model, 40),
+        ...(module ? { module } : {}),
+        ...(rack ? { rack, unit: Number(unit) } : {}),
+      };
     }),
   };
   const version = optional(t.version, (v) => text(v, 10));
@@ -176,9 +194,12 @@ function switchMigration(value: unknown): SwitchMigration {
   if (hostname) target.hostname = hostname;
   const others = optional(m.with, (v) => list(v, LIMITS.others, (k) => text(k, 300)));
   if (others && new Set(others).size !== others.length) fail();
+  const cabling = CABLING.find((c) => c === m.cabling);
+  if (m.cabling !== undefined && !cabling) fail();
   return {
     target,
     ...(others?.length ? { with: others } : {}),
+    ...(cabling ? { cabling } : {}),
     ports:
       m.ports === undefined
         ? {}

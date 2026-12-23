@@ -83,6 +83,7 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - you choose the system, its version (IOS-XE 17.9 to 17.15, AOS-CX 10.10 to 10.16), the name and the **members of the stack**, each with its model from the NetBox devicetype-library and, for a Catalyst, its network module;
   - **several switches go on the same new one**: you add them from the client, and their ports go after those of the first. The cables between them, known from the map, are not carried, because they are not needed any more. VLANs, access lists and routes that are the same are merged; a second address on the same VLAN is reported and not carried;
   - the app **proposes where every port goes**: the same number, uplinks on uplinks, the unused ones last. A port is moved by **dragging it on the fronts**, by clicking it and then its new place, or from the table; if the new place is taken, the two ports are swapped. A port can also be left out;
+  - in the **Cabling** section, also from the *Plan the replacement* button of a switch in its rack, the new switch **takes the place of the old one in the rack** and the cables of the sockets surveyed on the patch panels are drawn, today and after the migration. The ports can keep their number, follow the **column of the socket** so that the cables are straight, or be grouped **by VLAN**; the configuration follows the socket in every case. You see the crossings before and after and how many cables of each length are needed. The rack and the unit of every new switch can be changed, and a socket is moved by dragging it onto another port or from its panel, which shows the configuration of the new port. The lengths are **estimates** from the units and the columns, without the way through the cable managers; a cable to another rack has none. The racks of the client do not change: the one "after" is a preview;
   - it translates VLANs, access and trunk ports, voice VLAN, native VLAN, LAGs, PoE, STP edge and BPDU guard, 802.1X and MAC authentication, port security, speed, MTU, VLAN interfaces, DHCP relay, HSRP, VRRP and active gateway, loopbacks, the management port, VRFs, static routes, OSPF, access lists and address groups;
   - a **vPC or VSX pair** can become a VSX pair, one switch at a time on an Aruba CX that supports it, with the role and the addresses taken from the other half; or the two go **on a single stack**, where the aggregates are whole again and the virtual gateway becomes the address of the stack;
   - every element is **translated**, **to review**, **not supported** or **left out**, always with the reason. Users, passwords, RADIUS keys, SNMP, NTP, QoS, global spanning tree, BGP and route-maps are not written: they are in the list, to redo by hand;
@@ -278,6 +279,13 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/switch-migration-dark.png">
     <img src="../img/screenshot/en/switch-migration-light.png" width="720" alt="Two switches of branch 7 on a stack of two Aruba 6300M: the fronts of the old switches and of the new one, with the colour of the VLAN of every port, and the table of where every port goes">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/switch-cabling-dark.png">
+    <img src="../img/screenshot/en/switch-cabling-light.png" width="720" alt="The rack of branch 7 after the migration: straight cables from the two patch panels to the two Aruba 6300M, coloured by VLAN, with the crossings before and after, the lengths of the cables and the panel of a socket with the configuration of its new port">
   </picture>
 </p>
 

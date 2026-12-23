@@ -3087,6 +3087,7 @@
     },
     "section": {
       "ports": "Ports",
+      "cabling": "Cabling",
       "items": "Elements",
       "config": "Configuration",
       "verify": "Verification"
@@ -3233,6 +3234,47 @@
       "copper": "copper",
       "sfp": "SFP",
       "qsfp": "QSFP"
+    },
+    "cabling": {
+      "none": "No socket of the patch panels is linked to this switch. Survey the sockets in the Rack view, or import them from a file: the app proposes the cabling of the new switch from there.",
+      "strategy": "How to propose the ports",
+      "by": {
+        "number": "Same number",
+        "column": "Straight cables",
+        "vlan": "By VLAN"
+      },
+      "help": {
+        "number": "Every port keeps its number: the cables stay as they were, crossings included.",
+        "column": "Every socket goes on the port of the same column, or on the nearest one, without crossings. The configuration follows the socket.",
+        "vlan": "The ports are grouped by VLAN, in the order of the sockets. The configuration follows the socket."
+      },
+      "place": "Place in the rack",
+      "placeOf": "Place of switch {{n}}",
+      "noRack": "Choose the rack",
+      "unit": "Unit",
+      "unitName": "U{{unit}}",
+      "oldPlace": "Back to the proposed place",
+      "problem": {
+        "no-rack": "The rack chosen is not there any more.",
+        "taken": "The units chosen are taken, or out of the rack."
+      },
+      "today": "Today",
+      "afterwards": "After the migration",
+      "sockets_one": "{{count}} socket",
+      "sockets_other": "{{count}} sockets",
+      "crossings": "Crossings: {{before}} today, {{after}} after",
+      "estimate": "Lengths estimated from the units and the columns, without the way through the cable managers and the depth of the rack.",
+      "todayHelp": "The cables of today, from the survey of the sockets. The colour is that of the VLAN.",
+      "dragHelp": "Drag a socket onto a port of the new switch, or click it to see it. If the port is taken, the two are swapped.",
+      "selected": "Socket {{socket}} chosen: click a port of the new switch to move it",
+      "rack": "Rack",
+      "socket": "Socket",
+      "label": "Label",
+      "cable": "Cable",
+      "cableNew": "New cable",
+      "otherRack": "in another rack",
+      "newConfig": "Configuration of the new port",
+      "plan": "Plan the replacement"
     }
   },
   "hits": {

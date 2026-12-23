@@ -60,6 +60,8 @@ export interface ManagedSwitchViewProps {
   fileName(id: string): string;
   /** The port to show when the page opens: from a rack (#31). */
   initialPort?: string | null;
+  /** Opened from a rack to plan the cabling of the new switch (#98). */
+  toCabling?: boolean;
   /** The file of the own configuration of the switch, when it was loaded (#41). */
   ownFile?: string;
   /** The conversion of the switch (#96). */
@@ -79,11 +81,12 @@ export function ManagedSwitchView({
   onOpenMap,
   fileName,
   initialPort = null,
+  toCabling = false,
   ownFile,
   migration,
 }: ManagedSwitchViewProps) {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('ports');
+  const [tab, setTab] = useState<Tab>(toCabling ? 'migration' : 'ports');
   // The port asked by a rack (#31), kept for as long as the page is open.
   const [port] = useState(initialPort);
   const key = hostKey(sw.name);
@@ -131,7 +134,13 @@ export function ManagedSwitchView({
       case 'vlans':
         return <VlansView model={model} />;
       case 'migration':
-        return migration ? <SwitchMigrationView model={model} migration={migration(key)} /> : null;
+        return migration ? (
+          <SwitchMigrationView
+            model={model}
+            migration={migration(key)}
+            initialSection={toCabling ? 'cabling' : 'ports'}
+          />
+        ) : null;
       default:
         return (
           <Stack gap="md" p="md" data-testid="managed-summary">

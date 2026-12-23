@@ -6,6 +6,7 @@ import { MIGRATION_FORMAT, type MigrationFile } from '../convert/plan';
 import type { Link } from '../correlate/types';
 import { emptySwitchPlan } from './convert';
 import {
+  CABLING_STRATEGIES,
   portId,
   SWITCH_TARGETS,
   SWITCH_VERSIONS,
@@ -21,8 +22,10 @@ export function switchPlanOf(file: MigrationFile, key: string): SwitchPlan {
   const saved = file.switches?.[key];
   if (!saved || !SWITCH_TARGETS.includes(saved.target.os)) return emptySwitchPlan();
   const { version, ...target } = saved.target;
+  const { cabling, ...rest } = saved;
   return {
-    ...saved,
+    ...rest,
+    ...(cabling && CABLING_STRATEGIES.includes(cabling) ? { cabling } : {}),
     target: {
       ...target,
       // A release that this version of the app does not write any more: the default one.
@@ -42,6 +45,7 @@ export function cleanSwitchPlan(plan: SwitchPlan): SwitchPlan {
     members: target.members.map((m): NewMember => ({
       model: m.model,
       ...(m.module ? { module: m.module } : {}),
+      ...(m.rack && m.unit ? { rack: m.rack, unit: m.unit } : {}),
     })),
     ...(target.hostname?.trim() ? { hostname: target.hostname.trim() } : {}),
   };
@@ -55,7 +59,12 @@ export function cleanSwitchPlan(plan: SwitchPlan): SwitchPlan {
     if (Object.keys(own).length > 0) ports[device] = own;
   }
   const others = [...new Set(plan.with ?? [])];
-  return { target: clean, ...(others.length > 0 ? { with: others } : {}), ports };
+  return {
+    target: clean,
+    ...(others.length > 0 ? { with: others } : {}),
+    ...(plan.cabling && plan.cabling !== 'number' ? { cabling: plan.cabling } : {}),
+    ports,
+  };
 }
 
 /** The file with the plan of a switch changed. */

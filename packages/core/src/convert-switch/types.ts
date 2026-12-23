@@ -4,6 +4,8 @@
 // every element of the old one and why.
 
 import type { DeviceModel, Src, VlanSet } from '../model/types';
+import type { RackFile } from '../rack';
+import type { SwitchCabling } from './cabling';
 
 export const SWITCH_TARGETS = ['ios-xe', 'aos-cx'] as const;
 export type SwitchTargetOs = (typeof SWITCH_TARGETS)[number];
@@ -24,7 +26,17 @@ export interface NewMember {
   model: string;
   /** Network module of a Catalyst ("C9300-NM-8X"): the library does not have its ports. */
   module?: string;
+  /** Where it goes (#98): the id of a rack and the lowest unit; absent: where the old one was. */
+  rack?: string;
+  unit?: number;
 }
+
+/**
+ * How the ports are proposed (#98): the same number (#96), every socket on the port of its column,
+ * or one VLAN after the other.
+ */
+export const CABLING_STRATEGIES = ['number', 'column', 'vlan'] as const;
+export type CablingStrategy = (typeof CABLING_STRATEGIES)[number];
 
 export interface SwitchTarget {
   os: SwitchTargetOs;
@@ -46,6 +58,8 @@ export interface SwitchPlan {
   target: SwitchTarget;
   /** The other switches that go on the same new one, by the key of their hostname. */
   with?: string[];
+  /** Absent: the same number. */
+  cabling?: CablingStrategy;
   /** By the key of the old switch, then by port: only what the user chose. */
   ports: Record<string, Record<string, PortChoice>>;
 }
@@ -66,6 +80,8 @@ export interface SwitchConversionInput {
   internal?: readonly string[];
   /** The other half of the vPC or VSX pair, when it is not among the sources. */
   peer?: SwitchSource;
+  /** The racks of the client, with the sockets of its patch panels (#98). */
+  racks?: RackFile;
 }
 
 /** A port of an old switch across the sources. */
@@ -416,6 +432,8 @@ export interface SwitchConversion {
   ports: SourcePort[];
   /** By portId. */
   choices: Record<string, PortChoice>;
+  /** The new switch in its rack and the cables of the sockets, when the racks are known (#98). */
+  cabling?: SwitchCabling;
   config: string;
   items: SwitchItem[];
   next: NewSwitchConfig;

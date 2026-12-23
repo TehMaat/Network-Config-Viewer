@@ -109,6 +109,61 @@
         { "id": "i27", "kind": "shelf", "unit": 3, "height": 2, "label": "Mensola", "note": "Router del provider" },
         { "id": "i28", "kind": "ups", "unit": 1, "height": 2, "label": "UPS 750 VA" }
       ]
+    },
+    {
+      "id": "r4",
+      "site": "Filiale 7",
+      "name": "Rack filiale",
+      "units": 12,
+      "items": [
+        { "id": "i30", "kind": "patch-panel", "unit": 12, "height": 1, "ports": 24, "label": "PP-7A", "sockets": [
+          { "n": 1, "label": "PDL-701", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/13" },
+          { "n": 2, "label": "PDL-702", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/20" },
+          { "n": 3, "label": "PDL-703", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/3" },
+          { "n": 4, "label": "PDL-704", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/40" },
+          { "n": 5, "label": "PDL-705", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/17" },
+          { "n": 6, "label": "PDL-706", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/8" },
+          { "n": 7, "label": "PDL-707", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/22" },
+          { "n": 8, "label": "PDL-708", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/1" },
+          { "n": 9, "label": "PDL-709", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/30" },
+          { "n": 10, "label": "PDL-710", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/11" },
+          { "n": 11, "label": "PDL-711", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/6" },
+          { "n": 12, "label": "PDL-712", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/19" },
+          { "n": 13, "label": "PDL-713", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/24" },
+          { "n": 14, "label": "PDL-714", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/2" },
+          { "n": 15, "label": "PDL-715", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/15" },
+          { "n": 16, "label": "PDL-716", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/9" },
+          { "n": 17, "label": "PDL-717", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/5" },
+          { "n": 18, "label": "PDL-718", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/21" },
+          { "n": 19, "label": "PDL-719", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/12" },
+          { "n": 20, "label": "PDL-720", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/4" },
+          { "n": 21, "label": "PDL-721", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/18" },
+          { "n": 22, "label": "PDL-722", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/7" },
+          { "n": 23, "label": "PDL-723", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/23" },
+          { "n": 24, "label": "PDL-724", "free": true }
+        ] },
+        { "id": "i31", "kind": "cable-manager", "unit": 11, "height": 1 },
+        { "id": "i32", "kind": "device", "unit": 10, "height": 1, "device": "SW-BR7-ACC" },
+        { "id": "i33", "kind": "cable-manager", "unit": 9, "height": 1 },
+        { "id": "i34", "kind": "patch-panel", "unit": 8, "height": 1, "ports": 24, "label": "PP-7B", "sockets": [
+          { "n": 1, "label": "PDL-725", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/16" },
+          { "n": 2, "label": "PDL-726", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/10" },
+          { "n": 3, "label": "PDL-727", "device": "SW-BR7-DMZ", "port": "GigabitEthernet1/0/6" },
+          { "n": 4, "label": "PDL-728", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/14" },
+          { "n": 5, "label": "PDL-729", "device": "SW-BR7-DMZ", "port": "GigabitEthernet1/0/3" },
+          { "n": 6, "label": "PDL-730", "device": "SW-BR7-DMZ", "port": "GigabitEthernet1/0/8" },
+          { "n": 7, "label": "PDL-731", "device": "SW-BR7-ACC", "port": "GigabitEthernet1/0/44" },
+          { "n": 8, "label": "PDL-732", "device": "SW-BR7-DMZ", "port": "GigabitEthernet1/0/5" },
+          { "n": 9, "label": "PDL-733", "device": "SW-BR7-DMZ", "port": "GigabitEthernet1/0/4" },
+          { "n": 10, "label": "PDL-734", "device": "SW-BR7-DMZ", "port": "GigabitEthernet1/0/7" },
+          { "n": 11, "label": "PDL-735", "free": true },
+          { "n": 12, "label": "PDL-736", "free": true }
+        ] },
+        { "id": "i35", "kind": "device", "unit": 7, "height": 1, "device": "SW-BR7-DMZ" },
+        { "id": "i36", "kind": "device", "unit": 6, "height": 1, "device": "FW-BR7" },
+        { "id": "i37", "kind": "shelf", "unit": 4, "height": 2, "label": "Mensola", "note": "Centralino e router del provider" },
+        { "id": "i38", "kind": "ups", "unit": 1, "height": 2, "label": "UPS 1000 VA" }
+      ]
     }
   ]
 }

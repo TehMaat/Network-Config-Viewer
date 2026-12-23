@@ -98,6 +98,25 @@ for (const [lang, locale, colorScheme] of [
       });
     });
 
+    test('Cabling of the new switches in the rack', async ({ page, request }) => {
+      await page.setViewportSize({ width: 1440, height: 1280 });
+      await exampleClient(page, request);
+      await selectFile(page, 'sw-br7-acc-t2600g-52ts.txt');
+      await page.getByTestId('tab-migration').click();
+      await expect(page.getByTestId('migration-save-state')).toHaveAttribute('data-state', 'saved');
+      await page.getByTestId('migration-section').locator('label').nth(1).click();
+      await page
+        .locator('[data-testid="cabling-socket"][data-source$="|GigabitEthernet1/0/44"]')
+        .click();
+      await expect(page.getByTestId('cabling-config')).toBeVisible();
+      // Away from the sockets, or the title of one is on the picture.
+      await page.mouse.move(2, 2);
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/switch-cabling-${theme}.png`,
+        style,
+      });
+    });
+
     test('NAT of an ASA', async ({ page, request }) => {
       await exampleClient(page, request);
       await selectFile(page, 'fw-br4-asa5508-9.16.txt');

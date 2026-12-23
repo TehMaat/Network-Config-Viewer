@@ -44,6 +44,7 @@ import {
   type NewMember,
   type PortCheck,
   type PortChoice,
+  type RackFile,
   type SourcePort,
   type Src,
   type SwitchCheck,
@@ -61,6 +62,8 @@ import { useTranslation } from 'react-i18next';
 import type { SaveState } from '../archive/useSavedDocument';
 import { saveBlob } from '../export/download';
 import { STATUS_COLOR } from '../migration/report';
+import { assignPort, withPort } from '../migration/assign';
+import { CablingSection } from '../migration/CablingSection';
 import { SwitchFronts, type FrontMember } from '../migration/SwitchFronts';
 import {
   portDifferencesText,
@@ -84,6 +87,8 @@ export interface SwitchMigrationProps {
   plan: SwitchPlan;
   onChange(plan: SwitchPlan): void;
   saveState: SaveState;
+  /** The racks of the client, with the sockets of its patch panels (#98). */
+  racks?: RackFile;
   /** Saves the configuration in the client as a proposed version; absent without a client. */
   onPropose?(name: string, text: string, hostname: string): Promise<boolean>;
 }
@@ -91,21 +96,8 @@ export interface SwitchMigrationProps {
 /** More than any stack of these series. */
 const MAX_MEMBERS = 10;
 const MAX_OTHERS = 16;
-const SECTIONS = ['ports', 'items', 'config', 'verify'] as const;
-type Section = (typeof SECTIONS)[number];
-
-/** The plan with the choice of a port changed; null gives it back to the proposal. */
-function withPort(
-  ports: SwitchPlan['ports'],
-  device: string,
-  port: string,
-  choice: PortChoice | null,
-): SwitchPlan['ports'] {
-  const own = { ...ports[device] };
-  if (choice) own[port] = choice;
-  else delete own[port];
-  return { ...ports, [device]: own };
-}
+const SECTIONS = ['ports', 'cabling', 'items', 'config', 'verify'] as const;
+export type SwitchMigrationSection = (typeof SECTIONS)[number];
 
 /** Another model has other names for its ports: only the ports not to carry stay so. */
 const onlySkips = (ports: SwitchPlan['ports']): SwitchPlan['ports'] =>
@@ -119,15 +111,18 @@ const onlySkips = (ports: SwitchPlan['ports']): SwitchPlan['ports'] =>
 export function SwitchMigrationView({
   model,
   migration,
+  initialSection = 'ports',
 }: {
   model: DeviceModel;
   migration: SwitchMigrationProps;
+  /** The section shown first: the cabling, from a rack (#98). */
+  initialSection?: SwitchMigrationSection;
 }) {
   const { t, i18n } = useTranslation();
   const api = useDeviceView();
   const { exportName, infra, modelOf, deviceKey } = api;
-  const { key, plan, onChange, saveState, onPropose } = migration;
-  const [section, setSection] = useState<Section>('ports');
+  const { key, plan, onChange, saveState, onPropose, racks } = migration;
+  const [section, setSection] = useState<SwitchMigrationSection>(initialSection);
   const { target } = plan;
 
   const change = (next: Partial<SwitchPlan>) => onChange({ ...plan, ...next });
@@ -172,6 +167,7 @@ export function SwitchMigrationView({
       plan,
       missing,
       internal: internalPorts(infra.links, sources),
+      ...(racks ? { racks } : {}),
       ...(peerKey && peer && !plan.with?.includes(peerKey)
         ? { peer: { key: peerKey, model: peer } }
         : {}),
@@ -179,7 +175,7 @@ export function SwitchMigrationView({
     return { sources, result, verification: verifySwitch(result, sources) };
     // The plan by value: a new object with the same choices converts nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planKey, key, model, modelOf, infra, deviceKey, peerKey]);
+  }, [planKey, key, model, modelOf, infra, deviceKey, peerKey, racks]);
 
   const chooser = (
     <Stack gap="xs">
@@ -319,7 +315,9 @@ export function SwitchMigrationView({
                 onClick={async () => {
                   const { workbookBlob } = await import('../export/xlsx');
                   saveBlob(
-                    await workbookBlob(switchReportSheets(work.result, work.verification, t)),
+                    await workbookBlob(
+                      switchReportSheets(work.result, work.verification, t, i18n.language),
+                    ),
                     `${exportName}-${t('migration.exportName')}.xlsx`,
                   );
                 }}
@@ -352,7 +350,7 @@ export function SwitchMigrationView({
             size="xs"
             w="fit-content"
             value={section}
-            onChange={(v) => setSection(v as Section)}
+            onChange={(v) => setSection(v as SwitchMigrationSection)}
             data={SECTIONS.map((s) => ({ value: s, label: t(`switchMigration.section.${s}`) }))}
             data-testid="migration-section"
           />
@@ -363,6 +361,15 @@ export function SwitchMigrationView({
               chosen={plan.ports}
               onChange={(ports) => change({ ports })}
               own={key}
+            />
+          )}
+          {section === 'cabling' && (
+            <CablingSection
+              result={work.result}
+              sources={work.sources}
+              racks={racks ?? {}}
+              plan={plan}
+              onChange={change}
             />
           )}
           {section === 'items' && <ItemsSection result={work.result} own={key} />}
@@ -405,7 +412,8 @@ function Members({
   );
   const choose = (n: number, model: string) => {
     const module = uplinkModules(model)[0];
-    const next = { model, ...(module ? { module } : {}) };
+    const { rack, unit } = members[n] ?? {};
+    const next = { model, ...(module ? { module } : {}), ...(rack && unit ? { rack, unit } : {}) };
     onChange(n < members.length ? members.map((m, i) => (i === n ? next : m)) : [...members, next]);
   };
   const shown: (NewMember | null)[] = members.length > 0 ? members : [null];
@@ -441,9 +449,11 @@ function Members({
                 clearable
                 onChange={(v) =>
                   onChange(
-                    members.map((x, i) =>
-                      i === n ? { model: x.model, ...(v ? { module: v } : {}) } : x,
-                    ),
+                    members.map((x, i) => {
+                      if (i !== n) return x;
+                      const { module: _module, ...rest } = x;
+                      return v ? { ...rest, module: v } : rest;
+                    }),
                   )
                 }
                 data-testid="switch-module"
@@ -465,7 +475,11 @@ function Members({
                 size="compact-xs"
                 variant="light"
                 leftSection={<IconPlus size={14} />}
-                onClick={() => onChange([...members, { ...members[n]! }])}
+                onClick={() => {
+                  // The same model, in a place of its own.
+                  const { rack: _rack, unit: _unit, ...same } = members[n]!;
+                  onChange([...members, same]);
+                }}
                 data-testid="switch-add-member"
               >
                 {t('switchMigration.addMember')}
@@ -586,22 +600,9 @@ function PortsSection({
     });
   }, [result, sources, chosen, t]);
 
-  const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
-  /** A port on another one of the new switch: what was there goes where this one was. */
   const assign = useCallback(
-    (id: string, target: string) => {
-      const row = byId.get(id);
-      if (!row || row.target === target) return;
-      let ports = withPort(chosen, row.port.device, row.port.port, { port: target });
-      let free = row.target;
-      for (const r of rows) {
-        if (r.id === id || result.choices[r.id]?.port !== target) continue;
-        ports = withPort(ports, r.port.device, r.port.port, free ? { port: free } : null);
-        free = undefined;
-      }
-      onChange(ports);
-    },
-    [byId, rows, chosen, result, onChange],
+    (id: string, target: string) => onChange(assignPort(result, chosen, id, target)),
+    [chosen, result, onChange],
   );
 
   const { fromFronts, toFronts, choices } = useMemo(() => {

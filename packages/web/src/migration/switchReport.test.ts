@@ -9,6 +9,7 @@ import {
   splitLines,
   SWITCH_REASONS,
   verifySwitch,
+  type RackFile,
   type SwitchReasonCode,
 } from '@ncv/core';
 import i18next from 'i18next';
@@ -20,6 +21,7 @@ import { switchReasonText, switchReportHtml, switchReportSheets } from './switch
 // The two switches of a branch of the samples, synthetic like all of them, on one stack.
 import ACC from '../../../../samples/tplink/sw-br7-acc-t2600g-52ts.txt?raw';
 import DMZ from '../../../../samples/tplink/sw-br7-dmz-tl-sg3428xmp.txt?raw';
+import RACKS from '../../../../samples/rack-esempio.json';
 
 async function translator(language: 'it' | 'en') {
   const instance = i18next.createInstance();
@@ -30,7 +32,7 @@ async function translator(language: 'it' | 'en') {
   return instance.t;
 }
 
-function conversion() {
+function conversion(racks?: RackFile) {
   const sources = [ACC, DMZ].map((text) => {
     const analysis = analyzeText(text);
     const model = buildModel(splitLines(text), analysis.tree, modelHints(analysis.detection))!;
@@ -42,6 +44,7 @@ function conversion() {
     sources,
     plan,
     internal: [portId('sw-br7-acc', 'GigabitEthernet1/0/46')],
+    ...(racks ? { racks } : {}),
   });
   return { result, verification: verifySwitch(result, sources) };
 }
@@ -63,7 +66,7 @@ describe('report of the conversion of a switch (#96)', () => {
   it('writes the Excel sheets, with the ports as text, and a page of HTML', async () => {
     const t = await translator('it');
     const { result, verification } = conversion();
-    const sheets = switchReportSheets(result, verification, t);
+    const sheets = switchReportSheets(result, verification, t, 'it');
     expect(sheets.map((s) => s.name)).toEqual([
       'Riepilogo',
       'Porte',
@@ -93,5 +96,29 @@ describe('report of the conversion of a switch (#96)', () => {
       '<title>Conversione di SW-BR7-ACC + SW-BR7-DMZ verso SW-BR7-ACC</title>',
     );
     expect(html).not.toMatch(/<script|switchMigration\.|migration\./);
+  });
+
+  it('adds the cables of the sockets when a rack has them (#98)', async () => {
+    const t = await translator('en');
+    const { result, verification } = conversion(RACKS as unknown as RackFile);
+    const sheets = switchReportSheets(result, verification, t, 'en');
+    expect(sheets.map((s) => s.name)).toEqual([
+      'Summary',
+      'Ports',
+      'Cabling',
+      'Elements',
+      'Verification',
+      'Other elements',
+    ]);
+    expect(sheets[0]!.rows.at(-1)![1]).toMatch(/^Crossings: 136 today, \d+ after · \d+ × 0\.5/);
+    expect(sheets[2]!.rows[0]).toEqual([
+      'PP-7A · 1',
+      'PDL-701',
+      'SW-BR7-ACC',
+      'GigabitEthernet1/0/13',
+      '0.5\u00a0m',
+      '1/1/13',
+      '0.5\u00a0m',
+    ]);
   });
 });

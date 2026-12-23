@@ -22,6 +22,7 @@
         "hostname": "SW-BR7-CORE"
       },
       "with": ["sw-br7-dmz"],
+      "cabling": "column",
       "ports": { "sw-br7-acc": { "GigabitEthernet1/0/44": { "port": "2/1/47" } } }
     },
     "sw-dc-nx1": {

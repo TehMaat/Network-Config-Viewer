@@ -24,6 +24,7 @@ import {
 import {
   IconAlertTriangle,
   IconArrowDown,
+  IconArrowsExchange,
   IconArrowUp,
   IconDownload,
   IconExternalLink,
@@ -40,6 +41,7 @@ import {
   fits,
   freeUnit,
   hostKey,
+  isSwitchConvertible,
   itemTop,
   ITEM_UNITS,
   moveItem,
@@ -107,6 +109,8 @@ export interface RackViewProps {
   exportName: string;
   /** Opens the views of a device of the client, on a port when there is one. */
   onOpenDevice(key: string, port?: string): void;
+  /** The cabling of the switch that takes the place of one (#98). */
+  onPlanSwitch(key: string): void;
   /** Only the racks of this site, by name: the page of the site (#56). */
   site?: string;
   /** Inside another page, which has the title and scrolls. */
@@ -148,6 +152,7 @@ export default function RackView({
   saveState,
   exportName,
   onOpenDevice,
+  onPlanSwitch,
   site: onlySite,
   embedded = false,
 }: RackViewProps) {
@@ -450,6 +455,7 @@ export default function RackView({
                       onChange={onChange}
                       onClose={() => select(null)}
                       onOpenDevice={onOpenDevice}
+                      onPlanSwitch={onPlanSwitch}
                       survey={
                         item.kind === 'patch-panel' && tools ? (
                           <SocketsSurvey
@@ -794,6 +800,7 @@ function ItemPanel({
   onChange,
   onClose,
   onOpenDevice,
+  onPlanSwitch,
   survey,
 }: {
   rack: Rack;
@@ -805,6 +812,7 @@ function ItemPanel({
   onChange(change: Change): void;
   onClose(): void;
   onOpenDevice(key: string, port?: string): void;
+  onPlanSwitch(key: string): void;
 }) {
   const { t } = useTranslation();
   const { name, detail } = itemName(t, item, device, modelOf);
@@ -890,6 +898,16 @@ function ItemPanel({
           data-testid="btn-rack-open-device"
         >
           {t('rack.open', { name: device.hostname })}
+        </Button>
+      )}
+      {device && model && isSwitchConvertible(model) && (
+        <Button
+          variant="default"
+          leftSection={<IconArrowsExchange size={16} />}
+          onClick={() => onPlanSwitch(device.key)}
+          data-testid="btn-rack-plan"
+        >
+          {t('switchMigration.cabling.plan')}
         </Button>
       )}
       <Group gap={6}>

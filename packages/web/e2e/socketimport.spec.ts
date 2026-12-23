@@ -128,8 +128,8 @@ test('the Excel template, filled in and read back', async ({ page }) => {
     'Libera',
     'Nota',
   ]);
-  // Five panels of 24 sockets; the port is text, or Excel makes a day of "1/1/2".
-  expect(sheet.rowCount).toBe(121);
+  // Seven panels of 24 sockets; the port is text, or Excel makes a day of "1/1/2".
+  expect(sheet.rowCount).toBe(169);
   expect(sheet.getCell('G2').numFmt).toBe('@');
   sheet.getCell('E2').value = 'A-101';
   sheet.getCell('F2').value = 'SW-HQ-CORE';
