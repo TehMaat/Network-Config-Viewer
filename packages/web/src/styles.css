@@ -1063,3 +1063,100 @@ body {
   font-size: 12px;
   pointer-events: none;
 }
+
+/* The cables of a new switch in its rack (#98). */
+.ncv-cabling-movable {
+  touch-action: none;
+}
+
+.ncv-cabling {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.ncv-cabling-racks {
+  flex: 1 1 560px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.ncv-cabling-detail {
+  flex: 0 1 300px;
+  min-width: 260px;
+  padding: 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.ncv-cabling-rack {
+  display: block;
+}
+
+.ncv-cabling-back {
+  fill: var(--ncv-rack-bg);
+}
+
+.ncv-cabling-rail {
+  fill: var(--ncv-rack-rail);
+}
+
+.ncv-cabling-unit {
+  fill: var(--mantine-color-dimmed);
+  font-size: 10px;
+}
+
+.ncv-cabling-item {
+  fill: var(--mantine-color-body);
+  stroke: var(--mantine-color-default-border);
+}
+
+.ncv-cabling-cable-manager,
+.ncv-cabling-blank {
+  fill: var(--ncv-rack-band);
+}
+
+.ncv-cabling-new {
+  stroke: var(--mantine-primary-color-filled);
+  stroke-width: 2;
+}
+
+.ncv-cabling-name {
+  fill: var(--mantine-color-text);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ncv-cabling-detail-text {
+  fill: var(--mantine-color-dimmed);
+  font-size: 10px;
+}
+
+.ncv-cabling-number {
+  fill: #ffffff;
+  font-size: 8.5px;
+  font-weight: 600;
+  font-family: var(--mantine-font-family-monospace);
+  pointer-events: none;
+}
+
+.ncv-cabling-number.ncv-port-label-down {
+  fill: var(--mantine-color-dimmed);
+}
+
+.ncv-cable {
+  fill: none;
+  stroke-width: 2;
+  stroke-opacity: 0.8;
+  pointer-events: none;
+}
+
+.ncv-cable-active {
+  stroke-width: 4;
+  stroke-opacity: 1;
+}
+
+.ncv-cable-dim {
+  stroke-opacity: 0.25;
+}

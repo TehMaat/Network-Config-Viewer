@@ -125,6 +125,8 @@ const HEIGHTS: [RegExp, number][] = [
   [/^Catalyst\s+(1[0-3]00|9[235]00)/i, 1],
   // Cisco Small Business: SG, SF, SX and CBS.
   [/^(S[GFX]\d{3}|CBS\d{3}|Sx\d{3})/i, 1],
+  // Juniper SRX for the branches: 300, 320, 340, 345 and 380.
+  [/^SRX3[0-8]\d(?!\d)/i, 1],
 ];
 
 function fortigateHeight(series: number): number {

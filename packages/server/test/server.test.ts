@@ -793,6 +793,21 @@ describe('the conversions of a client', () => {
   const getMigrations = (app: FastifyInstance, client: string) =>
     app.inject({ url: `/api/clients/${client}/migrations`, headers: { host: HOST } });
 
+  it('accepts the place of the new switch in the rack, and how the cables are proposed', () => {
+    const value = {
+      format: 'ncv-migration',
+      version: 1,
+      switches: {
+        'sw-a': {
+          target: { os: 'aos-cx', members: [{ model: 'JL661A', rack: 'r1', unit: 12 }] },
+          cabling: 'vlan',
+          ports: {},
+        },
+      },
+    };
+    expect(cleanMigration(value)).toEqual(value);
+  });
+
   it('accepts the choices of the example client as they are', () => {
     const { updatedAt: _updatedAt, ...rest } = EXAMPLE;
     expect(cleanMigration(EXAMPLE)).toEqual(rest);
@@ -882,6 +897,13 @@ describe('the conversions of a client', () => {
       withSwitch({ target: { os: 'aos-cx', members: ['JL661A'] } }),
       withSwitch({ target: { os: 'aos-cx', members: [{ model: 'JL661A', slot: 1 }] } }),
       withSwitch({ target: { os: 'aos-cx', members: Array(17).fill({ model: 'JL661A' }) } }),
+      withSwitch({ target: { os: 'aos-cx', members: [{ model: 'JL661A', rack: 'r1' }] } }),
+      withSwitch({ target: { os: 'aos-cx', members: [{ model: 'JL661A', unit: 4 }] } }),
+      withSwitch({ target: { os: 'aos-cx', members: [{ model: 'JL661A', rack: 'r1', unit: 0 }] } }),
+      withSwitch({
+        target: { os: 'aos-cx', members: [{ model: 'JL661A', rack: 'r1', unit: '4' }] },
+      }),
+      withSwitch({ cabling: 'spiral' }),
       withSwitch({ with: ['sw-b', 'sw-b'] }),
       withSwitch({ ports: { 'sw-a': { '1': {} } } }),
       withSwitch({ ports: { 'sw-a': { '1': { port: '1/1/1', skip: true } } } }),

@@ -3,16 +3,15 @@
 // colour of the VLAN it gets. With the keyboard, Enter on one and then on the other.
 
 import { Box, Group, ScrollArea, Stack, Text } from '@mantine/core';
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DragGhost, press, useFrontDrag } from './frontDrag';
 
 const W = 20;
 const H = 17;
 const GAP = 3;
 const GROUP_GAP = 8;
 const BLOCK_GAP = 18;
-/** Pixels the pointer moves before a click becomes a drag. */
-const DRAG_START = 4;
 
 export interface FrontCell {
   /** A port across the switches (portId) in the old ones, its name in the new one. */
@@ -64,13 +63,6 @@ function place(cells: FrontCell[]): { placed: Placed[]; width: number } {
   return { placed, width: Math.max(x0 - BLOCK_GAP, W) + 1 };
 }
 
-/** The port of the new switch under the pointer. */
-const targetAt = (e: PointerEvent): string | null =>
-  document
-    .elementFromPoint(e.clientX, e.clientY)
-    ?.closest('[data-front-target]')
-    ?.getAttribute('data-front-target') ?? null;
-
 export function SwitchFronts({
   sources,
   targets,
@@ -86,23 +78,16 @@ export function SwitchFronts({
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
-  const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
-  const [over, setOver] = useState<string | null>(null);
-  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
 
   const cells = new Map(sources.flatMap((m) => m.cells.map((c) => [c.id, c] as const)));
   const origin = new Map([...choices].map(([source, target]) => [target, source]));
-  const active = drag?.id ?? hover ?? selected;
   const assign = (source: string, target: string) => {
     onAssign(source, target);
     setSelected(null);
   };
-  const press = (e: KeyboardEvent, act: () => void) => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    act();
-  };
   const choose = (id: string) => setSelected((s) => (s === id ? null : id));
+  const { drag, over, handlers } = useFrontDrag(assign, choose);
+  const active = drag?.id ?? hover ?? selected;
 
   const box = (cell: FrontCell, marked: boolean, chosen: boolean) => (
     <>
@@ -184,41 +169,7 @@ export function SwitchFronts({
                 data-port={cell.id}
                 data-target={choices.get(cell.id) ?? ''}
                 data-testid="switch-front-source"
-                onPointerDown={(e) => {
-                  if (e.button !== 0) return;
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  start.current = { x: e.clientX, y: e.clientY, moved: false };
-                }}
-                onPointerMove={(e) => {
-                  const from = start.current;
-                  if (!from) return;
-                  if (
-                    !from.moved &&
-                    Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_START
-                  )
-                    return;
-                  from.moved = true;
-                  setDrag({ id: cell.id, x: e.clientX, y: e.clientY });
-                  setOver(targetAt(e));
-                }}
-                onPointerUp={(e) => {
-                  const target = start.current?.moved ? targetAt(e) : null;
-                  setDrag(null);
-                  setOver(null);
-                  if (target) assign(cell.id, target);
-                }}
-                onPointerCancel={() => {
-                  start.current = null;
-                  setDrag(null);
-                  setOver(null);
-                }}
-                onClick={() => {
-                  // The end of a drag is a click too: it chooses nothing.
-                  const moved = start.current?.moved;
-                  start.current = null;
-                  if (!moved) choose(cell.id);
-                }}
-                onKeyDown={(e) => press(e, () => choose(cell.id))}
+                {...handlers(cell.id)}
               >
                 {box(cell, marked, selected === cell.id)}
               </g>
@@ -251,12 +202,7 @@ export function SwitchFronts({
           {block(t('switchMigration.fronts.to'), targets, true)}
         </Stack>
       </ScrollArea>
-      {drag && (
-        <div className="ncv-front-ghost" style={{ left: drag.x + 12, top: drag.y + 12 }}>
-          {cells.get(drag.id)?.name}
-          {over && ` → ${over}`}
-        </div>
-      )}
+      <DragGhost drag={drag} over={over} name={drag ? cells.get(drag.id)?.name : undefined} />
     </Box>
   );
 }

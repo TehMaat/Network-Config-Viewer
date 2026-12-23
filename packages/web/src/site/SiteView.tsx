@@ -47,6 +47,8 @@ export interface SiteViewProps {
   onRacksChange(change: (file: RackFile) => RackFile): void;
   racksSaveState: SaveState;
   onOpenDevice(key: string, port?: string): void;
+  /** The cabling of the switch that takes the place of one (#98). */
+  onPlanSwitch(key: string): void;
   onOpenSite(site: string): void;
   onOpenMap(focus?: MapFocus): void;
 }
@@ -66,6 +68,7 @@ export default function SiteView({
   onRacksChange,
   racksSaveState,
   onOpenDevice,
+  onPlanSwitch,
   onOpenSite,
   onOpenMap,
 }: SiteViewProps) {
@@ -197,6 +200,7 @@ export default function SiteView({
                 saveState={racksSaveState}
                 exportName={exportName}
                 onOpenDevice={onOpenDevice}
+                onPlanSwitch={onPlanSwitch}
                 site={rackSite}
                 embedded
               />

@@ -8,6 +8,13 @@ import { speedClass } from '../model/names';
 import { vlanSetHas } from '../model/vlans';
 import { convertAcl, groupEntries } from './acl';
 import { writeAoscx } from './aoscx';
+import {
+  cabledSockets,
+  cablePorts,
+  memberPlaces,
+  planCabling,
+  type SwitchCabling,
+} from './cabling';
 import { writeIosxe } from './iosxe';
 import { fixedSpeed, isAccess, layer2, switchportOf } from './layer2';
 import { proposePorts, sourcePorts } from './ports';
@@ -123,6 +130,7 @@ class Converter {
   private readonly issues: SwitchConversion['issues'];
   private readonly ports: SourcePort[];
   private readonly choices: Record<string, PortChoice>;
+  private readonly cabling?: SwitchCabling;
   private readonly peers: Map<string, string>;
   private readonly vsx: boolean;
   /** Target port → the port that has it. */
@@ -145,8 +153,31 @@ class Converter {
     this.vsx = makesVsx(info);
     if (first.model.pair && !this.peers.has(first.key) && this.os === 'aos-cx' && !this.vsx)
       issues.push({ code: 'vsx-model', names: info.members.map((m) => m.name).slice(0, 1) });
-    this.ports = input.sources.flatMap((s) => sourcePorts(s, this.internalPorts(s)));
-    this.choices = proposePorts(this.ports, info.ports, input.plan.ports);
+    const { racks, plan } = input;
+    const sockets = racks ? cabledSockets(racks, input.sources) : [];
+    const cabled = new Set(sockets.map((s) => s.id));
+    this.ports = input.sources.flatMap((s) => sourcePorts(s, this.internalPorts(s), cabled));
+    const strategy = plan.cabling ?? 'number';
+    const places = racks ? memberPlaces(racks, input.sources, plan.target.members) : [];
+    this.choices = proposePorts(
+      this.ports,
+      info.ports,
+      plan.ports,
+      strategy === 'number'
+        ? undefined
+        : cablePorts(strategy, sockets, input.sources, this.ports, info, places, plan.ports),
+    );
+    if (racks)
+      this.cabling = planCabling(
+        strategy,
+        racks,
+        sockets,
+        input.sources,
+        this.ports,
+        info,
+        places,
+        this.choices,
+      );
     const models = input.sources.map((s) => s.model);
     this.next = {
       target: info,
@@ -230,6 +261,7 @@ class Converter {
       issues: this.issues,
       ports: this.ports,
       choices: this.choices,
+      ...(this.cabling ? { cabling: this.cabling } : {}),
       config: this.os === 'ios-xe' ? writeIosxe(this.next) : writeAoscx(this.next),
       items: this.items,
       next: this.next,

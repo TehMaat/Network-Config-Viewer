@@ -83,6 +83,7 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - si scelgono il sistema, la versione (IOS-XE dalla 17.9 alla 17.15, AOS-CX dalla 10.10 alla 10.16), il nome e i **membri dello stack**, ognuno con il suo modello della NetBox devicetype-library e, per un Catalyst, il modulo di rete;
   - **più switch vanno sullo stesso nuovo**: si aggiungono dal cliente, e le loro porte vanno dopo quelle del primo. I cavi tra loro, noti dalla mappa, non si portano, perché non servono più. VLAN, ACL e rotte uguali si uniscono; un secondo indirizzo sulla stessa VLAN si segnala e non si porta;
   - l'app **propone dove va ogni porta**: lo stesso numero, gli uplink sugli uplink, quelle non usate per ultime. Una porta si sposta **trascinandola sui frontali**, cliccando prima lei e poi il suo nuovo posto, o dalla tabella; se il nuovo posto è occupato, le due porte si scambiano. Una porta si può anche non portare;
+  - nella sezione **Cablaggio**, anche dal pulsante *Pianifica la sostituzione* di uno switch nel suo rack, il nuovo switch **prende il posto del vecchio nel rack** e si vedono i cavi delle prese rilevate sui patch panel, oggi e dopo la migrazione. Le porte possono tenere il loro numero, seguire la **colonna della presa**, così i cavi sono dritti, o essere raggruppate **per VLAN**; la configurazione segue sempre la presa. Si vedono gli incroci prima e dopo e quanti cavi servono per ogni lunghezza. Il rack e l'unità di ogni nuovo switch si possono cambiare, e una presa si sposta trascinandola su un'altra porta o dal suo pannello, che mostra la configurazione della porta nuova. Le lunghezze sono **stimate** dalle unità e dalle colonne, senza il giro nei passacavi; un cavo verso un altro rack non ne ha. I rack del cliente non cambiano: quello "dopo" è un'anteprima;
   - si traducono VLAN, porte access e trunk, VLAN voce, VLAN nativa, LAG, PoE, porte di accesso STP e BPDU guard, 802.1X e autenticazione MAC, port security, velocità, MTU, interfacce VLAN, relay DHCP, HSRP, VRRP e active gateway, loopback, porta di gestione, VRF, rotte statiche, OSPF, ACL e gruppi di indirizzi;
   - una **coppia vPC o VSX** può diventare una coppia VSX, uno switch alla volta su un Aruba CX che la supporta, con il ruolo e gli indirizzi presi dall'altra metà; oppure i due vanno **su uno stack solo**, dove gli aggregati tornano interi e il gateway virtuale diventa l'indirizzo dello stack;
   - ogni elemento è **tradotto**, **da rivedere**, **non supportato** o **non portato**, sempre con il motivo. Utenti, password, chiavi RADIUS, SNMP, NTP, QoS, spanning tree globale, BGP e route-map non si scrivono: sono nella lista, da rifare a mano;
@@ -278,6 +279,13 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/switch-migration-dark.png">
     <img src="../img/screenshot/it/switch-migration-light.png" width="720" alt="Due switch della filiale 7 su uno stack di due Aruba 6300M: i frontali degli switch di origine e del nuovo, con il colore della VLAN di ogni porta, e la tabella di dove va ogni porta">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/switch-cabling-dark.png">
+    <img src="../img/screenshot/it/switch-cabling-light.png" width="720" alt="Il rack della filiale 7 dopo la migrazione: cavi dritti dai due patch panel ai due Aruba 6300M, colorati per VLAN, con gli incroci prima e dopo, le lunghezze dei cavi e il pannello di una presa con la configurazione della sua porta nuova">
   </picture>
 </p>
 

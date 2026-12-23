@@ -1,3 +1,17 @@
+export {
+  CABLE_LENGTHS,
+  cableTotals,
+  freePlaces,
+  portSpots,
+  racksAfter,
+  socketSpot,
+  type CableEnd,
+  type CabledSocket,
+  type FrontSpot,
+  type MemberPlace,
+  type PlannedCable,
+  type SwitchCabling,
+} from './cabling';
 export { convertSwitch, emptySwitchPlan, isSwitchConvertible, mergedPeers } from './convert';
 export { cleanSwitchPlan, internalPorts, switchPlanOf, withSwitchPlan } from './plan';
 export { switchTargets, uplinkModules } from './targets';

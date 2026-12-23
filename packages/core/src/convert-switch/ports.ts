@@ -35,7 +35,12 @@ function untouched(i: Interface): boolean {
 }
 
 /** The physical ports of a switch, in their order. */
-export function sourcePorts(source: SwitchSource, internal: ReadonlySet<string>): SourcePort[] {
+export function sourcePorts(
+  source: SwitchSource,
+  internal: ReadonlySet<string>,
+  /** The ports with a socket (see portId): a cable is there, whatever the configuration says. */
+  cabled: ReadonlySet<string> = new Set(),
+): SourcePort[] {
   const { key, model } = source;
   const media = portMedia(model);
   const count = new Map<string, number>();
@@ -53,7 +58,7 @@ export function sourcePorts(source: SwitchSource, internal: ReadonlySet<string>)
       const half = `${member}|${uplink}`;
       const n = (count.get(half) ?? 0) + 1;
       count.set(half, n);
-      const plain = untouched(i);
+      const plain = untouched(i) && !cabled.has(portId(key, i.name));
       const hardware = media.get(i.name);
       return {
         device: key,
@@ -89,6 +94,8 @@ export function proposePorts(
   ports: readonly SourcePort[],
   targets: readonly TargetSwitchPort[],
   chosen: SwitchPlan['ports'],
+  /** The ports proposed for the sockets (#98): they come before the numbers. */
+  cabling: ReadonlyMap<string, string> = new Map(),
 ): Record<string, PortChoice> {
   const out: Record<string, PortChoice> = {};
   const free = new Set(targets.filter((t) => !t.mgmt).map((t) => t.name));
@@ -102,6 +109,12 @@ export function proposePorts(
     } else if (p.internal) out[portId(p.device, p.port)] = { skip: true };
     else waiting.push(p);
   }
+  const cabled = waiting.filter((p) => {
+    const port = cabling.get(portId(p.device, p.port));
+    if (!port || !free.delete(port)) return false;
+    out[portId(p.device, p.port)] = { port };
+    return true;
+  });
 
   // Every member of the old switches takes a piece of the new front, from an offset; its uplinks
   // come after those of the switches already there.
@@ -145,7 +158,9 @@ export function proposePorts(
     return true;
   };
   const rank = { used: 0, reserved: 1, unused: 2 };
-  const order = [...waiting].sort((a, b) => rank[a.use] - rank[b.use]);
+  const order = waiting
+    .filter((p) => !cabled.includes(p))
+    .sort((a, b) => rank[a.use] - rank[b.use]);
   const left = order.filter((p) => {
     // The unused ones wait: the others that did not find their number may need the place.
     if (p.use === 'unused') return true;

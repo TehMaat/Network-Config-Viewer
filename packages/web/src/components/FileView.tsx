@@ -95,6 +95,8 @@ interface Props {
   onGoToDone(): void;
   /** A port to show, from a rack (#31): the ports, or the interfaces of a FortiGate. */
   goToPort?: string | null;
+  /** Opened from a rack to plan the cabling of the new switch (#98). */
+  toCabling?: boolean;
   /**
    * Check Point (#49): the files of the policy of a gateway, or the gateways a file of the
    * policy goes with, and why the file cannot be read.
@@ -231,6 +233,7 @@ function TextView({
   goTo,
   onGoToDone,
   goToPort = null,
+  toCabling = false,
   policy = NO_POLICY,
   migration,
   switchMigration,
@@ -250,7 +253,7 @@ function TextView({
     () => (model ? withHits(content?.cleanup ?? null, model, state) : null),
     [content, model, state],
   );
-  const [tab, setTab] = useState<Tab>('summary');
+  const [tab, setTab] = useState<Tab>(toCabling ? 'migration' : 'summary');
   const [contextName, setContextName] = useState<string | null>(null);
   // A rule to show when its view opens, from the cleanup report (#20, part 2).
   const [focus, setFocus] = useState<{ policy?: number; acl?: string; port?: string } | null>(null);
@@ -614,6 +617,7 @@ function TextView({
             <SwitchMigrationView
               model={model}
               migration={switchMigration(hostKey(hostname ?? entry.name))}
+              initialSection={toCabling ? 'cabling' : 'ports'}
             />
           ) : null;
         return migration ? (

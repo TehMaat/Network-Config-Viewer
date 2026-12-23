@@ -191,3 +191,77 @@ test('converts a FortiSwitch from the configuration of its FortiGate', async ({ 
   await page.getByTestId('migration-section').getByText('Verifica').click();
   await expect(page.getByTestId('switch-verify-summary')).toContainText(', 0 diverse.');
 });
+
+// The place of the new switch in the rack and the cables of the sockets (#98).
+test('plans the cabling of the new switch from the rack', async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId('btn-start-import').click();
+  await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(77);
+  await page.getByTestId('nav-rack').click();
+  await page.locator('[data-testid="rack-site"][data-site="Filiale 7"]').click();
+  await page.locator('[data-testid="rack-item"][data-id="i32"]').getByText('SW-BR7-ACC').click();
+  await page.getByTestId('btn-rack-plan').click();
+
+  await expect(page.getByTestId('cabling-section')).toBeVisible();
+  await expect(page.getByTestId('cabling-crossings')).toHaveText('Incroci: 136 oggi, 3 dopo');
+  await expect(page.getByTestId('cabling-lengths')).toContainText('32 × 0,5');
+  await expect(page.getByTestId('cabling-cable')).toHaveCount(33);
+  await expect(page.getByTestId('cabling-unit').first()).toHaveValue('U10');
+
+  // A socket dragged onto the port of another one: the two are swapped.
+  const socket = (port: string) =>
+    page.locator(`[data-testid="cabling-socket"][data-source="sw-br7-acc|${port}"]`);
+  const port = (name: string) =>
+    page.locator(`[data-testid="cabling-port"][data-front-target="${name}"]`);
+  await expect(port('1/1/1')).toHaveAttribute('data-source', 'sw-br7-acc|GigabitEthernet1/0/13');
+  await expect(port('1/1/3')).toHaveAttribute('data-source', 'sw-br7-acc|GigabitEthernet1/0/20');
+  await socket('GigabitEthernet1/0/13').scrollIntoViewIfNeeded();
+  const a = (await socket('GigabitEthernet1/0/13').boundingBox())!;
+  const b = (await port('1/1/3').boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(port('1/1/3')).toHaveAttribute('data-source', 'sw-br7-acc|GigabitEthernet1/0/13');
+  await expect(port('1/1/1')).toHaveAttribute('data-source', 'sw-br7-acc|GigabitEthernet1/0/20');
+
+  // From the panel of the socket, with the configuration of its new port.
+  await socket('GigabitEthernet1/0/13').click();
+  const detail = page.getByTestId('cabling-detail');
+  await expect(detail).toContainText('PDL-701');
+  await expect(page.getByTestId('cabling-config')).toContainText('interface 1/1/3');
+  await page.getByTestId('cabling-target').click();
+  await page.getByRole('option', { name: '1/1/30', exact: true }).click();
+  await expect(port('1/1/30')).toHaveAttribute('data-source', 'sw-br7-acc|GigabitEthernet1/0/13');
+  await expect(page.getByTestId('cabling-config')).toContainText('interface 1/1/30');
+
+  // Today the cables go to the two old switches.
+  await page.getByTestId('cabling-when').getByText('Oggi').click();
+  await expect(page.getByTestId('cabling-port')).toHaveCount(0);
+  await expect(page.getByTestId('cabling-cable')).toHaveCount(33);
+
+  // Another unit, and the ports by VLAN.
+  await page.getByTestId('cabling-when').getByText('Dopo la migrazione').click();
+  await page.getByTestId('cabling-unit').first().click();
+  await page.getByRole('option', { name: 'U3', exact: true }).click();
+  await expect(page.getByTestId('cabling-unit').first()).toHaveValue('U3');
+  await expect(page.getByTestId('cabling-lengths')).toContainText('30 × 0,5');
+  await page.getByTestId('cabling-place-reset').click();
+  await expect(page.getByTestId('cabling-unit').first()).toHaveValue('U10');
+  await page.getByTestId('cabling-strategy').getByText('Per VLAN').click();
+  await expect(page.getByTestId('cabling-crossings')).not.toHaveText('Incroci: 136 oggi, 3 dopo');
+  await page.getByTestId('cabling-reset').click();
+  await expect(page.getByTestId('cabling-reset')).toHaveCount(0);
+  await page.getByTestId('migration-section').getByText('Verifica').click();
+  await expect(page.getByTestId('switch-verify-summary')).toContainText(', 0 diverse.');
+});
+
+test('says that a switch without sockets has no cabling to plan', async ({ page }) => {
+  await openApp(page);
+  await loadFiles(page, [samplePath('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt')], 1);
+  await openMigration(page);
+  await chooseModel(page, 0, 'C9300-48P');
+  await page.getByTestId('migration-section').getByText('Cablaggio').click();
+  await expect(page.getByTestId('cabling-none')).toBeVisible();
+});

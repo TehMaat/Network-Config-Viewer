@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-23
+
+### New
+
+- **Cabling plan** (#98): the conversion of a switch has a new section, *Cabling*, with the new switch in the place of the old one in the rack and the cables from the sockets of the patch panels, today and after the migration. It opens from the rack too, with *Plan the replacement*.
+- **Ports from the rack** (#98): besides the same number, the ports can follow the column of the socket, with straight cables, or be grouped by VLAN. The configuration follows the socket. A socket is moved by dragging it onto another port.
+- **Crossings and cable lengths** (#98): counted before and after, with an estimated length for every cable and the totals of each length, in the reports too. The racks of the client do not change.
+
 ## [0.35.0] - 2026-12-23
 
 ### New
