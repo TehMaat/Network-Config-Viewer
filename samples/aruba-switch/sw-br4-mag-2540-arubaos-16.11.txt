@@ -1,0 +1,119 @@
+; JL356A Configuration Editor; Created on release #YC.16.11.0020
+; Ver #14:67.6f.f8.1d.9b.3f.bf.bb.ef.7c.59.fc.6b.fb.9f.fc.ff.ff.37.ef:4a
+hostname "SW-BR4-MAG"
+module 1 type jl356a
+trunk 27-28 trk1 lacp
+timesync ntp
+ntp unicast
+ntp server 10.40.100.53 iburst
+ntp enable
+time daylight-time-rule western-europe
+time timezone 60
+no telnet-server
+ip default-gateway 10.24.99.2
+interface 1
+   name "Postazione imballo 1"
+   exit
+interface 2
+   name "Postazione imballo 2"
+   exit
+interface 3
+   name "Postazione imballo 3"
+   exit
+interface 4
+   name "Postazione imballo 4"
+   exit
+interface 5
+   name "Postazione imballo 5"
+   exit
+interface 6
+   name "Postazione imballo 6"
+   exit
+interface 7
+   name "Stampante etichette"
+   no power-over-ethernet
+   exit
+interface 9
+   name "AP magazzino"
+   power-over-ethernet critical
+   exit
+interface 17
+   disable
+   exit
+interface 18
+   disable
+   exit
+interface 19
+   disable
+   exit
+interface 20
+   disable
+   exit
+interface 21
+   disable
+   exit
+interface 22
+   disable
+   exit
+interface 23
+   disable
+   exit
+interface 24
+   disable
+   exit
+interface 27
+   name "SW-BR4-ACC 1/51"
+   exit
+interface 28
+   name "SW-BR4-ACC 2/51"
+   exit
+snmp-server community "EXAMPLE-ONLY" operator
+snmp-server contact "ced@example.org" location "Filiale 4 - magazzino - quadro Q2"
+port-security 7 learn-mode static address-limit 1 action send-alarm
+port-security 7 mac-address 00005e-0053d8
+spanning-tree
+spanning-tree 1 admin-edge-port
+spanning-tree 2 admin-edge-port
+spanning-tree 3 admin-edge-port
+spanning-tree 4 admin-edge-port
+spanning-tree 5 admin-edge-port
+spanning-tree 6 admin-edge-port
+spanning-tree 7 admin-edge-port
+spanning-tree 8 admin-edge-port
+spanning-tree 9 admin-edge-port
+spanning-tree Trk1 priority 4
+loop-protect 1-24
+vlan 1
+   name "DEFAULT_VLAN"
+   no untagged 1-9,Trk1
+   untagged 10-26
+   no ip address
+   exit
+vlan 10
+   name "UFFICI"
+   untagged 1-4
+   tagged Trk1
+   no ip address
+   exit
+vlan 40
+   name "MAGAZZINO"
+   untagged 5-9
+   tagged Trk1
+   no ip address
+   exit
+vlan 50
+   name "VOCE"
+   tagged 1-4
+   voice
+   no ip address
+   exit
+vlan 99
+   name "GESTIONE"
+   untagged Trk1
+   ip address 10.24.99.3 255.255.255.0
+   exit
+management-vlan 99
+no tftp server
+no autorun
+no dhcp config-file-update
+no dhcp image-file-update

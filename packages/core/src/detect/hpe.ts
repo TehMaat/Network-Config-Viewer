@@ -1,5 +1,5 @@
 // HPE Aruba Networking switches (#64): AOS-CX, ArubaOS-Switch (formerly ProCurve) and Comware.
-// They are recognised, so that they are not taken for Cisco, but not read yet: the readers are
+// They are recognised so that they are not taken for Cisco; Comware has no reader yet: it is
 // in the roadmap (phase 5). Their configurations look like those of Cisco ("interface",
 // "hostname", "!"), so these detectors run before the Cisco ones.
 
@@ -39,7 +39,10 @@ export function detectAosCx(lines: string[]): Detection | null {
  * #WC.16.10.0009"; the host name is between quotes. A stack lists "member 2 type "JL256A"".
  */
 export function detectArubaOsSwitch(lines: string[]): Detection | null {
-  const first = firstNonEmpty(lines);
+  let first = firstNonEmpty(lines);
+  // "show running-config" writes a title before it.
+  if (/^\s*Running configuration:\s*$/.test(lines[first] ?? ''))
+    first = lines.findIndex((l, i) => i > first && l.trim() !== '');
   if (first === -1) return null;
   const header = /^;\s*(\S+)\s+Configuration Editor;\s*Created on release #(\S+)/.exec(
     lines[first]!,
@@ -51,7 +54,6 @@ export function detectArubaOsSwitch(lines: string[]): Detection | null {
     vendor: detected('hpe', rule, first, lines),
     os: detected('arubaos-switch', rule, first, lines),
     version: detected(header[2]!, rule, first, lines),
-    model: detected(header[1]!.toUpperCase(), rule, first, lines),
     syntax: 'indent',
   };
   const host = findLine(lines, /^hostname\s+(?:"([^"]+)"|(\S+))\s*$/);
@@ -59,10 +61,16 @@ export function detectArubaOsSwitch(lines: string[]): Detection | null {
     const name = (host.match[1] ?? host.match[2]!).trim();
     result.hostname = detected(name, 'arubaos.hostname', host.index, lines);
   }
-  const members = findLines(lines, /^\s+member (\d+) type /);
-  if (members.length > 1) {
-    result.stack = detected(members.length, 'arubaos.stacking', members[1]!.index, lines);
-  }
+  // A stack writes its family there, "hpStack_WC": the model is the one of the first member.
+  const members = findLines(lines, /^\s+member (\d+)(?:\s+type\s.*)?$/);
+  const type = findLine(lines, /^\s+(?:member \d+ )?type "?(\w+)"?(?:\s|$)/);
+  if (!/^hpstack/i.test(header[1]!))
+    result.model = detected(header[1]!.toUpperCase(), rule, first, lines);
+  else if (type && members.length > 0)
+    result.model = detected(type.match[1]!.toUpperCase(), 'arubaos.stacking', type.index, lines);
+  // "oobm" lists the members of the stack again.
+  const count = new Set(members.map((m) => m.match[1])).size;
+  if (count > 1) result.stack = detected(count, 'arubaos.stacking', members[1]!.index, lines);
   return result;
 }
 

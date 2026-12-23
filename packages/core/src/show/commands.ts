@@ -10,7 +10,13 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
   { id: 'show inventory', words: [['show', 'inventory']] },
   { id: 'show interfaces status', words: [['show', 'interfaces', 'status']] },
   { id: 'show vlan brief', words: [['show', 'vlan', 'brief']] },
-  { id: 'show vlan', words: [['show', 'vlan']] },
+  {
+    id: 'show vlan',
+    words: [
+      ['show', 'vlan'],
+      ['show', 'vlans'],
+    ],
+  },
   { id: 'show etherchannel summary', words: [['show', 'etherchannel', 'summary']] },
   { id: 'show cdp neighbors detail', words: [['show', 'cdp', 'neighbors', 'detail']] },
   { id: 'show lldp neighbors detail', words: [['show', 'lldp', 'neighbors', 'detail']] },
@@ -52,8 +58,20 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     ],
   },
   // Aruba AOS-CX (#79).
-  { id: 'show system', words: [['show', 'system']] },
-  { id: 'show interface brief', words: [['show', 'interface', 'brief']] },
+  {
+    id: 'show system',
+    words: [
+      ['show', 'system'],
+      ['show', 'system', 'information'],
+    ],
+  },
+  {
+    id: 'show interface brief',
+    words: [
+      ['show', 'interface', 'brief'],
+      ['show', 'interfaces', 'brief'],
+    ],
+  },
   {
     id: 'show vsf',
     words: [
@@ -77,6 +95,15 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
       ['show', 'power-over-ethernet', 'brief'],
       ['show', 'power-over-ethernet'],
     ],
+  },
+  // ArubaOS-Switch (#81).
+  { id: 'show trunks', words: [['show', 'trunks']] },
+  { id: 'show lacp', words: [['show', 'lacp']] },
+  { id: 'show stacking', words: [['show', 'stacking']] },
+  {
+    id: 'show lldp info remote-device',
+    words: [['show', 'lldp', 'info', 'remote-device']],
+    args: true,
   },
   // Cisco ASA (#45, part 1).
   {

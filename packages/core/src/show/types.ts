@@ -42,6 +42,11 @@ export type ShowCommandId =
   | 'show vsx brief'
   | 'show vsx status'
   | 'show power-over-ethernet brief'
+  // ArubaOS-Switch (#81); the commands others have too are told by their header.
+  | 'show trunks'
+  | 'show lacp'
+  | 'show stacking'
+  | 'show lldp info remote-device'
   // Cisco ASA (#45, part 1); "show ip interface brief" of IOS has the same columns.
   | 'show interface ip brief'
   | 'show route'

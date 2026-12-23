@@ -3,6 +3,7 @@ import type { DeviceModel } from '../model/types';
 import type { SyntaxTree } from '../syntax/types';
 import { maskLines } from '../detect/util';
 import { buildAoscxModel } from './aoscx';
+import { buildArubaosModel } from './arubaos';
 import { buildAsaModel } from './asa';
 import { buildCiscoModel } from './cisco';
 import { buildEdgeosModel } from './edgeos';
@@ -16,6 +17,7 @@ import { buildUnifiModel } from './unifi';
 import { buildSophosModel } from './sophos';
 
 export { buildAoscxModel, parseAoscxEntry } from './aoscx';
+export { buildArubaosModel, expandPorts, parseArubaosEntry } from './arubaos';
 export { buildAsaModel } from './asa';
 export {
   assignPolicyParts,
@@ -60,6 +62,7 @@ export const MODEL_OS: readonly OsId[] = [
   'edgeos',
   'unifi',
   'aos-cx',
+  'arubaos-switch',
 ];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
@@ -139,6 +142,8 @@ export function buildModel(
       return buildUnifiModel(input);
     case 'aos-cx':
       return buildAoscxModel(input);
+    case 'arubaos-switch':
+      return buildArubaosModel(input);
     default:
       return null;
   }
@@ -146,7 +151,6 @@ export function buildModel(
 
 /** The SNMP location as every system without a reader writes it (#64). */
 const LOCATION: Partial<Record<OsId, RegExp>> = {
-  'arubaos-switch': /^snmp-server location\s+"?([^"]+?)"?\s*$/,
   comware: /^\s*snmp-agent sys-info location\s+(.+?)\s*$/,
 };
 

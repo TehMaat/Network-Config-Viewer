@@ -4,6 +4,17 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-23
+
+### New
+
+- **ArubaOS-Switch** (#81): the configurations of the Aruba switches from 2530 to 5400R and of the HP ProCurve before them are read, with the same views as the other switches. The VLANs list their ports there: the app shows for every port its own VLANs, and the port leads to the lines that name it. Trunks with their members, `stacking` and VSF stacks, the line cards of a 5400R, addresses, helpers, VRRP and OSPF of the VLANs, ACLs, 802.1X and MAC authentication with their roles, port security, voice VLAN and PoE. Until now these switches were on the map with their name only.
+- **Shows of an ArubaOS-Switch** (#81): `show system`, `show stacking`, `show vsf`, `show interfaces brief`, `show interfaces status`, `show trunks`, `show lacp`, `show vlans`, `show mac-address`, `show arp`, `show ip route`, `show lldp info remote-device`, `show cdp neighbors detail` and `show power-over-ethernet brief` fill the real state of the ports, of the LAGs and of the stack. Aruba 2530 to 3810M and many ProCurve have their front panel in the racks, from the NetBox devicetype-library.
+
+### Fixed
+
+- **Native VLAN of a trunk** (#81): a trunk whose configuration has no native VLAN is not compared as if it were VLAN 1 on the other side.
+
 ## [0.28.0] - 2026-12-23
 
 ### New

@@ -210,7 +210,10 @@
     "arubaos": {
       "header": "first line \"; … Configuration Editor; Created on release #…\"",
       "hostname": "hostname line",
-      "stacking": "stack members in stacking"
+      "stacking": "stack members in stacking or vsf",
+      "show-version": "show version output with the Image stamp line",
+      "show-system": "show system output (Software revision)",
+      "show-command": "show commands only ArubaOS-Switch has (show trunks, show lldp info…)"
     },
     "comware": {
       "version": "version … Release line at the top of the config",

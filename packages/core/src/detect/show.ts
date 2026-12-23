@@ -184,6 +184,12 @@ export function versionOfPrompts(
     }
   });
   // Without them, the commands only AOS-CX has say enough (#79).
+  const aos = info.os
+    ? undefined
+    : prompts.find(
+        (p) => ARUBAOS_COMMAND.test(p.command) || /VSF Domain ID/.test(lines[p.index + 2] ?? ''),
+      );
+  if (aos) info.os = detected<OsId>('arubaos-switch', 'arubaos.show-command', aos.index, lines);
   const cx = info.os ? undefined : prompts.find((p) => AOS_CX_COMMAND.test(p.command));
   if (cx) info.os = detected<OsId>('aos-cx', 'aoscx.show-command', cx.index, lines);
   if (info.os) info.vendor = { value: vendorOf(info.os.value), evidence: info.os.evidence };
@@ -191,6 +197,10 @@ export function versionOfPrompts(
 }
 
 const AOS_CX_COMMAND = /^show\s+(vsx|vsf|lldp\s+neighbor-info|lacp\s+interfaces)\b/i;
+
+/** The commands only ArubaOS-Switch has (#81). */
+const ARUBAOS_COMMAND =
+  /^show\s+(lldp\s+info|trunks|stacking|vlans|interfaces\s+brief)\b|^show\s+mac-address\s*$/i;
 
 function isVersionCommand(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
@@ -201,7 +211,7 @@ function isVersionCommand(prompt: Prompt): boolean {
   if (prompt.vendor === 'ubiquiti') return /^show\s+version\b/.test(cmd);
   if (prompt.vendor === 'hpe') return /^dis(p|pl|pla|play)?\s+ver(s|si|sio|sion)?\b/.test(cmd);
   // "show system" is the AOS-CX command with the model and the serial number (#64).
-  return /^(do\s+)?(show|sh|sho)\s+(ver(s|si|sio|sion)?\b|system\s*$)/.test(cmd);
+  return /^(do\s+)?(show|sh|sho)\s+(ver(s|si|sio|sion)?\b|system(\s+information)?\s*$)/.test(cmd);
 }
 
 interface Signature {
@@ -290,6 +300,36 @@ const SIGNATURES: Signature[] = [
   { re: /^Actor details of all interfaces/, command: 'show lacp interfaces', vendor: 'hpe' },
   { re: /^ISL State\s+:/, command: 'show vsx brief', vendor: 'hpe' },
   { re: /^VSX Operational State/, command: 'show vsx status', vendor: 'hpe' },
+  // ArubaOS-Switch (#81).
+  { re: /^Image stamp:/, command: 'show version', vendor: 'hpe', version: true },
+  {
+    re: /^\s*Status and Counters - General System Information/,
+    command: 'show system',
+    vendor: 'hpe',
+    version: true,
+  },
+  {
+    re: /^\s*Port\s+Type\s+\|\s+Alert\s+Enabled/,
+    command: 'show interfaces brief',
+    vendor: 'hpe',
+  },
+  {
+    re: /^\s*Port\s+Name\s+Status\s+Config-mode/,
+    command: 'show interfaces status',
+    vendor: 'hpe',
+  },
+  { re: /^\s*VLAN ID\s+Name\s+\|\s+Status/, command: 'show vlans', vendor: 'hpe' },
+  {
+    re: /^\s*MAC Address\s+(?:Ports?\s+VLAN|Located on Port)/,
+    command: 'show mac-address',
+    vendor: 'hpe',
+  },
+  { re: /^\s*IP Address\s+MAC Address\s+Type\s+Port/, command: 'show arp', vendor: 'hpe' },
+  {
+    re: /^\s*LLDP Remote Devices? Information/,
+    command: 'show lldp info remote-device',
+    vendor: 'hpe',
+  },
   // Cisco Small Business.
   {
     re: /^Port\s+Type\s+Duplex\s+Speed\s+Neg\s+ctrl\s+State/,
@@ -476,6 +516,27 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
     }
     const host = findLine(lines, /^Hostname\s*:\s*(\S+)/, from, to);
     if (host) set('hostname', detected(host.match[1]!, cxRule, host.index, lines));
+    return info;
+  }
+
+  // ArubaOS-Switch (#81): "show system" ("System Name", "Software revision  : WC.16.10.0009")
+  // and "show version" ("Image stamp:", then the release alone on a line).
+  const aosSystem = findLine(
+    lines,
+    /^\s*Software revision\s+:\s+([A-Z]{1,2}\.\d\d\.\d\d\S*)/,
+    from,
+    to,
+  );
+  const aosStamp = findLine(lines, /^\s*Image stamp:/, from, to);
+  if (aosSystem || aosStamp) {
+    const aosRule = aosSystem ? 'arubaos.show-system' : 'arubaos.show-version';
+    const version =
+      aosSystem ?? findLine(lines, /^\s+([A-Z]{1,2}\.\d\d\.\d\d\S*)\s*$/, aosStamp!.index, to);
+    const anchor = aosSystem ?? aosStamp!;
+    set('os', detected<OsId>('arubaos-switch', aosRule, anchor.index, lines));
+    if (version) set('version', detected(version.match[1]!, aosRule, version.index, lines));
+    const host = findLine(lines, /^\s*System Name\s+:\s+(\S.*?)\s*$/, from, to);
+    if (host) set('hostname', detected(host.match[1]!, aosRule, host.index, lines));
     return info;
   }
 

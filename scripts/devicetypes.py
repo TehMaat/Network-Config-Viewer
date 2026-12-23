@@ -22,7 +22,8 @@ from pathlib import Path
 import yaml
 
 # The series the app reads: FortiGate, FortiWiFi, FortiSwitch; Catalyst, Nexus with its fabric
-# extenders (#77), Cisco Small Business, ASA and the Firepower that run it; Aruba CX (#79).
+# extenders (#77), Cisco Small Business, ASA and the Firepower that run it; Aruba CX (#79)
+# and ArubaOS-Switch (#81).
 SERIES = {
     "Fortinet": [r"FG-", r"FGR-", r"FWF-", r"FS-", r"fortigate-"],
     "Cisco": [
@@ -60,6 +61,12 @@ SERIES = {
         r"Aruba-8[1-4]\d\d",
         r"Aruba-9300",
         r"Aruba-10000",
+        # ArubaOS-Switch, with the ProCurve before it (#81).
+        r"Aruba-2[59]\d\d",
+        r"Aruba-2620",
+        r"Aruba-3810M",
+        r"ProCurve-2[5689]\d\d",
+        r"ProCurve-3500",
     ],
 }
 
@@ -135,6 +142,9 @@ def main() -> None:
             if not ports:
                 continue
             key = str(data.get("part_number") or path.stem).upper()
+            # "JL256ACM" is the JL256A of the TAA list, the same switch.
+            if vendor == "HPE":
+                key = re.sub(r"^(J\w{4}A)CM$", r"\1", key)
             # The part numbers of the ASA in the library are not uniform (ASA5516X-K8, ASA5525):
             # the model is what show version writes, with -X.
             if path.stem.startswith("ASA"):

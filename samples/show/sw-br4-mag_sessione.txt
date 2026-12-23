@@ -1,0 +1,139 @@
+SW-BR4-MAG# show version
+Image stamp:    /ws/swbuildm/rel_ukiah_qaoff/code/build/lvm(swbuildm_rel_ukiah_qaoff_rel_ukiah)
+                Mar 11 2024 09:32:47
+                YC.16.11.0020
+                317
+Boot Image:     Primary
+
+Boot ROM Version:    YC.16.01.0009
+Active Boot ROM:     Primary
+SW-BR4-MAG# show system
+
+ Status and Counters - General System Information
+
+  System Name        : SW-BR4-MAG
+  System Contact     : ced@example.org
+  System Location    : Filiale 4 - magazzino - quadro Q2
+
+  MAC Age Time (sec) : 300
+
+  Time Zone          : 60
+  Daylight Time Rule : Western-Europe
+
+  Software revision  : YC.16.11.0020         Base MAC Addr      : 00005e-0053c3
+  ROM Version        : YC.16.01.0009          Serial Number      : SG00EXMP42
+
+  Up Time            : 63 days            Memory   - Total   : 341,979,648
+  CPU Util (%)       : 9                           Free    : 215,846,912
+
+  IP Mgmt  - Pkts Rx : 5,120,455          Packet   - Total   : 6750
+             Pkts Tx : 1,204,771          Buffers    Free    : 5078
+                                                     Lowest  : 4891
+                                                     Missed  : 0
+SW-BR4-MAG# show interfaces status
+
+  Port    Name       Status Config-mode   Speed    Type       Tagged Untagged
+  ------- ---------- ------ ------------- -------- ---------- ------ --------
+  1       Postazione Up     Auto          1000FDx  100/1000T  50     10
+  2       Postazione Up     Auto          1000FDx  100/1000T  50     10
+  3       Postazione Down   Auto                   100/1000T  50     10
+  4       Postazione Down   Auto                   100/1000T  50     10
+  5       Postazione Up     Auto          1000FDx  100/1000T  No     40
+  6       Postazione Down   Auto                   100/1000T  No     40
+  7       Stampante  Up     Auto          1000FDx  100/1000T  No     40
+  8                  Down   Auto                   100/1000T  No     40
+  9       AP magazzi Up     Auto          1000FDx  100/1000T  No     40
+  10                 Down   Auto                   100/1000T  No     1
+  11                 Down   Auto                   100/1000T  No     1
+  12                 Down   Auto                   100/1000T  No     1
+  13                 Down   Auto                   100/1000T  No     1
+  14                 Down   Auto                   100/1000T  No     1
+  15                 Down   Auto                   100/1000T  No     1
+  16                 Down   Auto                   100/1000T  No     1
+  17                 Down   Auto                   100/1000T  No     1
+  18                 Down   Auto                   100/1000T  No     1
+  19                 Down   Auto                   100/1000T  No     1
+  20                 Down   Auto                   100/1000T  No     1
+  21                 Down   Auto                   100/1000T  No     1
+  22                 Down   Auto                   100/1000T  No     1
+  23                 Down   Auto                   100/1000T  No     1
+  24                 Down   Auto                   100/1000T  No     1
+  25                 Down   Auto                              No     1
+  26                 Down   Auto                              No     1
+  27-Trk1 SW-BR4-ACC Up     Auto          10GigFD  SFP+SR     multi  99
+  28-Trk1 SW-BR4-ACC Up     Auto          10GigFD  SFP+SR     multi  99
+SW-BR4-MAG# show lacp
+
+                                  LACP
+
+          LACP      Trunk     Port                LACP      Admin   Oper
+   Port   Enabled   Group     Status    Partner   Status    Key     Key
+   -----  -------   -------   -------   -------   -------   ------  ------
+   27     Active    Trk1      Up        Yes       Success   0       290
+   28     Active    Trk1      Up        Yes       Success   0       290
+SW-BR4-MAG# show mac-address
+
+ Status and Counters - Port Address Table
+
+  MAC Address   Port                            VLAN
+  ------------- ------------------------------- ----
+  00005e-0053d9 1                               10
+  00005e-0053da 2                               10
+  00005e-0053db 5                               40
+  00005e-0053d8 7                               40
+  00005e-0053dc 9                               40
+  00005e-0053c0 Trk1                            99
+SW-BR4-MAG# show lldp info remote-device detail
+
+ LLDP Remote Device Information Detail
+
+  Local Port   : 27
+  ChassisType  : mac-address         
+  ChassisId    : 00 00 5e 00 53 c0   
+  PortType     : local               
+  PortId       : 1/51
+  SysName      : SW-BR4-ACC
+  System Descr : Aruba JL256A 2930F-48G-PoE+-4SFP+ Switch, revision WC.16.11.0020
+  PortDescr    : 1/51
+  Pvid         : 99                  
+
+  System Capabilities Supported  : bridge, router      
+  System Capabilities Enabled    : bridge              
+
+  Remote Management Address
+     Type    : ipv4
+     Address : 10.24.99.2
+
+------------------------------------------------------------------------------
+  Local Port   : 28
+  ChassisType  : mac-address         
+  ChassisId    : 00 00 5e 00 53 c0   
+  PortType     : local               
+  PortId       : 2/51
+  SysName      : SW-BR4-ACC
+  System Descr : Aruba JL256A 2930F-48G-PoE+-4SFP+ Switch, revision WC.16.11.0020
+  PortDescr    : 2/51
+  Pvid         : 99                  
+
+  System Capabilities Supported  : bridge, router      
+  System Capabilities Enabled    : bridge              
+
+  Remote Management Address
+     Type    : ipv4
+     Address : 10.24.99.2
+
+------------------------------------------------------------------------------
+SW-BR4-MAG# show power-over-ethernet brief
+
+ Status and Counters - Port Power Status
+
+  Available: 370 W  Used: 21 W  Remaining: 349 W 
+
+  PoE    Pwr  Pwr      Pre-std Alloc Alloc  PSE Pwr PD Pwr  PoE Port     PLC PLC 
+  Port   Enab Priority Detect  Cfg   Actual Rsrvd   Draw    Status       Cls Type
+  ------ ---- -------- ------- ----- ------ ------- ------- ------------ --- ----
+  1      Yes  low      off     usage usage  0.0 W   0.0 W   Searching    0   -
+  5      Yes  low      off     usage usage  0.0 W   0.0 W   Searching    0   -
+  7      No   low      off     usage usage  0.0 W   0.0 W   Disabled     0   -
+  9      Yes  critical off     usage usage  9.0 W   8.4 W   Delivering   3   1
+SW-BR4-MAG#

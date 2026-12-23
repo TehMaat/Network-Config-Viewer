@@ -281,8 +281,8 @@ test('imports the example client of the samples, ready to try', async ({ page })
   await page.getByTestId('btn-start-import').click();
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
   await expect(page.getByTestId('client-menu')).toHaveAttribute('data-client', 'Esempio Rete Srl');
-  await expect(saved(page)).toHaveCount(60);
-  await expect(page.getByTestId('device-group')).toHaveCount(29);
+  await expect(saved(page)).toHaveCount(64);
+  await expect(page.getByTestId('device-group')).toHaveCount(31);
   const core = page.locator('[data-testid="device-group"][data-device="SW-HQ-CORE"]');
   await expect(core.locator('[data-role="version"]')).toHaveCount(1);
   await expect(core.locator('[data-role="show"]')).toHaveCount(3);

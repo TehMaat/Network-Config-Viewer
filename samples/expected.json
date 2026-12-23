@@ -641,5 +641,59 @@
       "show power-over-ethernet brief",
       "show lldp neighbor-info"
     ]
+  },
+  "aruba-switch/sw-br4-acc-2930f-arubaos-16.11-vsf.txt": {
+    "kind": "config",
+    "vendor": "hpe",
+    "os": "arubaos-switch",
+    "version": "WC.16.11.0020",
+    "model": "JL256A",
+    "hostname": "SW-BR4-ACC",
+    "stack": 2
+  },
+  "show/sw-br4-acc_sessione.txt": {
+    "kind": "show",
+    "vendor": "hpe",
+    "os": "arubaos-switch",
+    "version": "WC.16.11.0020",
+    "hostname": "SW-BR4-ACC",
+    "commands": [
+      "show version",
+      "show system",
+      "show vsf",
+      "show interfaces brief",
+      "show trunks",
+      "show lacp",
+      "show vlans",
+      "show mac-address",
+      "show arp",
+      "show lldp info remote-device",
+      "show power-over-ethernet brief",
+      "show ip route"
+    ]
+  },
+  "aruba-switch/sw-br4-mag-2540-arubaos-16.11.txt": {
+    "kind": "config",
+    "vendor": "hpe",
+    "os": "arubaos-switch",
+    "version": "YC.16.11.0020",
+    "model": "JL356A",
+    "hostname": "SW-BR4-MAG"
+  },
+  "show/sw-br4-mag_sessione.txt": {
+    "kind": "show",
+    "vendor": "hpe",
+    "os": "arubaos-switch",
+    "version": "YC.16.11.0020",
+    "hostname": "SW-BR4-MAG",
+    "commands": [
+      "show version",
+      "show system",
+      "show interfaces status",
+      "show lacp",
+      "show mac-address",
+      "show lldp info remote-device detail",
+      "show power-over-ethernet brief"
+    ]
   }
 }

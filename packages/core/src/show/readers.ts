@@ -5,6 +5,7 @@ import { junosModel, NEXUS_CHASSIS, nexusModel } from '../detect/show';
 import { isIpv4 } from '../model/ip';
 import { normalizeInterfaceName, normalizeMac } from '../model/names';
 import { aoscxReader } from './aoscx';
+import { arubaosReader } from './arubaos';
 import { readUdapiState } from './udapi';
 import type {
   DeviceState,
@@ -2140,7 +2141,9 @@ export function readOutput(lines: string[], out: ShowOutput, state: DeviceState)
       : out.vendor === 'ubiquiti'
         ? EDGEOS_READERS
         : undefined;
-  const reader = out.id ? (aoscxReader(lines, out) ?? own?.[out.id] ?? READERS[out.id]) : undefined;
+  const reader = out.id
+    ? (arubaosReader(lines, out) ?? aoscxReader(lines, out) ?? own?.[out.id] ?? READERS[out.id])
+    : undefined;
   if (!reader) return false;
   const read = reader({ lines, out, state });
   if (read && out.id) {
