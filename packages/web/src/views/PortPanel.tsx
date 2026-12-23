@@ -72,6 +72,10 @@ export function liveClass(live: PortLive): string | null {
 export function PortPanel({ member, ports, colors, selected, vlanFilter, onSelect }: Props) {
   const { t } = useTranslation();
   const { state } = useDeviceView();
+  // A module of a Nexus chassis or a fabric extender, or a member of a stack (#77).
+  const title = t(member.kind ? `ports.panel.${member.kind}` : 'ports.member', {
+    member: member.member,
+  });
   const lives = new Map(ports.map((p) => [p.name, portLive(p, state)]));
   const front = ports.filter((p) => !p.position!.uplink);
   const uplinks = ports.filter((p) => p.position!.uplink);
@@ -115,7 +119,7 @@ export function PortPanel({ member, ports, colors, selected, vlanFilter, onSelec
   return (
     <Paper withBorder p="xs" data-testid="port-panel" data-member={member.member}>
       <Text size="sm" fw={600} mb={4}>
-        {t('ports.member', { member: member.member })}
+        {title}
         {member.model ? ` · ${member.model}` : ''}
       </Text>
       <div className="ncv-panel-scroll">
@@ -124,7 +128,7 @@ export function PortPanel({ member, ports, colors, selected, vlanFilter, onSelec
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="group"
-          aria-label={t('ports.member', { member: member.member })}
+          aria-label={title}
           className="ncv-panel"
         >
           <defs>

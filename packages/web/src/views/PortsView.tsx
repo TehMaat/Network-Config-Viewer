@@ -413,6 +413,10 @@ function PortDetail({ port }: { port: Interface }) {
     add(t('ports.col.mode'), t(`ports.kind.${port.kind}`));
   }
   if (port.lag) add(t('ports.col.lag'), `${port.lag.group} (${port.lag.mode ?? ''})`);
+  if (port.mclag) add(t('ports.detail.vpc'), port.mclag.id);
+  if (port.trunkRole === 'icl' && !port.mclag)
+    add(t('ports.detail.vpc'), t('ports.detail.peerLink'));
+  if (port.fex !== undefined) add('FEX', port.fex);
   if (port.members) add(t('ports.detail.members'), port.members.join(', '));
   if (port.poe) {
     add(
@@ -462,6 +466,20 @@ function PortDetail({ port }: { port: Interface }) {
         a.secondary
           ? t('ports.detail.secondary', { ip: `${a.ip}/${a.prefix}` })
           : `${a.ip}/${a.prefix}`,
+      )
+      .join(', '),
+  );
+  // The addresses shared with the other switch of a pair, HSRP and VRRP (#77).
+  add(
+    t('ports.detail.virtualIp'),
+    port.virtualIps
+      ?.map((v) =>
+        t('ports.detail.virtualIpValue', {
+          ip: v.ip,
+          protocol: v.protocol.toUpperCase(),
+          group: v.group,
+          priority: v.priority ?? 100,
+        }),
       )
       .join(', '),
   );

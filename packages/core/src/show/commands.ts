@@ -23,7 +23,14 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
       ['show', 'mac', 'address-table', 'dynamic'],
     ],
   },
-  { id: 'show ip arp', words: [['show', 'ip', 'arp']] },
+  // Nexus: "show ip arp vrf all" (#77).
+  {
+    id: 'show ip arp',
+    words: [
+      ['show', 'ip', 'arp'],
+      ['show', 'ip', 'arp', 'vrf', 'all'],
+    ],
+  },
   {
     id: 'show arp',
     // Junos: "show arp no-resolve", without the names.
@@ -33,6 +40,15 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     ],
   },
   { id: 'show power inline', words: [['show', 'power', 'inline']] },
+  // Cisco Nexus (#77).
+  { id: 'show port-channel summary', words: [['show', 'port-channel', 'summary']] },
+  {
+    id: 'show vpc',
+    words: [
+      ['show', 'vpc'],
+      ['show', 'vpc', 'brief'],
+    ],
+  },
   // Cisco ASA (#45, part 1).
   {
     id: 'show interface ip brief',

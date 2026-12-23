@@ -97,7 +97,9 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
       rows: vlanUsage(model).map((u) => [
         u.vlan.id,
         u.vlan.name ?? vlanNameFromState(u.vlan.id, state),
-        u.gateways.map((g) => `${g.ip}/${g.prefix}`).join(' '),
+        [...u.gateways.map((g) => `${g.ip}/${g.prefix}`), ...u.virtual.map((v) => `VIP ${v}`)].join(
+          ' ',
+        ),
         shortList(u.ports.access, Infinity),
         shortList(u.ports.voice, Infinity),
         shortList(u.ports.untagged, Infinity),
@@ -105,6 +107,31 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
       ]),
     },
   ];
+  if (model.pair) {
+    // The LAGs across the two switches of a pair (#77), with what "show vpc" says of them.
+    const lags = state?.pair?.lags;
+    sheets.push({
+      name: t('export.sheet.pair'),
+      columns: [
+        t('pair.col.id'),
+        t('ports.col.port'),
+        t('ports.col.description'),
+        t('ports.detail.members'),
+        t('ports.col.vlan'),
+        ...(lags ? [t('ports.col.live')] : []),
+      ],
+      rows: model.interfaces
+        .filter((i) => i.mclag || i.trunkRole === 'icl')
+        .map((i) => [
+          i.mclag?.id ?? t('ports.detail.peerLink'),
+          shortInterfaceName(i.name),
+          i.description,
+          names(i.members ?? []),
+          vlanText(i, t),
+          ...(lags ? [lags.find((l) => l.id === i.mclag?.id)?.statusText ?? ''] : []),
+        ]),
+    });
+  }
   if (context.acls.length > 0) {
     // The matches of the entries, when "show ip access-lists" is loaded (#44).
     const counted = (state?.aclHits.length ?? 0) > 0;

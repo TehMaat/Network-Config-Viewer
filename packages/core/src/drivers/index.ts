@@ -9,6 +9,7 @@ import { buildFortiosModel } from './fortios';
 import { buildFortiswitchModel } from './fortiswitch';
 import { buildGaiaModel } from './gaia';
 import { buildJunosModel } from './junos';
+import { buildNxosModel } from './nxos';
 import { buildPfsenseModel } from './pfsense';
 import { buildUnifiModel } from './unifi';
 import { buildSophosModel } from './sophos';
@@ -32,6 +33,7 @@ export { buildEdgeosModel, edgeosStatements } from './edgeos';
 export { buildUnifiModel } from './unifi';
 export { parseXml, XmlError, type XmlElement } from './xml';
 export { JsonError, parseJson, type JsonDocument, type JsonValue } from './json';
+export { buildNxosModel } from './nxos';
 export { buildCiscoModel, parseAclEntry, poeCapable, type DriverInput } from './cisco';
 export { DriverContext, findWord, type SymbolKind } from './context';
 export { buildFortiosModel, parsePortRanges, tokenize, type Token } from './fortios';
@@ -46,6 +48,7 @@ export const MODEL_OS: readonly OsId[] = [
   'ios',
   'ios-xe',
   'cisco-sb',
+  'nx-os',
   'asa',
   'gaia',
   'sfos',
@@ -110,6 +113,8 @@ export function buildModel(
     case 'ios-xe':
     case 'cisco-sb':
       return buildCiscoModel(input);
+    case 'nx-os':
+      return buildNxosModel(input);
     case 'fortios':
       return buildFortiosModel(input);
     case 'fortiswitchos':
@@ -139,7 +144,6 @@ const LOCATION: Partial<Record<OsId, RegExp>> = {
   'aos-cx': /^snmp-server system-location\s+(.+?)\s*$/,
   'arubaos-switch': /^snmp-server location\s+"?([^"]+?)"?\s*$/,
   comware: /^\s*snmp-agent sys-info location\s+(.+?)\s*$/,
-  'nx-os': /^snmp-server location\s+(.+?)\s*$/,
 };
 
 /**

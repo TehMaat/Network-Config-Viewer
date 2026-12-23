@@ -11,6 +11,7 @@ import { findInternet, findOspf, findSubnets } from './l3';
 import { LinkSet } from './links';
 import { findManaged, withManagedSwitches } from './managed';
 export { withManagedSwitches } from './managed';
+import { findPairs } from './pairs';
 import { assignSites } from './sites';
 import {
   INTERNET,
@@ -56,6 +57,10 @@ export function correlate(
   for (const link of cables.links) set.add(link);
   for (const e of cables.externals) externals.set(e.id, e);
 
+  // The pairs of switches, after the cables: a peer-link they found gets one more source.
+  const paired = findPairs(devices, set.all());
+  for (const link of paired.links) set.add(link);
+
   const siteNodes = [
     ...devices.map((d) => ({
       key: d.key,
@@ -68,7 +73,11 @@ export function correlate(
   // in one site.
   const { sites, siteOf } = editSites(
     siteNodes,
-    assignSites(siteNodes, [...cables.pairs, ...managed.pairs]),
+    assignSites(siteNodes, [
+      ...cables.pairs,
+      ...managed.pairs,
+      ...paired.pairs.map((p): [string, string] => [p.a, p.b]),
+    ]),
     edits ?? undefined,
   );
 
@@ -118,7 +127,8 @@ export function correlate(
       vendor: m.vendor,
       os: m.os,
       ...(m.version ? { version: m.version } : {}),
-      ...(m.model ? { model: m.model } : {}),
+      // A Nexus says its model only in the shows (#77).
+      ...((m.model ?? d.state?.model) ? { model: m.model ?? d.state?.model } : {}),
       site: siteOf.get(d.key) ?? '',
       ha: m.features.includes('ha'),
       contexts: m.contexts.length > 1 ? m.contexts.map((c) => c.name) : [],
@@ -144,6 +154,7 @@ export function correlate(
   const edited = editLinks(set.all(), [...externals.values()], byKey, siteIdOf, edits ?? undefined);
   const graph = {
     devices: infraDevices,
+    pairs: paired.pairs,
     sites: used,
     externals: edited.externals.sort((x, y) => x.id.localeCompare(y.id)),
     links: edited.links.sort((x, y) => x.id.localeCompare(y.id)),
@@ -153,6 +164,7 @@ export function correlate(
     byKey,
     mismatches: cables.mismatches,
     subnets,
+    alone: paired.alone,
     orphans: edited.orphans,
     unknownPorts: edited.unknownPorts,
   });

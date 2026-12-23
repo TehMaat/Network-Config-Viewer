@@ -95,6 +95,12 @@ export function mergeStates(parts: { file: string; state: DeviceState }[]): Devi
     out.model ??= state.model;
     out.uptime ??= state.uptime;
     out.time ??= state.time;
+    if (!out.pair && state.pair)
+      out.pair = {
+        file,
+        ...state.pair,
+        lags: state.pair.lags.map((l) => ({ file, ...l })),
+      };
     for (const s of state.serials) if (!out.serials.includes(s)) out.serials.push(s);
     const tag = <T extends object>(items: T[]) => items.map((x) => ({ file, ...x }));
     for (const u of tag(state.units)) {

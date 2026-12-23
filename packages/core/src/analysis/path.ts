@@ -232,6 +232,8 @@ class Client {
     readonly infra: Infrastructure,
     deviceOf: PathDeviceOf,
   ) {
+    /** The virtual addresses of HSRP and VRRP (#77): the switch with the highest priority first. */
+    const virtual: { ip: number; priority: number; owner: Owner }[] = [];
     for (const d of infra.devices) {
       // The FortiSwitches managed by a FortiGate do not route: the flow does not stop there.
       if (d.managedBy) continue;
@@ -257,6 +259,16 @@ class Client {
           const list = this.owners.get(ip) ?? [];
           list.push({ device: d.key, context: contextOf(device, iface), interface: iface.name });
           this.owners.set(ip, list);
+        }
+        for (const v of iface.virtualIps ?? []) {
+          const ip = ipToInt(v.ip);
+          if (ip === null) continue;
+          const owner = {
+            device: d.key,
+            context: contextOf(device, iface),
+            interface: iface.name,
+          };
+          virtual.push({ ip, priority: v.priority ?? 100, owner });
         }
       }
       for (const ctx of model.contexts) {
@@ -296,6 +308,8 @@ class Client {
         }
       }
     }
+    for (const v of virtual.sort((x, y) => y.priority - x.priority))
+      this.owners.set(v.ip, [...(this.owners.get(v.ip) ?? []), v.owner]);
     for (const link of infra.links) {
       if (link.kind !== 'internet') continue;
       const list = this.internet.get(link.a.node) ?? [];

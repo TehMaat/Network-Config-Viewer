@@ -225,6 +225,8 @@ export function findOspf(devices: readonly DeviceInfo[]): NewLink[] {
     context: string;
     iface: Interface;
     area?: string;
+    /** Only announced, on a network where the gateway is a virtual address (#77). */
+    announced: boolean;
     src: Interface['src'];
   }
   const groups = new Map<string, OspfMember[]>();
@@ -241,6 +243,7 @@ export function findOspf(devices: readonly DeviceInfo[]): NewLink[] {
             device: d,
             context: ctx.name,
             iface,
+            announced: !!oi.passive && !!iface.virtualIps?.length,
             ...(oi.area ? { area: oi.area } : {}),
             src: oi.src.length > 0 ? oi.src : ospf.src,
           });
@@ -256,6 +259,8 @@ export function findOspf(devices: readonly DeviceInfo[]): NewLink[] {
         const x = members[i]!;
         const y = members[j]!;
         if (x.device.key === y.device.key) continue;
+        // Passive on both switches on purpose: the two are the gateway of the hosts there.
+        if (x.announced && y.announced) continue;
         const end = (m: OspfMember) => ({
           node: m.device.key,
           context: m.context,

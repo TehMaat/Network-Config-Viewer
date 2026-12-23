@@ -112,6 +112,8 @@ export function deviceTypeKeys(model: string): string[] {
     else keys.push(`${b}-K9`);
     // Catalyst 9000 licence suffixes: "C9300-48P-A" is the C9300-48P.
     if (/^C9\d{3}.*-[AE]$/.test(b)) keys.push(b.slice(0, -2));
+    // Nexus 3000: the library writes the speed of the ports too, "N3K-C3172PQ-10GE" (#77).
+    if (/^N3K-/.test(b)) for (const s of ['10GE', '10GT', '1GE', '40GE']) keys.push(`${b}-${s}`);
   }
   return [...new Set(keys)];
 }
@@ -137,11 +139,40 @@ export interface TypedPort {
   interface?: Interface;
 }
 
+const named = new WeakMap<DeviceModel, DeviceModel>();
+
+/**
+ * The model of a device whose configuration does not say the hardware it runs on, with the one
+ * its shows say (#77): a Nexus has it only in "show version" and "show inventory".
+ */
+export function withHardware(model: DeviceModel, hardware: string | undefined): DeviceModel {
+  if (model.model || !hardware) return model;
+  const known = named.get(model);
+  if (known?.model === hardware) return known;
+  const out = {
+    ...model,
+    model: hardware,
+    stack: model.stack.map((s) => (s.member === 1 && !s.kind ? { ...s, model: hardware } : s)),
+  };
+  named.set(model, out);
+  return out;
+}
+
+/**
+ * The member of the front a port is on: the modules of a chassis are on its only front, and a
+ * fabric extender is another device, not on it (#77).
+ */
+export function frontMember(model: DeviceModel, port: Interface): number | undefined {
+  const at = port.position?.member ?? 1;
+  const kind = model.stack.find((s) => s.member === at)?.kind;
+  return kind === 'fex' ? undefined : kind === 'module' ? 1 : at;
+}
+
 /** The physical ports of the configuration on a member of the device. */
 function configPorts(model: DeviceModel, member: number): Interface[] {
   const physical = model.interfaces.filter((i) => i.kind === 'physical' || i.kind === 'management');
   if (physical.some((i) => i.position)) {
-    return physical.filter((i) => (i.position?.member ?? 1) === member || !i.position);
+    return physical.filter((i) => !i.position || frontMember(model, i) === member);
   }
   return physical;
 }

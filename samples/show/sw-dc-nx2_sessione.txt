@@ -1,0 +1,317 @@
+SW-DC-NX2# show version
+Cisco Nexus Operating System (NX-OS) Software
+TAC support: http://www.cisco.com/tac
+Copyright (C) 2002-2023, Cisco and/or its affiliates.
+All rights reserved.
+
+Software
+  BIOS: version 05.50
+  NXOS: version 10.3(4a) [Maintenance Release]
+  BIOS compile time:  02/21/2023
+  NXOS image file is: bootflash:///nxos64-cs.10.3.4a.M.bin
+
+Hardware
+  cisco Nexus9000 C93180YC-FX Chassis 
+  Intel(R) Xeon(R) CPU D-1528 @ 1.90GHz with 24571632 kB of memory.
+  Processor Board ID FDO00EXMPL2
+  Device name: SW-DC-NX2
+  bootflash:  115805708 kB
+
+Kernel uptime is 128 day(s), 4 hour(s), 12 minute(s), 8 second(s)
+
+Last reset 
+  Reason: Unknown
+  System version: 10.2(5)
+  Service: 
+
+plugin
+  Core Plugin, Ethernet Plugin
+
+SW-DC-NX2# show inventory
+NAME: "Chassis",  DESCR: "Nexus9000 C93180YC-FX Chassis"         
+PID: N9K-C93180YC-FX     ,  VID: V04 ,  SN: FDO00EXMPL2          
+
+NAME: "Slot 1",  DESCR: "48x10/25G/32G + 6x40/100G Ethernet/FC Module"
+PID: N9K-C93180YC-FX     ,  VID: V04 ,  SN: FDO00EXMPL2          
+
+NAME: "Power Supply 1",  DESCR: "Nexus9000 C93180YC-FX Chassis Power Supply"
+PID: NXA-PAC-500W-PE     ,  VID: V01 ,  SN: LIT00EXMPL2          
+
+SW-DC-NX2# show vpc
+Legend:
+                (*) - local vPC is down, forwarding via vPC peer-link
+
+vPC domain id                     : 40  
+Peer status                       : peer adjacency formed ok      
+vPC keep-alive status             : peer is alive                 
+Configuration consistency status  : success 
+Per-vlan consistency status       : success                       
+Type-2 consistency status         : failed 
+Type-2 inconsistency reason       : SVI type-2 configuration incompatible
+vPC role                          : secondary                     
+Number of vPCs configured         : 3   
+Peer Gateway                      : Enabled
+Dual-active excluded VLANs        : -
+Graceful Consistency Check        : Enabled
+Auto-recovery status              : Enabled, timer is off.(timeout = 240s)
+Delay-restore status              : Timer is off.(timeout = 150s)
+Delay-restore SVI status          : Timer is off.(timeout = 10s)
+Operational Layer3 Peer-router    : Disabled
+
+vPC Peer-link status
+---------------------------------------------------------------------
+id    Port   Status Active vlans    
+--    ----   ------ -------------------------------------------------
+1     Po1    up     1,100,110,200,210,220,230,3900                                                 
+         
+vPC status
+----------------------------------------------------------------------------
+Id    Port          Status Consistency Reason                Active vlans
+--    ------------  ------ ----------- ------                ---------------
+10    Po10          up     success     success               200,210,220        
+                                                                                         
+11    Po11          up     success     success               200,210            
+                                                                                         
+20    Po20          up     success     success               100,110            
+                                                                                         
+
+SW-DC-NX2# show interface status
+--------------------------------------------------------------------------------
+Port          Name               Status    Vlan      Duplex  Speed   Type
+--------------------------------------------------------------------------------
+mgmt0         --                 connected routed    full    1000    --         
+Eth1/1        HV-DC-03 vmnic3    connected trunk     full    25G     25Gbase-SR 
+Eth1/2        HV-DC-04 vmnic3    connected trunk     full    25G     25Gbase-SR 
+Eth1/3        --                 disabled  1         auto    auto    --         
+Eth1/4        --                 disabled  1         auto    auto    --         
+Eth1/5        SRV-BKP-03         connected 230       full    10G     10Gbase-SR 
+Eth1/6        SRV-BKP-04         xcvrAbsen 230       auto    auto    --         
+Eth1/7        --                 disabled  1         auto    auto    --         
+Eth1/8        --                 disabled  1         auto    auto    --         
+Eth1/9        --                 disabled  1         auto    auto    --         
+Eth1/10       --                 disabled  1         auto    auto    --         
+Eth1/11       --                 disabled  1         auto    auto    --         
+Eth1/12       --                 disabled  1         auto    auto    --         
+Eth1/13       --                 disabled  1         auto    auto    --         
+Eth1/14       --                 disabled  1         auto    auto    --         
+Eth1/15       --                 disabled  1         auto    auto    --         
+Eth1/16       --                 disabled  1         auto    auto    --         
+Eth1/17       --                 disabled  1         auto    auto    --         
+Eth1/18       --                 disabled  1         auto    auto    --         
+Eth1/19       --                 disabled  1         auto    auto    --         
+Eth1/20       --                 disabled  1         auto    auto    --         
+Eth1/21       --                 disabled  1         auto    auto    --         
+Eth1/22       --                 disabled  1         auto    auto    --         
+Eth1/23       --                 disabled  1         auto    auto    --         
+Eth1/24       --                 disabled  1         auto    auto    --         
+Eth1/25       --                 disabled  1         auto    auto    --         
+Eth1/26       --                 disabled  1         auto    auto    --         
+Eth1/27       --                 disabled  1         auto    auto    --         
+Eth1/28       --                 disabled  1         auto    auto    --         
+Eth1/29       --                 disabled  1         auto    auto    --         
+Eth1/30       --                 disabled  1         auto    auto    --         
+Eth1/31       --                 disabled  1         auto    auto    --         
+Eth1/32       --                 disabled  1         auto    auto    --         
+Eth1/33       --                 disabled  1         auto    auto    --         
+Eth1/34       --                 disabled  1         auto    auto    --         
+Eth1/35       --                 disabled  1         auto    auto    --         
+Eth1/36       --                 disabled  1         auto    auto    --         
+Eth1/37       --                 disabled  1         auto    auto    --         
+Eth1/38       --                 disabled  1         auto    auto    --         
+Eth1/39       --                 disabled  1         auto    auto    --         
+Eth1/40       --                 disabled  1         auto    auto    --         
+Eth1/41       --                 disabled  1         auto    auto    --         
+Eth1/42       --                 disabled  1         auto    auto    --         
+Eth1/43       --                 disabled  1         auto    auto    --         
+Eth1/44       --                 disabled  1         auto    auto    --         
+Eth1/45       --                 disabled  1         auto    auto    --         
+Eth1/46       --                 disabled  1         auto    auto    --         
+Eth1/47       --                 disabled  1         auto    auto    --         
+Eth1/48       SW-DC-CX 2/1/50    connected trunk     full    10G     10Gbase-SR 
+Eth1/49       --                 disabled  1         auto    auto    --         
+Eth1/50       --                 disabled  1         auto    auto    --         
+Eth1/51       --                 disabled  1         auto    auto    --         
+Eth1/52       --                 disabled  1         auto    auto    --         
+Eth1/53       SW-DC-NX1 Eth1/53  connected trunk     full    100G    QSFP-100G-CR4
+Eth1/54       SW-DC-NX1 Eth1/54  connected trunk     full    100G    QSFP-100G-CR4
+Po1           Peer-link verso SW connected trunk     full    a-100G  --         
+Po10          HV-DC-03           connected trunk     full    a-25G   --         
+Po11          HV-DC-04           connected trunk     full    a-25G   --         
+Po20          SW-DC-CX lag 20    connected trunk     full    a-10G   --         
+Lo0           Router ID          connected routed    auto    auto    --         
+Vlan1         --                 down      routed    auto    auto    --         
+Vlan100       Server             connected routed    auto    auto    --         
+Vlan200       Hypervisor         connected routed    auto    auto    --         
+Vlan220       VM di produzione   connected routed    auto    auto    --         
+Vlan230       Rete dei backup    connected routed    auto    auto    --         
+Vlan3900      OSPF tra i due Nex connected routed    auto    auto    --         
+
+SW-DC-NX2# show port-channel summary
+Flags:  D - Down        P - Up in port-channel (members)
+        I - Individual  H - Hot-standby (LACP only)
+        s - Suspended   r - Module-removed
+        b - BFD Session Wait
+        S - Switched    R - Routed
+        U - Up (port-channel)
+        p - Up in delay-lacp mode (member)
+        M - Not in use. Min-links not met
+--------------------------------------------------------------------------------
+Group Port-       Type     Protocol  Member Ports
+      Channel
+--------------------------------------------------------------------------------
+1     Po1(SU)     Eth      LACP      Eth1/53(P)   Eth1/54(P)   
+10    Po10(SU)    Eth      LACP      Eth1/1(P)    
+11    Po11(SU)    Eth      LACP      Eth1/2(P)    
+20    Po20(SU)    Eth      LACP      Eth1/48(P)   
+
+SW-DC-NX2# show mac address-table
+Legend: 
+        * - primary entry, G - Gateway MAC, (R) - Routed MAC, O - Overlay MAC
+        age - seconds since last seen,+ - primary entry using vPC Peer-Link,
+        (T) - True, (F) - False, C - ControlPlane MAC, ~ - vsan,
+        (NA)- Not Applicable A - ESI Active Path, S - ESI Standby Path
+   VLAN     MAC Address      Type      age     Secure NTFY Ports
+---------+-----------------+--------+---------+------+----+------------------
+*   200     0000.5e00.53c0   dynamic  0          F      F    Po10
+*   210     0000.5e00.53c1   dynamic  0          F      F    Po10
+*   220     0000.5e00.5321   dynamic  0          F      F    Po10
+*   220     0000.5e00.5322   dynamic  0          F      F    Po10
+*   200     0000.5e00.53c2   dynamic  0          F      F    Po11
+*   210     0000.5e00.53c3   dynamic  0          F      F    Po11
+*   230     0000.5e00.53c6   dynamic  0          F      F    Eth1/5
++   230     0000.5e00.53c5   dynamic  0          F      F    vPC Peer-Link
++   230     0000.5e00.53c4   dynamic  0          F      F    vPC Peer-Link
+*   100     0000.5e00.53d0   dynamic  0          F      F    Po20
+*   100     0000.5e00.53f0   dynamic  0          F      F    Po20
+*   110     0000.5e00.53e0   dynamic  0          F      F    Po20
+G     -     0000.5e00.53b2   static   -         F      F    sup-eth1(R)
+G   100     0000.5e00.53b2   static   -         F      F    sup-eth1(R)
+G   200     0000.5e00.53b2   static   -         F      F    sup-eth1(R)
+G   220     0000.5e00.53b2   static   -         F      F    sup-eth1(R)
+
+SW-DC-NX2# show ip arp vrf all
+Flags: * - Adjacencies learnt on non-active FHRP router
+       + - Adjacencies synced via CFSoE
+       # - Adjacencies Throttled for Glean
+       CP - Added via L2RIB, Control plane Adjacencies
+       PS - Added via L2RIB, Peer Sync
+       RO - Re-Originated Peer Sync Entry
+       D - Static Adjacencies attached to down interface
+
+IP ARP Table for all contexts
+Total number of entries: 6
+Address         Age       MAC Address     Interface       Flags
+10.40.99.11     00:03:11  0000.5e00.53b1  mgmt0                    
+10.40.100.1     00:08:40  0000.5e00.53f0  Vlan100         *        
+10.40.200.23    00:12:05  0000.5e00.53c0  Vlan200                  
+10.40.220.21    00:01:44  0000.5e00.5321  Vlan220                  
+10.40.220.22    00:05:29  0000.5e00.5322  Vlan220                  
+10.40.230.21    00:02:18  0000.5e00.53c5  Vlan230                  
+
+SW-DC-NX2# show cdp neighbors detail
+Capability Codes: R - Router, T - Trans-Bridge, B - Source-Route-Bridge
+                  S - Switch, H - Host, I - IGMP, r - Repeater,
+                  V - VoIP-Phone, D - Remotely-Managed-Device,
+                  s - Supports-STP-Dispute
+
+----------------------------------------
+Device ID:SW-DC-NX1(FDO00EXMPL1)
+System Name: SW-DC-NX1
+
+Interface address(es):
+    IPv4 Address: 10.40.99.11
+Platform: N9K-C93180YC-FX, Capabilities: Router Switch IGMP Filtering Supports-STP-Dispute
+
+Interface: Ethernet1/53, Port ID (outgoing port): Ethernet1/53
+Holdtime: 140 sec
+
+Version:
+Cisco Nexus Operating System (NX-OS) Software, Version 10.3(4a)
+
+Advertisement Version: 2
+Native VLAN: 1
+Duplex: full
+
+----------------------------------------
+Device ID:SW-DC-NX1(FDO00EXMPL1)
+System Name: SW-DC-NX1
+
+Interface address(es):
+    IPv4 Address: 10.40.99.11
+Platform: N9K-C93180YC-FX, Capabilities: Router Switch IGMP Filtering Supports-STP-Dispute
+
+Interface: Ethernet1/54, Port ID (outgoing port): Ethernet1/54
+Holdtime: 140 sec
+
+Version:
+Cisco Nexus Operating System (NX-OS) Software, Version 10.3(4a)
+
+Advertisement Version: 2
+Native VLAN: 1
+Duplex: full
+
+SW-DC-NX2# show lldp neighbors detail
+Capability codes:
+  (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+  (W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other
+Device ID            Local Intf      Hold-time  Capability  Port ID  
+
+Chassis id: 0000.5e00.53c0
+Port id: vmnic3
+Local Port id: Eth1/1
+Port Description: vmnic3
+System Name: HV-DC-03
+System Description: Hypervisor host
+Time remaining: 112 seconds
+System Capabilities: S
+Enabled Capabilities: S
+Management Address: not advertised
+Management Address IPV6: not advertised
+Vlan ID: 1
+
+
+Chassis id: 0000.5e00.53d0
+Port id: 2/1/50
+Local Port id: Eth1/48
+Port Description: 2/1/50
+System Name: SW-DC-CX
+System Description: Aruba JL727B ML.10.16.1040
+Time remaining: 112 seconds
+System Capabilities: B, R
+Enabled Capabilities: B, R
+Management Address: 10.40.100.3
+Management Address IPV6: not advertised
+Vlan ID: 1
+
+
+Chassis id: 0000.5e00.53b1
+Port id: Ethernet1/53
+Local Port id: Eth1/53
+Port Description: Ethernet1/53
+System Name: SW-DC-NX1
+System Description: Cisco Nexus Operating System (NX-OS) Software 10.3(4a)
+Time remaining: 112 seconds
+System Capabilities: B, R
+Enabled Capabilities: B, R
+Management Address: 10.40.99.11
+Management Address IPV6: not advertised
+Vlan ID: 1
+
+
+Chassis id: 0000.5e00.53b1
+Port id: Ethernet1/54
+Local Port id: Eth1/54
+Port Description: Ethernet1/54
+System Name: SW-DC-NX1
+System Description: Cisco Nexus Operating System (NX-OS) Software 10.3(4a)
+Time remaining: 112 seconds
+System Capabilities: B, R
+Enabled Capabilities: B, R
+Management Address: 10.40.99.11
+Management Address IPV6: not advertised
+Vlan ID: 1
+
+
+Total entries displayed: 4
+
+SW-DC-NX2#

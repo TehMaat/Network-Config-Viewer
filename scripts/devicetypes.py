@@ -21,8 +21,8 @@ from pathlib import Path
 
 import yaml
 
-# The series the app reads: FortiGate, FortiWiFi, FortiSwitch; Catalyst, Cisco Small Business,
-# ASA and the Firepower that run it.
+# The series the app reads: FortiGate, FortiWiFi, FortiSwitch; Catalyst, Nexus with its fabric
+# extenders (#77), Cisco Small Business, ASA and the Firepower that run it.
 SERIES = {
     "Fortinet": [r"FG-", r"FGR-", r"FWF-", r"FS-", r"fortigate-"],
     "Cisco": [
@@ -30,6 +30,12 @@ SERIES = {
         r"C9300",
         r"WS-C2960X",
         r"WS-C3850",
+        r"N2K-",
+        r"N3K-",
+        r"N5K-",
+        r"N7K-",
+        r"N77-",
+        r"N9K-",
         r"C1200-",
         r"C1300-",
         r"SG350",

@@ -746,13 +746,14 @@ export default function MapView({
       peers: [],
       infra,
       gatewaysOf: () => [],
+      modelOf,
       openMap: (f: MapFocus) => {
         if (f.kind === 'path') setTrace(f);
         else setSelection(f);
         if (!site) setChoice((c) => revealSites(infra, c, focusNodes(infra, f)));
       },
     }),
-    [onOpenFile, exportName, infra, site, setChoice],
+    [onOpenFile, exportName, infra, site, setChoice, modelOf],
   );
   const top = useRef<HTMLDivElement>(null);
   const selectLink = (id: string, scroll = false) => {

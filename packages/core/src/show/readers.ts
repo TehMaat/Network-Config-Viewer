@@ -1,7 +1,7 @@
 // One reader for every command and format. Readers are tolerant: a line they do not
 // recognise is skipped, never guessed. Values keep the lines of the show they come from.
 
-import { junosModel } from '../detect/show';
+import { junosModel, NEXUS_CHASSIS, nexusModel } from '../detect/show';
 import { isIpv4 } from '../model/ip';
 import { normalizeInterfaceName, normalizeMac } from '../model/names';
 import { readUdapiState } from './udapi';
@@ -9,6 +9,7 @@ import type {
   DeviceState,
   MacType,
   Neighbor,
+  PairState,
   PoeState,
   PortStatus,
   ShowCommandId,
@@ -73,7 +74,23 @@ const ciscoVersion: ReadFn = (r) => {
       }
       inTable = false;
     }
-    if ((m = /^(\S+) uptime is (.+)$/.exec(line))) {
+    if ((m = /^Kernel uptime is (.+)$/.exec(line))) {
+      // Nexus (#77): the name of the switch is on its own line, "Device name: SW-DC-NX1".
+      r.state.uptime ??= m[1]!.trim();
+      read = true;
+    } else if ((m = /^\s+(?:NXOS|system):\s+version\s+(\S+)/.exec(line))) {
+      r.state.version ??= m[1]!;
+      read = true;
+    } else if ((m = /^\s+Device name:\s+(\S+)/.exec(line))) {
+      r.state.hostname ??= m[1]!;
+      read = true;
+    } else if ((m = NEXUS_CHASSIS.exec(line))) {
+      r.state.model ??= nexusModel(m[1]!, m[2]);
+      read = true;
+    } else if ((m = /^\s+Processor Board ID\s+(\S+)/.exec(line))) {
+      if (!r.state.serials.includes(m[1]!)) r.state.serials.push(m[1]!);
+      read = true;
+    } else if ((m = /^(\S+) uptime is (.+)$/.exec(line))) {
       r.state.hostname ??= m[1]!;
       r.state.uptime ??= m[2]!.trim();
       read = true;
@@ -134,7 +151,17 @@ const ciscoInventory: ReadFn = (r) => {
     if (!name) continue;
     const pidLine = r.lines[i + 1] ?? '';
     const pid = /PID:\s*([^,\s]+)/.exec(pidLine);
-    const sn = /SN:\s*([^,\s]+)/.exec(pidLine);
+    // Nexus writes the serial number on a third line in some versions (#77).
+    const sn =
+      /SN:\s*([^,\s]+)/.exec(pidLine) ??
+      (/^NAME:/.test(r.lines[i + 2] ?? '') ? null : /^\s*SN:\s*(\S+)/.exec(r.lines[i + 2] ?? ''));
+    if (/^Chassis$/i.test(name[1]!.trim()) && /^N\d/.test(pid?.[1] ?? '')) {
+      // The part number of a Nexus is whole here, and shorter in "show version".
+      r.state.model = pid![1]!;
+      if (sn && !r.state.serials.includes(sn[1]!)) r.state.serials.push(sn[1]!);
+      read = true;
+      continue;
+    }
     const member = /^(?:Switch\s+)?(\d+)$/.exec(name[1]!.trim());
     if (member && pid) {
       const u = unit(r.state, Number(member[1]));
@@ -148,13 +175,34 @@ const ciscoInventory: ReadFn = (r) => {
   return read;
 };
 
+/** The states a Nexus writes in nine characters (#77). */
+const NXOS_STATUS: Record<string, PortStatus> = {
+  notconnec: 'notconnect',
+  errDisabl: 'err-disabled',
+  'err-disab': 'err-disabled',
+  suspended: 'suspended',
+  suspndByV: 'suspended',
+  suspnd: 'suspended',
+  sfpAbsent: 'notconnect',
+  xcvrAbsen: 'notconnect',
+  xcvrInval: 'other',
+  noOperMem: 'down',
+  channelDo: 'down',
+  linkFlapE: 'err-disabled',
+  bpduGuard: 'err-disabled',
+  parentDow: 'down',
+  down: 'down',
+};
+
 const IOS_STATUS =
-  /^(\S+)\s+(.*?)\s*\b(connected|notconnect|disabled|err-disabled|inactive|monitoring|suspended|sfpAbsent|xcvrAbsen|noOperMem|faulty)\s+(\S+)\s+(\S+)\s+(\S+)\s*(.*)$/;
+  /^(\S+)\s+(.*?)\s*\b(connected|notconnect|notconnec|disabled|err-disabled|err-disab|errDisabl|inactive|monitoring|suspended|suspndByV|suspnd|sfpAbsent|xcvrAbsen|xcvrInval|noOperMem|channelDo|linkFlapE|bpduGuard|parentDow|faulty|down)\s+(\S+)\s+(\S+)\s+(\S+)\s*(.*)$/;
 
 const ciscoInterfacesStatus: ReadFn = (r) => {
   const [a, b] = range(r);
   let read = false;
   const sb = r.lines.slice(a, b + 1).some((l) => /^Port\s+Type\s+Duplex\s+Speed\s+Neg/.test(l));
+  // A Nexus writes "--" for what is not there, and lines around the header (#77).
+  const nxos = r.lines.slice(a, b + 1).some((l) => /^(?:-{60,}|mgmt0\s|Eth\d)/.test(l));
   for (let i = a; i <= b; i++) {
     const line = r.lines[i]!;
     if (sb) {
@@ -193,19 +241,24 @@ const ciscoInterfacesStatus: ReadFn = (r) => {
     ];
     r.state.ports.push({
       name: iface(m[1]!),
-      status: (known as string[]).includes(text) ? (text as PortStatus) : 'other',
+      status: (known as string[]).includes(text)
+        ? (text as PortStatus)
+        : ((nxos ? NXOS_STATUS[text] : undefined) ?? 'other'),
       statusText: text,
       vlan: m[4]!,
       duplex: m[5]!,
       speed: m[6]!,
-      ...(m[7]!.trim() ? { type: m[7]!.trim() } : {}),
-      ...(m[2]!.trim() ? { description: m[2]!.trim() } : {}),
+      ...(written(m[7]!) ? { type: m[7]!.trim() } : {}),
+      ...(written(m[2]!) ? { description: m[2]!.trim() } : {}),
       src: at(i),
     });
     read = true;
   }
   return read;
 };
+
+/** A value of a table, not the "--" of a Nexus where there is none. */
+const written = (text: string) => text.trim() !== '' && text.trim() !== '--';
 
 const ciscoVlanBrief: ReadFn = (r) => {
   const [a, b] = range(r);
@@ -265,13 +318,14 @@ const ciscoEtherchannel: ReadFn = (r) => {
   const member = /([A-Za-z]+[\d/]+)\(([A-Za-z]+)\)/g;
   for (let i = a; i <= b; i++) {
     const line = r.lines[i]!;
-    const m = /^(\d+)\s+(Po\d+)\(([A-Za-z]+)\)\s+(\S+)?\s*(.*)$/.exec(line);
+    // Nexus: "10    Po10(SU)    Eth      LACP      Eth1/1(P)", with the type before (#77).
+    const m = /^(\d+)\s+(Po\d+)\(([A-Za-z]+)\)\s+(?:Eth\s+)?(\S+)?\s*(.*)$/.exec(line);
     if (m) {
       current = {
         group: Number(m[1]),
         name: iface(m[2]!),
         flags: m[3]!,
-        ...(m[4] && m[4] !== '-' ? { protocol: m[4] } : {}),
+        ...(m[4] && !/^(-|NONE)$/.test(m[4]) ? { protocol: m[4] } : {}),
         members: [...(m[5] ?? '').matchAll(member)].map((x) => ({
           name: iface(x[1]!),
           flags: x[2]!,
@@ -304,7 +358,7 @@ const ciscoCdp: ReadFn = (r) => {
       .map((l) => /^Interface:\s*([^,]+),\s*Port ID \(outgoing port\):\s*(.+)$/.exec(l))
       .find(Boolean);
     if (device && intf) {
-      const ip = block.map((l) => /^\s*IP(?:v4)? address:\s*(\S+)/.exec(l)).find(Boolean)?.[1];
+      const ip = block.map((l) => /^\s*IP(?:v4)? address:\s*(\S+)/i.exec(l)).find(Boolean)?.[1];
       const platform = block
         .map((l) => /^Platform:\s*([^,]+)/.exec(l))
         .find(Boolean)?.[1]
@@ -344,12 +398,18 @@ const ciscoLldpDetail: ReadFn = (r) => {
         .map((l) => re.exec(l))
         .find(Boolean)?.[1]
         ?.trim();
-    const local = get(/^Local Intf:\s*(\S+)/);
+    const local = get(/^Local Intf:\s*(\S+)/) ?? get(/^Local Port id:\s*(\S+)/);
     const device = get(/^System Name:\s*(.+)$/) ?? get(/^Chassis id:\s*(\S+)/);
     if (local && device) {
       const descIndex = block.findIndex((l) => /^System Description:/.test(l));
-      const description = descIndex >= 0 ? block[descIndex + 1]?.trim() : undefined;
-      const ip = get(/^\s+IP:\s*(\S+)/);
+      // Nexus: the description on the same line, the address in "Management Address" (#77).
+      const description =
+        descIndex >= 0
+          ? /^System Description:\s*(\S.*)$/.exec(block[descIndex]!)?.[1]?.trim() ||
+            block[descIndex + 1]?.trim()
+          : undefined;
+      const ip =
+        get(/^\s+IP:\s*(\S+)/) ?? get(/^(?:IPv4 )?Management Address:\s*(\d+\.\d+\.\d+\.\d+)/);
       const port = get(/^Port id:\s*(\S+)/);
       const caps = get(/^Enabled Capabilities:\s*(.+)$/);
       r.state.neighbors.push({
@@ -366,8 +426,11 @@ const ciscoLldpDetail: ReadFn = (r) => {
     }
     start = -1;
   };
+  // Nexus: the neighbour begins with its chassis, and "Local Port id" follows (#77).
+  const nxos = r.lines.slice(a, b + 1).some((l) => /^Local Port id:/.test(l));
+  const first = nxos ? /^Chassis id:/ : /^Local Intf:/;
   for (let i = a; i <= b; i++) {
-    if (/^Local Intf:/.test(r.lines[i]!)) {
+    if (first.test(r.lines[i]!)) {
       flush(i);
       start = i;
     } else if (/^Total entries displayed/.test(r.lines[i]!)) {
@@ -398,11 +461,34 @@ const sbLldp: ReadFn = (r) => {
   return read;
 };
 
+/**
+ * Nexus (#77): "*  100     0000.5e00.5301   dynamic  0         F      F    Po10". The addresses
+ * the other switch of a vPC pair learned are on the peer-link, "vPC Peer-Link" or its port.
+ */
+const NXOS_MAC =
+  /^\s*[*+GC~(][\w)*+~]*\s+(\d+|-)\s+([0-9a-fA-F]{4}\.[0-9a-fA-F]{4}\.[0-9a-fA-F]{4})\s+(\S+)\s+(\S+)\s+[TF]\s+[TF]\s+(\S.*?)\s*$/;
+
 const ciscoMacTable: ReadFn = (r) => {
   const [a, b] = range(r);
   let read = false;
   for (let i = a; i <= b; i++) {
     const line = r.lines[i]!;
+    const nx = NXOS_MAC.exec(line);
+    if (nx) {
+      const mac = normalizeMac(nx[2]!);
+      // Its own addresses are on "sup-eth1(R)" or without a VLAN.
+      if (mac && nx[1] !== '-' && /^(?:Eth|Po|Ethernet|port-channel)\d/i.test(nx[5]!)) {
+        r.state.macs.push({
+          mac,
+          vlan: Number(nx[1]),
+          type: nx[3] === 'dynamic' || nx[3] === 'static' || nx[3] === 'secure' ? nx[3] : 'other',
+          port: iface(nx[5]!),
+          src: at(i),
+        });
+      }
+      read = true;
+      continue;
+    }
     // IOS:  "  10    0000.5e00.5301    DYNAMIC     Gi1/0/30"
     // SB:   "     10        00:00:5e:00:53:20    gi1/0/5    dynamic"
     let m =
@@ -452,6 +538,22 @@ const ciscoArp: ReadFn = (r) => {
         ip: m[1]!,
         ...(mac ? { mac } : {}),
         age: m[2]!,
+        interface: iface(m[4]!),
+        src: at(i),
+      });
+      read = true;
+      continue;
+    }
+    // Nexus: "10.40.200.21    00:12:05  0000.5e00.5321  Vlan200" (#77).
+    m =
+      /^(\d+\.\d+\.\d+\.\d+)\s+(\S+)\s+([0-9a-fA-F]{4}\.[0-9a-fA-F]{4}\.[0-9a-fA-F]{4})\s+([A-Za-z]\S*)/.exec(
+        line,
+      );
+    if (m) {
+      r.state.arp.push({
+        ip: m[1]!,
+        mac: normalizeMac(m[3]!)!,
+        ...(m[2] !== '-' ? { age: m[2]! } : {}),
         interface: iface(m[4]!),
         src: at(i),
       });
@@ -516,6 +618,58 @@ const ciscoPower: ReadFn = (r) => {
       read = true;
     }
   }
+  return read;
+};
+
+/** "show vpc" of a Nexus (#77): the pair, its peer-link and every vPC. */
+const nexusVpc: ReadFn = (r) => {
+  const [a, b] = range(r);
+  const pair: PairState = { kind: 'vpc', lags: [], src: span(a, b) };
+  let read = false;
+  let table: 'peer-link' | 'lags' | undefined;
+  for (let i = a; i <= b; i++) {
+    const line = r.lines[i]!;
+    let m: RegExpExecArray | null;
+    if ((m = /^(\S.*?)\s+:\s*(.*?)\s*$/.exec(line))) {
+      const [, label, value] = m as unknown as [string, string, string];
+      if (label === 'vPC domain id') pair.domain = value;
+      else if (label === 'vPC role') pair.role = value;
+      else if (label === 'Peer status') {
+        pair.peerText = value;
+        pair.peerUp = /formed ok|alive/i.test(value) && !/not/i.test(value);
+      } else if (label === 'vPC keep-alive status') {
+        pair.keepaliveText = value;
+        pair.keepaliveUp = /peer is alive/i.test(value);
+      } else if (label === 'Configuration consistency status') {
+        pair.consistencyText = value;
+        pair.consistent = /^success/i.test(value);
+      } else continue;
+      read = true;
+    } else if (/^vPC Peer-link status/i.test(line)) table = 'peer-link';
+    else if (/^vPC status/i.test(line)) table = 'lags';
+    else if (table === 'peer-link' && (m = /^\d+\s+(Po\d+)\s+(\S+)/.exec(line)))
+      pair.peerLink = { port: iface(m[1]!), up: m[2] === 'up' };
+    else if (
+      table === 'lags' &&
+      (m = /^(\d+)\s+(Po\d+|Eth[\d/]+)\s+(up|down\*?)\s*(\S+)?\s*(.*)$/.exec(line))
+    ) {
+      const consistency = m[4] ?? '';
+      // The VLANs end the line; the reason may be cut and go on in the next one.
+      const reason = m[5]!.replace(/\s+(?:-|[\d,-]+)\s*$/, '').trim();
+      pair.lags.push({
+        id: m[1]!,
+        port: iface(m[2]!),
+        up: m[3] === 'up',
+        statusText: m[3]!,
+        ...(/^(success|failed)/i.test(consistency)
+          ? { consistent: /^success/i.test(consistency) }
+          : {}),
+        ...(reason ? { reason } : {}),
+        src: at(i),
+      });
+    }
+  }
+  if (read) r.state.pair ??= pair;
   return read;
 };
 
@@ -1940,6 +2094,8 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'show ip arp': ciscoArp,
   'show arp': ciscoArp,
   'show power inline': ciscoPower,
+  'show port-channel summary': ciscoEtherchannel,
+  'show vpc': nexusVpc,
   'get system status': fortiStatus,
   'get system interface physical': fortiInterfacePhysical,
   'get vpn ipsec tunnel summary': fortiTunnelSummary,

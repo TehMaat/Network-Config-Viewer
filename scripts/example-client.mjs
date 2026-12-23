@@ -31,6 +31,7 @@ export function sampleFilesByName() {
     'cisco-ios',
     'cisco-sb',
     'cisco-asa',
+    'cisco-nxos',
     'checkpoint',
     'sophos',
     'juniper',

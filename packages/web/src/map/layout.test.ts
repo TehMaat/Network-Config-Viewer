@@ -45,6 +45,7 @@ const infra: Infrastructure = {
     device('sw-hq', 'hq', 'switch'),
     ...branches.flatMap((b) => [device(`fgt-${b}`, b, 'firewall'), device(`sw-${b}`, b, 'switch')]),
   ],
+  pairs: [],
   sites: [
     { id: 'hq', name: 'HQ', source: 'snmp', devices: ['fgt-hq', 'sw-hq'] },
     ...branches.map((b) => ({

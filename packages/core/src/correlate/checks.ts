@@ -22,8 +22,10 @@ import type { DeviceInfo } from './devices';
 import type { LinkEditResult } from './edits';
 import type { SubnetResult } from './l3';
 import { configEvidence, showEvidence } from './links';
+import { checkPairs, sameLag } from './pairs';
 import type {
   Advpn,
+  DevicePair,
   Infrastructure,
   Link,
   LinkEnd,
@@ -68,6 +70,8 @@ export interface CheckInput {
   byKey: ReadonlyMap<string, DeviceInfo>;
   mismatches: readonly DescriptionMismatch[];
   subnets: Pick<SubnetResult, 'duplicates' | 'overlaps'>;
+  /** The switches of a pair whose other half is not among the devices (#77). */
+  alone?: readonly string[];
   /** Links added by hand towards devices or ports that are not there (#15, part 3). */
   orphans?: LinkEditResult['orphans'];
   unknownPorts?: LinkEditResult['unknownPorts'];
@@ -88,7 +92,7 @@ export function findProblems(input: CheckInput): { problems: Problem[]; advpn: A
         break;
       case 'cable':
       case 'lag':
-        checkCable(link, byKey, out);
+        checkCable(link, byKey, infra.pairs, out);
         break;
       case 'ospf':
         checkOspf(link, byKey, out);
@@ -116,6 +120,7 @@ export function findProblems(input: CheckInput): { problems: Problem[]; advpn: A
       { key: `${m.device}|${m.port}` },
     );
   }
+  checkPairs(infra.pairs, input.alone ?? [], byKey, (...args) => out.add(...args));
   checkDiscovery(infra.links, byKey, out);
   checkOwnSwitches(byKey, out);
   checkUnifiState(byKey, out);
@@ -455,7 +460,30 @@ function fortigateVlans(d: DeviceInfo, iface: Interface): number[] {
     .sort((x, y) => x - y);
 }
 
-function checkCable(link: Link, byKey: ReadonlyMap<string, DeviceInfo>, out: Problems): void {
+/**
+ * The cables of an aggregate: with those of the other switch when it is across a pair (#77),
+ * and unknown when the other switch is not there.
+ */
+function lagCables(
+  d: DeviceInfo,
+  lag: Interface,
+  pairs: readonly DevicePair[],
+  byKey: ReadonlyMap<string, DeviceInfo>,
+): number {
+  const here = lag.members?.length ?? 0;
+  if (!lag.mclag) return here;
+  const pair = pairs.find((p) => p.a === d.key || p.b === d.key);
+  const peer = pair && byKey.get(pair.a === d.key ? pair.b : pair.a);
+  if (!peer) return 0;
+  return here + (sameLag(peer, lag)?.members?.length ?? 0);
+}
+
+function checkCable(
+  link: Link,
+  byKey: ReadonlyMap<string, DeviceInfo>,
+  pairs: readonly DevicePair[],
+  out: Problems,
+): void {
   const da = byKey.get(link.a.node);
   const db = byKey.get(link.b.node);
   const ia = da?.iface(link.a.interface);
@@ -479,8 +507,8 @@ function checkCable(link: Link, byKey: ReadonlyMap<string, DeviceInfo>, out: Pro
       const pa = lagProtocol(da, ia);
       const pb = lagProtocol(db, ib);
       if (pa && pb && !lagCompatible(pa, pb)) add('lag-mode', 'error', { valueA: pa, valueB: pb });
-      const ca = ia.members?.length ?? 0;
-      const cb = ib.members?.length ?? 0;
+      const ca = lagCables(da, ia, pairs, byKey);
+      const cb = lagCables(db, ib, pairs, byKey);
       if (ca > 0 && cb > 0 && ca !== cb)
         add('lag-cables', 'warning', { valueA: String(ca), valueB: String(cb) });
     }

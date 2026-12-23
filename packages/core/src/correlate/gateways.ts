@@ -14,6 +14,8 @@ export interface RemoteGateway {
   interface: string;
   ip: string;
   prefix: number;
+  /** The address is virtual (HSRP, VRRP), shared by the two switches of a pair (#77). */
+  virtual?: true;
   /** Devices crossed from the first one to the gateway, both included. */
   path: string[];
 }
@@ -41,8 +43,10 @@ function portOf(model: DeviceModel, name: string): Interface | undefined {
 
 /** The port carries the VLAN: in its switchport, or as a VLAN interface of a FortiGate on it. */
 function carries(model: DeviceModel, port: Interface, vlan: number): boolean {
-  // FortiLink and the inter-chassis trunk of a managed FortiSwitch carry every VLAN.
-  if (port.trunkRole === 'fortilink' || port.trunkRole === 'icl') return true;
+  // FortiLink and the inter-chassis trunk of a managed FortiSwitch carry every VLAN; the
+  // peer-link of a vPC pair (#77) only those of its trunk.
+  if (port.trunkRole === 'fortilink') return true;
+  if (port.trunkRole === 'icl' && model.vendor === 'fortinet') return true;
   if (port.switchport) return portVlanRole(port, vlan) !== null;
   const base = vlanBase(model, port);
   return model.interfaces.some((i) => i.parent === base && i.vlanId === vlan);
@@ -100,7 +104,8 @@ export function vlanGateways(
             hostname: d.hostname,
             file: d.file,
             interface: gateway.name,
-            ip: gateway.ipv4[0]!.ip,
+            ip: gateway.virtualIps?.[0]?.ip ?? gateway.ipv4[0]!.ip,
+            ...(gateway.virtualIps?.[0] ? { virtual: true as const } : {}),
             prefix: gateway.ipv4[0]!.prefix,
             path: next,
           });

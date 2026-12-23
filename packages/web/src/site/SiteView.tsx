@@ -93,9 +93,10 @@ export default function SiteView({
       peers: [],
       infra,
       gatewaysOf: () => [],
+      modelOf,
       openMap: (f: MapFocus) => onOpenMap(f),
     }),
-    [onOpenFile, fileName, infra, onOpenMap],
+    [onOpenFile, fileName, infra, onOpenMap, modelOf],
   );
 
   if (!site) {

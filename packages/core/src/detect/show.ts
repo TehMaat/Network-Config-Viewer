@@ -247,6 +247,19 @@ const SIGNATURES: Signature[] = [
     command: 'show etherchannel summary',
     vendor: 'cisco',
   },
+  // Cisco Nexus (#77).
+  {
+    re: /^Group\s+Port-\s+Type\s+Protocol\s+Member Ports/,
+    command: 'show port-channel summary',
+    vendor: 'cisco',
+  },
+  { re: /^vPC domain id\s+:/, command: 'show vpc', vendor: 'cisco' },
+  {
+    re: /^\s+VLAN\s+MAC Address\s+Type\s+age\s+Secure\s+NTFY/,
+    command: 'show mac address-table',
+    vendor: 'cisco',
+  },
+  { re: /^IP ARP Table for /, command: 'show ip arp', vendor: 'cisco' },
   { re: /^\s*Mac Address Table\s*$/, command: 'show mac address-table', vendor: 'cisco' },
   {
     re: /^Protocol\s+Address\s+Age \(min\)\s+Hardware Addr\s+Type\s+Interface/,
@@ -485,6 +498,19 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
   set('os', detected(osId, rule, match!.index, lines));
   set('version', detected(match!.match[1]!, rule, match!.index, lines));
 
+  if (osId === 'nx-os') {
+    // Nexus (#77): "  cisco Nexus9000 C93180YC-FX Chassis", "  Device name: SW-DC-NX1".
+    const chassis = findLine(lines, NEXUS_CHASSIS, from, to);
+    if (chassis)
+      set(
+        'model',
+        detected(nexusModel(chassis.match[1]!, chassis.match[2]), rule, chassis.index, lines),
+      );
+    const name = findLine(lines, /^\s+Device name:\s+(\S+)/, from, to);
+    if (name) set('hostname', detected(name.match[1]!, rule, name.index, lines));
+    return info;
+  }
+
   const model =
     findLine(lines, /^Model [Nn]umber\s*:\s*(\S+)/, from, to) ??
     findLine(lines, /^Hardware:\s+([^,\s]+)/, from, to) ??
@@ -506,6 +532,17 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
     if (members > 1) set('stack', detected(members, rule, second, lines) as Detected<number>);
   }
   return info;
+}
+
+/** The line of "show version" with the model of a Nexus: "  cisco Nexus9000 C93180YC-FX Chassis". */
+export const NEXUS_CHASSIS =
+  /^\s+cisco\s+Nexus\s?(\d{4,6}\w*)(?:\s+(C\d\S*))?.*?(?:Chassis|\bSlot\b)/i;
+
+/** "9000 C93180YC-FX" → "N9K-C93180YC-FX"; "5548" → "N5K-C5548". */
+export function nexusModel(series: string, model?: string): string {
+  const name = model ?? `C${series.toUpperCase()}`;
+  const family = series.startsWith('77') ? 'N77' : `N${series[0]}K`;
+  return `${family}-${name.toUpperCase()}`;
 }
 
 /** "srx340" as Junos writes it, "SRX340" as the model is named. */

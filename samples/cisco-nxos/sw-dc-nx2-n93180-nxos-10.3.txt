@@ -1,0 +1,372 @@
+!Command: show running-config
+!Running configuration last done at: Mon Nov  3 08:22:41 2025
+!Time: Mon Nov  3 08:45:10 2025
+
+version 10.3(4a) Bios:version 05.50
+hostname SW-DC-NX2
+vdc SW-DC-NX2 id 1
+  limit-resource vlan minimum 16 maximum 4094
+  limit-resource vrf minimum 2 maximum 4096
+  limit-resource port-channel minimum 0 maximum 511
+  limit-resource u4route-mem minimum 248 maximum 248
+  limit-resource u6route-mem minimum 96 maximum 96
+  limit-resource m4route-mem minimum 58 maximum 58
+  limit-resource m6route-mem minimum 8 maximum 8
+
+feature ospf
+feature pbr
+feature interface-vlan
+feature hsrp
+feature lacp
+feature vpc
+feature lldp
+
+no password strength-check
+username admin password 5 $5$EXAMPLE$EXAMPLEONLYEXAMPLEONLYEXAMPLEONLY  role network-admin
+ip domain-lookup
+ip domain-name example.org
+
+object-group ip address OG-SERVER-BACKUP
+  10 host 10.40.100.30 
+  20 host 10.40.100.40 
+object-group ip port PG-BACKUP
+  10 eq 443 
+  20 eq 9392 
+ip access-list ACL-BACKUP-IN
+  statistics per-entry 
+  10 remark Solo i server dei backup dalla rete dei backup
+  20 permit tcp 10.40.230.0/24 addrgroup OG-SERVER-BACKUP portgroup PG-BACKUP 
+  30 permit icmp 10.40.230.0/24 any echo-reply 
+  40 deny ip any any log 
+ip access-list ACL-GESTIONE
+  10 permit tcp 10.10.99.0/24 any eq 22 
+  20 permit tcp 10.40.99.0/24 any eq 22 
+snmp-server location Datacenter - rack R3
+snmp-server user admin network-admin auth md5 0xEXAMPLE priv 0xEXAMPLE localizedkey
+ntp server 10.40.100.53 use-vrf default
+
+ip route 0.0.0.0/0 10.40.100.1 name INTERNET
+ip prefix-list PL-RETI-DC seq 5 permit 10.40.0.0/16 le 24 
+vlan 1,100,110,200,210,220,230,3900
+vlan 100
+  name SERVER
+vlan 110
+  name STORAGE
+vlan 200
+  name HYPERVISOR
+vlan 210
+  name VMOTION
+vlan 220
+  name VM-PRODUZIONE
+vlan 230
+  name BACKUP
+vlan 3900
+  name ROUTING-NX
+
+spanning-tree port type edge bpduguard default
+spanning-tree vlan 1-3967 priority 8192
+
+route-map RM-CONNESSE-OSPF permit 10
+  match ip address prefix-list PL-RETI-DC 
+
+vrf context BACKUP
+  ip route 0.0.0.0/0 10.40.230.254
+vrf context management
+  ip route 0.0.0.0/0 10.40.99.1
+vpc domain 40
+  peer-switch
+  role priority 200
+  peer-keepalive destination 10.40.99.11 source 10.40.99.12
+  delay restore 150
+  peer-gateway
+  auto-recovery
+  ip arp synchronize
+
+
+interface Vlan1
+
+interface Vlan100
+  description Server
+  no shutdown
+  no ip redirects
+  ip address 10.40.100.12/24
+  hsrp version 2
+  hsrp 100 
+    ip 10.40.100.10
+
+interface Vlan200
+  description Hypervisor
+  no shutdown
+  no ip redirects
+  ip address 10.40.200.3/24
+  ip ospf passive-interface
+  ip router ospf 1 area 0.0.0.0
+  hsrp version 2
+  hsrp 200 
+    ip 10.40.200.1
+
+interface Vlan220
+  description VM di produzione
+  no shutdown
+  no ip redirects
+  ip address 10.40.220.3/24
+  ip ospf passive-interface
+  ip router ospf 1 area 0.0.0.0
+  hsrp version 2
+  hsrp 220 
+    ip 10.40.220.254
+
+interface Vlan230
+  description Rete dei backup
+  no shutdown
+  vrf member BACKUP
+  no ip redirects
+  ip address 10.40.230.3/24
+  ip access-group ACL-BACKUP-IN in
+  hsrp version 2
+  hsrp 230 
+    ip 10.40.230.1
+
+interface Vlan3900
+  description OSPF tra i due Nexus
+  no shutdown
+  no ip redirects
+  ip address 10.40.255.2/30
+  ip ospf network point-to-point
+  no ip ospf passive-interface
+  ip router ospf 1 area 0.0.0.0
+
+interface port-channel1
+  description Peer-link verso SW-DC-NX1
+  switchport mode trunk
+  spanning-tree port type network
+  vpc peer-link
+
+interface port-channel10
+  description HV-DC-03
+  switchport mode trunk
+  switchport trunk native vlan 200
+  switchport trunk allowed vlan 200,210,220
+  spanning-tree port type edge trunk
+  mtu 9216
+  vpc 10
+
+interface port-channel11
+  description HV-DC-04
+  switchport mode trunk
+  switchport trunk native vlan 200
+  switchport trunk allowed vlan 200,210
+  spanning-tree port type edge trunk
+  mtu 9216
+  vpc 11
+
+interface port-channel20
+  description SW-DC-CX lag 20
+  switchport mode trunk
+  switchport trunk allowed vlan 100,110
+  vpc 20
+
+interface Ethernet1/1
+  description HV-DC-03 vmnic3
+  switchport mode trunk
+  switchport trunk native vlan 200
+  switchport trunk allowed vlan 200,210,220
+  spanning-tree port type edge trunk
+  mtu 9216
+  channel-group 10 mode active
+
+interface Ethernet1/2
+  description HV-DC-04 vmnic3
+  switchport mode trunk
+  switchport trunk native vlan 200
+  switchport trunk allowed vlan 200,210
+  spanning-tree port type edge trunk
+  mtu 9216
+  channel-group 11 mode active
+
+interface Ethernet1/3
+  shutdown
+
+interface Ethernet1/4
+  shutdown
+
+interface Ethernet1/5
+  description SRV-BKP-03
+  switchport access vlan 230
+  spanning-tree port type edge
+
+interface Ethernet1/6
+  description SRV-BKP-04
+  switchport access vlan 230
+  spanning-tree port type edge
+
+interface Ethernet1/7
+  shutdown
+
+interface Ethernet1/8
+  shutdown
+
+interface Ethernet1/9
+  shutdown
+
+interface Ethernet1/10
+  shutdown
+
+interface Ethernet1/11
+  shutdown
+
+interface Ethernet1/12
+  shutdown
+
+interface Ethernet1/13
+  shutdown
+
+interface Ethernet1/14
+  shutdown
+
+interface Ethernet1/15
+  shutdown
+
+interface Ethernet1/16
+  shutdown
+
+interface Ethernet1/17
+  shutdown
+
+interface Ethernet1/18
+  shutdown
+
+interface Ethernet1/19
+  shutdown
+
+interface Ethernet1/20
+  shutdown
+
+interface Ethernet1/21
+  shutdown
+
+interface Ethernet1/22
+  shutdown
+
+interface Ethernet1/23
+  shutdown
+
+interface Ethernet1/24
+  shutdown
+
+interface Ethernet1/25
+  shutdown
+
+interface Ethernet1/26
+  shutdown
+
+interface Ethernet1/27
+  shutdown
+
+interface Ethernet1/28
+  shutdown
+
+interface Ethernet1/29
+  shutdown
+
+interface Ethernet1/30
+  shutdown
+
+interface Ethernet1/31
+  shutdown
+
+interface Ethernet1/32
+  shutdown
+
+interface Ethernet1/33
+  shutdown
+
+interface Ethernet1/34
+  shutdown
+
+interface Ethernet1/35
+  shutdown
+
+interface Ethernet1/36
+  shutdown
+
+interface Ethernet1/37
+  shutdown
+
+interface Ethernet1/38
+  shutdown
+
+interface Ethernet1/39
+  shutdown
+
+interface Ethernet1/40
+  shutdown
+
+interface Ethernet1/41
+  shutdown
+
+interface Ethernet1/42
+  shutdown
+
+interface Ethernet1/43
+  shutdown
+
+interface Ethernet1/44
+  shutdown
+
+interface Ethernet1/45
+  shutdown
+
+interface Ethernet1/46
+  shutdown
+
+interface Ethernet1/47
+  shutdown
+
+interface Ethernet1/48
+  description SW-DC-CX 2/1/50
+  switchport mode trunk
+  switchport trunk allowed vlan 100,110
+  channel-group 20 mode active
+
+interface Ethernet1/49
+  shutdown
+
+interface Ethernet1/50
+  shutdown
+
+interface Ethernet1/51
+  shutdown
+
+interface Ethernet1/52
+  shutdown
+
+interface Ethernet1/53
+  description SW-DC-NX1 Eth1/53
+  switchport mode trunk
+  channel-group 1 mode active
+
+interface Ethernet1/54
+  description SW-DC-NX1 Eth1/54
+  switchport mode trunk
+  channel-group 1 mode active
+
+interface mgmt0
+  vrf member management
+  ip address 10.40.99.12/24
+
+interface loopback0
+  description Router ID
+  ip address 10.40.255.12/32
+  ip router ospf 1 area 0.0.0.0
+
+line console
+line vty
+  access-class ACL-GESTIONE in
+  exec-timeout 15
+boot nxos bootflash:/nxos64-cs.10.3.4a.M.bin 
+router ospf 1
+  router-id 10.40.255.12
+  redistribute direct route-map RM-CONNESSE-OSPF
+  passive-interface default
+

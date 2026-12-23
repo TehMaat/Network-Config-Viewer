@@ -98,6 +98,7 @@ export function ManagedSwitchView({
       infra,
       deviceKey: key,
       gatewaysOf: (vlan: number) => vlanGateways(infra, modelOf, key, vlan),
+      modelOf,
       openMap: onOpenMap,
     }),
     [fortigate.id, state, onOpenFile, fileName, sw.name, infra, key, modelOf, onOpenMap],

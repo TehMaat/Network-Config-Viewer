@@ -43,6 +43,12 @@ export function problemValues(problem: Problem, t: TFunction): Record<string, st
     'ipsec-auth': 'problems.auth',
     'fortiswitch-status': 'problems.portState',
   };
+  // What a problem of a pair of switches is about (#77): the words of its option or state.
+  if (problem.code === 'pair-lag-mode') {
+    if (values.what === 'mode') prefix['pair-lag-mode'] = 'ports.mode';
+    values.what = t(`problems.pairOption.${values.what}`);
+  }
+  if (problem.code === 'pair-state') values.what = t(`problems.pairState.${values.what}`, values);
   const words = prefix[problem.code];
   for (const side of ['A', 'B'] as const) {
     const key = `value${side}`;
