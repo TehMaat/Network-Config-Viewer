@@ -675,3 +675,29 @@ MAC Address          VLAN     Type                      Port
     expect(deviceFront(m).type?.key).toBe('JL700C');
   });
 });
+
+describe('trunks and port security of an Aruba CX (#96)', () => {
+  it('takes a native VLAN with the tag as a tagged one', () => {
+    const m = cx(
+      [
+        'hostname SW-1',
+        'vlan 1,10,20',
+        'port-access port-security enable',
+        'interface 1/1/1',
+        '    no shutdown',
+        '    no routing',
+        '    vlan trunk native 10 tag',
+        '    vlan trunk allowed 10,20',
+        'interface 1/1/2',
+        '    no shutdown',
+        '    no routing',
+        '    vlan trunk native 10',
+        '    vlan trunk allowed 10,20',
+        '',
+      ].join('\n'),
+    );
+    expect(port(m, '1/1/1').switchport?.nativeVlan).toBeUndefined();
+    expect(port(m, '1/1/2').switchport?.nativeVlan).toBe(10);
+    expect(m.coverage.unknown).toBe(0);
+  });
+});

@@ -1033,3 +1033,33 @@ body {
   padding-block: var(--mantine-spacing-xs);
   background: var(--mantine-color-body);
 }
+
+/* The fronts of the conversion of a switch (#96) */
+.ncv-switch-fronts {
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--ncv-panel-bg);
+}
+
+.ncv-front-active {
+  stroke: var(--mantine-primary-color-filled);
+  stroke-width: 2.5;
+}
+
+.ncv-front-missing {
+  stroke: var(--mantine-color-red-6);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+
+.ncv-front-ghost {
+  position: fixed;
+  z-index: 400;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--mantine-primary-color-filled);
+  color: #ffffff;
+  font-size: 12px;
+  pointer-events: none;
+}

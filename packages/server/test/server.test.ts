@@ -809,6 +809,7 @@ describe('the conversions of a client', () => {
     expect(saved.statusCode).toBe(200);
     const value = saved.json<MigrationFile>();
     expect(value.migrations).toEqual(EXAMPLE.migrations);
+    expect(value.switches).toEqual(EXAMPLE.switches);
     const file = readFileSync(join(dataDir, 'clients', client.id, 'migration.json'), 'utf8');
     expect(file).toBe(`${JSON.stringify(value, null, 2)}\n`);
     const again = await start({}, dataDir);
@@ -848,6 +849,12 @@ describe('the conversions of a client', () => {
       ...base,
       migrations: { 'fw-a': { ...one, ...extra } },
     });
+    const withSwitch = (extra: Record<string, unknown>) => ({
+      ...base,
+      switches: {
+        'sw-a': { target: { os: 'aos-cx', members: [{ model: 'JL661A' }] }, ports: {}, ...extra },
+      },
+    });
     for (const bad of [
       null,
       { ...base, version: 2 },
@@ -867,6 +874,19 @@ describe('the conversions of a client', () => {
       withDevice({ context: 'riga\nnuova' }),
       withDevice({ options: { centralNat: 'yes' } }),
       withDevice({ options: { psk: 'x' } }),
+      { ...base, switches: [] },
+      withSwitch({ target: { os: 'junos', members: [] } }),
+      withSwitch({ target: { os: 'toString', members: [] } }),
+      withSwitch({ target: { os: 'aos-cx', version: '17.12', members: [] } }),
+      withSwitch({ target: { os: 'aos-cx' } }),
+      withSwitch({ target: { os: 'aos-cx', members: ['JL661A'] } }),
+      withSwitch({ target: { os: 'aos-cx', members: [{ model: 'JL661A', slot: 1 }] } }),
+      withSwitch({ target: { os: 'aos-cx', members: Array(17).fill({ model: 'JL661A' }) } }),
+      withSwitch({ with: ['sw-b', 'sw-b'] }),
+      withSwitch({ ports: { 'sw-a': { '1': {} } } }),
+      withSwitch({ ports: { 'sw-a': { '1': { port: '1/1/1', skip: true } } } }),
+      withSwitch({ ports: { 'sw-a': { '1': { port: 'porta uno' } } } }),
+      withSwitch({ note: 'x' }),
     ]) {
       const res = await putMigrations(app, client.id, bad);
       expect(res.statusCode, JSON.stringify(bad)).toBe(400);

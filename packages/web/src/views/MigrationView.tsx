@@ -9,7 +9,6 @@ import {
   Box,
   Button,
   Checkbox,
-  Code,
   Group,
   ScrollArea,
   SegmentedControl,
@@ -23,13 +22,10 @@ import {
 } from '@mantine/core';
 import {
   IconArrowBackUp,
-  IconCopy,
-  IconDownload,
   IconFileSpreadsheet,
   IconFileTypeHtml,
   IconInfoCircle,
   IconPlayerPlay,
-  IconVersions,
   IconX,
 } from '@tabler/icons-react';
 import {
@@ -52,7 +48,7 @@ import {
   type VerificationReport,
 } from '@ncv/core';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SaveState } from '../archive/useSavedDocument';
 import { saveBlob } from '../export/download';
@@ -67,6 +63,7 @@ import {
   sideText,
   STATUS_COLOR,
 } from '../migration/report';
+import { ConfigPreview, SaveBadge } from './ConfigPreview';
 import { DataTable } from './DataTable';
 import { SourceButton, useDeviceView } from './source';
 
@@ -262,16 +259,7 @@ export function MigrationView({
           />
         </Box>
       </Tooltip>
-      <Badge
-        ml="auto"
-        variant="light"
-        color={saveState === 'error' ? 'red' : saveState === 'saved' ? 'teal' : 'gray'}
-        tt="none"
-        data-testid="migration-save-state"
-        data-state={saveState}
-      >
-        {t(`migration.saved.${saveState}`)}
-      </Badge>
+      <SaveBadge state={saveState} />
     </Group>
   );
 
@@ -779,77 +767,6 @@ function ItemsTable({
         </Group>
       }
     />
-  );
-}
-
-function ConfigPreview({
-  text,
-  fileName,
-  onPropose,
-}: {
-  text: string;
-  fileName: string;
-  onPropose?(name: string, text: string): Promise<boolean>;
-}) {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-  const [proposed, setProposed] = useState<string | null>(null);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2500);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  return (
-    <Stack gap="xs">
-      <Group gap="xs">
-        <Button
-          size="compact-xs"
-          variant="light"
-          leftSection={<IconCopy size={14} />}
-          onClick={() => {
-            void navigator.clipboard.writeText(text).then(() => setCopied(true));
-          }}
-          data-testid="migration-copy"
-        >
-          {copied ? t('migration.copied') : t('migration.copy')}
-        </Button>
-        <Button
-          size="compact-xs"
-          variant="light"
-          leftSection={<IconDownload size={14} />}
-          onClick={() => saveBlob(new Blob([text], { type: 'text/plain' }), fileName)}
-          data-testid="migration-download"
-        >
-          {t('migration.download')}
-        </Button>
-        <Tooltip
-          multiline
-          w={320}
-          label={onPropose ? t('migration.proposeHelp') : t('migration.noClient')}
-        >
-          <Button
-            size="compact-xs"
-            variant="light"
-            leftSection={<IconVersions size={14} />}
-            disabled={!onPropose || proposed === text}
-            onClick={() => {
-              if (!onPropose) return;
-              void onPropose(fileName, text).then((ok) => ok && setProposed(text));
-            }}
-            data-testid="migration-propose"
-          >
-            {proposed === text ? t('migration.proposed') : t('migration.propose')}
-          </Button>
-        </Tooltip>
-      </Group>
-      <Box className="ncv-migration-config">
-        <ScrollArea h="calc(100vh - 400px)" type="auto">
-          <Code block data-testid="migration-config">
-            {text}
-          </Code>
-        </ScrollArea>
-      </Box>
-    </Stack>
   );
 }
 

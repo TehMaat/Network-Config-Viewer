@@ -750,13 +750,50 @@ describe('Cisco coverage', () => {
     );
     const c = m.coverage;
     expect(c.total).toBe(c.understood + c.ignored + c.unknown);
-    expect(c.unknown).toBe(6);
+    expect(c.unknown).toBe(5);
     expect(c.sections).toEqual([
-      { section: 'aaa', lines: 2, firstLine: 7 },
       { section: 'snmp-server chassis-id', lines: 2, firstLine: 9 },
+      { section: 'aaa', lines: 1, firstLine: 8 },
       { section: 'snmp-server contact', lines: 1, firstLine: 10 },
       { section: 'interface › storm-control', lines: 1, firstLine: 20 },
     ]);
     expect(m.hostname).toBe('SW-1');
+  });
+});
+
+describe('Cisco virtual gateways (#96)', () => {
+  it('reads the HSRP groups, the VRRP of an address family and the VRFs', () => {
+    const { model: m } = model(
+      [
+        'version 17.12',
+        'hostname SW-1',
+        'fhrp version vrrp v3',
+        'vrf definition CLIENTI',
+        ' address-family ipv4',
+        ' exit-address-family',
+        'interface Vlan10',
+        ' vrf forwarding CLIENTI',
+        ' ip address 192.0.2.2 255.255.255.0',
+        ' standby version 2',
+        ' standby 10 ip 192.0.2.1',
+        ' standby 10 priority 110',
+        ' standby 10 preempt',
+        'interface Vlan20',
+        ' ip address 198.51.100.2 255.255.255.0',
+        ' vrrp 20 address-family ipv4',
+        '  priority 120',
+        '  address 198.51.100.1 primary',
+        '  exit-vrrp',
+        'end',
+      ].join('\n'),
+    );
+    expect(iface(m, 'Vlan10')).toMatchObject({
+      vrf: 'CLIENTI',
+      virtualIps: [{ protocol: 'hsrp', group: 10, ip: '192.0.2.1', priority: 110, preempt: true }],
+    });
+    expect(iface(m, 'Vlan20').virtualIps).toMatchObject([
+      { protocol: 'vrrp', group: 20, ip: '198.51.100.1', priority: 120 },
+    ]);
+    expect(m.coverage.unknown).toBe(0);
   });
 });

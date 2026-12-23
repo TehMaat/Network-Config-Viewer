@@ -8,9 +8,11 @@ import {
   EMPTY_MIGRATIONS,
   EMPTY_RACKS,
   planOf,
+  switchPlanOf,
   withHardware,
   withManagedSwitches,
   withPlan,
+  withSwitchPlan,
   type MapEdits,
   type MigrationFile,
   type ModelHints,
@@ -303,6 +305,17 @@ export function App() {
       plan: planOf(migrations.migrations, key),
       onChange: (plan: Parameters<typeof withPlan>[2]) =>
         migrations.update((file) => withPlan(file, key, plan)),
+      saveState: migrations.state,
+      ...(clientOpenId ? { onPropose: addProposal } : {}),
+    }),
+    [migrations, clientOpenId, addProposal],
+  );
+  const switchMigrationOf = useCallback(
+    (key: string) => ({
+      key,
+      plan: switchPlanOf(migrations.migrations, key),
+      onChange: (plan: Parameters<typeof withSwitchPlan>[2]) =>
+        migrations.update((file) => withSwitchPlan(file, key, plan)),
       saveState: migrations.state,
       ...(clientOpenId ? { onPropose: addProposal } : {}),
     }),
@@ -715,6 +728,7 @@ export function App() {
               onOpenMap={openMap}
               fileName={fileName}
               initialPort={goToPort?.id === state.selectedId ? goToPort.port : null}
+              migration={switchMigrationOf}
             />
           ) : selected ? (
             <FileView
@@ -734,6 +748,7 @@ export function App() {
               onGoToDone={() => setGoTo(null)}
               goToPort={goToPort?.id === selected.id ? goToPort.port : null}
               migration={migrationOf}
+              switchMigration={switchMigrationOf}
               policy={{
                 files: policyOf.filesOf.get(selected.id) ?? [],
                 devices: policyOf.deviceOf.get(selected.id) ?? [],

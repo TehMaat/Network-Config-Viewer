@@ -1,7 +1,9 @@
 // The choices of the conversions of a client, as migration.json keeps them (#69): one plan for
-// every device, by the key of its hostname. The server checks the same shape field by field
-// (packages/server/src/migration.ts).
+// every device, by the key of its hostname, those of the switches apart (#96). The server checks
+// the same shape field by field (packages/server/src/migration.ts).
 
+import { cleanSwitchPlan } from '../convert-switch/plan';
+import type { SwitchPlan } from '../convert-switch/types';
 import { DEFAULT_FORTIOS_VERSION, FORTIOS_VERSIONS, type MigrationPlan } from './types';
 
 export const MIGRATION_FORMAT = 'ncv-migration';
@@ -11,12 +13,16 @@ export interface MigrationFile {
   version: 1;
   updatedAt?: string;
   migrations?: Record<string, MigrationPlan>;
+  /** The conversions of the switches (#96). */
+  switches?: Record<string, SwitchPlan>;
 }
 
 export const EMPTY_MIGRATIONS: MigrationFile = { format: MIGRATION_FORMAT, version: 1 };
 
 export function isEmptyMigrations(file: MigrationFile): boolean {
-  return Object.keys(file.migrations ?? {}).length === 0;
+  return (
+    Object.keys(file.migrations ?? {}).length === 0 && Object.keys(file.switches ?? {}).length === 0
+  );
 }
 
 /** The plan of a device, or a new one: a FortiGate to choose, FortiOS 7.4, everything carried. */
@@ -70,6 +76,7 @@ function cleanPlan(plan: MigrationPlan): MigrationPlan {
 /** The file with the plan of a device changed. */
 export function withPlan(file: MigrationFile, key: string, plan: MigrationPlan): MigrationFile {
   return {
+    ...file,
     format: MIGRATION_FORMAT,
     version: 1,
     migrations: { ...(file.migrations ?? {}), [key]: cleanPlan(plan) },
@@ -81,10 +88,14 @@ export function migrationFile(file: MigrationFile): MigrationFile {
   const migrations = Object.fromEntries(
     Object.entries(file.migrations ?? {}).map(([k, p]) => [k, cleanPlan(p)]),
   );
+  const switches = Object.fromEntries(
+    Object.entries(file.switches ?? {}).map(([k, p]) => [k, cleanSwitchPlan(p)]),
+  );
   return {
     format: MIGRATION_FORMAT,
     version: 1,
     ...(Object.keys(migrations).length ? { migrations } : {}),
+    ...(Object.keys(switches).length ? { switches } : {}),
   };
 }
 
@@ -94,5 +105,6 @@ export function mergeMigrations(base: MigrationFile, tab: MigrationFile): Migrat
     format: MIGRATION_FORMAT,
     version: 1,
     migrations: { ...(base.migrations ?? {}), ...(tab.migrations ?? {}) },
+    switches: { ...(base.switches ?? {}), ...(tab.switches ?? {}) },
   });
 }

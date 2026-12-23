@@ -1,0 +1,92 @@
+// The choices of the conversions of the switches in migration.json (#96), next to those of the
+// firewalls: one plan for every switch, by the key of its hostname. The server checks the same
+// shape field by field (packages/server/src/migration.ts).
+
+import { MIGRATION_FORMAT, type MigrationFile } from '../convert/plan';
+import type { Link } from '../correlate/types';
+import { emptySwitchPlan } from './convert';
+import {
+  portId,
+  SWITCH_TARGETS,
+  SWITCH_VERSIONS,
+  type NewMember,
+  type PortChoice,
+  type SwitchPlan,
+  type SwitchSource,
+  type SwitchTarget,
+} from './types';
+
+/** The plan of a switch, or a new one: a model to choose, every port where it is proposed. */
+export function switchPlanOf(file: MigrationFile, key: string): SwitchPlan {
+  const saved = file.switches?.[key];
+  if (!saved || !SWITCH_TARGETS.includes(saved.target.os)) return emptySwitchPlan();
+  const { version, ...target } = saved.target;
+  return {
+    ...saved,
+    target: {
+      ...target,
+      // A release that this version of the app does not write any more: the default one.
+      ...(version && SWITCH_VERSIONS[target.os].includes(version) ? { version } : {}),
+      members: target.members ?? [],
+    },
+    ports: saved.ports ?? {},
+  };
+}
+
+/** The plan as it is written: only what was chosen, without empty values. */
+export function cleanSwitchPlan(plan: SwitchPlan): SwitchPlan {
+  const { target } = plan;
+  const clean: SwitchTarget = {
+    os: target.os,
+    ...(target.version ? { version: target.version } : {}),
+    members: target.members.map((m): NewMember => ({
+      model: m.model,
+      ...(m.module ? { module: m.module } : {}),
+    })),
+    ...(target.hostname?.trim() ? { hostname: target.hostname.trim() } : {}),
+  };
+  const ports: SwitchPlan['ports'] = {};
+  for (const [device, choices] of Object.entries(plan.ports)) {
+    const own: Record<string, PortChoice> = {};
+    for (const [port, c] of Object.entries(choices)) {
+      if (c.skip) own[port] = { skip: true };
+      else if (c.port) own[port] = { port: c.port };
+    }
+    if (Object.keys(own).length > 0) ports[device] = own;
+  }
+  const others = [...new Set(plan.with ?? [])];
+  return { target: clean, ...(others.length > 0 ? { with: others } : {}), ports };
+}
+
+/** The file with the plan of a switch changed. */
+export function withSwitchPlan(file: MigrationFile, key: string, plan: SwitchPlan): MigrationFile {
+  return {
+    ...file,
+    format: MIGRATION_FORMAT,
+    version: 1,
+    switches: { ...(file.switches ?? {}), [key]: cleanSwitchPlan(plan) },
+  };
+}
+
+/** The ports with a cable between two of the sources, from the links of the client. */
+export function internalPorts(links: readonly Link[], sources: readonly SwitchSource[]): string[] {
+  const models = new Map(sources.map((s) => [s.key, s.model]));
+  const out = new Set<string>();
+  const add = (key: string, name: string | undefined) => {
+    const i = name && models.get(key)?.interfaces.find((x) => x.name === name);
+    if (!i) return;
+    if (i.kind === 'physical') out.add(portId(key, i.name));
+    for (const m of i.members ?? []) out.add(portId(key, m));
+  };
+  for (const l of links) {
+    if (l.kind !== 'cable' && l.kind !== 'lag') continue;
+    if (l.a.node === l.b.node || !models.has(l.a.node) || !models.has(l.b.node)) continue;
+    add(l.a.node, l.a.interface);
+    add(l.b.node, l.b.interface);
+    for (const c of l.cables ?? []) {
+      add(l.a.node, c.a);
+      add(l.b.node, c.b);
+    }
+  }
+  return [...out];
+}

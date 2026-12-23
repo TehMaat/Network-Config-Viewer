@@ -303,10 +303,13 @@ export interface SocketLook {
 }
 
 /** The colour of a port as on the port panel: its VLAN, a trunk, an address, shut down. */
-export function portFill(model: DeviceModel, port: string): string {
+export function portFill(
+  model: DeviceModel,
+  port: string,
+  colors: Map<number, string> = deviceColors(model),
+): string {
   const iface = model.interfaces.find((i) => i.name === port);
   if (!iface) return NEUTRAL;
-  const colors = deviceColors(model);
   if (iface.position || iface.switchport) {
     const look = switchLook(iface, colors);
     return look.stripes ? look.stripes[0]! : look.fill;
