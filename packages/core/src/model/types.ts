@@ -245,7 +245,10 @@ export type AclBinding =
   | { kind: 'line'; line: string; direction: 'in' | 'out'; src: Src }
   | { kind: 'snmp'; src: Src }
   | { kind: 'route-map'; name: string; src: Src }
-  | { kind: 'management'; src: Src };
+  | { kind: 'management'; src: Src }
+  /** The role of the users of an SSID, or of a port profile that no port uses (#85). */
+  | { kind: 'ssid'; name: string; src: Src }
+  | { kind: 'port-profile'; name: string; src: Src };
 
 export interface Acl extends Element {
   name: string;
@@ -877,7 +880,9 @@ export type FeatureCode =
   | 'fortiap'
   /** Switches and access points adopted by a UniFi Network application (#61). */
   | 'unifi-switch'
-  | 'unifi-ap';
+  | 'unifi-ap'
+  /** The access points of an Aruba Instant cluster (#85). */
+  | 'instant-ap';
 
 export type ModelWarningCode =
   | 'vtp-vlans-not-in-config'
@@ -946,6 +951,25 @@ export interface WifiSsid extends Element {
   vlanId?: number;
   /** Traffic bridged on the LAN of the access point, not tunnelled to the FortiGate. */
   localBridging: boolean;
+  // Aruba Instant (#85).
+  /** "disable" in the profile: absent when the SSID is on the air. */
+  disabled?: boolean;
+  /** Who the network is for: "employee", "voice", "guest". */
+  usage?: string;
+  /** The bands of the SSID, when they are not all: "2.4GHz", "5GHz". */
+  band?: string;
+  hidden?: boolean;
+  /** "internal" or "external": the users pass by a web page. */
+  captivePortal?: string;
+  /** Only the access points of these zones send the SSID; absent: all of them. */
+  zones?: string[];
+  /**
+   * Its clients stay inside the cluster: the virtual controller gives the addresses, with NAT or
+   * from a DHCP scope of its own. The switches do not carry its VLAN.
+   */
+  inside?: boolean;
+  /** Other VLANs its clients can get: from a list, from the rules on the RADIUS answer. */
+  otherVlans?: number[];
 }
 
 export interface ApRadio {
@@ -964,7 +988,10 @@ export interface ApProfile extends Element {
   radios: ApRadio[];
 }
 
-/** A FortiAP managed by the FortiGate, or a UniFi access point of the application (#61). */
+/**
+ * A FortiAP managed by the FortiGate, a UniFi access point of the application (#61), or an
+ * access point of an Aruba Instant cluster (#85), known by its MAC address only.
+ */
 export interface AccessPoint extends Element {
   serial: string;
   name: string;
@@ -976,11 +1003,13 @@ export interface AccessPoint extends Element {
   ip?: string;
   version?: string;
   uplink?: Uplink;
+  /** Aruba Instant (#85): the zone that chooses its SSIDs. */
+  zone?: string;
 }
 
 export interface WirelessController {
-  /** UniFi access points and SSIDs (#61); absent: FortiAPs. */
-  platform?: 'unifi';
+  /** UniFi (#61) or Aruba Instant (#85) access points and SSIDs; absent: FortiAPs. */
+  platform?: 'unifi' | 'instant';
   ssids: WifiSsid[];
   profiles: ApProfile[];
   accessPoints: AccessPoint[];
@@ -1038,6 +1067,11 @@ export const FIREWALL_OS: readonly OsId[] = [
 /** A firewall, not a switch: a FortiSwitch is a Fortinet switch (#41). */
 export function isFirewall(model: Pick<DeviceModel, 'vendor' | 'os'>): boolean {
   return FIREWALL_OS.includes(model.os);
+}
+
+/** A cluster of access points, not a switch: an Aruba Instant virtual controller (#85). */
+export function isWirelessCluster(model: Pick<DeviceModel, 'os'>): boolean {
+  return model.os === 'aruba-instant';
 }
 
 export function emptyRouting(): Routing {

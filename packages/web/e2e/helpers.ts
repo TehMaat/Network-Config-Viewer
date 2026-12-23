@@ -20,6 +20,7 @@ export const clientFiles = (): string[] =>
     'aruba-cx',
     'aruba-switch',
     'hpe-comware',
+    'aruba-instant',
     'checkpoint',
     'sophos',
     'juniper',

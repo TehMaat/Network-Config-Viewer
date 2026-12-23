@@ -47,6 +47,10 @@ export type ShowCommandId =
   | 'show lacp'
   | 'show stacking'
   | 'show lldp info remote-device'
+  // Aruba Instant (#85); "show version", "show arp" and "show ip route" are told by their output.
+  | 'show aps'
+  | 'show clients'
+  | 'show port status'
   // HPE Comware (#83).
   | 'display version'
   | 'display device manuinfo'
@@ -342,7 +346,38 @@ export interface AclHits extends StateItem {
   matches: number;
 }
 
-/** Everything the shows of one device say, each value with the lines it comes from. */
+/** An access point of an Aruba Instant cluster that is up, from "show aps" (#85). */
+export interface AccessPointState extends StateItem {
+  /** Its name; its MAC address when nobody gave it one. */
+  name: string;
+  ip: string;
+  /** The access point that acts as virtual controller now. */
+  leader?: boolean;
+  /** "access", "monitor", "spectrum-monitor". */
+  mode?: string;
+  clients?: number;
+  /** "AP-515". */
+  model?: string;
+  serial?: string;
+  zone?: string;
+  /** The channel of every radio: "6", "44E". */
+  channels: string[];
+}
+
+/** A client of the Wi-Fi, from "show clients" (#85). */
+export interface WifiClient extends StateItem {
+  mac: string;
+  ip?: string;
+  name?: string;
+  system?: string;
+  /** The SSID, or the profile of the port for a wired client. */
+  network?: string;
+  accessPoint?: string;
+  channel?: string;
+  role?: string;
+  signal?: string;
+}
+
 /** A FortiSwitch managed by the FortiGate, as the FortiGate sees it (#15, part 4). */
 export interface ManagedSwitchState extends StateItem {
   serial: string;
@@ -370,6 +405,7 @@ export interface SwitchPoe extends PoeState {
   switch: string;
 }
 
+/** Everything the shows of one device say, each value with the lines it comes from. */
 export interface DeviceState {
   hostname?: string;
   version?: string;
@@ -396,6 +432,9 @@ export interface DeviceState {
   switchMacs: SwitchMacEntry[];
   switchNeighbors: SwitchNeighbor[];
   switchPoe: SwitchPoe[];
+  /** The access points of an Aruba Instant cluster and their clients (#85). */
+  accessPoints: AccessPointState[];
+  wifiClients: WifiClient[];
   /** Hit counters of the rules (#44). */
   policyHits: PolicyHits[];
   aclHits: AclHits[];
@@ -430,6 +469,8 @@ export function emptyState(): DeviceState {
     switchMacs: [],
     switchNeighbors: [],
     switchPoe: [],
+    accessPoints: [],
+    wifiClients: [],
     policyHits: [],
     aclHits: [],
     commands: [],

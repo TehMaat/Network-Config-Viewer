@@ -134,6 +134,9 @@ function position(t: TFunction, item: RackItem) {
     : t('rack.positionRange', { from: item.unit, to: itemTop(item), height: item.height });
 }
 
+/** The virtual controller of a cluster is one of its access points: it is in no rack (#85). */
+const rackable = (d: InfraDevice) => d.type !== 'wireless';
+
 export default function RackView({
   infra,
   modelOf,
@@ -228,7 +231,7 @@ export default function RackView({
         file: racks,
         rack,
         siteDevices: infra.devices
-          .filter((d) => siteName(d.site) === rack.site)
+          .filter((d) => rackable(d) && siteName(d.site) === rack.site)
           .flatMap((d) => {
             const model = modelOf(d.key);
             return model ? [{ hostname: d.hostname, model }] : [];
@@ -450,7 +453,9 @@ export default function RackView({
                       racks={racks}
                       sites={sites}
                       siteLabel={siteLabel}
-                      devices={infra.devices.filter((d) => siteName(d.site) === rack.site)}
+                      devices={infra.devices.filter(
+                        (d) => rackable(d) && siteName(d.site) === rack.site,
+                      )}
                       problems={problems}
                       socketProblems={allSocketProblems
                         .filter((p) => p.rack === rack.id)

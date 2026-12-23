@@ -31,7 +31,8 @@ export interface CorrelationInput {
   own?: { file: string; model: DeviceModel };
 }
 
-export type DeviceType = 'firewall' | 'switch';
+/** "wireless": the virtual controller of a cluster of access points (#85). */
+export type DeviceType = 'firewall' | 'switch' | 'wireless';
 
 export interface InfraDevice {
   /** Hostname in lower case, without the domain: the id of the device in the graph. */
@@ -120,7 +121,9 @@ export type LinkKind =
   | 'fortilink'
   | 'capwap'
   /** The access points of a UniFi gateway, adopted by its application (#61). */
-  | 'unifi-ap';
+  | 'unifi-ap'
+  /** The access points of an Aruba Instant cluster and their virtual controller (#85). */
+  | 'instant-ap';
 
 /**
  * Where a link comes from. Shows verify (LLDP, CDP, tunnels and BGP sessions seen up), the
@@ -149,7 +152,8 @@ export type SourceKind =
   | 'capwap'
   /** The uplink of a device as its UniFi controller saw it (#61). */
   | 'controller'
-  | 'unifi-ap';
+  | 'unifi-ap'
+  | 'instant-ap';
 
 export const VERIFYING_SOURCES: readonly SourceKind[] = [
   'lldp',
@@ -317,6 +321,7 @@ export const PROBLEM_CODES = [
   'fortiswitch-status',
   'unifi-not-applied',
   'unifi-not-in-backup',
+  'wifi-vlans',
   'discovery-off',
   'advpn-hub-policy',
   'advpn-spoke-policy',

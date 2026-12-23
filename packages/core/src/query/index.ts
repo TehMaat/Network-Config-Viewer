@@ -5,3 +5,4 @@ export * from './policies';
 export * from './routes';
 export * from './state';
 export * from './vlans';
+export * from './wireless';

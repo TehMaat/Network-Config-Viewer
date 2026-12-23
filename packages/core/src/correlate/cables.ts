@@ -3,12 +3,14 @@
 // members of two port-channels become one LAG with its cables.
 
 import type { Interface } from '../model/types';
+import { normalizeMac } from '../model/names';
 import { portLive } from '../query/state';
 import { hostKey } from '../show/assign';
 import type { Neighbor } from '../show/types';
 import type { AddressIndex, DeviceInfo } from './devices';
 import { combineStates, configEvidence, showEvidence, type NewLink } from './links';
-import { unifiDevice } from './managed';
+import { accessPointsOf } from '../query/wireless';
+import { apGroupId, unifiDevice } from './managed';
 import type { EndState, ExternalNode, LinkSource } from './types';
 
 interface ClaimEnd {
@@ -130,6 +132,26 @@ function logicalOf(
 const compatible = (x?: string, y?: string) =>
   x === undefined || y === undefined || x.toLowerCase() === y.toLowerCase();
 
+/** An access point of an Aruba Instant cluster, on the cable of its switch (#85). */
+interface ClusterPoint {
+  /** The group of the access points of its cluster. */
+  node: string;
+  name: string;
+}
+
+/** The access points of the clusters by name, MAC address and address, in lower case. */
+function clusterPoints(devices: readonly DeviceInfo[]): Map<string, ClusterPoint> {
+  const points = new Map<string, ClusterPoint>();
+  for (const d of devices) {
+    if (d.model.wireless?.platform !== 'instant') continue;
+    for (const ap of accessPointsOf(d.model, d.state)) {
+      const point = { node: apGroupId(d.key), name: ap.name };
+      for (const key of [hostKey(ap.name), ap.mac, ap.ip]) if (key) points.set(key, point);
+    }
+  }
+  return points;
+}
+
 export function findCables(
   devices: readonly DeviceInfo[],
   byKey: ReadonlyMap<string, DeviceInfo>,
@@ -140,6 +162,7 @@ export function findCables(
   const mismatches: DescriptionMismatch[] = [];
   /** What LLDP and CDP see on every port: a description cannot say otherwise. */
   const seen = new Map<string, { node: string; label: string; source: LinkSource }[]>();
+  const points = clusterPoints(devices);
   const portKey = (device: string, port: string) => `${device}|${port}`.toLowerCase();
 
   // Neighbours seen by LLDP and CDP: verified cables.
@@ -153,6 +176,11 @@ export function findCables(
         if (owner) target = byKey.get(owner.device);
       }
       if (target?.key === d.key) continue;
+      const point = target
+        ? undefined
+        : (points.get(hostKey(name)) ??
+          points.get(normalizeMac(name) ?? '') ??
+          points.get(n.ip ?? ''));
       const source: LinkSource = {
         kind: n.protocol,
         device: d.key,
@@ -165,7 +193,7 @@ export function findCables(
         seen.set(key, [
           ...(seen.get(key) ?? []),
           {
-            node: target?.key ?? `host:${hostKey(name)}`,
+            node: target?.key ?? point?.node ?? `host:${hostKey(name)}`,
             label: target?.input.hostname ?? name,
             source,
           },
@@ -178,6 +206,9 @@ export function findCables(
           b: { device: target.key, port: port?.name, known: port?.known ?? false },
           source,
         });
+      } else if (point) {
+        // The cable of an access point ends on the group of its cluster, with its name.
+        claims.push({ a, b: { device: point.node, port: point.name, known: true }, source });
       } else if (networkNeighbor(n)) {
         const id = `host:${hostKey(name)}`;
         if (!externals.has(id)) {
@@ -217,12 +248,16 @@ export function findCables(
   }
 
   // Descriptions that name another device of the client, and maybe its port.
-  const patterns: HostPattern[] = devices
-    .map((d) => ({
-      key: d.key,
-      re: new RegExp(`(?:^|[^A-Za-z0-9])(${escape(d.input.hostname)})(?=$|[^A-Za-z0-9])`, 'i'),
-      length: d.input.hostname.length,
-    }))
+  const pattern = (key: string, name: string): HostPattern => ({
+    key,
+    re: new RegExp(`(?:^|[^A-Za-z0-9])(${escape(name)})(?=$|[^A-Za-z0-9])`, 'i'),
+    length: name.length,
+  });
+  const patterns = devices
+    .map((d) => pattern(d.key, d.input.hostname))
+    .sort((x, y) => y.length - x.length);
+  const pointPatterns = [...points.values()]
+    .map((p) => ({ point: p, ...pattern(p.name, p.name) }))
     .sort((x, y) => y.length - x.length);
   for (const d of devices) {
     for (const iface of d.model.interfaces) {
@@ -230,14 +265,25 @@ export function findCables(
       // The FortiLink of a managed FortiSwitch is a link of its own (#15, part 4).
       if (fortilink(d, iface)) continue;
       const hit = namedDevice(iface.description, patterns, d.key);
-      if (!hit) continue;
-      const target = byKey.get(hit.device)!;
       const description: LinkSource = {
         kind: 'description',
         device: d.key,
         text: iface.description,
         evidence: configEvidence(d.key, iface.src),
       };
+      if (!hit) {
+        // An access point of a cluster, unless LLDP or CDP see something else on the port.
+        const found = pointPatterns.find((p) => p.re.test(iface.description!))?.point;
+        const others = seen.get(portKey(d.key, iface.name)) ?? [];
+        if (found && others.every((x) => x.node === found.node))
+          claims.push({
+            a: { device: d.key, port: iface.name, known: true },
+            b: { device: found.node, port: found.name, known: true },
+            source: description,
+          });
+        continue;
+      }
+      const target = byKey.get(hit.device)!;
       // The neighbour seen on the port wins: a description that names another device is wrong.
       const neighbours = seen.get(portKey(d.key, iface.name)) ?? [];
       if (neighbours.length > 0 && !neighbours.some((x) => x.node === target.key)) {

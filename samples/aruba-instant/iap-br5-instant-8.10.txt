@@ -1,0 +1,289 @@
+version 8.10.0.0-8.10.0
+virtual-controller-country IT
+virtual-controller-key 0000000000000000000000000000000000000000000000000000
+name IAP-BR5
+organization "Filiale 5"
+virtual-controller-ip 10.25.99.20
+virtual-controller-vlan 99 255.255.255.0 10.25.99.1
+syslocation "Filiale 5 - Wi-Fi"
+terminal-access
+ntp-server 10.40.100.31
+clock timezone Rome 01 00
+clock summer-time CEST recurring last sunday march 02:00 last sunday october 03:00
+rf-band all
+
+allowed-ap 00:00:5e:00:53:ea
+allowed-ap 00:00:5e:00:53:9a
+allowed-ap 00:00:5e:00:53:f7
+
+snmp-server community CHANGE-ME
+snmp-server host 10.40.100.60 version 2c CHANGE-ME
+
+arm
+ wide-bands 5ghz
+ 80mhz-support
+ min-tx-power 9
+ max-tx-power 18
+ band-steering-mode prefer-5ghz
+ air-time-fairness-mode default-access
+ client-aware
+ scanning
+ client-match
+
+rf dot11g-radio-profile
+ max-distance 0
+ max-tx-power 9
+ min-tx-power 6
+ disable-arm-wids-functions off
+
+rf dot11a-radio-profile
+ max-distance 0
+ max-tx-power 18
+ min-tx-power 12
+ disable-arm-wids-functions off
+
+syslog-server 10.40.100.60
+syslog-level warn ap-debug
+syslog-level warn network
+syslog-level warn security
+syslog-level warn system
+syslog-level warn user
+syslog-level warn wireless
+
+hash-mgmt-password
+hash-mgmt-user admin password hash 0000000000000000000000000000000000000000
+
+wlan access-rule default_wired_port_profile
+ index 0
+ rule any any match any any any permit
+
+wlan access-rule wired-instant
+ index 1
+ rule masterip 0.0.0.0 match tcp 80 80 permit
+ rule masterip 0.0.0.0 match tcp 4343 4343 permit
+ rule any any match udp 67 68 permit
+ rule any any match udp 53 53 permit
+
+wlan access-rule Uffici
+ index 2
+ rule 10.25.99.0 255.255.255.0 match any any any deny log
+ rule any any match app bittorrent deny
+ rule any any match any any any permit
+
+wlan access-rule Ospiti
+ index 3
+ bandwidth-limit downstream 20000
+ rule any any match udp 67 68 permit
+ rule any any match udp 53 53 permit
+ rule 10.0.0.0 255.0.0.0 match any any any deny
+ rule 192.168.0.0 255.255.0.0 match any any any deny
+ rule any any match tcp 80 80 permit
+ rule any any match tcp 443 443 permit
+
+wlan access-rule Magazzino
+ index 4
+ rule any any match udp 67 68 permit
+ rule 10.25.30.10 255.255.255.255 match tcp 443 443 permit
+ rule 10.25.30.10 255.255.255.255 match tcp 8080 8090 permit
+ rule any any match any any any deny
+
+wlan access-rule Manutenzione
+ index 5
+ rule any any match any any any src-nat
+
+wlan access-rule Vecchio-Ospiti
+ index 6
+ rule any any match any any any permit
+
+wlan ssid-profile Uffici
+ enable
+ index 0
+ type employee
+ essid BR5-Uffici
+ opmode wpa3-aes-ccm-128
+ max-authentication-failures 0
+ vlan 10
+ auth-server RADIUS-DC
+ rf-band all
+ captive-portal disable
+ dtim-period 1
+ broadcast-filter arp
+ radius-accounting
+ dmo-channel-utilization-threshold 90
+ local-probe-req-thresh 0
+ max-clients-threshold 64
+ dot11r
+ dot11k
+ dot11v
+
+wlan ssid-profile Ospiti
+ enable
+ index 1
+ type guest
+ essid BR5-Ospiti
+ opmode enhanced-open
+ max-authentication-failures 0
+ vlan 20
+ auth-server InternalServer
+ rf-band all
+ captive-portal internal
+ dtim-period 1
+ broadcast-filter all
+ deny-inter-user-bridging
+ dmo-channel-utilization-threshold 90
+ local-probe-req-thresh 0
+ max-clients-threshold 64
+
+wlan ssid-profile Magazzino
+ enable
+ index 2
+ type employee
+ essid BR5-Magazzino
+ wpa-passphrase 00000000000000000000000000000000
+ opmode wpa2-psk-aes
+ max-authentication-failures 0
+ vlan 40
+ rf-band 5.0
+ captive-portal disable
+ hide-ssid
+ zone magazzino
+ dtim-period 1
+ broadcast-filter arp
+ dmo-channel-utilization-threshold 90
+ local-probe-req-thresh 0
+ max-clients-threshold 64
+
+wlan ssid-profile Manutenzione
+ disable
+ index 3
+ type employee
+ essid BR5-Manutenzione
+ wpa-passphrase 00000000000000000000000000000000
+ opmode wpa2-psk-aes
+ max-authentication-failures 0
+ vlan guest
+ rf-band 2.4
+ captive-portal disable
+ dtim-period 1
+ broadcast-filter none
+ max-clients-threshold 8
+
+auth-survivability cache-time-out 24
+
+wlan auth-server RADIUS-DC
+ ip 10.40.100.61
+ port 1812
+ acctport 1813
+ key CHANGE-ME
+ nas-id IAP-BR5
+ rfc3576
+
+wlan external-captive-portal
+ server localhost
+ port 80
+ url "/"
+ auth-text "Authenticated"
+ auto-whitelist-disable
+ https
+
+blacklist-time 3600
+auth-failure-blacklist-time 3600
+
+ids
+ wireless-containment none
+
+wired-port-profile wired-instant
+ switchport-mode access
+ allowed-vlan all
+ native-vlan guest
+ no shutdown
+ access-rule-name wired-instant
+ speed auto
+ duplex auto
+ no poe
+ type guest
+ captive-portal disable
+ no dot1x
+
+wired-port-profile default_wired_port_profile
+ switchport-mode trunk
+ allowed-vlan all
+ native-vlan 1
+ shutdown
+ access-rule-name default_wired_port_profile
+ speed auto
+ duplex full
+ no poe
+ type employee
+ captive-portal disable
+ no dot1x
+
+wired-port-profile Stampanti
+ switchport-mode access
+ allowed-vlan all
+ native-vlan 10
+ no shutdown
+ access-rule-name Uffici
+ speed auto
+ duplex auto
+ no poe
+ type employee
+ captive-portal disable
+ no dot1x
+
+enet0-port-profile default_wired_port_profile
+enet1-port-profile Stampanti
+enet2-port-profile wired-instant
+
+uplink
+ preemption
+ enforce none
+ failover-internet-pkt-lost-cnt 10
+ failover-internet-pkt-send-freq 30
+ failover-vpn-timeout 180
+
+airgroup
+ disable
+
+airgroupservice airplay
+ disable
+ description AirPlay
+
+airgroupservice airprint
+ disable
+ description AirPrint
+
+per-ap-settings 00:00:5e:00:53:ea
+ hostname AP-BR5-01
+ ip-address 10.25.99.21 255.255.255.0 10.25.99.1 10.40.100.31 "example.org"
+ swarm-mode cluster
+ wifi0-mode access
+ wifi1-mode access
+ g-channel 0 0
+ a-channel 0 0
+ uplink-vlan 0
+ g-external-antenna 0
+ a-external-antenna 0
+
+per-ap-settings 00:00:5e:00:53:9a
+ hostname AP-BR5-02
+ zonename magazzino
+ ip-address 10.25.99.22 255.255.255.0 10.25.99.1 10.40.100.31 "example.org"
+ swarm-mode cluster
+ wifi0-mode access
+ wifi1-mode access
+ g-channel 0 0
+ a-channel 0 0
+ uplink-vlan 0
+ g-external-antenna 0
+ a-external-antenna 0
+
+per-ap-settings 00:00:5e:00:53:f7
+ hostname AP-BR5-03
+ ip-address 0.0.0.0 0.0.0.0 0.0.0.0 0.0.0.0 ""
+ swarm-mode cluster
+ wifi0-mode access
+ wifi1-mode access
+ g-channel 0 0
+ a-channel 0 0
+ uplink-vlan 0

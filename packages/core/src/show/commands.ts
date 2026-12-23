@@ -105,6 +105,16 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     words: [['show', 'lldp', 'info', 'remote-device']],
     args: true,
   },
+  // Aruba Instant (#85).
+  { id: 'show aps', words: [['show', 'aps']] },
+  {
+    id: 'show clients',
+    words: [
+      ['show', 'clients'],
+      ['show', 'clients', 'wired'],
+    ],
+  },
+  { id: 'show port status', words: [['show', 'port', 'status']] },
   // HPE Comware (#83): "dis int br".
   {
     id: 'display version',

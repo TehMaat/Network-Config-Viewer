@@ -143,6 +143,8 @@ export function mergeStates(parts: { file: string; state: DeviceState }[]): Devi
       [n.switch, n.protocol, n.local, n.device, n.port ?? ''].join('|'),
     );
     add(out.switchPoe, tag(state.switchPoe), (p) => [p.switch, p.port].join('|'));
+    add(out.accessPoints, tag(state.accessPoints), (p) => p.name.toLowerCase());
+    add(out.wifiClients, tag(state.wifiClients), (c) => c.mac);
     add(out.policyHits, tag(state.policyHits), (h) => [ctx(h), h.policy].join('|'));
     add(out.aclHits, tag(state.aclHits), (h) => [h.acl, h.seq].join('|'));
     out.commands.push(...tag(state.commands));

@@ -5,6 +5,7 @@ import { maskLines } from '../detect/util';
 import { buildAoscxModel } from './aoscx';
 import { buildArubaosModel } from './arubaos';
 import { buildComwareModel } from './comware';
+import { buildInstantModel } from './instant';
 import { buildAsaModel } from './asa';
 import { buildCiscoModel } from './cisco';
 import { buildEdgeosModel } from './edgeos';
@@ -20,6 +21,7 @@ import { buildSophosModel } from './sophos';
 export { buildAoscxModel, parseAoscxEntry } from './aoscx';
 export { buildArubaosModel, expandPorts, parseArubaosEntry } from './arubaos';
 export { buildComwareModel, comwareVlans, parseComwareRule } from './comware';
+export { buildInstantModel, parseInstantRule } from './instant';
 export { buildAsaModel } from './asa';
 export {
   assignPolicyParts,
@@ -66,6 +68,7 @@ export const MODEL_OS: readonly OsId[] = [
   'aos-cx',
   'arubaos-switch',
   'comware',
+  'aruba-instant',
 ];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
@@ -149,6 +152,8 @@ export function buildModel(
       return buildArubaosModel(input);
     case 'comware':
       return buildComwareModel(input);
+    case 'aruba-instant':
+      return buildInstantModel(input);
     default:
       return null;
   }

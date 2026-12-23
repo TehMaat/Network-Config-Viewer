@@ -5,6 +5,11 @@ export interface DeviceCandidate {
   id: string;
   hostname?: string;
   serials?: string[];
+  /**
+   * Other names in the prompt of its shows: those of the access points of an Aruba Instant
+   * cluster (#85), which has a name of its own.
+   */
+  aliases?: readonly string[];
 }
 
 export interface ShowCandidate {
@@ -37,6 +42,8 @@ export function assignShows(
 ): Map<string, Assignment> {
   const out = new Map<string, Assignment>();
   const byHost = new Map<string, string>();
+  // The name of a device wins over the other names of another one.
+  for (const d of devices) for (const name of d.aliases ?? []) byHost.set(hostKey(name), d.id);
   for (const d of devices) if (d.hostname) byHost.set(hostKey(d.hostname), d.id);
   for (const show of shows) {
     if (show.manualHostname !== undefined) {

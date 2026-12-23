@@ -13,7 +13,14 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
-import { hasMacTable, isFirewall, portsWithoutMac, type DeviceModel } from '@ncv/core';
+import {
+  accessPointsOf,
+  hasMacTable,
+  isFirewall,
+  isWirelessCluster,
+  portsWithoutMac,
+  type DeviceModel,
+} from '@ncv/core';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LinkedShow } from '../state/devices';
@@ -41,7 +48,8 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
   const { showSource, state, openFile, fileName, infra, deviceKey } = useDeviceView();
   // What does not agree with the other devices of the client (#15, part 2).
   const problems = problemsOf(infra, deviceKey);
-  const switchDevice = !isFirewall(model);
+  const cluster = isWirelessCluster(model);
+  const switchDevice = !isFirewall(model) && !cluster;
   const withoutMac = switchDevice ? portsWithoutMac(model, state) : [];
   // Warnings about the real state of a switch (#6): one per device.
   const stateWarnings = switchDevice
@@ -92,16 +100,26 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
           ),
         ],
       ]
-    : [
-        ['ports', physical.length],
-        ['portsDown', physical.filter((i) => i.shutdown).length],
-        ['lags', model.interfaces.filter((i) => i.kind === 'lag').length],
-        ['svis', model.interfaces.filter((i) => i.kind === 'svi').length],
-        ['vlans', model.vlans.length],
-        ['acls', ctx.acls.length],
-        ['statics', ctx.routing.statics.length],
-        ['bgpNeighbors', ctx.routing.bgp?.neighbors.length ?? 0],
-      ];
+    : cluster
+      ? [
+          // The virtual controller of a cluster of access points (#85).
+          ['accessPoints', accessPointsOf(model, state).length],
+          ['ssids', model.wireless?.ssids.filter((s) => !s.disabled).length ?? 0],
+          ['clients', state?.wifiClients.length ?? 0],
+          ['vlans', model.vlans.length],
+          ['acls', ctx.acls.length],
+          ['statics', ctx.routing.statics.length],
+        ]
+      : [
+          ['ports', physical.length],
+          ['portsDown', physical.filter((i) => i.shutdown).length],
+          ['lags', model.interfaces.filter((i) => i.kind === 'lag').length],
+          ['svis', model.interfaces.filter((i) => i.kind === 'svi').length],
+          ['vlans', model.vlans.length],
+          ['acls', ctx.acls.length],
+          ['statics', ctx.routing.statics.length],
+          ['bgpNeighbors', ctx.routing.bgp?.neighbors.length ?? 0],
+        ];
   // Warnings of the same kind together: a firewall can have many policies to check.
   const warningGroups = [...new Set(model.warnings.map((w) => w.code))].map((code) => ({
     code,

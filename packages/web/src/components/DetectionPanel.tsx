@@ -37,6 +37,7 @@ const OS_IDS: OsId[] = [
   'aos-cx',
   'arubaos-switch',
   'comware',
+  'aruba-instant',
 ];
 const KINDS: FileKind[] = ['config', 'show', 'policy', 'unknown'];
 

@@ -1,4 +1,5 @@
-// HPE Aruba Networking switches (#64): AOS-CX, ArubaOS-Switch (formerly ProCurve) and Comware.
+// HPE Aruba Networking switches (#64): AOS-CX, ArubaOS-Switch (formerly ProCurve) and Comware;
+// and the clusters of Aruba access points, Aruba Instant (#85).
 // They are recognised so that they are not taken for Cisco. Their configurations look like those of Cisco ("interface",
 // "hostname", "!"), so these detectors run before the Cisco ones.
 
@@ -107,5 +108,39 @@ export function detectComware(lines: string[]): Detection | null {
   if (members.length > 1) {
     result.stack = detected(members.length, 'comware.irf', members[1]!.index, lines);
   }
+  return result;
+}
+
+/**
+ * Aruba Instant (#85): one configuration for the whole cluster, "version 8.10.0.0-8.10.0" at the
+ * top, then "virtual-controller-country IT", "name cluster-01" and the "allowed-ap" lines with
+ * the MAC addresses of the access points. The mobility controllers have "wlan ssid-profile" too,
+ * together with "wlan virtual-ap": they are another system.
+ */
+export function detectArubaInstant(lines: string[]): Detection | null {
+  const controller = findLine(lines, /^virtual-controller-(?:country|key|ip|vlan)\s+\S/, 0, 400);
+  const syntax =
+    controller ??
+    findLine(lines, /^allowed-ap\s+[0-9a-f]{2}(?::[0-9a-f]{2}){5}\s*$/i, 0, 2000) ??
+    (findLine(lines, /^wlan access-rule\s+\S/) ? findLine(lines, /^wlan ssid-profile\s+\S/) : null);
+  if (!syntax || findLine(lines, /^wlan virtual-ap\s/)) return null;
+  const rule = 'instant.syntax';
+  const result: Detection = {
+    kind: detected('config', rule, syntax.index, lines),
+    vendor: detected('hpe', rule, syntax.index, lines),
+    os: detected('aruba-instant', rule, syntax.index, lines),
+    syntax: 'indent',
+  };
+  const version = findLine(lines, /^version (\d+(?:\.\d+)+(?:-\S+)?)\s*$/, 0, 60);
+  if (version)
+    result.version = detected(version.match[1]!, 'instant.version', version.index, lines);
+  const name = findLine(lines, /^name\s+(?:"([^"]+)"|(\S+))\s*$/, 0, 400);
+  if (name)
+    result.hostname = detected(
+      (name.match[1] ?? name.match[2]!).trim(),
+      'instant.name',
+      name.index,
+      lines,
+    );
   return result;
 }

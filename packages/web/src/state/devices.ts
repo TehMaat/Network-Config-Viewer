@@ -1,4 +1,5 @@
 import {
+  accessPointNames,
   assignShows,
   hostKey,
   mergeStates,
@@ -54,6 +55,7 @@ export function linkShows(files: readonly FileEntry[], current?: ReadonlySet<str
             id: entry.id,
             hostname,
             ...(model.managedSwitches ? { managedSwitches: model.managedSwitches } : {}),
+            aliases: accessPointNames(model),
           },
         ]
       : [];

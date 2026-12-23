@@ -218,6 +218,9 @@ export function versionOfPrompts(
         (p) => ARUBAOS_COMMAND.test(p.command) || /VSF Domain ID/.test(lines[p.index + 2] ?? ''),
       );
   if (aos) info.os = detected<OsId>('arubaos-switch', 'arubaos.show-command', aos.index, lines);
+  const instant = info.os ? undefined : prompts.find((p) => INSTANT_COMMAND.test(p.command));
+  if (instant)
+    info.os = detected<OsId>('aruba-instant', 'instant.show-command', instant.index, lines);
   const cx = info.os ? undefined : prompts.find((p) => AOS_CX_COMMAND.test(p.command));
   if (cx) info.os = detected<OsId>('aos-cx', 'aoscx.show-command', cx.index, lines);
   if (info.os) info.vendor = { value: vendorOf(info.os.value), evidence: info.os.evidence };
@@ -229,6 +232,10 @@ const AOS_CX_COMMAND = /^show\s+(vsx|vsf|lldp\s+neighbor-info|lacp\s+interfaces)
 /** The commands only ArubaOS-Switch has (#81). */
 const ARUBAOS_COMMAND =
   /^show\s+(lldp\s+info|trunks|stacking|vlans|interfaces\s+brief)\b|^show\s+mac-address\s*$/i;
+
+/** The commands only an Aruba Instant access point has (#85). */
+const INSTANT_COMMAND =
+  /^show\s+(aps|swarm|allowed-aps|ap-env|network-summary|wired-port-settings|port\s+status)\b/i;
 
 function isVersionCommand(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
@@ -358,6 +365,20 @@ const SIGNATURES: Signature[] = [
     command: 'show lldp info remote-device',
     vendor: 'hpe',
   },
+  // Aruba Instant (#85).
+  {
+    re: /^Aruba Operating System Software\.|^ArubaOS \(MODEL: /,
+    command: 'show version',
+    vendor: 'hpe',
+    version: true,
+  },
+  {
+    re: /^Name\s+IP Address\s+Mode\s+Spectrum\s+Clients\s+Type/,
+    command: 'show aps',
+    vendor: 'hpe',
+  },
+  { re: /^Client List\s*$/, command: 'show clients', vendor: 'hpe' },
+  { re: /^Kernel IP routing table/, command: 'show ip route', vendor: 'hpe' },
   // HPE Comware (#83).
   {
     re: /^(?:HPE|HP|H3C) Comware (?:Platform )?Software, Version/,
@@ -618,6 +639,22 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
     return info;
   }
 
+  // Aruba Instant (#85): "ArubaOS (MODEL: 515), Version 8.10.0.6-8.10.0.6".
+  const instant = findLine(
+    lines,
+    /^ArubaOS \(MODEL: ([^)]+)\), Version (\d+(?:\.\d+)+)(-\S+)?/,
+    from,
+    to,
+  );
+  if (instant) {
+    const iapRule = 'instant.show-version';
+    const [, model, release, own] = instant.match;
+    set('os', detected<OsId>('aruba-instant', iapRule, instant.index, lines));
+    set('version', detected(release! + (own ?? ''), iapRule, instant.index, lines));
+    set('model', detected(instantModel(model!), iapRule, instant.index, lines));
+    return info;
+  }
+
   // Comware (#64): "HPE Comware Software, Version 7.1.070, Release 3208P02" and
   // "HPE 5130 24G 4SFP+ EI Switch uptime is ...".
   const comware = findLine(
@@ -704,6 +741,12 @@ export function nexusModel(series: string, model?: string): string {
   const name = model ?? `C${series.toUpperCase()}`;
   const family = series.startsWith('77') ? 'N77' : `N${series[0]}K`;
   return `${family}-${name.toUpperCase()}`;
+}
+
+/** "515" in the shows of an Aruba Instant access point, "AP-515" as the model is named (#85). */
+export function instantModel(text: string): string {
+  const name = text.trim();
+  return /^\d/.test(name) ? `AP-${name}` : name;
 }
 
 /** "srx340" as Junos writes it, "SRX340" as the model is named. */

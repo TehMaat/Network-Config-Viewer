@@ -203,6 +203,8 @@ export function siteSummaryText(
     .join(' · ');
 }
 
+const DEVICE_COLOR = { firewall: 'red', switch: 'indigo', wireless: 'cyan' } as const;
+
 function DeviceBox({ data }: NodeProps<DeviceNode>) {
   const { t } = useTranslation();
   const d = data.device;
@@ -218,7 +220,7 @@ function DeviceBox({ data }: NodeProps<DeviceNode>) {
       <Group gap={8} wrap="nowrap" align="center" miw={0}>
         <Badge
           variant="light"
-          color={d.type === 'firewall' ? 'red' : 'indigo'}
+          color={DEVICE_COLOR[d.type]}
           radius="sm"
           size="sm"
           className="ncv-map-type"
@@ -300,6 +302,7 @@ const STYLE: Record<LinkKind, { color: string; dash?: string; width: number }> =
   fortilink: { color: 'var(--ncv-map-cable)', dash: '10 2 2 2', width: 3 },
   capwap: { color: 'var(--ncv-map-wan)', dash: '3 3', width: 1.6 },
   'unifi-ap': { color: 'var(--ncv-map-wan)', dash: '3 3', width: 1.6 },
+  'instant-ap': { color: 'var(--ncv-map-wan)', dash: '3 3', width: 1.6 },
   internet: { color: 'var(--ncv-map-wan)', width: 1.4 },
   subnet: { color: 'var(--ncv-map-subnet)', dash: '2 3', width: 1.2 },
   ipsec: { color: 'var(--ncv-map-vpn)', dash: '7 4', width: 1.8 },

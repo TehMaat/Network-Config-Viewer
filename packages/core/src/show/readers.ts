@@ -7,6 +7,7 @@ import { normalizeInterfaceName, normalizeMac } from '../model/names';
 import { aoscxReader } from './aoscx';
 import { arubaosReader } from './arubaos';
 import { COMWARE_READERS } from './comware';
+import { INSTANT_READERS, instantReader } from './instant';
 import { readUdapiState } from './udapi';
 import type {
   DeviceState,
@@ -2098,6 +2099,7 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'show arp': ciscoArp,
   'show power inline': ciscoPower,
   ...COMWARE_READERS,
+  ...INSTANT_READERS,
   'show port-channel summary': ciscoEtherchannel,
   'show vpc': nexusVpc,
   'get system status': fortiStatus,
@@ -2144,7 +2146,11 @@ export function readOutput(lines: string[], out: ShowOutput, state: DeviceState)
         ? EDGEOS_READERS
         : undefined;
   const reader = out.id
-    ? (arubaosReader(lines, out) ?? aoscxReader(lines, out) ?? own?.[out.id] ?? READERS[out.id])
+    ? (instantReader(lines, out) ??
+      arubaosReader(lines, out) ??
+      aoscxReader(lines, out) ??
+      own?.[out.id] ??
+      READERS[out.id])
     : undefined;
   if (!reader) return false;
   const read = reader({ lines, out, state });

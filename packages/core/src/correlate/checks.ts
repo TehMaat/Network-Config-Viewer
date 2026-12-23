@@ -13,15 +13,19 @@ import type {
   Src,
   Switchport,
   VlanSet,
+  WifiSsid,
 } from '../model/types';
 import { formatVlanSet, vlanSetHas } from '../model/vlans';
 import { policyMatchesIp } from '../query/policies';
+import { portVlanRole } from '../query/vlans';
+import { accessPointsOf, ssidsOf } from '../query/wireless';
 import { hostKey } from '../show/assign';
 import type { DescriptionMismatch } from './cables';
 import type { DeviceInfo } from './devices';
 import type { LinkEditResult } from './edits';
 import type { SubnetResult } from './l3';
 import { configEvidence, showEvidence } from './links';
+import { apGroupId } from './managed';
 import { checkPairs, sameLag } from './pairs';
 import type {
   Advpn,
@@ -124,6 +128,7 @@ export function findProblems(input: CheckInput): { problems: Problem[]; advpn: A
   checkDiscovery(infra.links, byKey, out);
   checkOwnSwitches(byKey, out);
   checkUnifiState(byKey, out);
+  checkWifiVlans(infra, byKey, out);
   // A session down over a tunnel whose sides do not agree: the tunnel is the first suspect.
   for (const p of out.list) {
     if (p.code !== 'bgp-down') continue;
@@ -940,6 +945,61 @@ function checkUnifiState(byKey: ReadonlyMap<string, DeviceInfo>, out: Problems):
         !statics.some((r) => formatPrefix(r.dst) === s.prefix && (r.gateway ?? 'blackhole') === hop)
       )
         add('route', 'gateway', s.prefix, showEvidence(d.key, s), { detail: `→ ${hop}` });
+    }
+  }
+}
+
+// ---- Aruba Instant -------------------------------------------------------------------
+
+/**
+ * The VLANs of the SSIDs on the switch ports of the access points of an Aruba Instant cluster
+ * (#85): the access point sends the traffic of every SSID in its VLAN, so a VLAN the port does
+ * not carry is a network whose clients reach nothing.
+ */
+function checkWifiVlans(
+  infra: Pick<Infrastructure, 'links'>,
+  byKey: ReadonlyMap<string, DeviceInfo>,
+  out: Problems,
+): void {
+  for (const cluster of byKey.values()) {
+    if (cluster.model.wireless?.platform !== 'instant') continue;
+    const group = apGroupId(cluster.key);
+    const points = accessPointsOf(cluster.model, cluster.state);
+    for (const link of infra.links) {
+      if (link.kind !== 'cable' && link.kind !== 'lag') continue;
+      const [here, there] = link.b.node === group ? [link.a, link.b] : [link.b, link.a];
+      if (there.node !== group) continue;
+      const sw = byKey.get(here.node);
+      const port = sw?.iface(here.interface);
+      const ap = points.find((p) => p.name === there.interface);
+      if (!sw || !port?.switchport || port.switchport.mode === 'routed' || !ap) continue;
+      const missing = new Map<number, WifiSsid[]>();
+      for (const ssid of ssidsOf(cluster.model, ap)) {
+        if (ssid.inside) continue;
+        for (const vlan of [ssid.vlanId, ...(ssid.otherVlans ?? [])])
+          if (vlan !== undefined && portVlanRole(port, vlan) === null)
+            missing.set(vlan, [...(missing.get(vlan) ?? []), ssid]);
+      }
+      if (missing.size === 0) continue;
+      const vlans = [...missing].sort((x, y) => x[0] - y[0]);
+      out.add(
+        'wifi-vlans',
+        'warning',
+        [sw.key, cluster.key],
+        {
+          device: sw.input.hostname,
+          port: port.name,
+          ap: ap.name,
+          vlans: vlans.map(([v, s]) => `${v} (${s.map((x) => x.ssid).join(', ')})`).join(', '),
+        },
+        [
+          ...configEvidence(sw.key, port.src),
+          ...[...new Set(vlans.flatMap(([, s]) => s))].flatMap((s) =>
+            configEvidence(cluster.key, s.src),
+          ),
+        ],
+        { link: link.id, key: `${sw.key}|${port.name}` },
+      );
     }
   }
 }

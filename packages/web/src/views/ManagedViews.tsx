@@ -3,20 +3,23 @@
 // FortiGate, and from its shows for the state of the switches.
 
 import { Badge, Box, Group, Paper, Stack, Table, Text, Title } from '@mantine/core';
+import { accessPointsOf, ssidsOf } from '@ncv/core';
 import type {
-  AccessPoint,
+  AccessPointLive,
   ApProfile,
   DeviceModel,
   Interface,
   ManagedSwitch,
+  WifiClient,
   WifiSsid,
 } from '@ncv/core';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DataTable } from './DataTable';
 import { ShowSourceButton, SourceButton, useDeviceView } from './source';
 import { shortList } from './values';
+import { apStatusText, ssidOptions, ssidVlanText } from './wifi';
 
 /** The pair of switches with an inter-chassis trunk, and the trunks spread on both. */
 function mclagPair(switches: readonly ManagedSwitch[]) {
@@ -199,18 +202,42 @@ export function FortiSwitchView({
   );
 }
 
-const SECURITY_COLOR: Record<string, string> = { open: 'red', captive: 'orange' };
+const SECURITY_COLOR: Record<string, string> = {
+  open: 'red',
+  opensystem: 'red',
+  captive: 'orange',
+};
 
 export function WifiView({ model }: { model: DeviceModel }) {
   const { t } = useTranslation();
+  const { state } = useDeviceView();
   const wireless = model.wireless ?? { ssids: [], profiles: [], accessPoints: [] };
   const profileOf = (name: string | undefined) => wireless.profiles.find((p) => p.name === name);
   // UniFi (#61): every access point sends every SSID; no profiles.
   const unifi = wireless.platform === 'unifi';
+  // Aruba Instant (#85): the access points of the shows, zones instead of profiles, clients.
+  const instant = wireless.platform === 'instant';
+  const accessPoints = useMemo(() => accessPointsOf(model, state), [model, state]);
+  const clients = state?.wifiClients ?? [];
   const ssidColumns = useMemo<ColumnDef<WifiSsid, unknown>[]>(
     () => [
       { id: 'ssid', header: t('wifi.col.ssid'), accessorFn: (s) => s.ssid },
       { id: 'name', header: t('wifi.col.name'), accessorFn: (s) => s.name },
+      ...(instant
+        ? [
+            {
+              id: 'enabled',
+              header: t('wifi.col.enabled'),
+              accessorFn: (s: WifiSsid) => (s.disabled ? t('map.value.no') : t('map.value.yes')),
+            },
+            {
+              id: 'usage',
+              header: t('wifi.col.usage'),
+              accessorFn: (s: WifiSsid) =>
+                s.usage ? t(`wifi.usage.${s.usage}`, { defaultValue: s.usage }) : '',
+            },
+          ]
+        : []),
       {
         id: 'security',
         header: t('wifi.col.security'),
@@ -218,19 +245,50 @@ export function WifiView({ model }: { model: DeviceModel }) {
         cell: (c) => {
           const security = c.getValue<string>();
           return security ? (
-            <Badge size="sm" variant="light" tt="none" color={SECURITY_COLOR[security] ?? 'gray'}>
+            <Badge
+              size="sm"
+              variant="light"
+              tt="none"
+              miw="max-content"
+              color={SECURITY_COLOR[security] ?? 'gray'}
+            >
               {security}
             </Badge>
           ) : null;
         },
       },
       { id: 'radius', header: t('wifi.col.radius'), accessorFn: (s) => s.radiusServer ?? '' },
-      { id: 'vlan', header: t('wifi.col.vlan'), accessorFn: (s) => s.vlanId ?? '' },
       {
-        id: 'bridging',
-        header: t('wifi.col.bridging'),
-        accessorFn: (s) => (s.localBridging ? t('wifi.bridging') : t('wifi.tunnel')),
+        id: 'vlan',
+        header: t('wifi.col.vlan'),
+        accessorFn: (s) => (instant ? ssidVlanText(s, t) : (s.vlanId ?? '')),
       },
+      ...(instant
+        ? [
+            {
+              id: 'band',
+              header: t('wifi.col.band'),
+              accessorFn: (s: WifiSsid) => s.band ?? '',
+            },
+            {
+              id: 'zone',
+              header: t('wifi.col.zone'),
+              accessorFn: (s: WifiSsid) => s.zones?.join(', ') ?? '',
+            },
+            {
+              id: 'options',
+              header: t('wifi.col.options'),
+              accessorFn: (s: WifiSsid) => ssidOptions(s, t),
+            },
+          ]
+        : [
+            {
+              id: 'bridging',
+              header: t('wifi.col.bridging'),
+              accessorFn: (s: WifiSsid) =>
+                s.localBridging ? t('wifi.bridging') : t('wifi.tunnel'),
+            },
+          ]),
       {
         id: 'src',
         header: '',
@@ -238,41 +296,96 @@ export function WifiView({ model }: { model: DeviceModel }) {
         cell: (c) => <SourceButton src={c.row.original.src} />,
       },
     ],
-    [t],
+    [t, instant],
   );
-  const apColumns = useMemo<ColumnDef<AccessPoint, unknown>[]>(
+  const apColumns = useMemo<ColumnDef<AccessPointLive, unknown>[]>(
     () => [
       { id: 'name', header: t('wifi.col.ap'), accessorFn: (a) => a.name },
+      ...(instant
+        ? [{ id: 'mac', header: 'MAC', accessorFn: (a: AccessPointLive) => a.mac ?? '' }]
+        : []),
       { id: 'serial', header: t('managed.col.serial'), accessorFn: (a) => a.serial },
       { id: 'model', header: t('managed.col.model'), accessorFn: (a) => a.model ?? '' },
-      ...(unifi
+      ...(unifi || instant
         ? [
             {
               id: 'address',
               header: t('managed.col.address'),
-              accessorFn: (a: AccessPoint) => a.ip ?? '',
+              accessorFn: (a: AccessPointLive) => a.ip ?? '',
             },
           ]
         : [
             {
               id: 'profile',
               header: t('wifi.col.profile'),
-              accessorFn: (a: AccessPoint) => a.profile ?? '',
+              accessorFn: (a: AccessPointLive) => a.profile ?? '',
             },
           ]),
       {
         id: 'ssids',
         header: t('wifi.col.ssids'),
         accessorFn: (a) =>
-          unifi
-            ? wireless.ssids.map((s) => s.ssid).join(', ')
-            : [...new Set(profileOf(a.profile)?.radios.flatMap((r) => r.ssids) ?? [])].join(', '),
+          instant
+            ? ssidsOf(model, a)
+                .map((s) => s.ssid)
+                .join(', ')
+            : unifi
+              ? wireless.ssids.map((s) => s.ssid).join(', ')
+              : [...new Set(profileOf(a.profile)?.radios.flatMap((r) => r.ssids) ?? [])].join(', '),
       },
-      {
-        id: 'enabled',
-        header: t('wifi.col.enabled'),
-        accessorFn: (a) => (a.enabled ? t('map.value.yes') : t('map.value.no')),
-      },
+      ...(instant
+        ? [
+            {
+              id: 'zone',
+              header: t('wifi.col.zone'),
+              accessorFn: (a: AccessPointLive) => a.zone ?? '',
+            },
+            ...(state && state.accessPoints.length > 0
+              ? [
+                  {
+                    id: 'status',
+                    header: t('managed.col.status'),
+                    accessorFn: (a: AccessPointLive) => apStatusText(a, t),
+                    cell: (c: CellContext<AccessPointLive, unknown>) => {
+                      const { live } = c.row.original;
+                      return (
+                        <Group gap={4} wrap="nowrap">
+                          <Badge
+                            size="sm"
+                            variant="light"
+                            tt="none"
+                            color={live ? 'teal' : 'gray'}
+                            miw="max-content"
+                            data-testid="ap-status"
+                          >
+                            {c.getValue<string>()}
+                          </Badge>
+                          {live && <ShowSourceButton item={live} />}
+                        </Group>
+                      );
+                    },
+                  },
+                  {
+                    id: 'clients',
+                    header: t('wifi.col.clients'),
+                    accessorFn: (a: AccessPointLive) => a.live?.clients ?? '',
+                  },
+                  {
+                    id: 'channels',
+                    header: t('wifi.col.channels'),
+                    accessorFn: (a: AccessPointLive) => a.live?.channels.join(', ') ?? '',
+                  },
+                ]
+              : []),
+          ]
+        : [
+            {
+              id: 'enabled',
+              header: t('wifi.col.enabled'),
+              accessorFn: (a: AccessPointLive) =>
+                a.enabled ? t('map.value.yes') : t('map.value.no'),
+            },
+          ]),
       {
         id: 'src',
         header: '',
@@ -282,7 +395,27 @@ export function WifiView({ model }: { model: DeviceModel }) {
     ],
     // profileOf reads only the model.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, model],
+    [t, model, state],
+  );
+  const clientColumns = useMemo<ColumnDef<WifiClient, unknown>[]>(
+    () => [
+      { id: 'client', header: t('wifi.col.client'), accessorFn: (c) => c.name ?? '' },
+      { id: 'mac', header: 'MAC', accessorFn: (c) => c.mac },
+      { id: 'ip', header: 'IP', accessorFn: (c) => c.ip ?? '' },
+      { id: 'system', header: t('wifi.col.system'), accessorFn: (c) => c.system ?? '' },
+      { id: 'network', header: t('wifi.col.ssid'), accessorFn: (c) => c.network ?? '' },
+      { id: 'ap', header: t('wifi.col.ap'), accessorFn: (c) => c.accessPoint ?? '' },
+      { id: 'channel', header: t('wifi.col.channel'), accessorFn: (c) => c.channel ?? '' },
+      { id: 'role', header: t('wifi.col.role'), accessorFn: (c) => c.role ?? '' },
+      { id: 'signal', header: t('wifi.col.signal'), accessorFn: (c) => c.signal ?? '' },
+      {
+        id: 'src',
+        header: '',
+        enableSorting: false,
+        cell: (c) => <ShowSourceButton item={c.row.original} />,
+      },
+    ],
+    [t],
   );
   const radios = (p: ApProfile) =>
     p.radios
@@ -316,13 +449,27 @@ export function WifiView({ model }: { model: DeviceModel }) {
         </Title>
         <DataTable
           name="access-points"
-          data={wireless.accessPoints}
+          data={accessPoints}
           columns={apColumns}
-          getRowId={(a) => a.serial}
+          getRowId={(a) => a.serial || (a.mac ?? a.name)}
           height={260}
         />
       </Box>
-      {!unifi && (
+      {clients.length > 0 && (
+        <Box>
+          <Title order={5} mb={4}>
+            {t('wifi.clients')}
+          </Title>
+          <DataTable
+            name="wifi-clients"
+            data={clients}
+            columns={clientColumns}
+            getRowId={(c) => c.mac}
+            height={260}
+          />
+        </Box>
+      )}
+      {!unifi && !instant && (
         <Paper withBorder p="sm" data-testid="ap-profiles">
           <Title order={5} mb={4}>
             {t('wifi.profiles')}

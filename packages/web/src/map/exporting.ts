@@ -14,6 +14,7 @@ const EDGE: Record<LinkKind, { color: string; width: number; dash?: string }> = 
   fortilink: { color: '#6b7280', width: 3, dash: '10 2 2 2' },
   capwap: { color: '#94a3b8', width: 1.5, dash: '3 3' },
   'unifi-ap': { color: '#94a3b8', width: 1.5, dash: '3 3' },
+  'instant-ap': { color: '#94a3b8', width: 1.5, dash: '3 3' },
   internet: { color: '#94a3b8', width: 1.5 },
   subnet: { color: '#9ca3af', width: 1.5, dash: '2 3' },
   ipsec: { color: '#0d9488', width: 2, dash: '7 4' },
@@ -99,7 +100,7 @@ export function drawioXml(input: DrawioInput): string {
   };
 
   for (const d of infra.devices) {
-    const stroke = d.type === 'firewall' ? '#E03131' : '#4C6EF5';
+    const stroke = { firewall: '#E03131', switch: '#4C6EF5', wireless: '#1098AD' }[d.type];
     const detail = input.deviceDetail(d);
     vertex(
       deviceNodeId(d.key),

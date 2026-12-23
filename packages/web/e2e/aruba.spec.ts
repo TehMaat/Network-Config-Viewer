@@ -231,3 +231,64 @@ test('the Comware switches on the map, behind their firewall', async ({ page }) 
   await expect(item).toHaveAttribute('data-code', 'trunk-allowed');
   await expect(item).toContainText('SW-BR5-MAG');
 });
+
+// Aruba Instant (#85): a cluster of access points on the IRF stack of branch 5.
+
+const CLUSTER = 'iap-br5-instant-8.10.txt';
+
+async function openInstant(page: Page) {
+  await openApp(page);
+  await loadFiles(
+    page,
+    [
+      samplePath(`hpe-comware/${IRF}`),
+      samplePath('show/sw-br5-core_sessione.txt'),
+      samplePath(`aruba-instant/${CLUSTER}`),
+      samplePath('show/ap-br5-01_sessione.txt'),
+    ],
+    4,
+  );
+}
+
+test('the Wi-Fi of an Aruba Instant cluster', async ({ page }) => {
+  await openInstant(page);
+  await selectFile(page, CLUSTER);
+  await expect(page.getByTestId('field-os')).toContainText('Aruba Instant');
+  // The show is of an access point, and goes with the cluster by its name in the prompt.
+  await expect(page.getByTestId('summary-show')).toHaveAttribute(
+    'data-file',
+    'ap-br5-01_sessione.txt',
+  );
+  await expect(page.getByTestId('count-accessPoints')).toHaveAttribute('data-value', '3');
+  await expect(page.locator('[data-warning="mac-table-missing"]')).toHaveCount(0);
+
+  await page.getByTestId('tab-wifi').click();
+  const view = page.getByTestId('view-wifi');
+  await expect(view).toContainText('BR5-Magazzino');
+  await expect(view).toContainText('nome nascosto');
+  await expect(view).toContainText('RADIUS-DC (10.40.100.61)');
+  await expect(page.getByTestId('ap-status')).toHaveText([
+    'acceso, virtual controller',
+    'acceso',
+    'non è in show aps',
+  ]);
+  await expect(page.getByTestId('table-wifi-clients')).toHaveAttribute('data-rows', '5');
+
+  await page.getByTestId('tab-acls').click();
+  await expect(page.getByTestId('view-acls')).toContainText('SSID BR5-Uffici');
+});
+
+test('the access points of a cluster on the map, cabled to their switch', async ({ page }) => {
+  await openInstant(page);
+  await page.getByTestId('nav-map').click();
+  await expect(page.locator('[data-testid="map-device"][data-device="IAP-BR5"]')).toContainText(
+    'WiFi',
+  );
+  await expect(page.getByTestId('map-canvas')).toContainText('Aruba AP (3)');
+  const problem = page.getByTestId('row-problems');
+  await expect(problem).toHaveCount(1);
+  await problem.click();
+  const item = page.getByTestId('map-link-problem-list').getByTestId('problem');
+  await expect(item).toHaveAttribute('data-code', 'wifi-vlans');
+  await expect(item).toContainText('40 (BR5-Magazzino)');
+});

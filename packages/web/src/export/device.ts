@@ -3,6 +3,7 @@
 // them, and nothing is changed in the configuration.
 
 import {
+  accessPointsOf,
   aclHitsOf,
   configRoutes,
   hasMacTable,
@@ -10,6 +11,7 @@ import {
   policyHitsOf,
   portLive,
   shortInterfaceName,
+  ssidsOf,
   tunnelLive,
   vlanNameFromState,
   vlanUsage,
@@ -32,6 +34,8 @@ import {
   shortList,
   vlanText,
 } from '../views/values';
+import { vlanSsids } from '../views/VlansView';
+import { apStatusText, ssidOptions, ssidVlanText } from '../views/wifi';
 import type { Sheet } from './xlsx';
 
 const ip = (i: Interface) => i.ipv4.map((a) => `${a.ip}/${a.prefix}`).join(' ');
@@ -93,6 +97,7 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
         t('vlans.role.voice'),
         t('vlans.role.untagged'),
         t('vlans.role.tagged'),
+        ...(model.wireless ? [t('wifi.col.ssids')] : []),
       ],
       rows: vlanUsage(model).map((u) => [
         u.vlan.id,
@@ -104,6 +109,7 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
         shortList(u.ports.voice, Infinity),
         shortList(u.ports.untagged, Infinity),
         shortList(u.ports.tagged, Infinity),
+        ...(model.wireless ? [vlanSsids(model, u.vlan.id)] : []),
       ]),
     },
   ];
@@ -132,6 +138,7 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
         ]),
     });
   }
+  if (model.wireless) sheets.push(...clusterSheets(model, state, t));
   if (context.acls.length > 0) {
     // The matches of the entries, when "show ip access-lists" is loaded (#44).
     const counted = (state?.aclHits.length ?? 0) > 0;
@@ -200,6 +207,93 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
       ),
     });
   }
+  return sheets;
+}
+
+/** The SSIDs, the access points and the clients of an Aruba Instant cluster (#85). */
+function clusterSheets(model: DeviceModel, state: DeviceState | null, t: TFunction): Sheet[] {
+  const aps = accessPointsOf(model, state);
+  const seen = (state?.accessPoints.length ?? 0) > 0;
+  const sheets: Sheet[] = [
+    {
+      name: t('export.sheet.ssids'),
+      columns: [
+        t('wifi.col.ssid'),
+        t('wifi.col.name'),
+        t('wifi.col.enabled'),
+        t('wifi.col.usage'),
+        t('wifi.col.security'),
+        t('wifi.col.radius'),
+        t('wifi.col.vlan'),
+        t('wifi.col.band'),
+        t('wifi.col.zone'),
+        t('wifi.col.options'),
+      ],
+      rows: (model.wireless?.ssids ?? []).map((s) => [
+        s.ssid,
+        s.name,
+        s.disabled ? t('map.value.no') : t('map.value.yes'),
+        s.usage,
+        s.security,
+        s.radiusServer,
+        ssidVlanText(s, t),
+        s.band,
+        s.zones?.join(', '),
+        ssidOptions(s, t),
+      ]),
+    },
+    {
+      name: t('export.sheet.accessPoints'),
+      columns: [
+        t('wifi.col.ap'),
+        'MAC',
+        t('managed.col.model'),
+        t('managed.col.serial'),
+        t('managed.col.address'),
+        t('wifi.col.zone'),
+        t('wifi.col.ssids'),
+        ...(seen ? [t('managed.col.status'), t('wifi.col.clients'), t('wifi.col.channels')] : []),
+      ],
+      rows: aps.map((ap) => [
+        ap.name,
+        ap.mac,
+        ap.model,
+        ap.serial,
+        ap.ip,
+        ap.zone,
+        ssidsOf(model, ap)
+          .map((s) => s.ssid)
+          .join(', '),
+        ...(seen ? [apStatusText(ap, t), ap.live?.clients, ap.live?.channels.join(', ')] : []),
+      ]),
+    },
+  ];
+  if (state && state.wifiClients.length > 0)
+    sheets.push({
+      name: t('export.sheet.wifiClients'),
+      columns: [
+        'MAC',
+        t('wifi.col.client'),
+        'IP',
+        t('wifi.col.system'),
+        t('wifi.col.ssid'),
+        t('wifi.col.ap'),
+        t('wifi.col.channel'),
+        t('wifi.col.role'),
+        t('wifi.col.signal'),
+      ],
+      rows: state.wifiClients.map((c) => [
+        c.mac,
+        c.name,
+        c.ip,
+        c.system,
+        c.network,
+        c.accessPoint,
+        c.channel,
+        c.role,
+        c.signal,
+      ]),
+    });
   return sheets;
 }
 
