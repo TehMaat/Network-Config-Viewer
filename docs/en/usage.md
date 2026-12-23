@@ -133,6 +133,10 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - items move by dragging them or with the arrow keys; label, notes, height and member of the stack change in the side panel;
   - a device that is no longer among the configs keeps its place, and is reported;
   - every **socket of a patch panel** is linked to a port of a switch, or marked free, and has a name and a note; a click on a socket opens it. The app proposes the port, from the descriptions of the ports (the name of the socket, the panel and its number, the same number at the end) or from the order with the nearest switch in the rack: they are only guesses, never taken without a confirmation, one by one or all together, and any port of the customer can be chosen by hand. For the port linked or proposed you see what the shows see: VLAN, state, MAC addresses with their IP, LLDP/CDP neighbours and PoE. The sockets are named in sequence (PDL-201, PDL-202…); two sockets on the same port, or a port that is not there, are reported;
+  - the **sockets already documented are imported** from a file, with *Import sockets*. The file fills the patch panels that are in the racks, it does not create them, and it does not leave the PC:
+    - **Excel or CSV**: the Excel template to download has a row for every socket of the racks, with what is already known. The sheet of an installer works too: the columns site, rack, patch panel, socket, name, device, port, free and note are found by their name, in English or in Italian, in any order and also under a title. Only patch panel and socket are needed. The short names of the ports are fine (`Gi1/0/5`), and an empty cell clears nothing;
+    - **NetBox**: the CSV of *Export → All Data* of the front ports, the rear ports and the cables, one file or all of them together, with the headers in English or in Italian. The patch panel is the device with the same name as its label in the rack, and the socket is the number in the name of the port. The port of the switch is at the other end of the cable of the front port, the name of the socket is the label of the front port or of its rear port. A socket without a cable is not marked free. The formats come from the code of NetBox (3.4, 3.7, 4.2 and the current one) and are to be checked against a real export;
+    - **before confirming** you see the new sockets, those that change, with what they had, and the rows that do not add up, with the line and the reason: a rack, a patch panel, a socket, a device or a port that is not there, the same socket or the same port twice, a port Excel turned into a date. When only the port does not add up, the name and the note are imported all the same. With a switch the sockets already filled in stay as they are;
   - every rack exports as a PNG or SVG image;
   - without an open customer the racks stay in the tab, and go into the customer with the files.
 - **Exports to Excel**, with the file created in the browser:
@@ -342,6 +346,13 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/sockets-dark.png">
     <img src="../img/screenshot/en/sockets-light.png" width="720" alt="The rack of branch 1: the first socket of the patch panel linked to a port of the switch, with the VLAN, the MAC addresses and the PoE phone the shows see on it; the sockets still to survey are dashed">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/sockets-import-dark.png">
+    <img src="../img/screenshot/en/sockets-import-light.png" width="720" alt="The import of the sockets of branch 1 from the sheet of the installer: the rows that do not add up, with the reason, and the sockets that change, with the port they had">
   </picture>
 </p>
 

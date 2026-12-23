@@ -1,0 +1,24 @@
+ID,Label,Termination A,Termination B,Status,Type,Device A,Device B,Rack A,Rack B,Location A,Location B,Site A,Site B,Tenant,Tenant Group,Color,Length,Description,Comments,Tags,Created,Last updated
+501,,01,GigabitEthernet1/0/1,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+502,,02,GigabitEthernet1/0/2,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+503,,03,GigabitEthernet1/0/3,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+504,,04,GigabitEthernet1/0/4,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+505,,05,GigabitEthernet1/0/5,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+506,,06,GigabitEthernet1/0/6,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+507,,07,GigabitEthernet1/0/7,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+508,,08,GigabitEthernet1/0/8,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+509,,09,GigabitEthernet1/0/9,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+510,,10,GigabitEthernet1/0/10,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+511,,11,GigabitEthernet1/0/11,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+512,,12,GigabitEthernet1/0/12,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+513,,15,GigabitEthernet1/0/15,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+514,,16,GigabitEthernet1/0/16 (AP),Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+515,,17,GigabitEthernet1/0/17,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+516,,18,GigabitEthernet1/0/18,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+517,,19,GigabitEthernet1/0/19,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+518,,20,GigabitEthernet1/0/20,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+519,,21,GigabitEthernet1/0/21,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+520,,22,GigabitEthernet0/22,Connected,CAT6a,PP-1A,SW-HQ-OLD,Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+521,,23,GigabitEthernet1/0/23,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+522,,24,GigabitEthernet1/0/24,Connected,CAT6a,PP-1A,SW-HQ-ACC1 (INV-0012),Piano 1,Piano 1,,,Sede,Sede,,,,0.5 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00
+523,,TenGigabitEthernet1/1/1,TenGigabitEthernet1/1/1,Connected,CAT6a,SW-HQ-ACC1 (INV-0012),SW-HQ-CORE (INV-0010),Piano 1,Piano 1,,,Sede,Sede,,,,3 m,,,,2025-10-20T08:15:00+00:00,2025-10-20T08:15:00+00:00

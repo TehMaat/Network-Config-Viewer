@@ -27,6 +27,7 @@ import {
   IconArrowUp,
   IconDownload,
   IconExternalLink,
+  IconFileImport,
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react';
@@ -77,6 +78,7 @@ import type { SaveState as SaveStateValue } from '../archive/useSavedDocument';
 import { safeFileName, saveBlob } from '../export/download';
 import { elementPicture } from '../export/picture';
 import { DeviceFront, PatchPanelFront, type SocketLook } from './Front';
+import { ImportSockets } from './ImportSockets';
 import { panelName, socketLooks, SocketPanel, SocketsSurvey, type SocketTools } from './Sockets';
 
 /** Height of a unit in the drawing, in pixels. */
@@ -183,6 +185,8 @@ export default function RackView({
   /** The unit chosen in the drawing for a new item. */
   const [slot, setSlot] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
+  /** The sockets from a file (#94). */
+  const [importing, setImporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
   const drawing = useRef<HTMLDivElement>(null);
 
@@ -340,6 +344,17 @@ export default function RackView({
               >
                 {t('rack.new.button')}
               </Button>
+              {rack && (
+                <Button
+                  size="xs"
+                  variant="light"
+                  leftSection={<IconFileImport size={14} />}
+                  onClick={() => setImporting(true)}
+                  data-testid="btn-sockets-import"
+                >
+                  {t('rack.import.button')}
+                </Button>
+              )}
               {rack && (
                 <Menu position="bottom-end" withinPortal>
                   <Menu.Target>
@@ -505,6 +520,18 @@ export default function RackView({
         <ScrollArea h="calc(100dvh - var(--app-shell-header-height, 56px))" type="auto">
           {body}
         </ScrollArea>
+      )}
+      {importing && (
+        <ImportSockets
+          racks={racks}
+          templateRacks={shownRacks}
+          devices={infra.devices}
+          modelOf={modelOf}
+          exportName={exportName}
+          siteLabel={siteLabel}
+          onImport={onChange}
+          onClose={() => setImporting(false)}
+        />
       )}
       <NewRackDialog
         opened={creating}

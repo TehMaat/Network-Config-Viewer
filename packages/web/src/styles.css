@@ -1025,3 +1025,11 @@ body {
 .ncv-site-header-active {
   background: var(--mantine-color-indigo-light);
 }
+
+/* The buttons of the import of the sockets (#94) stay in sight under the long tables. */
+.ncv-import-actions {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--mantine-spacing-xs);
+  background: var(--mantine-color-body);
+}

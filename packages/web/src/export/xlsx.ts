@@ -10,6 +10,8 @@ export interface Sheet {
   name: string;
   columns: string[];
   rows: Cell[][];
+  /** Columns, from 0, that Excel must keep as text: it takes the port "1/1/2" for a day (#94). */
+  text?: number[];
 }
 
 export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -43,10 +45,15 @@ function width(sheet: Sheet, column: number): number {
   return Math.min(60, Math.max(8, longest + 2));
 }
 
+/** ExcelJS, only when it is needed. */
+export async function loadExcel(): Promise<typeof ExcelJS> {
+  const module = (await import('exceljs')) as typeof ExcelJS & { default?: typeof ExcelJS };
+  return module.default ?? module;
+}
+
 /** A workbook with one sheet each: bold header, frozen first row, filters, column widths. */
 export async function workbookBlob(sheets: Sheet[]): Promise<Blob> {
-  const module = (await import('exceljs')) as typeof ExcelJS & { default?: typeof ExcelJS };
-  const { Workbook } = module.default ?? module;
+  const { Workbook } = await loadExcel();
   const workbook = new Workbook();
   workbook.creator = 'Network Config Viewer';
   const used = new Set<string>();
@@ -62,6 +69,7 @@ export async function workbookBlob(sheets: Sheet[]): Promise<Blob> {
     sheet.columns.forEach((_, i) => {
       ws.getColumn(i + 1).width = width(sheet, i);
     });
+    for (const i of sheet.text ?? []) ws.getColumn(i + 1).numFmt = '@';
     if (sheet.columns.length > 0) {
       ws.autoFilter = {
         from: { row: 1, column: 1 },

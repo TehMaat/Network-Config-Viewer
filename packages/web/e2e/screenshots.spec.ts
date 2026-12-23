@@ -477,6 +477,24 @@ for (const [lang, locale, colorScheme] of [
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/sockets-${theme}.png`, style });
     });
 
+    test('sockets from a file', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await page.getByTestId('nav-rack').click();
+      // The sheet of the installer of branch 1: what does not add up, then what changes.
+      await page.locator('[data-testid="rack-site"][data-site="Filiale 1"]').click();
+      await page.getByTestId('btn-sockets-import').click();
+      const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.getByTestId('btn-sockets-choose').click(),
+      ]);
+      await chooser.setFiles(samplePath('prese/prese-filiale-1.csv'));
+      await expect(page.getByTestId('sockets-import-row')).toHaveCount(15);
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/sockets-import-${theme}.png`,
+        style,
+      });
+    });
+
     test('start page', async ({ page, request }) => {
       await page.setViewportSize({ width: 1200, height: 760 });
       await exampleClient(page, request);
