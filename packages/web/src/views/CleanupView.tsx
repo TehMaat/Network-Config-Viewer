@@ -19,8 +19,6 @@ import {
 import {
   hitsCommands,
   hitsSummary,
-  isFirewall,
-  isWirelessCluster,
   NO_TRAFFIC_DAYS,
   type CleanupCode,
   type CleanupFinding,
@@ -360,17 +358,6 @@ function HitsNote({ model }: { model: DeviceModel }) {
   const { state } = useDeviceView();
   const summary = useMemo(() => hitsSummary(model, state), [model, state]);
   const fortios = model.os === 'fortios';
-  // Counters are read for FortiOS policies and Cisco access lists only.
-  // Aruba Instant (#85) has no command with the hits of its access rules.
-  if (
-    isWirelessCluster(model) ||
-    (!fortios && (isFirewall(model) || !model.contexts.some((c) => c.acls.length > 0)))
-  )
-    return (
-      <Text size="xs" c="dimmed">
-        {t('cleanup.hitCount')}
-      </Text>
-    );
   if (summary) {
     const key = fortios ? 'cleanup.hits.fortios' : 'cleanup.hits.cisco';
     return (
@@ -397,7 +384,14 @@ function HitsNote({ model }: { model: DeviceModel }) {
       </Stack>
     );
   }
-  const commands = fortios ? hitsCommands(model) : 'show version\nshow ip access-lists';
+  // Without a command whose counters are read, only a note (#87).
+  const commands = hitsCommands(model);
+  if (!commands)
+    return (
+      <Text size="xs" c="dimmed" data-testid="cleanup-hits-none">
+        {t('cleanup.hitCount')}
+      </Text>
+    );
   return (
     <Stack gap={4} data-testid="cleanup-hits-missing">
       <Text size="xs" c="dimmed">

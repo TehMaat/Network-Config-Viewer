@@ -2,14 +2,17 @@
 // 7.4, Cisco IOS-XE 16.12), with invented values.
 import { describe, expect, it } from 'vitest';
 import {
+  analyzeText,
   buildCiscoModel,
   buildFortiosModel,
+  buildModel,
   cleanupReport,
   commandId,
   daysBetween,
   hitsCommands,
   hitsSummary,
   aclHitsOf,
+  modelHints,
   parseSyntax,
   policyHitsOf,
   readShowFile,
@@ -18,6 +21,7 @@ import {
   withHits,
   type CleanupReport,
 } from '../src';
+import { readSampleText } from './helpers';
 
 const IPROPE = `fgt-hq # get system status
 Version: FortiGate-80E v7.4.9,build2829,250924 (GA.M)
@@ -271,6 +275,21 @@ describe('hit counters: FortiOS', () => {
 });
 
 describe('hit counters: Cisco IOS', () => {
+  it('gives the commands only where the app reads their output (#87)', () => {
+    const commands = (rel: string) => {
+      const text = readSampleText(rel);
+      const analysis = analyzeText(text);
+      const model = buildModel(splitLines(text), analysis.tree, modelHints(analysis.detection))!;
+      expect(model.contexts.some((c) => c.acls.length > 0)).toBe(true);
+      return hitsCommands(model);
+    };
+    expect(commands('cisco-ios/sw-hq-core-c9300-iosxe-17.12-stack.txt')).toBe(
+      'show version\nshow ip access-lists',
+    );
+    expect(commands('hpe-comware/sw-br5-core-5130-comware-7.1-irf.txt')).toBe('');
+    expect(commands('aruba-instant/iap-br5-instant-8.10.txt')).toBe('');
+  });
+
   it('recognises the command, also with the name of a list', () => {
     expect(commandId('show ip access-lists')).toBe('show ip access-lists');
     expect(commandId('sh access-lists')).toBe('show ip access-lists');
