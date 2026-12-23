@@ -65,6 +65,7 @@ export type MapFocus = MapSelection | MapTrace;
 
 export const EMPTY_INFRASTRUCTURE: Infrastructure = {
   devices: [],
+  pairs: [],
   sites: [],
   externals: [],
   links: [],

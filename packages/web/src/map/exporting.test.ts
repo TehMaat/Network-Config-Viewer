@@ -40,6 +40,7 @@ const infra: Infrastructure = {
       contexts: [],
     },
   ],
+  pairs: [],
   sites: [{ id: 'r-d', name: 'R&D <lab>', source: 'manual', devices: ['fgt-a', 'sw-a'] }],
   externals: [
     { id: 'internet', kind: 'internet', label: 'Internet' },

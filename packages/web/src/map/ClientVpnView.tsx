@@ -76,9 +76,10 @@ export default function ClientVpnView({
       peers: [],
       infra,
       gatewaysOf: () => [],
+      modelOf,
       openMap: onOpenMap,
     }),
-    [onOpenFile, onOpenMap, exportName, infra],
+    [onOpenFile, onOpenMap, exportName, infra, modelOf],
   );
 
   const columns = useMemo<ColumnDef<Link, unknown>[]>(() => {

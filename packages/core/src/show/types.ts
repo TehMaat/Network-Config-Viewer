@@ -29,6 +29,9 @@ export type ShowCommandId =
   | 'show ip arp'
   | 'show arp'
   | 'show power inline'
+  // Cisco Nexus (#77).
+  | 'show port-channel summary'
+  | 'show vpc'
   // Cisco ASA (#45, part 1); "show ip interface brief" of IOS has the same columns.
   | 'show interface ip brief'
   | 'show route'
@@ -138,6 +141,36 @@ export interface EtherChannel extends StateItem {
   flags: string;
   protocol?: string;
   members: { name: string; flags: string }[];
+}
+
+/** A LAG of a pair of switches, as one of the two sees it ("show vpc", #77). */
+export interface PairLagState extends StateItem {
+  /** The number the two switches give to it. */
+  id: string;
+  port: string;
+  up: boolean;
+  /** As shown: "up", "down*" (down here, up on the other switch). */
+  statusText: string;
+  /** The two switches agree on its configuration; absent when the switch does not say. */
+  consistent?: boolean;
+  /** "success", "vPC type-1 configuration incompatible"... */
+  reason?: string;
+}
+
+/** The state of a pair of switches, as one of the two sees it ("show vpc", #77). */
+export interface PairState extends StateItem {
+  kind: 'vpc';
+  domain?: string;
+  role?: string;
+  /** The other switch is seen across the peer-link. */
+  peerUp?: boolean;
+  peerText?: string;
+  keepaliveUp?: boolean;
+  keepaliveText?: string;
+  consistent?: boolean;
+  consistencyText?: string;
+  peerLink?: { port: string; up: boolean };
+  lags: PairLagState[];
 }
 
 export interface Neighbor extends StateItem {
@@ -315,6 +348,8 @@ export interface DeviceState {
   ports: PortState[];
   vlans: ShowVlan[];
   etherchannels: EtherChannel[];
+  /** The pair the switch is half of (#77). */
+  pair?: PairState;
   neighbors: Neighbor[];
   macs: MacEntry[];
   arp: ArpEntry[];

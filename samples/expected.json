@@ -470,7 +470,9 @@
     "kind": "show",
     "vendor": "ubiquiti",
     "hostname": "UCG-BR11",
-    "commands": ["cat ubios-udapi-server.state"]
+    "commands": [
+      "cat ubios-udapi-server.state"
+    ]
   },
   "show/er-br10_sessione.txt": {
     "kind": "show",
@@ -503,6 +505,58 @@
     "configLines": [
       9,
       107
+    ]
+  },
+  "cisco-nxos/sw-dc-nx1-n93180-nxos-10.3.txt": {
+    "kind": "config",
+    "vendor": "cisco",
+    "os": "nx-os",
+    "version": "10.3(4a)",
+    "hostname": "SW-DC-NX1"
+  },
+  "show/sw-dc-nx1_sessione.txt": {
+    "kind": "show",
+    "vendor": "cisco",
+    "os": "nx-os",
+    "version": "10.3(4a)",
+    "model": "N9K-C93180YC-FX",
+    "hostname": "SW-DC-NX1",
+    "commands": [
+      "show version",
+      "show inventory",
+      "show vpc",
+      "show interface status",
+      "show port-channel summary",
+      "show mac address-table",
+      "show ip arp vrf all",
+      "show cdp neighbors detail",
+      "show lldp neighbors detail"
+    ]
+  },
+  "cisco-nxos/sw-dc-nx2-n93180-nxos-10.3.txt": {
+    "kind": "config",
+    "vendor": "cisco",
+    "os": "nx-os",
+    "version": "10.3(4a)",
+    "hostname": "SW-DC-NX2"
+  },
+  "show/sw-dc-nx2_sessione.txt": {
+    "kind": "show",
+    "vendor": "cisco",
+    "os": "nx-os",
+    "version": "10.3(4a)",
+    "model": "N9K-C93180YC-FX",
+    "hostname": "SW-DC-NX2",
+    "commands": [
+      "show version",
+      "show inventory",
+      "show vpc",
+      "show interface status",
+      "show port-channel summary",
+      "show mac address-table",
+      "show ip arp vrf all",
+      "show cdp neighbors detail",
+      "show lldp neighbors detail"
     ]
   }
 }

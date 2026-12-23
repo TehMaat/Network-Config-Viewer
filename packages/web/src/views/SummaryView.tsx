@@ -18,6 +18,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LinkedShow } from '../state/devices';
 import { problemsOf } from '../state/infra';
+import { PairPanel } from './PairPanel';
 import { DeviceProblems, problemsSummary } from './problems';
 import { useDeviceView } from './source';
 
@@ -112,12 +113,27 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
     : null;
   const stack =
     model.stack.length > 0
-      ? model.stack.map((s) => (s.model ? `${s.member}: ${s.model}` : String(s.member))).join(' · ')
+      ? model.stack
+          .map((s) =>
+            s.kind
+              ? t(`ports.panel.${s.kind}`, { member: s.member })
+              : s.model
+                ? `${s.member}: ${s.model}`
+                : String(s.member),
+          )
+          .join(' · ')
       : null;
   const facts: [string, string, ReactNode][] = [
     ['management', t('summary.management'), management],
-    ...(model.vendor === 'cisco'
-      ? [['stack', t('detection.stack'), stack] as [string, string, ReactNode]]
+    // A Nexus is never a stack: its modules and its fabric extenders, when it has them (#77).
+    ...(model.vendor === 'cisco' && (model.os !== 'nx-os' || model.stack.length > 1)
+      ? [
+          ['stack', t(model.os === 'nx-os' ? 'summary.modules' : 'detection.stack'), stack] as [
+            string,
+            string,
+            ReactNode,
+          ],
+        ]
       : []),
     ...(model.contexts.length > 1
       ? [
@@ -145,6 +161,8 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
           {facts.map(([key, label, value]) => fact(key, label, value))}
         </SimpleGrid>
       </Paper>
+
+      <PairPanel model={model} />
 
       {problems.length > 0 && (
         <Paper withBorder p="sm" data-testid="summary-problems">

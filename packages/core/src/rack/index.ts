@@ -6,7 +6,13 @@
 
 import { hostKey } from '../show/assign';
 import { isFirewall, type DeviceModel, type Interface } from '../model/types';
-import { deviceType, typedPorts, type HardwareType, type PortMedium } from './devicetypes';
+import {
+  deviceType,
+  frontMember,
+  typedPorts,
+  type HardwareType,
+  type PortMedium,
+} from './devicetypes';
 
 export const RACK_FORMAT = 'ncv-rack';
 
@@ -267,8 +273,13 @@ function configFront(model: DeviceModel, member: number): FrontPort[] {
   const placed = model.interfaces.filter((i) => i.kind === 'physical' && i.position);
   if (placed.length > 0) {
     return placed
-      .filter((i) => i.position!.member === member)
-      .sort((a, b) => a.position!.slot - b.position!.slot || a.position!.port - b.position!.port)
+      .filter((i) => frontMember(model, i) === member)
+      .sort(
+        (a, b) =>
+          a.position!.member - b.position!.member ||
+          a.position!.slot - b.position!.slot ||
+          a.position!.port - b.position!.port,
+      )
       .map((i) => ({
         name: i.name,
         interface: i,

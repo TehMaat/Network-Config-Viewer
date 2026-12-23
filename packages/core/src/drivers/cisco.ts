@@ -43,7 +43,12 @@ import {
 } from '../model/vlans';
 import type { SyntaxNode, SyntaxTree } from '../syntax/types';
 import { DriverContext, findWord, lineSrc, nodeSrc } from './context';
-import { CISCO_IOS_DEFAULTS, CISCO_SB_DEFAULTS, type SwitchDefaults } from './defaults';
+import {
+  CISCO_IOS_DEFAULTS,
+  CISCO_NXOS_DEFAULTS,
+  CISCO_SB_DEFAULTS,
+  type SwitchDefaults,
+} from './defaults';
 
 export interface DriverInput {
   lines: string[];
@@ -80,33 +85,38 @@ interface PendingBinding {
   binding: AclBinding;
 }
 
-class CiscoReader {
-  private readonly ctx: DriverContext;
-  private readonly sb: boolean;
-  private readonly defaults: SwitchDefaults;
-  private readonly interfaces = new Map<string, Interface>();
-  private readonly vlans = new Map<number, Vlan>();
-  private readonly sviNames = new Map<number, { name: string; line: number }>();
-  private readonly context: LogicalContext = emptyContext('default');
-  private readonly provision: StackMember[] = [];
-  private readonly bindings: PendingBinding[] = [];
-  private readonly snmpAcls: { acl: string; line: number }[] = [];
-  private readonly sourceInterfaces: string[] = [];
-  private readonly features = new Set<FeatureCode>();
-  private readonly sections = new Map<number, { key: string; parent?: number }>();
-  private readonly ospfNetworks: { ospf: Ospf; ip: string; wildcard: string; area: string }[] = [];
-  private hostname?: string;
-  private location?: DeviceModel['location'];
-  private lldpRun?: { on: boolean; line: number };
-  private cdpRun?: { on: boolean; line: number };
-  private vtpMode?: string;
-  private vtpLine?: number;
-  private voiceVlanGlobal?: number;
+export class CiscoReader {
+  protected readonly ctx: DriverContext;
+  protected readonly sb: boolean;
+  protected readonly defaults: SwitchDefaults;
+  protected readonly interfaces = new Map<string, Interface>();
+  protected readonly vlans = new Map<number, Vlan>();
+  protected readonly sviNames = new Map<number, { name: string; line: number }>();
+  protected readonly context: LogicalContext = emptyContext('default');
+  protected readonly provision: StackMember[] = [];
+  protected readonly bindings: PendingBinding[] = [];
+  protected readonly snmpAcls: { acl: string; line: number }[] = [];
+  protected readonly sourceInterfaces: string[] = [];
+  protected readonly features = new Set<FeatureCode>();
+  protected readonly sections = new Map<number, { key: string; parent?: number }>();
+  protected readonly ospfNetworks: { ospf: Ospf; ip: string; wildcard: string; area: string }[] =
+    [];
+  protected hostname?: string;
+  protected location?: DeviceModel['location'];
+  protected lldpRun?: { on: boolean; line: number };
+  protected cdpRun?: { on: boolean; line: number };
+  protected vtpMode?: string;
+  protected vtpLine?: number;
+  protected voiceVlanGlobal?: number;
 
-  constructor(private readonly input: DriverInput) {
+  constructor(protected readonly input: DriverInput) {
     this.ctx = new DriverContext(input.lines);
     this.sb = input.os === 'cisco-sb';
-    this.defaults = this.sb ? CISCO_SB_DEFAULTS : CISCO_IOS_DEFAULTS;
+    this.defaults = this.sb
+      ? CISCO_SB_DEFAULTS
+      : input.os === 'nx-os'
+        ? CISCO_NXOS_DEFAULTS
+        : CISCO_IOS_DEFAULTS;
   }
 
   read(): DeviceModel {
@@ -116,6 +126,7 @@ class CiscoReader {
     this.finishInterfaces();
     this.finishOspf();
     this.attachBindings();
+    this.finish();
     const stack = this.stackMembers();
     const vlans = this.finishVlans();
     const warnings: ModelWarning[] = [];
@@ -151,6 +162,7 @@ class CiscoReader {
       ...(this.location ? { location: this.location } : {}),
       discovery: this.discovery(),
       ...(this.vtpMode ? { vtpMode: this.vtpMode } : {}),
+      ...this.extra(),
       features: [...this.features].sort(),
       references: this.ctx.references(),
       coverage: this.ctx.coverage((line) => this.sectionOf(line)),
@@ -158,11 +170,19 @@ class CiscoReader {
     };
   }
 
+  /** What a system close to IOS (NX-OS) still has to do once everything is read. */
+  protected finish(): void {}
+
+  /** What a system close to IOS adds to the model. */
+  protected extra(): Partial<DeviceModel> {
+    return {};
+  }
+
   /**
    * LLDP and CDP of the switch: IOS runs CDP and not LLDP unless told otherwise; Small Business
    * runs both, a default still to be confirmed on real switches (#15).
    */
-  private discovery(): NonNullable<DeviceModel['discovery']> {
+  protected discovery(): NonNullable<DeviceModel['discovery']> {
     const defaults: string[] = [];
     const lldp = this.lldpRun?.on ?? (defaults.push('lldp'), this.sb);
     const cdp = this.cdpRun?.on ?? (defaults.push('cdp'), true);
@@ -177,7 +197,7 @@ class CiscoReader {
   }
 
   /** Comments ("!") are ignored on purpose everywhere, also inside blocks nobody reads. */
-  private ignoreComments(nodes: SyntaxNode[]) {
+  protected ignoreComments(nodes: SyntaxNode[]) {
     for (const node of nodes) {
       if (node.kind === 'comment') this.ctx.ignoredAll(node);
       else if (node.children.length > 0) this.ignoreComments(node.children);
@@ -189,7 +209,7 @@ class CiscoReader {
    * that is understood the group names the block too ("interface › storm-control"); inside a
    * block that is not, the lines count for the block.
    */
-  private assignSections(nodes: SyntaxNode[], parent?: SyntaxNode, top?: string) {
+  protected assignSections(nodes: SyntaxNode[], parent?: SyntaxNode, top?: string) {
     for (const node of nodes) {
       const key = top ? `${top} › ${commandKey(node.text)}` : commandKey(node.text);
       const entry = { key, ...(parent ? { parent: parent.line } : {}) };
@@ -201,7 +221,7 @@ class CiscoReader {
     }
   }
 
-  private sectionOf(line: number): string {
+  protected sectionOf(line: number): string {
     const entry = this.sections.get(line);
     if (!entry) return 'other';
     if (entry.parent !== undefined && this.ctx.lineStatus(entry.parent) === 'unknown')
@@ -209,7 +229,7 @@ class CiscoReader {
     return entry.key;
   }
 
-  private readTop(node: SyntaxNode) {
+  protected readTop(node: SyntaxNode) {
     const t = node.text;
     let m: RegExpExecArray | null;
     if (node.kind === 'comment') return this.ctx.ignoredAll(node);
@@ -318,7 +338,7 @@ class CiscoReader {
 
   // ---- VLANs ----------------------------------------------------------------------
 
-  private readVlanBlock(node: SyntaxNode, list: string) {
+  protected readVlanBlock(node: SyntaxNode, list: string) {
     const ranges = parseVlanList(list);
     if (!ranges) return;
     this.ctx.understood(node);
@@ -342,7 +362,7 @@ class CiscoReader {
     }
   }
 
-  private readVlanDatabase(node: SyntaxNode) {
+  protected readVlanDatabase(node: SyntaxNode) {
     this.ctx.understood(node);
     this.ctx.understoodClosing(node);
     for (const child of node.children) {
@@ -360,7 +380,7 @@ class CiscoReader {
     }
   }
 
-  private finishVlans(): Vlan[] {
+  protected finishVlans(): Vlan[] {
     for (const [id, svi] of this.sviNames) {
       const vlan = this.vlans.get(id);
       if (vlan && !vlan.name) vlan.name = svi.name;
@@ -395,7 +415,7 @@ class CiscoReader {
 
   // ---- interfaces -----------------------------------------------------------------
 
-  private readInterface(node: SyntaxNode, rawName: string) {
+  protected readInterface(node: SyntaxNode, rawName: string) {
     const name = normalizeInterfaceName(rawName);
     this.ctx.understood(node);
     this.ctx.define('interface', name, node.line);
@@ -662,31 +682,31 @@ class CiscoReader {
     this.interfaces.set(name, iface);
   }
 
-  private indent(node: SyntaxNode): number {
+  protected indent(node: SyntaxNode): number {
     const raw = this.input.lines[node.line - 1] ?? '';
     return raw.length - raw.trimStart().length;
   }
 
   /** An interface name as written ("Gi1/0/1", "vlan 10") that points to its "interface" block. */
-  private refInterfaceName(line: number, raw: string) {
+  protected refInterfaceName(line: number, raw: string) {
     const text = this.input.lines[line - 1] ?? '';
     const from = text.lastIndexOf(raw);
     if (from >= 0)
       this.ctx.refAt(line, from, from + raw.length, 'interface', normalizeInterfaceName(raw));
   }
 
-  private refInterface(line: number, token: string, target: string) {
+  protected refInterface(line: number, token: string, target: string) {
     // Rewrite the pending reference so that "channel-group 1" points to "interface Port-channel1".
     const raw = this.input.lines[line - 1] ?? '';
     const from = findWord(raw, token, raw.indexOf('channel-group'));
     if (from >= 0) this.ctx.refAt(line, from, from + token.length, 'interface', target);
   }
 
-  private defaultAllowed(): VlanSet {
+  protected defaultAllowed(): VlanSet {
     return this.defaults.trunkAllowed === 'all' ? vlanSetAll() : vlanSetNone();
   }
 
-  private switchport(
+  protected switchport(
     iface: Interface,
     sp: {
       mode?: SwitchportMode;
@@ -735,7 +755,12 @@ class CiscoReader {
     return result;
   }
 
-  private bindInterface(iface: Interface, acl: string, direction: 'in' | 'out', child: SyntaxNode) {
+  protected bindInterface(
+    iface: Interface,
+    acl: string,
+    direction: 'in' | 'out',
+    child: SyntaxNode,
+  ) {
     if (direction === 'in') iface.aclIn = acl;
     else iface.aclOut = acl;
     this.bindings.push({
@@ -745,7 +770,7 @@ class CiscoReader {
     this.ctx.ref(child.line, acl, 'acl', this.indent(child) + child.text.indexOf(acl) - 1);
   }
 
-  private finishInterfaces() {
+  protected finishInterfaces() {
     const all = [...this.interfaces.values()];
     // Port-channels created by "channel-group" always exist, even without their own block.
     for (const iface of all) {
@@ -766,8 +791,25 @@ class CiscoReader {
       if (lag.members.length > 0) this.features.add('lag');
     }
 
-    // Positions on the front panel: stack member, slot, port; uplinks are on slot 1 or faster.
     const physical = all.filter((i) => i.kind === 'physical');
+    this.placePorts(physical);
+
+    // PoE: capable front ports without "power inline" use the default.
+    if (poeCapable(this.input.model ?? this.provision[0]?.model)) {
+      this.features.add('poe');
+      for (const i of physical) {
+        if (i.position && !i.position.uplink && !i.poe) {
+          i.poe = { mode: this.defaults.poe };
+          i.defaults = [...(i.defaults ?? []), 'poe.mode'];
+        }
+      }
+    } else if (physical.some((i) => i.poe && i.poe.mode !== 'never')) {
+      this.features.add('poe');
+    }
+  }
+
+  /** Positions on the front panel: stack member, slot, port; uplinks are on slot 1 or faster. */
+  protected placePorts(physical: readonly Interface[]) {
     const dominant = new Map<number, number>();
     for (const member of new Set(physical.map((i) => parsePortNumbers(i.name)?.member ?? 1))) {
       const counts = new Map<number, number>();
@@ -786,23 +828,10 @@ class CiscoReader {
       const uplink = pos.slot >= 1 || speedClass(i.name) > (dominant.get(pos.member) ?? 0);
       i.position = { ...pos, uplink };
     }
-
-    // PoE: capable front ports without "power inline" use the default.
-    if (poeCapable(this.input.model ?? this.provision[0]?.model)) {
-      this.features.add('poe');
-      for (const i of physical) {
-        if (i.position && !i.position.uplink && !i.poe) {
-          i.poe = { mode: this.defaults.poe };
-          i.defaults = [...(i.defaults ?? []), 'poe.mode'];
-        }
-      }
-    } else if (physical.some((i) => i.poe && i.poe.mode !== 'never')) {
-      this.features.add('poe');
-    }
   }
 
   /** Interfaces of each OSPF process, with area, cost and passive state. */
-  private finishOspf() {
+  protected finishOspf() {
     for (const ospf of this.context.routing.ospf) {
       const isPassive = (name: string) =>
         ospf.passiveDefault ? !ospf.notPassive.includes(name) : ospf.passive.includes(name);
@@ -832,7 +861,7 @@ class CiscoReader {
     }
   }
 
-  private stackMembers(): StackMember[] {
+  protected stackMembers(): StackMember[] {
     if (this.provision.length > 0) return [...this.provision].sort((a, b) => a.member - b.member);
     const members = new Set<number>();
     for (const i of this.interfaces.values()) {
@@ -848,7 +877,7 @@ class CiscoReader {
     }));
   }
 
-  private management(): { management?: { ip: string; interface?: string } } {
+  protected management(): { management?: { ip: string; interface?: string } } {
     const candidates = [...this.interfaces.values()].filter(
       (i) =>
         (i.kind === 'svi' || i.kind === 'management' || i.kind === 'loopback') &&
@@ -870,7 +899,7 @@ class CiscoReader {
 
   // ---- routing --------------------------------------------------------------------
 
-  private readStaticRoute(node: SyntaxNode) {
+  protected readStaticRoute(node: SyntaxNode) {
     const toks = node.text.split(/\s+/);
     let i = 2;
     let vrf: string | undefined;
@@ -912,7 +941,7 @@ class CiscoReader {
     this.ctx.understood(node);
   }
 
-  private readOspf(node: SyntaxNode, process: string) {
+  protected readOspf(node: SyntaxNode, process: string) {
     const ospf: Ospf = {
       process,
       networks: [],
@@ -964,7 +993,7 @@ class CiscoReader {
     this.features.add('ospf');
   }
 
-  private readBgp(node: SyntaxNode, asn: string) {
+  protected readBgp(node: SyntaxNode, asn: string) {
     const bgp: Bgp = {
       asn,
       neighbors: [],
@@ -1083,7 +1112,7 @@ class CiscoReader {
     this.features.add('bgp');
   }
 
-  private readRouteMap(node: SyntaxNode, name: string, action: 'permit' | 'deny', seq?: number) {
+  protected readRouteMap(node: SyntaxNode, name: string, action: 'permit' | 'deny', seq?: number) {
     let rm = this.context.routing.routeMaps.find((r) => r.name === name);
     if (!rm) {
       rm = { name, entries: [], src: [] };
@@ -1129,7 +1158,7 @@ class CiscoReader {
     rm.entries.push(entry);
   }
 
-  private readPrefixList(node: SyntaxNode, name: string, rest: string) {
+  protected readPrefixList(node: SyntaxNode, name: string, rest: string) {
     let pl = this.context.routing.prefixLists.find((p) => p.name === name);
     if (!pl) {
       pl = { name, entries: [], src: [] };
@@ -1157,7 +1186,7 @@ class CiscoReader {
 
   // ---- access lists ---------------------------------------------------------------
 
-  private aclFor(name: string, type: Acl['type'], line: number): Acl {
+  protected aclFor(name: string, type: Acl['type'], line: number): Acl {
     let acl = this.context.acls.find((a) => a.name === name);
     if (!acl) {
       acl = { name, type, entries: [], bindings: [], src: [] };
@@ -1168,7 +1197,7 @@ class CiscoReader {
     return acl;
   }
 
-  private readNamedAcl(node: SyntaxNode, name: string, type: Acl['type']) {
+  protected readNamedAcl(node: SyntaxNode, name: string, type: Acl['type']) {
     const acl = this.aclFor(name, type, node.line);
     acl.src.push([node.line, node.endLine]);
     this.ctx.understood(node);
@@ -1182,7 +1211,7 @@ class CiscoReader {
     }
   }
 
-  private readNumberedAcl(node: SyntaxNode, number: string, rest: string) {
+  protected readNumberedAcl(node: SyntaxNode, number: string, rest: string) {
     const n = Number(number);
     const type = (n >= 100 && n <= 199) || (n >= 2000 && n <= 2699) ? 'extended' : 'standard';
     const acl = this.aclFor(number, type, node.line);
@@ -1193,7 +1222,7 @@ class CiscoReader {
     this.ctx.understood(node);
   }
 
-  private refObjectGroups(child: SyntaxNode, entry: Omit<AclEntry, 'src'>) {
+  protected refObjectGroups(child: SyntaxNode, entry: Omit<AclEntry, 'src'>) {
     for (const match of [entry.source, entry.destination]) {
       if (match?.kind === 'object-group') this.ctx.ref(child.line, match.name, 'object-group');
     }
@@ -1202,7 +1231,7 @@ class CiscoReader {
     }
   }
 
-  private readObjectGroup(node: SyntaxNode, name: string, type: 'network' | 'service') {
+  protected readObjectGroup(node: SyntaxNode, name: string, type: 'network' | 'service') {
     const group: ObjectGroup = { name, type, entries: [], src: nodeSrc(node) };
     this.ctx.define('object-group', name, node.line);
     this.ctx.understood(node);
@@ -1238,7 +1267,7 @@ class CiscoReader {
     this.context.objectGroups.push(group);
   }
 
-  private readLine(node: SyntaxNode, name: string) {
+  protected readLine(node: SyntaxNode, name: string) {
     let used = false;
     for (const child of node.children) {
       const m = /^access-class\s+(\S+)\s+(in|out)\b/.exec(child.text);
@@ -1259,7 +1288,7 @@ class CiscoReader {
     if (used) this.ctx.understood(node);
   }
 
-  private attachBindings() {
+  protected attachBindings() {
     for (const { acl, line } of this.snmpAcls) {
       if (this.context.acls.some((a) => a.name === acl)) {
         this.bindings.push({ acl, binding: { kind: 'snmp', src: lineSrc(line) } });
@@ -1274,7 +1303,7 @@ class CiscoReader {
 }
 
 /** "10.0.0.0 0.0.0.255" → "10.0.0.0/24"; kept as written when the wildcard is not contiguous. */
-function wildcardText(ip: string, wildcard: string): string {
+export function wildcardText(ip: string, wildcard: string): string {
   const len = wildcardToPrefix(wildcard);
   return len === null ? `${ip} ${wildcard}` : `${ip}/${len}`;
 }
@@ -1435,8 +1464,14 @@ function parseAddress(
   return null;
 }
 
-function parsePortMatch(toks: string[], i: number): { match: PortMatch; next: number } | null {
+export function parsePortMatch(
+  toks: string[],
+  i: number,
+): { match: PortMatch; next: number } | null {
   const op = toks[i];
+  // NX-OS: a group of ports, resolved by its reader once the groups are read.
+  if (op === 'portgroup' && toks[i + 1])
+    return { match: { op: 'eq', ports: [`portgroup:${toks[i + 1]}`] }, next: i + 2 };
   if (op === 'range' && toks[i + 1] && toks[i + 2])
     return { match: { op: 'range', ports: [toks[i + 1]!, toks[i + 2]!] }, next: i + 3 };
   if (op === 'eq' || op === 'neq' || op === 'lt' || op === 'gt') {

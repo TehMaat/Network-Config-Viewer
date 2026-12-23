@@ -34,6 +34,8 @@ export interface VlanUsage {
   ports: Record<VlanRole, string[]>;
   /** IP addresses of the VLAN interface on this device. */
   gateways: { interface: string; ip: string; prefix: number }[];
+  /** Its virtual addresses (HSRP, VRRP), the ones the hosts use as gateway (#77). */
+  virtual: string[];
 }
 
 /** For every VLAN of a switch: the ports that carry it and its gateway on the same device. */
@@ -44,6 +46,7 @@ export function vlanUsage(model: DeviceModel): VlanUsage[] {
       vlan,
       ports: { access: [], voice: [], tagged: [], untagged: [] },
       gateways: [],
+      virtual: [],
     };
     for (const port of ports) {
       const role = portVlanRole(port, vlan.id);
@@ -56,6 +59,7 @@ export function vlanUsage(model: DeviceModel): VlanUsage[] {
       if (svi.kind === 'svi' && svi.vlanId === vlan.id) {
         for (const a of svi.ipv4)
           usage.gateways.push({ interface: svi.name, ip: a.ip, prefix: a.prefix });
+        usage.virtual.push(...(svi.virtualIps ?? []).map((v) => v.ip));
       }
     }
     return usage;

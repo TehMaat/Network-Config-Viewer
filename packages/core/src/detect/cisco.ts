@@ -88,7 +88,7 @@ export function detectAsa(lines: string[]): Detection | null {
 /** Cisco NX-OS: "!Command: show running-config" header or "version 9.3(8)" with "feature" lines. */
 export function detectNxos(lines: string[]): Detection | null {
   const header = findLine(lines, /^!Command: show (running|startup)-config/, 0, 10);
-  const version = findLine(lines, /^version\s+(\d+\.\d+\(\w+\))/, 0, 200);
+  const version = findLine(lines, /^version\s+(\d+\.\d+\(\w+\)\S*)/, 0, 200);
   const feature = header ? null : findLine(lines, /^feature\s+\S+/, 0, 500);
   if (!header && !(version && feature)) return null;
   const anchor = header ?? version!;

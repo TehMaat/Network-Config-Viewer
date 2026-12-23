@@ -16,6 +16,15 @@ import { DataTable } from './DataTable';
 import { SourceButton, useDeviceView } from './source';
 import { shortInterfaceName, shortList } from './values';
 
+/** The addresses of the VLAN interface, and the virtual ones the hosts use (HSRP, VRRP, #77). */
+export const gatewayText = (u: VlanUsage) =>
+  [
+    u.gateways.map((g) => `${g.ip}/${g.prefix}`).join(' '),
+    u.virtual.length > 0 ? `VIP ${u.virtual.join(' ')}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 const ROLES: VlanRole[] = ['access', 'voice', 'untagged', 'tagged'];
 
 export function VlansView({ model }: { model: DeviceModel }) {
@@ -108,7 +117,7 @@ export function VlansView({ model }: { model: DeviceModel }) {
         header: t('vlans.col.gateway'),
         accessorFn: (u) =>
           u.gateways.length > 0
-            ? u.gateways.map((g) => `${g.ip}/${g.prefix}`).join(' ')
+            ? gatewayText(u)
             : (remote.get(u.vlan.id) ?? []).map(remoteText).join(', '),
         cell: (c) => {
           const u = c.row.original;

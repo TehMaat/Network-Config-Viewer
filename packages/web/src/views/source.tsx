@@ -1,6 +1,7 @@
 import { ActionIcon, Badge, Text, Tooltip } from '@mantine/core';
 import { IconCode, IconTerminal2 } from '@tabler/icons-react';
 import type {
+  DeviceModel,
   DeviceState,
   Element,
   Infrastructure,
@@ -30,6 +31,8 @@ export interface DeviceViewApi {
   deviceKey?: string;
   /** The gateway of a VLAN on another device, along the trunks that carry it. */
   gatewaysOf(vlan: number): RemoteGateway[];
+  /** The configuration of another device of the client, by its key (#77). */
+  modelOf(key: string): DeviceModel | null;
   /** Opens the map of the client on a link or a device. */
   openMap(focus: MapFocus): void;
 }
@@ -43,6 +46,7 @@ export const DeviceViewContext = createContext<DeviceViewApi>({
   peers: [],
   infra: EMPTY_INFRASTRUCTURE,
   gatewaysOf: () => [],
+  modelOf: () => null,
   openMap: () => undefined,
 });
 

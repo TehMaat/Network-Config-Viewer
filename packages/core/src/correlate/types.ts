@@ -144,6 +144,8 @@ export type SourceKind =
   | 'fortilink'
   | 'fortilink-state'
   | 'mclag'
+  /** The peer-link of a vPC pair of Nexus (#77). */
+  | 'vpc'
   | 'capwap'
   /** The uplink of a device as its UniFi controller saw it (#61). */
   | 'controller'
@@ -253,8 +255,19 @@ export interface Link {
   note?: string;
 }
 
+/** Two switches that work as one for the LAGs of the others: a vPC domain (#77). */
+export interface DevicePair {
+  kind: 'vpc';
+  domain: string;
+  /** The keys of the two devices, in alphabetical order. */
+  a: string;
+  b: string;
+}
+
 export interface Infrastructure {
   devices: InfraDevice[];
+  /** The pairs of switches (#77). */
+  pairs: DevicePair[];
   sites: Site[];
   externals: ExternalNode[];
   links: Link[];
@@ -309,6 +322,16 @@ export const PROBLEM_CODES = [
   'advpn-spoke-policy',
   'advpn-next-hop',
   'advpn-no-rr',
+  'pair-peer-missing',
+  'pair-domain',
+  'pair-keepalive',
+  'pair-peer-link',
+  'pair-peer-link-vlans',
+  'pair-lag-one-side',
+  'pair-lag-mode',
+  'pair-lag-vlans',
+  'pair-virtual-ip',
+  'pair-state',
   'manual-orphan',
   'manual-interface',
 ] as const;

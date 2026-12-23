@@ -214,7 +214,7 @@ export function FileList({
                 <Tooltip label={problemsSummary(infra.problems, t)}>
                   <Badge
                     size="sm"
-                    circle
+                    circle={infra.problems.length < 10}
                     color={SEVERITY_COLOR[worstSeverity(infra.problems)!]}
                     data-testid="nav-map-problems"
                     data-count={infra.problems.length}

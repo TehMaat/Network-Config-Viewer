@@ -8,6 +8,7 @@ import {
   EMPTY_MIGRATIONS,
   EMPTY_RACKS,
   planOf,
+  withHardware,
   withManagedSwitches,
   withPlan,
   type MapEdits,
@@ -446,7 +447,8 @@ export function App() {
       if (!device) return null;
       // A managed FortiSwitch has the file of its FortiGate, not a model of its own (#15).
       if (device.managedBy) return managedInputs.get(deviceViewId(device))?.model ?? null;
-      return contentStore.get(device.file)?.model ?? null;
+      const model = contentStore.get(device.file)?.model;
+      return model ? withHardware(model, device.model) : null;
     },
     [infra, managedInputs],
   );

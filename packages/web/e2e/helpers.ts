@@ -16,6 +16,7 @@ export const clientFiles = (): string[] =>
     'cisco-ios',
     'cisco-sb',
     'cisco-asa',
+    'cisco-nxos',
     'checkpoint',
     'sophos',
     'juniper',

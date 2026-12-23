@@ -132,7 +132,10 @@ export class AddressIndex {
   constructor(devices: readonly DeviceInfo[]) {
     for (const d of devices) {
       for (const iface of d.model.interfaces) {
-        for (const a of iface.ipv4) {
+        // With the virtual addresses of HSRP and VRRP (#77): a next hop often is one of them.
+        const prefix = iface.ipv4[0]?.prefix ?? 32;
+        const virtual = (iface.virtualIps ?? []).map((v) => ({ ip: v.ip, prefix }));
+        for (const a of [...iface.ipv4, ...virtual]) {
           if (!isIpv4(a.ip) || a.ip === '0.0.0.0') continue;
           const owned = { device: d.key, context: d.contextOf(iface), iface, ...a };
           const list = this.byIp.get(a.ip);

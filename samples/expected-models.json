@@ -587,6 +587,236 @@
       "unknown": 65
     }
   },
+  "cisco-nxos/sw-dc-nx1-n93180-nxos-10.3.txt": {
+    "hostname": "SW-DC-NX1",
+    "version": "10.3(4a)",
+    "stack": [
+      "1"
+    ],
+    "management": "10.40.99.11 mgmt0",
+    "features": [
+      "acl",
+      "fhrp",
+      "ip-routing",
+      "lag",
+      "ospf",
+      "static-routes",
+      "svi",
+      "vpc"
+    ],
+    "warnings": [
+      "unverified-defaults"
+    ],
+    "interfaces": {
+      "kinds": {
+        "lag": 5,
+        "loopback": 1,
+        "management": 1,
+        "physical": 54,
+        "svi": 6
+      },
+      "modes": {
+        "access": 50,
+        "trunk": 9
+      },
+      "shutdown": 46,
+      "uplinks": [
+        "Ethernet1/49",
+        "Ethernet1/50",
+        "Ethernet1/51",
+        "Ethernet1/52",
+        "Ethernet1/53",
+        "Ethernet1/54"
+      ],
+      "lags": [
+        "Port-channel1: Ethernet1/53 Ethernet1/54",
+        "Port-channel10: Ethernet1/1",
+        "Port-channel11: Ethernet1/2",
+        "Port-channel20: Ethernet1/48",
+        "Port-channel30: Ethernet1/3"
+      ],
+      "layer3": [
+        "Vlan100 10.40.100.11/24",
+        "Vlan200 10.40.200.2/24",
+        "Vlan220 10.40.220.2/24",
+        "Vlan230 10.40.230.2/24",
+        "Vlan3900 10.40.255.1/30",
+        "mgmt0 10.40.99.11/24",
+        "Loopback0 10.40.255.11/32"
+      ],
+      "poe": {},
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {
+        "trunk 100,110": 2,
+        "trunk 200,210,220": 4,
+        "trunk all": 3
+      },
+      "withDefaults": 56,
+      "unverified": {
+        "switchport.mode": 45
+      }
+    },
+    "vlans": [
+      "1",
+      "100 SERVER",
+      "110 STORAGE",
+      "200 HYPERVISOR",
+      "210 VMOTION",
+      "220 VM-PRODUZIONE",
+      "230 BACKUP",
+      "3900 ROUTING-NX"
+    ],
+    "acls": [
+      "ACL-BACKUP-IN extended 4: Vlan230 in",
+      "ACL-GESTIONE extended 2: line vty"
+    ],
+    "objectGroups": [
+      "OG-SERVER-BACKUP network 2",
+      "PG-BACKUP service 2"
+    ],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.40.100.1",
+        "vrf BACKUP 0.0.0.0/0 10.40.230.254",
+        "vrf management 0.0.0.0/0 10.40.99.1"
+      ],
+      "policyRoutes": [],
+      "ospf": [
+        "1 networks ; interfaces Vlan200 passive, Vlan220 passive, Vlan3900, Loopback0 passive"
+      ],
+      "bgp": null,
+      "routeMaps": [
+        "RM-CONNESSE-OSPF 1"
+      ],
+      "prefixLists": [
+        "PL-RETI-DC 1"
+      ]
+    },
+    "references": 21,
+    "coverage": {
+      "total": 313,
+      "understood": 286,
+      "ignored": 11,
+      "unknown": 16
+    }
+  },
+  "cisco-nxos/sw-dc-nx2-n93180-nxos-10.3.txt": {
+    "hostname": "SW-DC-NX2",
+    "version": "10.3(4a)",
+    "stack": [
+      "1"
+    ],
+    "management": "10.40.99.12 mgmt0",
+    "features": [
+      "acl",
+      "fhrp",
+      "ip-routing",
+      "lag",
+      "ospf",
+      "static-routes",
+      "svi",
+      "vpc"
+    ],
+    "warnings": [
+      "unverified-defaults"
+    ],
+    "interfaces": {
+      "kinds": {
+        "lag": 4,
+        "loopback": 1,
+        "management": 1,
+        "physical": 54,
+        "svi": 6
+      },
+      "modes": {
+        "access": 49,
+        "trunk": 9
+      },
+      "shutdown": 48,
+      "uplinks": [
+        "Ethernet1/49",
+        "Ethernet1/50",
+        "Ethernet1/51",
+        "Ethernet1/52",
+        "Ethernet1/53",
+        "Ethernet1/54"
+      ],
+      "lags": [
+        "Port-channel1: Ethernet1/53 Ethernet1/54",
+        "Port-channel10: Ethernet1/1",
+        "Port-channel11: Ethernet1/2",
+        "Port-channel20: Ethernet1/48"
+      ],
+      "layer3": [
+        "Vlan100 10.40.100.12/24",
+        "Vlan200 10.40.200.3/24",
+        "Vlan220 10.40.220.3/24",
+        "Vlan230 10.40.230.3/24",
+        "Vlan3900 10.40.255.2/30",
+        "mgmt0 10.40.99.12/24",
+        "Loopback0 10.40.255.12/32"
+      ],
+      "poe": {},
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {
+        "trunk 100,110": 2,
+        "trunk 200,210": 2,
+        "trunk 200,210,220": 2,
+        "trunk all": 3
+      },
+      "withDefaults": 55,
+      "unverified": {
+        "switchport.mode": 47
+      }
+    },
+    "vlans": [
+      "1",
+      "100 SERVER",
+      "110 STORAGE",
+      "200 HYPERVISOR",
+      "210 VMOTION",
+      "220 VM-PRODUZIONE",
+      "230 BACKUP",
+      "3900 ROUTING-NX"
+    ],
+    "acls": [
+      "ACL-BACKUP-IN extended 4: Vlan230 in",
+      "ACL-GESTIONE extended 2: line vty"
+    ],
+    "objectGroups": [
+      "OG-SERVER-BACKUP network 2",
+      "PG-BACKUP service 2"
+    ],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.40.100.1",
+        "vrf BACKUP 0.0.0.0/0 10.40.230.254",
+        "vrf management 0.0.0.0/0 10.40.99.1"
+      ],
+      "policyRoutes": [],
+      "ospf": [
+        "1 networks ; interfaces Vlan200 passive, Vlan220 passive, Vlan3900, Loopback0 passive"
+      ],
+      "bgp": null,
+      "routeMaps": [
+        "RM-CONNESSE-OSPF 1"
+      ],
+      "prefixLists": [
+        "PL-RETI-DC 1"
+      ]
+    },
+    "references": 17,
+    "coverage": {
+      "total": 295,
+      "understood": 268,
+      "ignored": 11,
+      "unknown": 16
+    }
+  },
   "cisco-sb/sw-br2-acc-sg350-28p-2.5.txt": {
     "hostname": "SW-BR2-ACC",
     "model": "Sx250/Sx350/Sx550X",
@@ -1237,7 +1467,8 @@
         "ippools": [],
         "routing": {
           "statics": [
-            "0.0.0.0/0 vlce0 10.254.1.2 ad 10"
+            "0.0.0.0/0 vlce0 10.254.1.2 ad 10",
+            "10.40.192.0/18 x1 10.40.100.10 ad 10"
           ],
           "policyRoutes": [],
           "ospf": [],
@@ -1282,10 +1513,10 @@
         "sdwan": null
       }
     ],
-    "references": 53,
+    "references": 54,
     "coverage": {
-      "total": 436,
-      "understood": 344,
+      "total": 442,
+      "understood": 350,
       "ignored": 39,
       "unknown": 53
     }

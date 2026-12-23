@@ -123,7 +123,9 @@ function SaveState({ state }: { state: SaveStateValue }) {
 }
 
 /** Units of a stack: one member when the configuration has no stack. */
-const membersOf = (model: DeviceModel | null) => Math.max(model?.stack.length ?? 0, 1);
+/** The units of a stack; the modules and the fabric extenders of a Nexus are not (#77). */
+const membersOf = (model: DeviceModel | null) =>
+  Math.max(model?.stack.filter((s) => !s.kind).length ?? 0, 1);
 
 /** "U18 · 1U", "U16–17 · 2U". */
 function position(t: TFunction, item: RackItem) {

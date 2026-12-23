@@ -40,6 +40,16 @@ export function configDate(lines: readonly string[]): string | undefined {
       );
       if (date) return date;
     }
+    // Nexus (#77): "!Running configuration last done at: Mon Nov  3 08:12:41 2025".
+    const n =
+      /^!\s*Running configuration last done at:\s+\w{3}\s+(\w{3})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})/i.exec(
+        line,
+      );
+    if (n) {
+      const month = MONTHS.indexOf(n[1]!.toLowerCase()) + 1;
+      const date = iso(Number(n[6]), month, Number(n[2]), Number(n[3]), Number(n[4]), Number(n[5]));
+      if (date) return date;
+    }
     const m =
       /^!\s*(Last configuration change|NVRAM config last updated) at (\d{1,2}):(\d{2}):(\d{2})(?:\.\d+)?\s+\S+\s+\w{3}\s+(\w{3})\s+(\d{1,2})\s+(\d{4})/i.exec(
         line,

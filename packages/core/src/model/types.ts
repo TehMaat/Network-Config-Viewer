@@ -91,6 +91,32 @@ export interface Ipv4Address {
   secondary?: boolean;
 }
 
+/** A virtual address of a first-hop redundancy group, held by one of the devices of the group. */
+export interface VirtualIp extends Element {
+  protocol: 'hsrp' | 'vrrp';
+  group: number;
+  ip: string;
+  secondary?: boolean;
+  priority?: number;
+  preempt?: boolean;
+}
+
+/**
+ * Two switches that work as one for the LAGs of the devices below (#77): the vPC domain of a
+ * Cisco Nexus. The other switch has its own configuration, with the same domain.
+ */
+export interface SwitchPair extends Element {
+  kind: 'vpc';
+  domain: string;
+  /** The aggregate between the two switches (vPC peer-link). */
+  peerLink?: string;
+  /** Where the switch checks that the other one is alive, out of the peer-link. */
+  keepalive?: { destination: string; source?: string; vrf?: string; src: Src };
+  rolePriority?: number;
+  peerGateway?: boolean;
+  peerSwitch?: boolean;
+}
+
 /** Where a port sits on the device: stack member, slot (0 = front ports) and port number. */
 export interface PortPosition {
   member: number;
@@ -144,6 +170,15 @@ export interface Interface extends Element {
    * MCLAG pair, a trunk spread on the two switches of the pair, or the FortiLink to the FortiGate.
    */
   trunkRole?: 'icl' | 'mclag' | 'fortilink';
+  /**
+   * The number the two switches of a pair give to the same aggregate ("vpc 10" on a Nexus,
+   * #77): the LAG is one for the device below, with a side on each switch.
+   */
+  mclag?: { id: string };
+  /** Virtual addresses of the gateway shared with another device: HSRP and VRRP (#77). */
+  virtualIps?: VirtualIp[];
+  /** A Nexus port with a fabric extender behind it: the number of the FEX. */
+  fex?: number;
   // FortiOS
   alias?: string;
   role?: string;
@@ -757,6 +792,8 @@ export interface LogicalContext {
 export interface StackMember extends Element {
   member: number;
   model?: string;
+  /** Not a member of a stack: a module of a chassis, or a fabric extender of a Nexus (#77). */
+  kind?: 'module' | 'fex';
 }
 
 /** A name in the configuration that points to its definition. */
@@ -813,6 +850,10 @@ export type FeatureCode =
   | 'vip'
   | 'fortiswitch'
   | 'mclag'
+  /** Nexus: a vPC pair, a gateway shared with HSRP or VRRP, fabric extenders (#77). */
+  | 'vpc'
+  | 'fhrp'
+  | 'fex'
   | 'fortiap'
   /** Switches and access points adopted by a UniFi Network application (#61). */
   | 'unifi-switch'
@@ -948,6 +989,8 @@ export interface DeviceModel {
    */
   discovery?: Element & { lldp: boolean; cdp: boolean };
   vtpMode?: string;
+  /** The pair the switch is half of (#77): a vPC domain. */
+  pair?: SwitchPair;
   /** FortiSwitches and FortiAPs managed by a FortiGate (#15, part 4). */
   managedSwitches?: ManagedSwitch[];
   wireless?: WirelessController;

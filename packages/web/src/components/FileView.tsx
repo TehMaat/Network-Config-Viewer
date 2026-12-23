@@ -319,6 +319,7 @@ function TextView({
       ...(deviceKey ? { deviceKey } : {}),
       gatewaysOf: (vlan: number) =>
         deviceKey ? vlanGateways(infra, modelOf, deviceKey, vlan) : [],
+      modelOf,
       openMap: onOpenMap,
     }),
     [

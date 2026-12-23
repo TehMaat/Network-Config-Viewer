@@ -346,7 +346,8 @@
     "features": "Features in use",
     "warnings": "To check",
     "moreWarnings_one": "and one more",
-    "moreWarnings_other": "and {{count}} more"
+    "moreWarnings_other": "and {{count}} more",
+    "modules": "Modules and FEX"
   },
   "feature": {
     "stack": "Stack",
@@ -371,7 +372,10 @@
     "nat": "NAT",
     "vip": "VIPs",
     "unifi-switch": "UniFi switches",
-    "unifi-ap": "UniFi access points"
+    "unifi-ap": "UniFi access points",
+    "vpc": "vPC",
+    "fhrp": "Virtual gateway (HSRP, VRRP)",
+    "fex": "Fabric extender"
   },
   "warning": {
     "vtp-vlans-not-in-config": "The VLANs are not written in the config: with VTP in server or client mode they are kept in the vlan.dat file of the switch. To see their names, load the output of show vlan brief.",
@@ -492,7 +496,11 @@
       "helper": "DHCP relay",
       "pbr": "Policy route",
       "secondary": "{{ip}} (secondary)",
-      "peer": "Connected to"
+      "peer": "Connected to",
+      "virtualIp": "Virtual IP",
+      "virtualIpValue": "{{ip}} ({{protocol}} {{group}}, priority {{priority}})",
+      "vpc": "vPC",
+      "peerLink": "peer-link"
     },
     "live": {
       "title": "Real state (from the shows)",
@@ -516,6 +524,10 @@
       "sticky": "sticky",
       "secure": "secure",
       "other": "other"
+    },
+    "panel": {
+      "module": "Module {{member}}",
+      "fex": "FEX {{member}}"
     }
   },
   "vlans": {
@@ -974,7 +986,8 @@
       "sdwanMembers": "SD-WAN members",
       "sdwanHealth": "SD-WAN health checks",
       "sdwanRules": "SD-WAN rules",
-      "nat": "NAT"
+      "nat": "NAT",
+      "pair": "vPC"
     },
     "col": {
       "macType": "Type",
@@ -1123,7 +1136,8 @@
       "mclag": "MCLAG pair in the configuration of {{device}} (trunk {{text}})",
       "capwap": "{{text}} FortiAPs in the configuration of {{device}}",
       "controller": "Uplink seen by the Network application of {{device}} ({{text}})",
-      "unifi-ap": "Access point {{text}} adopted by the Network application of {{device}}"
+      "unifi-ap": "Access point {{text}} adopted by the Network application of {{device}}",
+      "vpc": "Peer-link of vPC domain {{text}} in the configuration of the two switches"
     },
     "sourceKind": {
       "lldp": "LLDP",
@@ -1143,7 +1157,8 @@
       "mclag": "MCLAG",
       "capwap": "CAPWAP",
       "controller": "UniFi controller",
-      "unifi-ap": "UniFi"
+      "unifi-ap": "UniFi",
+      "vpc": "vPC"
     },
     "row": {
       "vdom": "VDOM",
@@ -1490,11 +1505,73 @@
         "title": "{{device}}: {{prefix}} ({{detail}}) is on the gateway, but not in the backup",
         "why": "The gateway uses {{prefix}} ({{detail}}), but the backup of the Network application does not have it: it was added by hand on the gateway and will go away with the next push of the configuration, or the backup and the state are from different times.",
         "fix": "If it is needed, add the network or route in the Network application; otherwise remove it from the gateway. Then take the backup and the state file again."
+      },
+      "pair-peer-missing": {
+        "title": "{{device}}: the other switch of vPC domain {{domain}} is missing",
+        "why": "{{device}} is half of a vPC pair, but the other switch is not among the loaded devices (keepalive to {{ip}}): the checks between the two cannot be done.",
+        "fix": "Load the configuration of the other Nexus too."
+      },
+      "pair-domain": {
+        "title": "{{a}} and {{b}}: different vPC domains",
+        "why": "{{a}} has vPC domain {{valueA}}, {{b}} has {{valueB}}: with two different numbers the pair does not form.",
+        "fix": "Set the same number in vpc domain on both switches."
+      },
+      "pair-keepalive": {
+        "title": "{{device}}: the vPC keepalive does not go to {{peer}}",
+        "why": "The keepalive destination of {{device}} ({{ip}}) is not an address of {{peer}}: if the peer-link goes down the two switches do not know about each other and both act as primary.",
+        "fix": "Correct peer-keepalive destination on {{device}} with the address of {{peer}}, usually the one of mgmt0."
+      },
+      "pair-peer-link": {
+        "title": "{{device}}: vPC domain {{domain}} without a peer-link",
+        "why": "No port-channel of {{device}} has vpc peer-link: without it the pair does not form and the vPCs stay down.",
+        "fix": "Set vpc peer-link on the port-channel between the two switches."
+      },
+      "pair-peer-link-vlans": {
+        "title": "{{device}} {{port}}: VLANs of the vPCs not carried by the peer-link",
+        "why": "VLANs {{vlans}} are on a vPC of {{device}} but not on the peer-link: the Nexus suspends them on the vPCs.",
+        "fix": "Add VLANs {{vlans}} to the trunk of the peer-link on both switches."
+      },
+      "pair-lag-one-side": {
+        "title": "vPC {{id}} ({{description}}): on {{device}} but not on {{peer}}",
+        "why": "{{port}} of {{device}} is in vPC {{id}}, which does not exist on {{peer}}: what is connected there loses the network when {{device}} stops.",
+        "fix": "Configure vPC {{id}} on {{peer}} too and connect the second cable; if the link must stay single, remove vpc {{id}}."
+      },
+      "pair-lag-mode": {
+        "title": "vPC {{id}}: different {{what}} on {{a}} and {{b}}",
+        "why": "In vPC {{id}} the {{what}} is {{valueA}} on {{a}} {{portA}} and {{valueB}} on {{b}} {{portB}}: it must be the same, or the vPC is suspended on the secondary switch.",
+        "fix": "Set the same value on the two port-channels."
+      },
+      "pair-lag-vlans": {
+        "title": "vPC {{id}}: different allowed VLANs on {{a}} and {{b}}",
+        "why": "Only on {{a}} {{portA}}: {{onlyA}}. Only on {{b}} {{portB}}: {{onlyB}}. The VLANs that are not on both switches are suspended on the vPC.",
+        "fix": "Align switchport trunk allowed vlan on the two port-channels."
+      },
+      "pair-virtual-ip": {
+        "title": "{{port}}: different virtual gateway on {{a}} and {{b}}",
+        "why": "On {{a}} the virtual gateway is {{valueA}}, on {{b}} {{valueB}}: the hosts use one gateway only, and do not find it when the traffic moves to the other switch.",
+        "fix": "Set the same HSRP or VRRP group and address on both switches."
+      },
+      "pair-state": {
+        "title": "{{device}}: {{what}}",
+        "why": "In the shows of {{device}} the state is \"{{state}}\".",
+        "fix": "Look at show vpc and show vpc consistency-parameters on both switches, then take the shows again."
       }
     },
     "portState": {
       "up": "up",
       "down": "down"
+    },
+    "pairOption": {
+      "mode": "mode",
+      "native": "native VLAN",
+      "access": "access VLAN",
+      "mtu": "MTU"
+    },
+    "pairState": {
+      "peer": "the other switch is not seen",
+      "keepalive": "the keepalive does not answer",
+      "consistency": "the two configurations are not consistent",
+      "lag": "vPC {{id}} ({{port}}) is not right"
     }
   },
   "vpnClient": {
@@ -2792,5 +2869,24 @@
     "dailyHelp": "From today backwards: the first value is the day in progress.",
     "notRead": "not in the show",
     "lastTitle": "Last hit: {{last}}"
+  },
+  "pair": {
+    "title": "vPC pair",
+    "domain": "Domain",
+    "peer": "Other switch",
+    "peerMissing": "not among the loaded devices",
+    "role": "Role",
+    "priority": "priority {{priority}}",
+    "peerLink": "Peer-link",
+    "linkUp": "up",
+    "linkDown": "down",
+    "keepalive": "Keepalive to",
+    "keepaliveIn": "{{ip}} · VRF {{vrf}}",
+    "consistency": "Configuration consistency",
+    "absent": "missing",
+    "here": "This switch",
+    "col": {
+      "id": "vPC"
+    }
   }
 }

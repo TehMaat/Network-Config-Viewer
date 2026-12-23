@@ -43,6 +43,21 @@ export const CISCO_SB_DEFAULTS: SwitchDefaults = {
   unverified: ['switchport.mode', 'switchport.allowed'],
 };
 
+/**
+ * Cisco Nexus (NX-OS 7 to 10, #77): a layer 2 port is an access port in VLAN 1 and a trunk
+ * carries every VLAN. Whether a port with nothing written is layer 2 or layer 3, on or off,
+ * depends on the model and on "system default switchport": the reader works it out from the
+ * other ports of the file, and says when it could not.
+ */
+export const CISCO_NXOS_DEFAULTS: SwitchDefaults = {
+  switchportMode: 'access',
+  accessVlan: 1,
+  nativeVlan: 1,
+  trunkAllowed: 'all',
+  poe: 'auto',
+  unverified: [],
+};
+
 /** FortiOS 7.0–8.0: values used when an attribute is not written in a backup. */
 export const FORTIOS_DEFAULTS = {
   policy: {

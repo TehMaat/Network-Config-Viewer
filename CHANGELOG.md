@@ -4,6 +4,19 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-23
+
+### New
+
+- **Cisco Nexus** (#77): NX-OS configurations are read, with the same views as the other switches: ports with VLANs, trunks and port-channels, VRFs with their routes, HSRP and VRRP virtual gateways, ACLs with address and port groups, OSPF, BGP with peer templates, the modules of a chassis and the fabric extenders. Until now a Nexus was on the map with its name only.
+- **vPC pairs** (#77): the summary of a Nexus shows its pair, with the other switch, the peer-link, the keepalive and every vPC with the ports of the two switches side by side; the map joins the two with the peer-link. The checks compare the two switches: domain, keepalive, missing peer-link, vPCs on one switch only, different mode, native VLAN, MTU, allowed VLANs or virtual gateways, VLANs missing on the peer-link, and the state in `show vpc`.
+- **Shows of a Nexus** (#77): `show version`, `show inventory`, `show vpc`, `show interface status`, `show port-channel summary`, `show mac address-table`, `show ip arp vrf all` and the CDP and LLDP neighbours fill the real state of the ports. The model comes from the shows, and gives the Nexus its front panel in the racks (Nexus 2000 to 9000 from the NetBox devicetype-library).
+
+### Fixed
+
+- **LAGs towards a vPC pair** (#77): the cables of a port-channel towards two switches in a pair are counted on both, without a false difference.
+- **Number of problems in the list** (#77): with ten problems or more, the number next to the map was cut.
+
 ## [0.26.0] - 2026-12-22
 
 ### New
