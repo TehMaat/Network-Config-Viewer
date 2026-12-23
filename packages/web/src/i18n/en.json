@@ -3088,9 +3088,11 @@
     "section": {
       "ports": "Ports",
       "cabling": "Cabling",
+      "patch": "Patch list",
       "items": "Elements",
       "config": "Configuration",
-      "verify": "Verification"
+      "verify": "Verification",
+      "arrival": "After the change"
     },
     "fronts": {
       "from": "Source switches",
@@ -3275,6 +3277,81 @@
       "otherRack": "in another rack",
       "newConfig": "Configuration of the new port",
       "plan": "Plan the replacement"
+    },
+    "patch": {
+      "help": "One row for every cable to move, rack by rack. The sockets come from the cabling; the direct cables and those to take away from the ports in use.",
+      "cables_one": "{{count}} cable",
+      "cables_other": "{{count}} cables",
+      "kindTitle": "Kind",
+      "kind": {
+        "socket": "Sockets",
+        "direct": "Direct cables",
+        "remove": "Cables to take away"
+      },
+      "what": "Socket or device",
+      "from": "From",
+      "to": "To",
+      "remove": "take away",
+      "vlan": "VLAN",
+      "note": "Notes",
+      "done": "Done",
+      "noRack": "No rack",
+      "title": "Patch list: from {{source}} to {{target}}",
+      "fileName": "patch-list",
+      "page": "Page {{page}} of {{pages}}",
+      "pdf": "PDF",
+      "excel": "Excel",
+      "phone": "Page for the phone",
+      "phoneHelp": "A file to send to who is on site: it opens in the browser of the phone and keeps the ticks.",
+      "hideDone": "Hide what is done",
+      "unsaved": "The ticks cannot be saved here: open this file in the browser of the phone, not in a preview.",
+      "kept": "The ticks stay in this browser, on this phone.",
+      "kindOne": {
+        "socket": "Socket",
+        "direct": "Direct cable",
+        "remove": "To take away"
+      }
+    },
+    "arrival": {
+      "help": "Before the old switches are turned off load their shows; when the work is done, those of the new one. The app looks on the new switch for who was on every port: first the LLDP and CDP neighbours, then the MAC addresses.",
+      "files": "Shows of the new switch",
+      "filesPlaceholder": "Choose the files",
+      "planned": "Planned port",
+      "outcomeTitle": "Outcome",
+      "seenOn": "Seen on",
+      "proof": "Proof",
+      "proofOf": {
+        "neighbor": "Neighbour {{value}}",
+        "mac": "MAC {{value}}"
+      },
+      "outcome": {
+        "confirmed": "Arrived",
+        "elsewhere": "On another port",
+        "link": "Connected, to check",
+        "absent": "Not seen",
+        "quiet": "Down before too",
+        "unknown": "No data"
+      },
+      "outcomeHelp": {
+        "confirmed": "Who was on the old port is on the planned one.",
+        "elsewhere": "Who was on the old port is on another port of the new switch.",
+        "link": "The port is up, but the shows do not say who is there, or it was not known before.",
+        "absent": "The port was up, and now it is down.",
+        "quiet": "The port was down before too: there is nothing to check.",
+        "unknown": "The shows say nothing about this port."
+      },
+      "toCheck": "To check",
+      "extra": "Ports that are up and that the plan leaves free:",
+      "extraSheet": "Extra ports",
+      "none": "Load the shows of {{name}} after the change, or choose the file above: the state of the ports, the MAC table and the LLDP neighbours are needed.",
+      "blind": "The earlier shows of {{names}} are missing: of their ports only the link can be seen.",
+      "racks": "Update the racks of the client",
+      "racksText": "In the Rack view the new switch {{name}} takes the place of {{old}}, and the sockets go on the new ports.",
+      "racksWarning": "From then on the ports and the places of this plan are fixed, and there is no way back from here: do it when the work is done.",
+      "racksConfirm": "Update the racks",
+      "done": "The racks of the client have the new switch since {{date}}. The ports and the places of the plan are fixed; the sockets are changed in the Rack view. Load the configuration of the new switch too, and the rack shows its ports.",
+      "fileName": "cabling-check",
+      "lockedHelp": "The racks already have the new switch: click a socket to see it"
     }
   },
   "hits": {

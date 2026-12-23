@@ -60,6 +60,11 @@ export interface SwitchPlan {
   with?: string[];
   /** Absent: the same number. */
   cabling?: CablingStrategy;
+  /**
+   * When the racks of the client got the new switch (#100): from then on their sockets are on its
+   * ports, and nothing is proposed any more.
+   */
+  done?: string;
   /** By the key of the old switch, then by port: only what the user chose. */
   ports: Record<string, Record<string, PortChoice>>;
 }

@@ -11,6 +11,7 @@ import { writeAoscx } from './aoscx';
 import {
   cabledSockets,
   cablePorts,
+  doneCabling,
   memberPlaces,
   planCabling,
   type SwitchCabling,
@@ -154,20 +155,30 @@ class Converter {
     if (first.model.pair && !this.peers.has(first.key) && this.os === 'aos-cx' && !this.vsx)
       issues.push({ code: 'vsx-model', names: info.members.map((m) => m.name).slice(0, 1) });
     const { racks, plan } = input;
-    const sockets = racks ? cabledSockets(racks, input.sources) : [];
+    const sockets = racks && !plan.done ? cabledSockets(racks, input.sources) : [];
     const cabled = new Set(sockets.map((s) => s.id));
     this.ports = input.sources.flatMap((s) => sourcePorts(s, this.internalPorts(s), cabled));
     const strategy = plan.cabling ?? 'number';
-    const places = racks ? memberPlaces(racks, input.sources, plan.target.members) : [];
+    const places =
+      racks && !plan.done ? memberPlaces(racks, input.sources, plan.target.members) : [];
     this.choices = proposePorts(
       this.ports,
       info.ports,
       plan.ports,
-      strategy === 'number'
+      strategy === 'number' || plan.done
         ? undefined
         : cablePorts(strategy, sockets, input.sources, this.ports, info, places, plan.ports),
     );
-    if (racks)
+    if (racks && plan.done)
+      this.cabling = doneCabling(
+        racks,
+        info,
+        plan.target.members,
+        input.sources,
+        this.ports,
+        plan.ports,
+      );
+    else if (racks)
       this.cabling = planCabling(
         strategy,
         racks,

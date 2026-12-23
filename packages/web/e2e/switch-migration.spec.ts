@@ -265,3 +265,95 @@ test('says that a switch without sockets has no cabling to plan', async ({ page 
   await page.getByTestId('migration-section').getByText('Cablaggio').click();
   await expect(page.getByTestId('cabling-none')).toBeVisible();
 });
+
+// The patch list, the check with the shows of the new switch, and the racks brought up to date (#100).
+test('gives the patch list, checks the cables after the change and updates the racks', async ({
+  page,
+  context,
+}) => {
+  await openApp(page);
+  await page.getByTestId('btn-start-import').click();
+  await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(77);
+  await selectFile(page, 'sw-br7-acc-t2600g-52ts.txt');
+  await openMigration(page);
+  const section = page.getByTestId('migration-section');
+  await section.getByText('Patch list').click();
+  await expect(page.getByTestId('patch-count')).toHaveText('41 cavi');
+  const first = page.locator('[data-testid="row-switch-patch"]').first();
+  await expect(first).toContainText('PDL-701');
+  await expect(first).toContainText('1/1/1');
+
+  const save = async (id: string) => {
+    const download = page.waitForEvent('download');
+    await page.getByTestId(id).click();
+    const file = await download;
+    return { name: file.suggestedFilename(), path: await file.path() };
+  };
+  const pdf = await save('patch-pdf');
+  expect(pdf.name).toBe('SW-BR7-ACC-patch-list.pdf');
+  expect(readFileSync(pdf.path).subarray(0, 8).toString()).toBe('%PDF-1.4');
+  expect((await save('patch-xlsx')).name).toBe('SW-BR7-ACC-patch-list.xlsx');
+
+  // The page for the phone keeps its ticks, and hides what is done.
+  const html = await save('patch-phone');
+  expect(html.name).toBe('SW-BR7-ACC-patch-list.html');
+  const body = readFileSync(html.path, 'utf8');
+  const phone = await context.newPage();
+  await phone.route('**/patch-list.html', (r) => r.fulfill({ contentType: 'text/html', body }));
+  await phone.goto('http://phone.example.org/patch-list.html');
+  await expect(phone.locator('#count')).toHaveText('0 / 41');
+  await expect(phone.locator('#unsaved')).toBeHidden();
+  const tick = phone.locator('label.row', { hasText: 'PDL-701' });
+  await expect(tick).toContainText('SW-BR7-ACC Gi1/0/13 → 1/1/1');
+  await tick.click();
+  await expect(phone.locator('#count')).toHaveText('1 / 41');
+  await phone.reload();
+  await expect(tick.locator('input')).toBeChecked();
+  await expect(phone.locator('#count')).toHaveText('1 / 41');
+  await phone.getByText('Nascondi i fatti').click();
+  await expect(tick).toBeHidden();
+  await phone.close();
+
+  // Nothing to check until the shows of the new switch are there.
+  await section.getByText('Dopo il cambio').click();
+  await expect(page.getByTestId('arrival-none')).toContainText('SW-BR7-CORE');
+  await page.getByTestId('file-input').setInputFiles(samplePath('dopo/sw-br7-core_dopo.txt'));
+  await expect(page.getByTestId('arrival-count-confirmed')).toHaveText('Arrivato: 11');
+  await expect(page.getByTestId('arrival-count-elsewhere')).toHaveText("Su un'altra porta: 1");
+  await expect(page.getByTestId('arrival-count-absent')).toHaveText('Non visto: 1');
+  await page.getByTestId('arrival-filter').getByText('Da controllare').click();
+  const rows = page.locator('[data-testid="row-switch-arrival"]');
+  await expect(rows).toHaveCount(6);
+  const wrong = rows.filter({ hasText: 'PDL-719' });
+  await expect(wrong).toContainText('1/1/37');
+  await expect(wrong).toContainText('1/1/38');
+  await expect(rows.filter({ hasText: 'PDL-727' })).toContainText('Non visto');
+  expect((await save('arrival-xlsx')).name).toBe('SW-BR7-ACC-verifica-cablaggio.xlsx');
+
+  // The racks get the new switch, and the plan stays as it was done.
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/racks'),
+  );
+  await page.getByTestId('arrival-racks').click();
+  await page.getByTestId('arrival-racks-confirm').click();
+  expect((await saved).ok()).toBe(true);
+  await expect(page.getByTestId('arrival-done')).toBeVisible();
+  await expect(page.getByTestId('arrival-racks')).toHaveCount(0);
+  await expect(page.getByTestId('arrival-count-confirmed')).toHaveText('Arrivato: 11');
+  await expect(rows.filter({ hasText: 'PDL-719' })).toContainText('1/1/38');
+  await expect(page.getByTestId('switch-os')).toBeDisabled();
+  await section.getByText('Patch list').click();
+  await expect(page.getByTestId('patch-count')).toHaveText('41 cavi');
+  await expect(first).toContainText('PDL-701');
+  await section.getByText('Cablaggio').click();
+  await expect(page.getByTestId('cabling-cable')).toHaveCount(33);
+  await expect(page.getByTestId('cabling-strategy')).toHaveCount(0);
+
+  await page.getByTestId('nav-rack').click();
+  await page.locator('[data-testid="rack-site"][data-site="Filiale 7"]').click();
+  await expect(
+    page.locator('[data-testid="rack-item"]', { hasText: 'SW-BR7-CORE · 2' }).first(),
+  ).toBeVisible();
+  await expect(page.locator('[data-testid="rack-item"][data-id="i32"]')).toHaveCount(0);
+});

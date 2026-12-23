@@ -4,6 +4,18 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-23
+
+### New
+
+- **Patch list** (#100): the conversion of a switch lists the cables to move, rack by rack: the sockets with their label, the direct cables and those to take away, with the old port, the new one, the length and the VLAN. As a PDF to print, in Excel, or as a page for the phone where every cable is ticked; the ticks stay in the browser of the phone.
+- **Check after the change** (#100): load the `show` output of the new switch, and every cable is arrived, on another port, connected but to check, or not seen, with the neighbour or the MAC address that says so. It goes to Excel.
+- **Racks brought up to date** (#100): when the work is done, one button puts the new switch in the racks of the client, with the sockets on its ports. The ports of the plan are fixed from then on.
+
+### Fixed
+
+- **Rack** (#100): a device in a rack without its configuration is told once, not again by every socket on its ports.
+
 ## [0.36.0] - 2026-12-23
 
 ### New

@@ -12,6 +12,7 @@ import {
   SWITCH_VERSIONS,
   type NewMember,
   type PortChoice,
+  type SwitchConversion,
   type SwitchPlan,
   type SwitchSource,
   type SwitchTarget,
@@ -63,7 +64,33 @@ export function cleanSwitchPlan(plan: SwitchPlan): SwitchPlan {
     target: clean,
     ...(others.length > 0 ? { with: others } : {}),
     ...(plan.cabling && plan.cabling !== 'number' ? { cabling: plan.cabling } : {}),
+    ...(plan.done ? { done: plan.done } : {}),
     ports,
+  };
+}
+
+/**
+ * The plan once the new switch is in the racks of the client (#100): every port and every place
+ * stays where it is, because the sockets the proposals came from are now on the new ports.
+ */
+export function donePlan(plan: SwitchPlan, result: SwitchConversion, date: string): SwitchPlan {
+  const ports: SwitchPlan['ports'] = {};
+  for (const p of result.ports) {
+    const choice = result.choices[portId(p.device, p.port)];
+    if (choice?.port || choice?.skip) (ports[p.device] ??= {})[p.port] = choice;
+  }
+  const places = new Map(result.cabling?.places.map((p) => [p.member, p]));
+  return {
+    ...plan,
+    target: {
+      ...plan.target,
+      members: plan.target.members.map((m, i) => {
+        const place = places.get(i + 1);
+        return place?.rack && place.unit ? { ...m, rack: place.rack, unit: place.unit } : m;
+      }),
+    },
+    ports,
+    done: date,
   };
 }
 

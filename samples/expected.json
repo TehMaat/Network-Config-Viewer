@@ -874,5 +874,20 @@
       "show poe status all",
       "show ip route"
     ]
+  },
+  "dopo/sw-br7-core_dopo.txt": {
+    "kind": "show",
+    "vendor": "hpe",
+    "os": "aos-cx",
+    "version": "FL.10.13.1080",
+    "model": "JL661A",
+    "hostname": "SW-BR7-CORE",
+    "commands": [
+      "show system",
+      "show vsf",
+      "show interface brief",
+      "show mac-address-table",
+      "show lldp neighbor-info"
+    ]
   }
 }

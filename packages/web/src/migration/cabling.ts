@@ -3,7 +3,8 @@
 import type { CableEnd, PlannedCable } from '@ncv/core';
 import type { TFunction } from 'i18next';
 
-const metres = (length: number, language: string) => `${length.toLocaleString(language)}\u00a0m`;
+export const metres = (length: number, language: string) =>
+  `${length.toLocaleString(language)}\u00a0m`;
 
 /** "PP-A · 5". */
 export const socketName = (c: Pick<PlannedCable, 'panel' | 'n'>, t: TFunction) =>
