@@ -4,8 +4,8 @@ import { loadFiles, openApp, sampleBytes, samplePath, selectFile } from './helpe
 // HPE Aruba switches (#64) and session logs with the configuration (#66): the AOS-CX switch of
 // the datacenter, taken in one SSH session with "show running-config" and other commands. It is
 // an HPE Aruba switch, not a Cisco one; its configuration is on the lines of "show
-// running-config". A Comware switch has no reader yet: it is on the map with its name, in the
-// site of its SNMP location, and it can be moved to another site.
+// running-config". A Comware switch (#83) goes in the site of its SNMP location, and it can be
+// moved to another site.
 
 const SESSION = 'show/sw-dc-cx_sessione.txt';
 const NAME = 'sw-dc-cx_sessione.txt';
@@ -37,9 +37,7 @@ test('recognises the AOS-CX switch in a session log, with its configuration line
   await expect(page.getByTestId('detection-session')).toContainText('122');
 });
 
-test('puts the switch without a reader on the map and moves it to another site', async ({
-  page,
-}) => {
+test('puts a Comware switch on the map and moves it to another site', async ({ page }) => {
   await openApp(page);
   await loadFiles(
     page,
@@ -58,7 +56,6 @@ test('puts the switch without a reader on the map and moves it to another site',
   await expect(device).toBeVisible();
   await device.click();
   await expect(page.getByTestId('map-node-panel')).toHaveAttribute('data-node', 'sw-dc-dist');
-  await expect(page.getByTestId('map-node-unread')).toContainText('Comware');
 
   await page.getByTestId('input-device-site').fill('Magazzino');
   await page.getByTestId('btn-device-site').click();
@@ -182,4 +179,55 @@ test('the two switches of the branch on the map, with the VLAN that is missing',
   const item = page.getByTestId('map-link-problem-list').getByTestId('problem');
   await expect(item).toHaveAttribute('data-code', 'trunk-allowed');
   await expect(item).toContainText('SW-BR4-MAG');
+});
+
+// HPE Comware is read (#83): an IRF stack and a switch with the older release, in branch 5.
+
+const IRF = 'sw-br5-core-5130-comware-7.1-irf.txt';
+const OLDER = 'sw-br5-mag-5120-comware-5.20.txt';
+
+async function openComware(page: Page) {
+  await openApp(page);
+  await loadFiles(
+    page,
+    [
+      samplePath('checkpoint/fw-br5-gaia-r81.20.txt'),
+      ...[IRF, OLDER].map((f) => samplePath(`hpe-comware/${f}`)),
+      ...['core', 'mag'].map((n) => samplePath(`show/sw-br5-${n}_sessione.txt`)),
+    ],
+    5,
+  );
+}
+
+test('ports of a Comware stack, with the output of "display"', async ({ page }) => {
+  await openComware(page);
+  await selectFile(page, IRF);
+  await expect(page.getByTestId('field-os')).toContainText('Comware');
+  await expect(page.getByTestId('view-summary')).toContainText('2: JG937A (Standby)');
+  await page.getByTestId('tab-ports').click();
+  await expect(page.getByTestId('port-panel')).toHaveCount(2);
+  const detail = page.getByTestId('port-detail');
+  await page.locator('[data-testid="port"][data-name="GigabitEthernet1/0/1"]').click();
+  await expect(detail).toContainText('Reception, telefono e PC');
+  await expect(detail.getByTestId('port-live-status')).toContainText('up');
+  await expect(detail.getByTestId('port-live')).toContainText('TEL-BR5-01');
+  await expect(detail.getByTestId('port-live')).toContainText(/3[.,]9/);
+  await expect(detail.getByTestId('port-live')).toContainText('00:00:5e:00:53:e5');
+
+  await page.locator('[data-testid="port"][data-name="Ten-GigabitEthernet2/0/51"]').click();
+  await expect(detail).toContainText('Bridge-Aggregation2');
+  await expect(detail).toContainText('10,20,40,50,99');
+});
+
+test('the Comware switches on the map, behind their firewall', async ({ page }) => {
+  await openComware(page);
+  await page.getByTestId('nav-map').click();
+  await expect(page.getByTestId('map-device')).toHaveCount(3);
+  await expect(page.getByTestId('site-header')).toHaveText(['Filiale 5']);
+  const problem = page.getByTestId('row-problems');
+  await expect(problem).toHaveCount(1);
+  await problem.click();
+  const item = page.getByTestId('map-link-problem-list').getByTestId('problem');
+  await expect(item).toHaveAttribute('data-code', 'trunk-allowed');
+  await expect(item).toContainText('SW-BR5-MAG');
 });

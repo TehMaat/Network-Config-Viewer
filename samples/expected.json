@@ -695,5 +695,62 @@
       "show lldp info remote-device detail",
       "show power-over-ethernet brief"
     ]
+  },
+  "hpe-comware/sw-br5-core-5130-comware-7.1-irf.txt": {
+    "kind": "config",
+    "vendor": "hpe",
+    "os": "comware",
+    "version": "7.1.070",
+    "build": "3208P02",
+    "hostname": "SW-BR5-CORE",
+    "stack": 2
+  },
+  "show/sw-br5-core_sessione.txt": {
+    "kind": "show",
+    "vendor": "hpe",
+    "os": "comware",
+    "version": "7.1.070",
+    "build": "3208P02",
+    "model": "5130 48G PoE+ 4SFP+ (370W) EI Switch",
+    "hostname": "SW-BR5-CORE",
+    "commands": [
+      "display version",
+      "display device manuinfo",
+      "display irf",
+      "display interface brief",
+      "display link-aggregation verbose",
+      "display vlan brief",
+      "display mac-address",
+      "display arp",
+      "display lldp neighbor-information list",
+      "display poe interface",
+      "display ip routing-table"
+    ]
+  },
+  "hpe-comware/sw-br5-mag-5120-comware-5.20.txt": {
+    "kind": "config",
+    "vendor": "hpe",
+    "os": "comware",
+    "version": "5.20.99",
+    "build": "2220P07",
+    "hostname": "SW-BR5-MAG"
+  },
+  "show/sw-br5-mag_sessione.txt": {
+    "kind": "show",
+    "vendor": "hpe",
+    "os": "comware",
+    "version": "5.20.99",
+    "build": "2220P07",
+    "model": "A5120-24G-PoE+ EI Switch with 2 Interface Slots",
+    "hostname": "SW-BR5-MAG",
+    "commands": [
+      "display version",
+      "display device manuinfo",
+      "display interface brief",
+      "display link-aggregation verbose",
+      "display mac-address",
+      "display lldp neighbor-information",
+      "display poe interface"
+    ]
   }
 }

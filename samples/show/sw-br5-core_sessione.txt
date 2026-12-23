@@ -1,0 +1,352 @@
+<SW-BR5-CORE>display version
+HPE Comware Software, Version 7.1.070, Release 3208P02
+Copyright (c) 2010-2017 Hewlett Packard Enterprise Development LP
+HPE 5130 48G PoE+ 4SFP+ (370W) EI Switch uptime is 41 weeks, 2 days, 8 hours, 15 minutes
+Last reboot reason : User reboot
+
+Slot 1:
+Uptime is 41 weeks,2 days,8 hours,15 minutes
+5130 48G PoE+ 4SFP+ (370W) EI with 1 Processor
+BOARD TYPE:         5130 48G PoE+ 4SFP+ (370W) EI
+DRAM:               1024M bytes
+FLASH:              512M bytes
+
+Slot 2:
+Uptime is 41 weeks,2 days,8 hours,14 minutes
+5130 48G PoE+ 4SFP+ (370W) EI with 1 Processor
+BOARD TYPE:         5130 48G PoE+ 4SFP+ (370W) EI
+DRAM:               1024M bytes
+FLASH:              512M bytes
+<SW-BR5-CORE>display device manuinfo
+Slot 1 CPU 0:
+DEVICE_NAME          : 5130-48G-PoE+-4SFP+ (370W) EI JG937A
+DEVICE_SERIAL_NUMBER : CN00EXMP51
+MAC_ADDRESS          : 0000-5E00-53CA
+MANUFACTURING_DATE   : 2019-05-14
+VENDOR_NAME          : HPE
+Fan 1:
+The operation is not supported on the specified fan.
+Slot 2 CPU 0:
+DEVICE_NAME          : 5130-48G-PoE+-4SFP+ (370W) EI JG937A
+DEVICE_SERIAL_NUMBER : CN00EXMP52
+MAC_ADDRESS          : 0000-5E00-53CB
+MANUFACTURING_DATE   : 2019-05-14
+VENDOR_NAME          : HPE
+Fan 1:
+The operation is not supported on the specified fan.
+<SW-BR5-CORE>display irf
+MemberID    Role    Priority  CPU-Mac         Description
+ *+1        Master  32        0000-5e00-53ca  ---
+   2        Standby 1         0000-5e00-53cb  ---
+--------------------------------------------------
+ * indicates the device is the master.
+ + indicates the device through which the user logs in.
+
+ The bridge MAC of the IRF is: 0000-5e00-53ca
+ Auto upgrade                : yes
+ Mac persistent              : 6 min
+ Domain ID                   : 0
+<SW-BR5-CORE>display interface brief
+Brief information on interfaces in route mode:
+Link: ADM - administratively down; Stby - standby
+Protocol: (s) - spoofing
+Interface            Link Protocol Primary IP      Description
+InLoop0              UP   UP(s)    --
+NULL0                UP   UP(s)    --
+Vlan30               UP   UP       10.25.30.254    Verso FW-BR5 e i server
+Vlan40               UP   UP       10.25.40.1      Gateway del magazzino
+Vlan99               UP   UP       10.25.99.2      Gestione
+
+Brief information on interfaces in bridge mode:
+Link: ADM - administratively down; Stby - standby
+Speed: (a) - auto
+Duplex: (a)/A - auto; H - half; F - full
+Type: A - access; T - trunk; H - hybrid
+Interface            Link Speed   Duplex Type PVID Description
+BAGG1                UP   2G(a)   F(a)   A    30   FW-BR5 bond1
+BAGG2                UP   2G(a)   F(a)   T    99   SW-BR5-MAG BAGG1
+GE1/0/1              UP   1G(a)   F(a)   H    10   Reception, telefono e PC
+GE1/0/2              UP   1G(a)   F(a)   A    10   Ufficio tecnico
+GE1/0/3              UP   1G(a)   F(a)   A    10
+GE1/0/4              DOWN auto    A      A    10
+GE1/0/5              DOWN auto    A      A    10
+GE1/0/6              DOWN auto    A      A    10
+GE1/0/7              DOWN auto    A      A    10
+GE1/0/8              DOWN auto    A      A    10
+GE1/0/9              DOWN auto    A      A    10
+GE1/0/10             DOWN auto    A      A    10
+GE1/0/11             DOWN auto    A      A    10
+GE1/0/12             UP   100M(a) F(a)   A    10
+GE1/0/13             DOWN auto    A      A    10
+GE1/0/14             DOWN auto    A      A    10
+GE1/0/15             DOWN auto    A      A    10
+GE1/0/16             DOWN auto    A      A    10
+GE1/0/17             DOWN auto    A      A    10
+GE1/0/18             DOWN auto    A      A    10
+GE1/0/19             DOWN auto    A      A    10
+GE1/0/20             DOWN auto    A      A    10
+GE1/0/21             DOWN auto    A      A    10
+GE1/0/22             DOWN auto    A      A    10
+GE1/0/23             DOWN auto    A      A    10
+GE1/0/24             DOWN auto    A      A    10
+GE1/0/25             ADM  auto    A      A    1
+GE1/0/26             ADM  auto    A      A    1
+GE1/0/27             ADM  auto    A      A    1
+GE1/0/28             ADM  auto    A      A    1
+GE1/0/29             ADM  auto    A      A    1
+GE1/0/30             ADM  auto    A      A    1
+GE1/0/31             ADM  auto    A      A    1
+GE1/0/32             ADM  auto    A      A    1
+GE1/0/33             ADM  auto    A      A    1
+GE1/0/34             ADM  auto    A      A    1
+GE1/0/35             ADM  auto    A      A    1
+GE1/0/36             ADM  auto    A      A    1
+GE1/0/37             ADM  auto    A      A    1
+GE1/0/38             ADM  auto    A      A    1
+GE1/0/39             ADM  auto    A      A    1
+GE1/0/40             ADM  auto    A      A    1
+GE1/0/41             ADM  auto    A      A    1
+GE1/0/42             ADM  auto    A      A    1
+GE1/0/43             ADM  auto    A      A    1
+GE1/0/44             ADM  auto    A      A    1
+GE1/0/45             ADM  auto    A      A    1
+GE1/0/46             ADM  auto    A      A    1
+GE1/0/47             UP   1G(a)   F(a)   A    30   FW-BR5 eth3
+GE1/0/48             UP   1G(a)   F(a)   T    1    FW-BR5 eth2
+GE2/0/1              UP   1G(a)   F(a)   H    99   AP-BR5-01
+GE2/0/2              UP   1G(a)   F(a)   H    99   AP-BR5-02
+GE2/0/3              DOWN auto    A      H    99
+GE2/0/4              DOWN auto    A      H    99
+GE2/0/5              DOWN auto    A      H    99
+GE2/0/6              DOWN auto    A      H    99
+GE2/0/7              DOWN auto    A      H    99
+GE2/0/8              DOWN auto    A      H    99
+GE2/0/9              ADM  auto    A      A    1
+GE2/0/10             ADM  auto    A      A    1
+GE2/0/11             ADM  auto    A      A    1
+GE2/0/12             ADM  auto    A      A    1
+GE2/0/13             ADM  auto    A      A    1
+GE2/0/14             ADM  auto    A      A    1
+GE2/0/15             ADM  auto    A      A    1
+GE2/0/16             ADM  auto    A      A    1
+GE2/0/17             ADM  auto    A      A    1
+GE2/0/18             ADM  auto    A      A    1
+GE2/0/19             ADM  auto    A      A    1
+GE2/0/20             ADM  auto    A      A    1
+GE2/0/21             ADM  auto    A      A    1
+GE2/0/22             ADM  auto    A      A    1
+GE2/0/23             ADM  auto    A      A    1
+GE2/0/24             ADM  auto    A      A    1
+GE2/0/25             ADM  auto    A      A    1
+GE2/0/26             ADM  auto    A      A    1
+GE2/0/27             ADM  auto    A      A    1
+GE2/0/28             ADM  auto    A      A    1
+GE2/0/29             ADM  auto    A      A    1
+GE2/0/30             ADM  auto    A      A    1
+GE2/0/31             ADM  auto    A      A    1
+GE2/0/32             ADM  auto    A      A    1
+GE2/0/33             ADM  auto    A      A    1
+GE2/0/34             ADM  auto    A      A    1
+GE2/0/35             ADM  auto    A      A    1
+GE2/0/36             ADM  auto    A      A    1
+GE2/0/37             ADM  auto    A      A    1
+GE2/0/38             ADM  auto    A      A    1
+GE2/0/39             ADM  auto    A      A    1
+GE2/0/40             ADM  auto    A      A    1
+GE2/0/41             UP   1G(a)   F(a)   A    30   SRV-WEB01-BR5
+GE2/0/42             DOWN auto    A      A    30   SRV-WEB02-BR5
+GE2/0/43             ADM  auto    A      A    1
+GE2/0/44             ADM  auto    A      A    1
+GE2/0/45             ADM  auto    A      A    1
+GE2/0/46             ADM  auto    A      A    1
+GE2/0/47             UP   1G(a)   F(a)   A    30   FW-BR5 eth4
+GE2/0/48             UP   1G(a)   F(a)   A    99   FW-BR5 Mgmt
+XGE1/0/49            UP   10G(a)  F(a)   A    1
+XGE1/0/50            UP   10G(a)  F(a)   A    1
+XGE1/0/51            UP   1G      F      T    99   SW-BR5-MAG GE1/0/25
+XGE1/0/52            ADM  auto    A      A    1
+XGE2/0/49            UP   10G(a)  F(a)   A    1
+XGE2/0/50            UP   10G(a)  F(a)   A    1
+XGE2/0/51            UP   1G      F      T    99   SW-BR5-MAG GE1/0/26
+XGE2/0/52            ADM  auto    A      A    1
+<SW-BR5-CORE>display link-aggregation verbose
+Loadsharing Type: Shar -- Loadsharing, NonS -- Non-Loadsharing
+Port: A -- Auto
+Port Status: S -- Selected, U -- Unselected, I -- Individual
+Flags:  A -- LACP_Activity, B -- LACP_Timeout, C -- Aggregation,
+        D -- Synchronization, E -- Collecting, F -- Distributing,
+        G -- Defaulted, H -- Expired
+
+Aggregate Interface: Bridge-Aggregation1
+Aggregation Mode: Dynamic
+Loadsharing Type: Shar
+System ID: 0x8000, 0000-5e00-53ca
+Local:
+  Port             Status  Priority Oper-Key  Flag
+--------------------------------------------------------------------------------
+  GE1/0/47         S       32768    1         {ACDEF}
+  GE2/0/47         S       32768    1         {ACDEF}
+Remote:
+  Actor            Partner Priority Oper-Key  SystemID               Flag
+--------------------------------------------------------------------------------
+  GE1/0/47         1       32768    1         0x8000, 00a0-c9ff-0005 {ACDEF}
+  GE2/0/47         1       32768    1         0x8000, 00a0-c9ff-0005 {ACDEF}
+
+Aggregate Interface: Bridge-Aggregation2
+Aggregation Mode: Dynamic
+Loadsharing Type: Shar
+System ID: 0x8000, 0000-5e00-53ca
+Local:
+  Port             Status  Priority Oper-Key  Flag
+--------------------------------------------------------------------------------
+  XGE1/0/51        S       32768    2         {ACDEF}
+  XGE2/0/51        S       32768    2         {ACDEF}
+Remote:
+  Actor            Partner Priority Oper-Key  SystemID               Flag
+--------------------------------------------------------------------------------
+  XGE1/0/51        1       32768    1         0x8000, 0000-5e00-53cc {ACDEF}
+  XGE2/0/51        1       32768    1         0x8000, 0000-5e00-53cc {ACDEF}
+<SW-BR5-CORE>display vlan brief
+Brief information about all VLANs:
+Supported Minimum VLAN ID: 1
+Supported Maximum VLAN ID: 4094
+Default VLAN ID: 1
+VLAN ID   Name                             Port
+1         VLAN 0001                        XGE1/0/49  XGE1/0/50  XGE1/0/52
+                                           XGE2/0/49  XGE2/0/50  XGE2/0/52
+                                           GE1/0/25  GE1/0/26  GE1/0/27
+                                           GE1/0/28  GE1/0/29  GE1/0/30
+                                           GE1/0/31  GE1/0/32  GE1/0/33
+                                           GE1/0/34  GE1/0/35  GE1/0/36
+                                           GE1/0/37  GE1/0/38  GE1/0/39
+                                           GE1/0/40  GE1/0/41  GE1/0/42
+                                           GE1/0/43  GE1/0/44  GE1/0/45
+                                           GE1/0/46  GE2/0/9  GE2/0/10
+                                           GE2/0/11  GE2/0/12  GE2/0/13
+                                           GE2/0/14  GE2/0/15  GE2/0/16
+                                           GE2/0/17  GE2/0/18  GE2/0/19
+                                           GE2/0/20  GE2/0/21  GE2/0/22
+                                           GE2/0/23  GE2/0/24  GE2/0/25
+                                           GE2/0/26  GE2/0/27  GE2/0/28
+                                           GE2/0/29  GE2/0/30  GE2/0/31
+                                           GE2/0/32  GE2/0/33  GE2/0/34
+                                           GE2/0/35  GE2/0/36  GE2/0/37
+                                           GE2/0/38  GE2/0/39  GE2/0/40
+                                           GE2/0/43  GE2/0/44  GE2/0/45
+                                           GE2/0/46
+10        UFFICI                           BAGG2  GE1/0/1  GE1/0/2
+                                           GE1/0/3  GE1/0/4  GE1/0/5
+                                           GE1/0/6  GE1/0/7  GE1/0/8
+                                           GE1/0/9  GE1/0/10  GE1/0/11
+                                           GE1/0/12  GE1/0/13  GE1/0/14
+                                           GE1/0/15  GE1/0/16  GE1/0/17
+                                           GE1/0/18  GE1/0/19  GE1/0/20
+                                           GE1/0/21  GE1/0/22  GE1/0/23
+                                           GE1/0/24  GE1/0/48  GE2/0/1
+                                           GE2/0/2  GE2/0/3  GE2/0/4
+                                           GE2/0/5  GE2/0/6  GE2/0/7
+                                           GE2/0/8  XGE1/0/51  XGE2/0/51
+20        OSPITI                           BAGG2  GE1/0/48  GE2/0/1
+                                           GE2/0/2  GE2/0/3  GE2/0/4
+                                           GE2/0/5  GE2/0/6  GE2/0/7
+                                           GE2/0/8  XGE1/0/51  XGE2/0/51
+30        SERVER                           BAGG1  GE1/0/47  GE2/0/41
+                                           GE2/0/42  GE2/0/47
+40        MAGAZZINO                        BAGG2  XGE1/0/51  XGE2/0/51
+50        VOCE                             BAGG2  GE1/0/1  XGE1/0/51
+                                           XGE2/0/51
+99        GESTIONE                         BAGG2  GE2/0/1  GE2/0/2
+                                           GE2/0/3  GE2/0/4  GE2/0/5
+                                           GE2/0/6  GE2/0/7  GE2/0/8
+                                           GE2/0/48  XGE1/0/51  XGE2/0/51
+<SW-BR5-CORE>display mac-address
+MAC Address      VLAN ID    State            Port/Nickname            Aging
+0000-5e00-53e5   10         Learned          GE1/0/1                  Y
+0000-5e00-53e3   50         Learned          GE1/0/1                  Y
+0000-5e00-53e6   10         Learned          GE1/0/2                  Y
+0000-5e00-53e7   10         Learned          GE1/0/3                  Y
+0000-5e00-53e8   10         Learned          GE1/0/12                 Y
+0000-5e00-53ea   99         Learned          GE2/0/1                  Y
+0000-5e00-53e9   20         Learned          GE2/0/1                  Y
+0000-5e00-539a   99         Learned          GE2/0/2                  Y
+0000-5e00-53eb   30         Learned          GE2/0/41                 Y
+00a0-c9ff-0005   30         Learned          BAGG1                    Y
+00a0-c9ff-0005   10         Learned          GE1/0/48                 Y
+00a0-c9ff-0005   99         Learned          GE2/0/48                 Y
+0000-5e00-53cc   99         Learned          BAGG2                    Y
+0000-5e00-53ed   40         Learned          BAGG2                    Y
+0000-5e00-53ee   40         Learned          BAGG2                    Y
+0000-5e00-53ef   10         Learned          BAGG2                    Y
+0000-5e00-53e4   50         Learned          BAGG2                    Y
+<SW-BR5-CORE>display arp
+  Type: S-Static   D-Dynamic   O-Openflow   R-Rule   M-Multiport  I-Invalid
+IP address      MAC address    VLAN/VSI name Interface                Aging Type
+10.25.30.1      00a0-c9ff-0005 30            BAGG1                    1000  D
+10.25.30.10     0000-5e00-53eb 30            GE2/0/41                 963   D
+10.25.40.31     0000-5e00-53ed 40            BAGG2                    926   D
+10.25.40.52     0000-5e00-53ee 40            BAGG2                    889   D
+10.25.99.1      00a0-c9ff-0005 99            GE2/0/48                 852   D
+10.25.99.3      0000-5e00-53cc 99            BAGG2                    815   D
+10.25.99.21     0000-5e00-53ea 99            GE2/0/1                  778   D
+<SW-BR5-CORE>display lldp neighbor-information list
+Chassis ID : * -- -- Nearest nontpmr bridge neighbor
+             # -- -- Nearest customer bridge neighbor
+             Default -- -- Nearest bridge neighbor
+Local Interface Chassis ID      Port ID                    System Name
+GE1/0/1         0000-5e00-53e3  0000-5e00-53e3             TEL-BR5-01
+GE2/0/1         0000-5e00-53ea  eth0                       AP-BR5-01
+GE2/0/2         0000-5e00-539a  eth0                       AP-BR5-02
+XGE1/0/51       0000-5e00-53cc  GigabitEthernet1/0/25      SW-BR5-MAG
+XGE2/0/51       0000-5e00-53cc  GigabitEthernet1/0/26      SW-BR5-MAG
+<SW-BR5-CORE>display poe interface
+Interface      PoE       Priority    CurPower  Operating      IEEE        Detection
+               Status                (W)       Status         class       status
+GE1/0/1        Enabled   low         3.9       On             2           Delivering-power
+GE1/0/2        Enabled   low         0.0       Off            0           Searching
+GE1/0/3        Enabled   low         0.0       Off            0           Searching
+GE1/0/4        Enabled   low         0.0       Off            0           Searching
+GE1/0/5        Enabled   low         0.0       Off            0           Searching
+GE1/0/6        Enabled   low         0.0       Off            0           Searching
+GE1/0/7        Enabled   low         0.0       Off            0           Searching
+GE1/0/8        Enabled   low         0.0       Off            0           Searching
+GE1/0/9        Enabled   low         0.0       Off            0           Searching
+GE1/0/10       Enabled   low         0.0       Off            0           Searching
+GE1/0/11       Enabled   low         0.0       Off            0           Searching
+GE1/0/12       Enabled   low         0.0       Off            0           Searching
+GE1/0/13       Enabled   low         0.0       Off            0           Searching
+GE1/0/14       Enabled   low         0.0       Off            0           Searching
+GE1/0/15       Enabled   low         0.0       Off            0           Searching
+GE1/0/16       Enabled   low         0.0       Off            0           Searching
+GE1/0/17       Enabled   low         0.0       Off            0           Searching
+GE1/0/18       Enabled   low         0.0       Off            0           Searching
+GE1/0/19       Enabled   low         0.0       Off            0           Searching
+GE1/0/20       Enabled   low         0.0       Off            0           Searching
+GE1/0/21       Enabled   low         0.0       Off            0           Searching
+GE1/0/22       Enabled   low         0.0       Off            0           Searching
+GE1/0/23       Enabled   low         0.0       Off            0           Searching
+GE1/0/24       Enabled   low         0.0       Off            0           Searching
+GE2/0/1        Enabled   high        12.7      On             4           Delivering-power
+GE2/0/2        Enabled   high        11.9      On             4           Delivering-power
+GE2/0/3        Enabled   high        0.0       Off            0           Searching
+GE2/0/4        Enabled   high        0.0       Off            0           Searching
+GE2/0/5        Enabled   high        0.0       Off            0           Searching
+GE2/0/6        Enabled   high        0.0       Off            0           Searching
+GE2/0/7        Enabled   high        0.0       Off            0           Searching
+GE2/0/8        Enabled   high        0.0       Off            0           Searching
+  ---  On State Ports: 3; Used: 28.5(W); Remaining: 711.5(W)  ---
+<SW-BR5-CORE>display ip routing-table
+Destinations : 11        Routes : 11
+
+Destination/Mask   Proto   Pre Cost        NextHop         Interface
+0.0.0.0/0          Static  60  0           10.25.30.1      Vlan30
+0.0.0.0/32         Direct  0   0           127.0.0.1       InLoop0
+10.25.0.0/16       Static  250 0           0.0.0.0         NULL0
+10.25.30.0/24      Direct  0   0           10.25.30.254    Vlan30
+10.25.30.254/32    Direct  0   0           127.0.0.1       InLoop0
+10.25.40.0/24      Direct  0   0           10.25.40.1      Vlan40
+10.25.40.1/32      Direct  0   0           127.0.0.1       InLoop0
+10.25.99.0/24      Direct  0   0           10.25.99.2      Vlan99
+10.25.99.2/32      Direct  0   0           127.0.0.1       InLoop0
+127.0.0.0/8        Direct  0   0           127.0.0.1       InLoop0
+127.0.0.1/32       Direct  0   0           127.0.0.1       InLoop0
+<SW-BR5-CORE>

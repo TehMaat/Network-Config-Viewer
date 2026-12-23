@@ -153,7 +153,6 @@ export function App() {
             folds: message.structure.folds,
             outline: message.structure.outline,
             model: message.structure.model,
-            placeholder: message.structure.placeholder,
             show: message.structure.show,
             cleanup: message.structure.cleanup,
           });
@@ -213,7 +212,6 @@ export function App() {
             folds: message.structure.folds,
             outline: message.structure.outline,
             model: message.structure.model,
-            placeholder: message.structure.placeholder,
             show: message.structure.show,
             cleanup: message.structure.cleanup,
           });
@@ -448,9 +446,14 @@ export function App() {
       // A managed FortiSwitch has the file of its FortiGate, not a model of its own (#15).
       if (device.managedBy) return managedInputs.get(deviceViewId(device))?.model ?? null;
       const model = contentStore.get(device.file)?.model;
-      return model ? withHardware(model, device.model) : null;
+      if (!model) return null;
+      // Every member of a stack can have its own model, which only its shows say (#83).
+      const units = links.showsOf
+        .get(device.file)
+        ?.flatMap(({ entry }) => contentStore.get(entry.id)?.show?.state.units ?? []);
+      return withHardware(model, device.model, units);
     },
-    [infra, managedInputs],
+    [infra, managedInputs, links],
   );
   // The policy lookup across the sites (#30) needs the real state of every device too.
   const deviceOf = useCallback(

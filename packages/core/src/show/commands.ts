@@ -105,6 +105,73 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     words: [['show', 'lldp', 'info', 'remote-device']],
     args: true,
   },
+  // HPE Comware (#83): "dis int br".
+  {
+    id: 'display version',
+    words: [['display', 'version']],
+  },
+  {
+    id: 'display device manuinfo',
+    words: [['display', 'device', 'manuinfo']],
+  },
+  {
+    id: 'display interface brief',
+    words: [['display', 'interface', 'brief']],
+  },
+  {
+    id: 'display link-aggregation verbose',
+    words: [['display', 'link-aggregation', 'verbose']],
+  },
+  {
+    id: 'display vlan brief',
+    words: [['display', 'vlan', 'brief']],
+  },
+  {
+    id: 'display vlan all',
+    words: [['display', 'vlan', 'all']],
+  },
+  {
+    id: 'display mac-address',
+    words: [['display', 'mac-address']],
+  },
+  {
+    id: 'display arp',
+    words: [
+      ['display', 'arp'],
+      ['display', 'arp', 'all'],
+    ],
+  },
+  {
+    id: 'display lldp neighbor-information list',
+    words: [['display', 'lldp', 'neighbor-information', 'list']],
+  },
+  {
+    id: 'display lldp neighbor-information verbose',
+    words: [
+      ['display', 'lldp', 'neighbor-information', 'verbose'],
+      ['display', 'lldp', 'neighbor-information'],
+    ],
+  },
+  {
+    id: 'display irf',
+    words: [['display', 'irf']],
+  },
+  {
+    id: 'display poe interface',
+    words: [['display', 'poe', 'interface']],
+  },
+  {
+    id: 'display ip routing-table',
+    words: [['display', 'ip', 'routing-table']],
+  },
+  {
+    id: 'display bgp peer',
+    words: [
+      ['display', 'bgp', 'peer'],
+      ['display', 'bgp', 'peer', 'ipv4'],
+      ['display', 'bgp', 'peer', 'ipv4', 'unicast'],
+    ],
+  },
   // Cisco ASA (#45, part 1).
   {
     id: 'show interface ip brief',

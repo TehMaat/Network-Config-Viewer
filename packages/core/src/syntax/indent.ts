@@ -6,7 +6,7 @@ import {
   type SyntaxTree,
 } from './types';
 
-export type IndentDialect = 'cisco' | 'cisco-sb';
+export type IndentDialect = 'cisco' | 'cisco-sb' | 'comware';
 
 interface Frame {
   node: SyntaxNode;
@@ -46,7 +46,8 @@ const MAX_RECOVERIES = 20;
  * Parses configurations where nesting follows indentation (Cisco IOS, IOS-XE, NX-OS, ASA,
  * Small Business, and many other vendors). Handles the constructs that break the rule:
  * banners with a delimiter, PEM blocks, certificate chains ending with "quit" and, for
- * Small Business, blocks closed by "exit" and the file header.
+ * Small Business, blocks closed by "exit" and the file header. In a Comware file (#83) the "#"
+ * lines close the block above, and the global lines after them are indented too.
  */
 export function parseIndented(lines: string[], dialect: IndentDialect = 'cisco'): SyntaxTree {
   const ignored = new Map<number, DiagnosticCode>();
@@ -127,7 +128,8 @@ function parseOnce(
     }
 
     const parent = stack.length > 0 ? stack[stack.length - 1]!.node : null;
-    const node = newNode(lineNo, text, text.startsWith('!') ? 'comment' : 'statement');
+    const comment = dialect === 'comware' ? /^#/.test(text) : text.startsWith('!');
+    const node = newNode(lineNo, text, comment ? 'comment' : 'statement');
     (parent ? parent.children : nodes).push(node);
     if (parent) parent.kind = 'block';
     extend(lineNo);
@@ -135,7 +137,7 @@ function parseOnce(
 
     if (node.kind === 'comment') continue;
     if (!ignored.has(i)) {
-      const multi = multiLine(text, sb);
+      const multi = multiLine(text, dialect);
       if (multi) {
         node.kind = 'block';
         open = { node, index: i, ...multi };
@@ -183,14 +185,15 @@ function isSbExitBlock(text: string): boolean {
 }
 
 /** Constructs whose following lines belong to this line regardless of indentation. */
-function multiLine(text: string, sb: boolean): Omit<OpenBlock, 'node' | 'index'> | null {
-  const banner = bannerDelimiter(text);
+function multiLine(text: string, dialect: IndentDialect): Omit<OpenBlock, 'node' | 'index'> | null {
+  const banner = bannerDelimiter(text) ?? (dialect === 'comware' ? comwareHeader(text) : null);
   if (banner && !banner.closedOnSameLine) {
     return { code: 'unterminated-banner', closes: (raw) => raw.includes(banner.delimiter) };
   }
   if (/^-----BEGIN [A-Z0-9 ]+-----/.test(text) && !/-----END [A-Z0-9 ]+-----/.test(text)) {
     return { code: 'unterminated-block', closes: (raw) => /-----END [A-Z0-9 ]+-----/.test(raw) };
   }
+  const sb = dialect === 'cisco-sb';
   if (sb && text === 'config-file-header') {
     return { code: 'unterminated-block', closes: (raw) => raw.trim() === '@' };
   }
@@ -200,6 +203,12 @@ function multiLine(text: string, sb: boolean): Omit<OpenBlock, 'node' | 'index'>
     return { code: 'unterminated-block', closes: (raw) => raw.trim().startsWith(end) };
   }
   return null;
+}
+
+/** "header legal %" of Comware (#83): the text ends at the next "%", the first character. */
+function comwareHeader(text: string): { delimiter: string; closedOnSameLine: boolean } | null {
+  const m = /^header\s+(?:motd|login|shell|incoming|legal)\s+(\S)(.*)$/.exec(text);
+  return m ? { delimiter: m[1]!, closedOnSameLine: m[2]!.includes(m[1]!) } : null;
 }
 
 /**

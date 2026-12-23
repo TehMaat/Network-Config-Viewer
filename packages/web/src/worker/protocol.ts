@@ -59,11 +59,6 @@ export interface StructureData {
   diagnostics: SyntaxDiagnostic[];
   /** Neutral model, when the operating system has a driver. */
   model: DeviceModel | null;
-  /**
-   * A system recognised without a reader (#64): the name and the place of the device, for the
-   * map and the sites only.
-   */
-  placeholder: DeviceModel | null;
   /** Commands and real state, when the file holds the output of show commands. */
   show: ShowFile | null;
   /** The cleanup report of the rules and objects of the device (#20, part 2). */

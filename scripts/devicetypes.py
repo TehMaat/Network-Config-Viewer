@@ -22,8 +22,8 @@ from pathlib import Path
 import yaml
 
 # The series the app reads: FortiGate, FortiWiFi, FortiSwitch; Catalyst, Nexus with its fabric
-# extenders (#77), Cisco Small Business, ASA and the Firepower that run it; Aruba CX (#79)
-# and ArubaOS-Switch (#81).
+# extenders (#77), Cisco Small Business, ASA and the Firepower that run it; Aruba CX (#79),
+# ArubaOS-Switch (#81) and HPE Comware (#83).
 SERIES = {
     "Fortinet": [r"FG-", r"FGR-", r"FWF-", r"FS-", r"fortigate-"],
     "Cisco": [
@@ -67,6 +67,17 @@ SERIES = {
         r"Aruba-3810M",
         r"ProCurve-2[5689]\d\d",
         r"ProCurve-3500",
+        # Comware (#83). S5120-52C-EI has the part number of another model.
+        r"FlexNetwork-3600",
+        r"FlexNetwork-5[15]\d\d",
+        r"FlexFabric-5[789]\d\d",
+        r"HP-5120",
+        r"HPE-5500",
+        r"[AS]5500",
+        r"A5120",
+        r"S5120-28C",
+        r"ProCurve-(1910|A5800)",
+        r"OfficeConnect-1920-",
     ],
 }
 

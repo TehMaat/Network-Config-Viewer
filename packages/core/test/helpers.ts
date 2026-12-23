@@ -6,7 +6,6 @@ import {
   assignPolicyParts,
   assignShows,
   buildModel,
-  buildPlaceholderModel,
   combineCheckpoint,
   readCheckpointPart,
   readUnifiBackup,
@@ -150,8 +149,7 @@ export function sampleClient(): CorrelationInput[] {
     const lines = splitLines(text);
     if (analysis.detection.kind.value === 'config') {
       const hints = modelHints(analysis.detection);
-      // A system without a reader is on the map with its name only (#64).
-      const model = buildModel(lines, analysis.tree, hints) ?? buildPlaceholderModel(lines, hints);
+      const model = buildModel(lines, analysis.tree, hints);
       if (model?.hostname) {
         configs.push({
           id: rel,

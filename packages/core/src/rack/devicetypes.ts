@@ -4,7 +4,7 @@
 // scripts/devicetypes.py into devicetypes.json, because the app makes no request to other
 // sites. It does not say where a port is on the front: the drawing follows the usual layout.
 
-import { parsePortNumbers, speedClass } from '../model/names';
+import { comwareInterfaceName, parsePortNumbers, speedClass } from '../model/names';
 import type { DeviceModel, Interface } from '../model/types';
 import data from './devicetypes.json' with { type: 'json' };
 
@@ -84,6 +84,36 @@ function expand(key: string, raw: Raw): HardwareType {
   };
 }
 
+/**
+ * The name of a Comware switch without what the switch and the library write in another way:
+ * "5130 48G PoE+ 4SFP+ (370W) EI Switch" and "HPE FlexNetwork 5130-48G-PoE+-4SFP+ EI".
+ */
+function comwareKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\(\d+w\)|-?\d+w\b|(?:with )?\b\d[- ](?:interface )?slots?\b/g, '')
+    .replace(
+      /\b(?:hpe?|h3c|aruba|ff|fn|oc|switch|flexnetwork|flexfabric|officeconnect|procurve|j[a-z]\d{3}a)\b/g,
+      '',
+    )
+    .replace(/poep/g, 'poe+')
+    .replace(/[^a-z0-9+]/g, '')
+    .replace(/^[asv](?=\d)/, '');
+}
+
+let comwareIndex: Map<string, string> | undefined;
+function comwareTypes(): Map<string, string> {
+  if (!comwareIndex) {
+    comwareIndex = new Map();
+    for (const [key, raw] of Object.entries(RAW))
+      if (/^HPE (?:Flex|OfficeConnect|HPE? 5|[AS]5|ProCurve[- ](?:1910|A5))/.test(raw.name)) {
+        const name = comwareKey(raw.name);
+        if (!comwareIndex.has(name)) comwareIndex.set(name, key);
+      }
+  }
+  return comwareIndex;
+}
+
 /** The part numbers a model as the app reads it may have in the library, most likely first. */
 export function deviceTypeKeys(model: string): string[] {
   let m = model.trim().toUpperCase().replace(/\s+/g, ' ');
@@ -105,8 +135,11 @@ export function deviceTypeKeys(model: string): string[] {
   // Firepower: "FPR-1010" or "FPR1010" is the FPR1010-NGFW-K9.
   const fpr = /^FPR-?(\d{4})$/.exec(m);
   if (fpr) bases.push(`FPR${fpr[1]}-NGFW-K9`);
-  // Aruba CX (#79) and ArubaOS-Switch (#81): the last letter is the revision, "JL727B" is drawn as the JL727A.
-  const aruba = /^(J[LH]\d{3}|J\d{4}|[RS]\w{4})[A-Z]$/.exec(m);
+  // HPE Comware (#83): "display version" writes the name, not the part number.
+  const comware = comwareTypes().get(comwareKey(model));
+  if (comware) return [comware];
+  // Aruba CX (#79), ArubaOS-Switch (#81) and Comware: the last letter is the revision, "JL727B" is drawn as the JL727A.
+  const aruba = /^(J[A-Z]\d{3}|J\d{4}|[RS]\w{4})[A-Z]$/.exec(m);
   if (aruba) return [m, ...['A', 'B', 'C'].map((r) => aruba[1]! + r).filter((k) => k !== m)];
   const keys: string[] = [];
   for (const b of bases) {
@@ -146,16 +179,29 @@ const named = new WeakMap<DeviceModel, DeviceModel>();
 
 /**
  * The model of a device whose configuration does not say the hardware it runs on, with the one
- * its shows say (#77): a Nexus has it only in "show version" and "show inventory".
+ * its shows say (#77): a Nexus has it only in "show version" and "show inventory". The members of
+ * an IRF stack have the model of their own unit, or the one of the first when no show says it (#83).
  */
-export function withHardware(model: DeviceModel, hardware: string | undefined): DeviceModel {
+export function withHardware(
+  model: DeviceModel,
+  hardware: string | undefined,
+  units: readonly { member: number; model?: string }[] = [],
+): DeviceModel {
   if (model.model || !hardware) return model;
   const known = named.get(model);
-  if (known?.model === hardware) return known;
+  const unitModel = (member: number) =>
+    units.find((u) => u.member === member)?.model ??
+    (member === 1 || model.os === 'comware' ? hardware : undefined);
+  const stack = model.stack.map((s) => {
+    const own = s.kind ? undefined : (s.model ?? unitModel(s.member));
+    return own ? { ...s, model: own } : s;
+  });
+  if (known?.model === hardware && known.stack.every((s, i) => s.model === stack[i]!.model))
+    return known;
   const out = {
     ...model,
     model: hardware,
-    stack: model.stack.map((s) => (s.member === 1 && !s.kind ? { ...s, model: hardware } : s)),
+    stack,
   };
   named.set(model, out);
   return out;
@@ -189,6 +235,9 @@ function onMember(name: string, member: number, model: DeviceModel): string {
     const port = name.replace(/^\d+\//, '');
     return model.stack.length > 1 ? `${member}/${port}` : port;
   }
+  // The library writes some of them short, "XGE1/0/1", or only with the number (#83).
+  if (model.os === 'comware')
+    name = /^\d+$/.test(name) ? `GigabitEthernet1/0/${name}` : comwareInterfaceName(name);
   return name.replace(
     /^([A-Za-z-]*)(\d+)(\/\d+\/\d+)$/,
     (_, p: string, _m: string, rest: string) => `${p}${member}${rest}`,
@@ -219,6 +268,8 @@ export function typedPorts(
     let iface = take(byName.get(name.toLowerCase()));
     // The library calls it "Management" or "oobm", the configuration of ArubaOS-Switch "oobm".
     if (!iface && p.mgmt && model.os === 'arubaos-switch') iface = take(byName.get('oobm'));
+    if (!iface && p.mgmt && model.os === 'comware')
+      iface = take(config.find((i) => free.has(i) && i.kind === 'management'));
     if (!iface) {
       const at = parsePortNumbers(p.name) ?? plainNumber(p.name);
       if (at && !p.mgmt) {

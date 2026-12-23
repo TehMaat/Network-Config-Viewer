@@ -1,0 +1,818 @@
+#
+ version 7.1.070, Release 3208P02
+#
+ sysname SW-BR5-CORE
+#
+ clock timezone Rome add 01:00:00
+#
+ irf mac-address persistent timer
+ irf auto-update enable
+ undo irf link-delay
+ irf member 1 priority 32
+ irf member 2 priority 1
+#
+ dot1x
+ dot1x authentication-method eap
+#
+ mac-authentication
+ mac-authentication domain example
+#
+ lldp global enable
+#
+ password-recovery enable
+#
+vlan 1
+#
+vlan 10
+ name UFFICI
+ description Uffici, il gateway e il firewall
+#
+vlan 20
+ name OSPITI
+ description Wi-Fi ospiti, il gateway e il firewall
+#
+vlan 30
+ name SERVER
+ description Server e transito verso il firewall
+#
+vlan 40
+ name MAGAZZINO
+ description Magazzino, il gateway e questo stack
+#
+vlan 50
+ name VOCE
+ description Telefoni
+#
+vlan 99
+ name GESTIONE
+ description Gestione degli apparati
+#
+irf-port 1/1
+ port group interface Ten-GigabitEthernet1/0/49
+ port group interface Ten-GigabitEthernet1/0/50
+#
+irf-port 2/2
+ port group interface Ten-GigabitEthernet2/0/49
+ port group interface Ten-GigabitEthernet2/0/50
+#
+ stp bpdu-protection
+ stp global enable
+#
+interface Bridge-Aggregation1
+ description FW-BR5 bond1
+ port access vlan 30
+ link-aggregation mode dynamic
+#
+interface Bridge-Aggregation2
+ description SW-BR5-MAG BAGG1
+ port link-type trunk
+ undo port trunk permit vlan 1
+ port trunk permit vlan 10 20 40 50 99
+ port trunk pvid vlan 99
+ link-aggregation mode dynamic
+#
+interface NULL0
+#
+interface Vlan-interface30
+ description Verso FW-BR5 e i server
+ ip address 10.25.30.254 255.255.255.0
+#
+interface Vlan-interface40
+ description Gateway del magazzino
+ ip address 10.25.40.1 255.255.255.0
+ packet-filter 3040 inbound
+ dhcp select relay
+ dhcp relay server-address 10.40.100.53
+#
+interface Vlan-interface99
+ description Gestione
+ ip address 10.25.99.2 255.255.255.0
+#
+interface GigabitEthernet1/0/1
+ port link-mode bridge
+ description Reception, telefono e PC
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 50 tagged
+ port hybrid vlan 10 untagged
+ port hybrid pvid vlan 10
+ voice-vlan 50 enable
+ poe enable
+ stp edged-port
+#
+interface GigabitEthernet1/0/2
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+ description Ufficio tecnico
+#
+interface GigabitEthernet1/0/3
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/4
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/5
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/6
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/7
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/8
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/9
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/10
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/11
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/12
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/13
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/14
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/15
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/16
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/17
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/18
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/19
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/20
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/21
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/22
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/23
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/24
+ port link-mode bridge
+ port access vlan 10
+ poe enable
+ stp edged-port
+ dot1x
+ undo dot1x handshake
+ dot1x guest-vlan 20
+ dot1x critical vlan 10
+ mac-authentication
+#
+interface GigabitEthernet1/0/25
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/26
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/27
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/28
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/29
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/30
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/31
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/32
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/33
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/34
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/35
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/36
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/37
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/38
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/39
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/40
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/41
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/42
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/43
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/44
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/45
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/46
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet1/0/47
+ port link-mode bridge
+ description FW-BR5 eth3
+ port access vlan 30
+ port link-aggregation group 1
+#
+interface GigabitEthernet1/0/48
+ port link-mode bridge
+ description FW-BR5 eth2
+ port link-type trunk
+ undo port trunk permit vlan 1
+ port trunk permit vlan 10 20
+#
+interface GigabitEthernet2/0/1
+ port link-mode bridge
+ description AP-BR5-01
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 10 20 tagged
+ port hybrid vlan 99 untagged
+ port hybrid pvid vlan 99
+ poe enable
+ poe priority high
+#
+interface GigabitEthernet2/0/2
+ port link-mode bridge
+ description AP-BR5-02
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 10 20 tagged
+ port hybrid vlan 99 untagged
+ port hybrid pvid vlan 99
+ poe enable
+ poe priority high
+#
+interface GigabitEthernet2/0/3
+ port link-mode bridge
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 10 20 tagged
+ port hybrid vlan 99 untagged
+ port hybrid pvid vlan 99
+ poe enable
+ poe priority high
+#
+interface GigabitEthernet2/0/4
+ port link-mode bridge
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 10 20 tagged
+ port hybrid vlan 99 untagged
+ port hybrid pvid vlan 99
+ poe enable
+ poe priority high
+#
+interface GigabitEthernet2/0/5
+ port link-mode bridge
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 10 20 tagged
+ port hybrid vlan 99 untagged
+ port hybrid pvid vlan 99
+ poe enable
+ poe priority high
+#
+interface GigabitEthernet2/0/6
+ port link-mode bridge
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 10 20 tagged
+ port hybrid vlan 99 untagged
+ port hybrid pvid vlan 99
+ poe enable
+ poe priority high
+#
+interface GigabitEthernet2/0/7
+ port link-mode bridge
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 10 20 tagged
+ port hybrid vlan 99 untagged
+ port hybrid pvid vlan 99
+ poe enable
+ poe priority high
+#
+interface GigabitEthernet2/0/8
+ port link-mode bridge
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 10 20 tagged
+ port hybrid vlan 99 untagged
+ port hybrid pvid vlan 99
+ poe enable
+ poe priority high
+#
+interface GigabitEthernet2/0/9
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/10
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/11
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/12
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/13
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/14
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/15
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/16
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/17
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/18
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/19
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/20
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/21
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/22
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/23
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/24
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/25
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/26
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/27
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/28
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/29
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/30
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/31
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/32
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/33
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/34
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/35
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/36
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/37
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/38
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/39
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/40
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/41
+ port link-mode bridge
+ description SRV-WEB01-BR5
+ port access vlan 30
+ stp edged-port
+#
+interface GigabitEthernet2/0/42
+ port link-mode bridge
+ description SRV-WEB02-BR5
+ port access vlan 30
+ stp edged-port
+#
+interface GigabitEthernet2/0/43
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/44
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/45
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/46
+ port link-mode bridge
+ shutdown
+#
+interface GigabitEthernet2/0/47
+ port link-mode bridge
+ description FW-BR5 eth4
+ port access vlan 30
+ port link-aggregation group 1
+#
+interface GigabitEthernet2/0/48
+ port link-mode bridge
+ description FW-BR5 Mgmt
+ port access vlan 99
+#
+interface Ten-GigabitEthernet1/0/49
+ port link-mode bridge
+#
+interface Ten-GigabitEthernet1/0/50
+ port link-mode bridge
+#
+interface Ten-GigabitEthernet1/0/51
+ port link-mode bridge
+ description SW-BR5-MAG GE1/0/25
+ port link-type trunk
+ undo port trunk permit vlan 1
+ port trunk permit vlan 10 20 40 50 99
+ port trunk pvid vlan 99
+ speed 1000
+ duplex full
+ port link-aggregation group 2
+#
+interface Ten-GigabitEthernet1/0/52
+ port link-mode bridge
+ shutdown
+#
+interface Ten-GigabitEthernet2/0/49
+ port link-mode bridge
+#
+interface Ten-GigabitEthernet2/0/50
+ port link-mode bridge
+#
+interface Ten-GigabitEthernet2/0/51
+ port link-mode bridge
+ description SW-BR5-MAG GE1/0/26
+ port link-type trunk
+ undo port trunk permit vlan 1
+ port trunk permit vlan 10 20 40 50 99
+ port trunk pvid vlan 99
+ speed 1000
+ duplex full
+ port link-aggregation group 2
+#
+interface Ten-GigabitEthernet2/0/52
+ port link-mode bridge
+ shutdown
+#
+ scheduler logfile size 16
+#
+line class aux
+ user-role network-admin
+#
+line class vty
+ user-role network-operator
+#
+line aux 0 1
+ user-role network-admin
+#
+line vty 0 63
+ authentication-mode scheme
+ user-role network-operator
+ protocol inbound ssh
+#
+ ip route-static 0.0.0.0 0 10.25.30.1 description Verso FW-BR5
+ ip route-static 10.25.0.0 16 NULL0 preference 250
+#
+ info-center loghost source Vlan-interface99
+ info-center loghost 10.40.100.60
+#
+ snmp-agent
+ snmp-agent local-engineid 800063A28000005E0053CA00000001
+ snmp-agent community read cipher $c$3$EXAMPLEONLYEXAMPLEONLY== acl 2000
+ snmp-agent sys-info contact noc@example.org
+ snmp-agent sys-info location Filiale 5 - armadio di rete - rack R1
+ snmp-agent sys-info version v2c v3
+#
+ ssh server enable
+ ssh server acl 2000
+#
+ ntp-service enable
+ ntp-service source Vlan-interface99
+ ntp-service unicast-server 10.40.100.31
+#
+acl basic 2000
+ description Da dove si gestisce
+ rule 0 permit source 10.25.99.0 0.0.0.255
+ rule 5 permit source 10.10.99.0 0.0.0.255
+#
+acl advanced 3040 name MAGAZZINO
+ rule 0 permit tcp source 10.25.40.0 0.0.0.255 destination 10.25.30.10 0 destination-port eq 443
+ rule 0 comment I lettori parlano con il web della filiale
+ rule 5 permit udp destination-port eq bootps
+ rule 10 deny ip destination 10.25.30.0 0.0.0.255 logging
+ rule 15 deny ip destination 10.25.99.0 0.0.0.255 logging
+#
+radius scheme RADIUS-SEDE
+ primary authentication 10.40.100.61 key cipher $c$3$EXAMPLEONLYEXAMPLEONLY==
+ user-name-format without-domain
+ nas-ip 10.25.99.2
+#
+domain example
+ authentication lan-access radius-scheme RADIUS-SEDE
+ authorization lan-access radius-scheme RADIUS-SEDE
+#
+ domain default enable example
+#
+role name level-15
+ description Predefined level-15 role
+#
+user-group system
+#
+local-user admin class manage
+ password hash $h$6$EXAMPLEONLYEXAMPLEONLYEXAMPLEONLY==
+ service-type ssh terminal
+ authorization-attribute user-role network-admin
+#
+return

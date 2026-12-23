@@ -252,6 +252,8 @@ export interface Acl extends Element {
   type: 'standard' | 'extended' | 'mac' | 'ipv6' | 'management';
   entries: AclEntry[];
   bindings: AclBinding[];
+  /** What passes when no entry matches is allowed: the packet filter of Comware (#83). */
+  implicit?: 'permit';
 }
 
 export type ObjectGroupEntry =
@@ -1018,11 +1020,6 @@ export interface DeviceModel {
   warnings: ModelWarning[];
   /** A CLI template of FortiManager (#71): the names of its variables "$(name)". */
   template?: { variables: string[] };
-  /**
-   * The operating system has no reader yet (#64): only the name, the place and the stack of
-   * the device, so that it is on the map and in a site.
-   */
-  unread?: true;
 }
 
 /** The systems of firewalls: their rules are policies, and the map draws them as firewalls. */

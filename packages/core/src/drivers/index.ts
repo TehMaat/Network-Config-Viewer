@@ -1,9 +1,10 @@
-import { vendorOf, type Detection, type FileKind, type OsId } from '../detect/types';
+import type { Detection, FileKind, OsId } from '../detect/types';
 import type { DeviceModel } from '../model/types';
 import type { SyntaxTree } from '../syntax/types';
 import { maskLines } from '../detect/util';
 import { buildAoscxModel } from './aoscx';
 import { buildArubaosModel } from './arubaos';
+import { buildComwareModel } from './comware';
 import { buildAsaModel } from './asa';
 import { buildCiscoModel } from './cisco';
 import { buildEdgeosModel } from './edgeos';
@@ -18,6 +19,7 @@ import { buildSophosModel } from './sophos';
 
 export { buildAoscxModel, parseAoscxEntry } from './aoscx';
 export { buildArubaosModel, expandPorts, parseArubaosEntry } from './arubaos';
+export { buildComwareModel, comwareVlans, parseComwareRule } from './comware';
 export { buildAsaModel } from './asa';
 export {
   assignPolicyParts,
@@ -63,6 +65,7 @@ export const MODEL_OS: readonly OsId[] = [
   'unifi',
   'aos-cx',
   'arubaos-switch',
+  'comware',
 ];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
@@ -144,52 +147,9 @@ export function buildModel(
       return buildAoscxModel(input);
     case 'arubaos-switch':
       return buildArubaosModel(input);
+    case 'comware':
+      return buildComwareModel(input);
     default:
       return null;
   }
-}
-
-/** The SNMP location as every system without a reader writes it (#64). */
-const LOCATION: Partial<Record<OsId, RegExp>> = {
-  comware: /^\s*snmp-agent sys-info location\s+(.+?)\s*$/,
-};
-
-/**
- * A device whose operating system is recognised but has no reader yet (#64): its name and its
- * SNMP location. It is not shown as a model: it only puts the device on the map, in a site and
- * in the racks, with its shows. Null when the system has a reader, is not known, or the device
- * has no name.
- */
-export function buildPlaceholderModel(lines: string[], hints: ModelHints): DeviceModel | null {
-  const os = hints.os;
-  if (hints.kind !== 'config' || !os || MODEL_OS.includes(os) || !hints.hostname?.trim())
-    return null;
-  const source = hints.configLines ? maskLines(lines, hints.configLines) : lines;
-  const total = source.reduce((n, line) => (line.trim() ? n + 1 : n), 0);
-  const model: DeviceModel = {
-    vendor: vendorOf(os),
-    os,
-    ...(hints.version ? { version: hints.version } : {}),
-    ...(hints.model ? { model: hints.model } : {}),
-    hostname: hints.hostname.trim(),
-    stack: [],
-    interfaces: [],
-    vlans: [],
-    contexts: [],
-    features: [],
-    references: [],
-    coverage: { total, understood: 0, ignored: 0, unknown: total, sections: [], unknownLines: [] },
-    warnings: [],
-    unread: true,
-  };
-  const location = LOCATION[os];
-  if (location) {
-    for (let i = 0; i < source.length; i++) {
-      const m = location.exec(source[i]!);
-      if (!m) continue;
-      model.location = { text: m[1]!, src: [[i + 1, i + 1]] };
-      break;
-    }
-  }
-  return model;
 }

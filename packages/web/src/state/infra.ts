@@ -97,7 +97,7 @@ export function correlationInputs(
     const entry = group.current;
     // A system without a reader is on the map with its name only (#64).
     const content = contentStore.get(entry.id);
-    const model = content?.model ?? content?.placeholder;
+    const model = content?.model;
     if (!model) continue;
     const hostname =
       effectiveDetection(entry.detection, entry.overrides).hostname.value ??

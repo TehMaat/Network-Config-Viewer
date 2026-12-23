@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeLines,
   buildModel,
-  buildPlaceholderModel,
   correlate,
   detect,
   modelHints,
@@ -13,7 +12,7 @@ import {
   type DeviceModel,
 } from '../src';
 
-// HPE Aruba switches recognised without a reader (#64), and session logs with the configuration
+// HPE Aruba switches recognised (#64), and session logs with the configuration
 // and other commands (#66).
 
 const SAMPLES = join(__dirname, '../../../samples');
@@ -31,7 +30,6 @@ function analyse(text: string) {
     analysis,
     hints,
     model: buildModel(lines, analysis.tree, hints),
-    placeholder: buildPlaceholderModel(lines, hints),
   };
 }
 
@@ -157,33 +155,15 @@ ${COMWARE}<SW-BR1-DIST>`,
     expect(d.commands?.map((c) => c.command)).toEqual(['display version']);
   });
 
-  it('puts a system without a reader on the map with its name and place', () => {
-    const cw = analyse(COMWARE);
-    expect(cw.model).toBeNull();
-    expect(cw.placeholder).toMatchObject({
-      vendor: 'hpe',
-      os: 'comware',
-      hostname: 'SW-BR1-DIST',
-      unread: true,
-      location: { text: 'Filiale 1 - CED' },
-      interfaces: [],
-    });
-    // A system with a reader has its model, not a placeholder; a file without a name has none.
-    expect(analyse(C9200).placeholder).toBeNull();
-    expect(analyse(AOS_CX).placeholder).toBeNull();
-    expect(analyse(ARUBAOS_SWITCH).placeholder).toBeNull();
-    expect(analyse(COMWARE.replace(' sysname SW-BR1-DIST\n', '')).placeholder).toBeNull();
-  });
-
   it('places the device in the site of its location, and moves it by hand', () => {
     const input = (hostname: string, model: DeviceModel) => ({ hostname, file: hostname, model });
-    const unread = analyse(COMWARE).placeholder!;
-    const infra = correlate([input('SW-BR1-DIST', unread)]);
+    const model = analyse(COMWARE).model!;
+    const infra = correlate([input('SW-BR1-DIST', model)]);
     const device = infra.devices.find((d) => d.key === 'sw-br1-dist')!;
-    expect(device).toMatchObject({ type: 'switch', vendor: 'hpe', os: 'comware', unread: true });
+    expect(device).toMatchObject({ type: 'switch', vendor: 'hpe', os: 'comware' });
     expect(infra.sites.find((s) => s.id === device.site)?.name).toBe('Filiale 1');
 
-    const moved = correlate([input('SW-BR1-DIST', unread)], {
+    const moved = correlate([input('SW-BR1-DIST', model)], {
       deviceSites: { 'SW-BR1-DIST': 'Magazzino' },
     });
     const site = moved.sites.find((s) => s.devices.includes('sw-br1-dist'));

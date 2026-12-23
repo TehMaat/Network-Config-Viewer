@@ -1,0 +1,159 @@
+<SW-BR5-MAG>display version
+HP Comware Platform Software
+Comware Software, Version 5.20.99, Release 2220P07
+Copyright (c) 2010-2016 Hewlett Packard Enterprise Development LP
+HP A5120-24G-PoE+ EI Switch with 2 Interface Slots uptime is 41 weeks, 2 days, 8 hours, 1 minute
+Last reboot reason : User reboot
+<SW-BR5-MAG>display device manuinfo
+Slot 1:
+DEVICE_NAME          : A5120-24G-PoE+ EI JG236A
+DEVICE_SERIAL_NUMBER : CN00EXMP53
+MAC_ADDRESS          : 0000-5E00-53CC
+MANUFACTURING_DATE   : 2019-05-14
+VENDOR_NAME          : HPE
+Fan 1:
+The operation is not supported on the specified fan.
+<SW-BR5-MAG>display interface brief
+The brief information of interface(s) under route mode:
+Link: ADM - administratively down; Stby - standby
+Protocol: (s) - spoofing
+Interface            Link Protocol Primary IP      Description
+M-GE0/0/0            ADM  DOWN     --
+NULL0                UP   UP(s)    --
+Vlan99               UP   UP       10.25.99.3      Gestione
+
+The brief information of interface(s) under bridge mode:
+Link: ADM - administratively down; Stby - standby
+Speed: (a) - auto
+Duplex: (a)/A - auto; H - half; F - full
+Type: A - access; T - trunk; H - hybrid
+Interface            Link Speed   Duplex Type PVID Description
+BAGG1                UP   2G(a)   F(a)   T    99   SW-BR5-CORE BAGG2
+GE1/0/1              UP   1G(a)   F(a)   H    10   Postazione imballo 1
+GE1/0/2              UP   1G(a)   F(a)   H    10   Postazione imballo 2
+GE1/0/3              DOWN auto    A      H    10   Postazione imballo 3
+GE1/0/4              DOWN auto    A      H    10   Postazione imballo 4
+GE1/0/5              UP   1G(a)   F(a)   A    40
+GE1/0/6              DOWN auto    A      A    40
+GE1/0/7              UP   100M(a) F(a)   A    40   Stampante etichette
+GE1/0/8              DOWN auto    A      A    40
+GE1/0/9              DOWN auto    A      A    40
+GE1/0/10             DOWN auto    A      A    40
+GE1/0/11             DOWN auto    A      A    40
+GE1/0/12             DOWN auto    A      A    40
+GE1/0/13             ADM  auto    A      A    1
+GE1/0/14             ADM  auto    A      A    1
+GE1/0/15             ADM  auto    A      A    1
+GE1/0/16             ADM  auto    A      A    1
+GE1/0/17             ADM  auto    A      A    1
+GE1/0/18             ADM  auto    A      A    1
+GE1/0/19             ADM  auto    A      A    1
+GE1/0/20             ADM  auto    A      A    1
+GE1/0/21             ADM  auto    A      A    1
+GE1/0/22             ADM  auto    A      A    1
+GE1/0/23             ADM  auto    A      A    1
+GE1/0/24             ADM  auto    A      A    1
+GE1/0/25             UP   1G(a)   F(a)   T    99   SW-BR5-CORE XGE1/0/51
+GE1/0/26             UP   1G(a)   F(a)   T    99   SW-BR5-CORE XGE2/0/51
+GE1/0/27             ADM  auto    A      A    1
+GE1/0/28             ADM  auto    A      A    1
+<SW-BR5-MAG>display link-aggregation verbose
+Loadsharing Type: Shar -- Loadsharing, NonS -- Non-Loadsharing
+Port: A -- Auto
+Port Status: S -- Selected, U -- Unselected, I -- Individual
+Flags:  A -- LACP_Activity, B -- LACP_Timeout, C -- Aggregation,
+        D -- Synchronization, E -- Collecting, F -- Distributing,
+        G -- Defaulted, H -- Expired
+
+Aggregation Interface: Bridge-Aggregation1
+Aggregation Mode: Dynamic
+Loadsharing Type: Shar
+System ID: 0x8000, 0000-5e00-53cc
+Local:
+  Port             Status  Priority Oper-Key  Flag
+--------------------------------------------------------------------------------
+  GE1/0/25         S       32768    1         {ACDEF}
+  GE1/0/26         S       32768    1         {ACDEF}
+Remote:
+  Actor            Partner Priority Oper-Key  SystemID               Flag
+--------------------------------------------------------------------------------
+  GE1/0/25         1       32768    1         0x8000, 0000-5e00-53ca {ACDEF}
+  GE1/0/26         1       32768    1         0x8000, 0000-5e00-53ca {ACDEF}
+<SW-BR5-MAG>display mac-address
+MAC ADDR        VLAN ID  STATE          PORT INDEX               AGING TIME(s)
+0000-5e00-53ef  10       Learned        GigabitEthernet1/0/1     AGING
+0000-5e00-53e4  50       Learned        GigabitEthernet1/0/2     AGING
+0000-5e00-53f5  10       Learned        GigabitEthernet1/0/2     AGING
+0000-5e00-53ee  40       Learned        GigabitEthernet1/0/5     AGING
+0000-5e00-53ed  40       Learned        GigabitEthernet1/0/7     AGING
+0000-5e00-53ca  99       Learned        Bridge-Aggregation1      AGING
+
+  ---  6 mac address(es) found  ---
+<SW-BR5-MAG>display lldp neighbor-information
+LLDP neighbor-information of port 2[GigabitEthernet1/0/2]:
+  Neighbor index   : 1
+  Update time      : 41 days,2 hours,7 minutes,30 seconds
+  Chassis type     : MAC address
+  Chassis ID       : 0000-5e00-53e4
+  Port ID type     : Interface name
+  Port ID          : 0000-5e00-53e4
+  Port description : 0000-5e00-53e4 Interface
+  System name        : TEL-BR5-02
+  System description : Telefono IP
+  System capabilities supported : Bridge,Router
+  System capabilities enabled   : Bridge,Router
+
+  Management address type           : ipv4
+  Management address                : 10.25.50.12
+  Management address interface type : IfIndex
+
+LLDP neighbor-information of port 25[GigabitEthernet1/0/25]:
+  Neighbor index   : 1
+  Update time      : 41 days,2 hours,7 minutes,30 seconds
+  Chassis type     : MAC address
+  Chassis ID       : 0000-5e00-53ca
+  Port ID type     : Interface name
+  Port ID          : Ten-GigabitEthernet1/0/51
+  Port description : Ten-GigabitEthernet1/0/51 Interface
+  System name        : SW-BR5-CORE
+  System description : HPE Comware Platform Software, Software Version 7.1.070, Release 3208P02
+  System capabilities supported : Bridge,Router
+  System capabilities enabled   : Bridge,Router
+
+  Management address type           : ipv4
+  Management address                : 10.25.99.2
+  Management address interface type : IfIndex
+
+LLDP neighbor-information of port 26[GigabitEthernet1/0/26]:
+  Neighbor index   : 1
+  Update time      : 41 days,2 hours,7 minutes,30 seconds
+  Chassis type     : MAC address
+  Chassis ID       : 0000-5e00-53ca
+  Port ID type     : Interface name
+  Port ID          : Ten-GigabitEthernet2/0/51
+  Port description : Ten-GigabitEthernet2/0/51 Interface
+  System name        : SW-BR5-CORE
+  System description : HPE Comware Platform Software, Software Version 7.1.070, Release 3208P02
+  System capabilities supported : Bridge,Router
+  System capabilities enabled   : Bridge,Router
+
+  Management address type           : ipv4
+  Management address                : 10.25.99.2
+  Management address interface type : IfIndex
+<SW-BR5-MAG>display poe interface
+Interface      PoE       Priority    CurPower  Operating      IEEE        Detection
+               Status                (W)       Status         class       status
+GE1/0/1        Enabled   low         0.0       Off            0           Searching
+GE1/0/2        Enabled   low         3.6       On             2           Delivering-power
+GE1/0/3        Enabled   low         0.0       Off            0           Searching
+GE1/0/4        Enabled   low         0.0       Off            0           Searching
+GE1/0/5        Enabled   low         0.0       Off            0           Searching
+GE1/0/6        Enabled   low         0.0       Off            0           Searching
+GE1/0/7        Enabled   low         0.0       Off            0           Searching
+GE1/0/8        Enabled   low         0.0       Off            0           Searching
+GE1/0/9        Enabled   low         0.0       Off            0           Searching
+GE1/0/10       Enabled   low         0.0       Off            0           Searching
+GE1/0/11       Enabled   low         0.0       Off            0           Searching
+GE1/0/12       Enabled   low         0.0       Off            0           Searching
+  ---  On State Ports: 1; Used: 3.6(W); Remaining: 366.4(W)  ---
+<SW-BR5-MAG>

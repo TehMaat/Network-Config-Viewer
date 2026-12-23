@@ -2376,6 +2376,186 @@
       "unknown": 4
     }
   },
+  "hpe-comware/sw-br5-core-5130-comware-7.1-irf.txt": {
+    "hostname": "SW-BR5-CORE",
+    "version": "7.1.070",
+    "stack": [
+      "1",
+      "2"
+    ],
+    "management": "10.25.99.2 Vlan-interface99",
+    "features": [
+      "acl",
+      "dot1x",
+      "ip-routing",
+      "lag",
+      "poe",
+      "stack",
+      "static-routes",
+      "svi",
+      "voice-vlan"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 2,
+        "physical": 104,
+        "svi": 3,
+        "virtual": 1
+      },
+      "modes": {
+        "access": 90,
+        "general": 8,
+        "trunk": 4
+      },
+      "shutdown": 60,
+      "uplinks": [
+        "Ten-GigabitEthernet1/0/49",
+        "Ten-GigabitEthernet1/0/50",
+        "Ten-GigabitEthernet1/0/51",
+        "Ten-GigabitEthernet1/0/52",
+        "Ten-GigabitEthernet2/0/49",
+        "Ten-GigabitEthernet2/0/50",
+        "Ten-GigabitEthernet2/0/51",
+        "Ten-GigabitEthernet2/0/52"
+      ],
+      "lags": [
+        "Bridge-Aggregation1: GigabitEthernet1/0/47 GigabitEthernet2/0/47",
+        "Bridge-Aggregation2: Ten-GigabitEthernet1/0/51 Ten-GigabitEthernet2/0/51"
+      ],
+      "layer3": [
+        "Vlan-interface30 10.25.30.254/24",
+        "Vlan-interface40 10.25.40.1/24",
+        "Vlan-interface99 10.25.99.2/24"
+      ],
+      "poe": {
+        "auto": 32,
+        "never": 64
+      },
+      "dot1x": 23,
+      "portSecurity": 0,
+      "voice": 1,
+      "trunks": {
+        "general 10,20": 8,
+        "trunk 10,20": 1,
+        "trunk 10,20,40,50,99": 3
+      },
+      "withDefaults": 66,
+      "unverified": {}
+    },
+    "vlans": [
+      "1",
+      "10 UFFICI",
+      "20 OSPITI",
+      "30 SERVER",
+      "40 MAGAZZINO",
+      "50 VOCE (voice)",
+      "99 GESTIONE"
+    ],
+    "acls": [
+      "2000 standard 2: management, snmp",
+      "3040 extended 5: Vlan-interface40 in"
+    ],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.25.30.1",
+        "10.25.0.0/16 NULL0 ad 250"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 158,
+    "coverage": {
+      "total": 818,
+      "understood": 632,
+      "ignored": 148,
+      "unknown": 38
+    }
+  },
+  "hpe-comware/sw-br5-mag-5120-comware-5.20.txt": {
+    "hostname": "SW-BR5-MAG",
+    "version": "5.20.99",
+    "stack": [
+      "1"
+    ],
+    "management": "10.25.99.3 Vlan-interface99",
+    "features": [
+      "acl",
+      "lag",
+      "poe",
+      "port-security",
+      "static-routes",
+      "svi",
+      "voice-vlan"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 1,
+        "management": 1,
+        "physical": 28,
+        "svi": 1,
+        "virtual": 1
+      },
+      "modes": {
+        "access": 26,
+        "trunk": 3
+      },
+      "shutdown": 15,
+      "uplinks": [],
+      "lags": [
+        "Bridge-Aggregation1: GigabitEthernet1/0/25 GigabitEthernet1/0/26"
+      ],
+      "layer3": [
+        "Vlan-interface99 10.25.99.3/24"
+      ],
+      "poe": {
+        "auto": 12,
+        "never": 16
+      },
+      "dot1x": 0,
+      "portSecurity": 1,
+      "voice": 4,
+      "trunks": {
+        "trunk 10,40,50,99": 3
+      },
+      "withDefaults": 16,
+      "unverified": {}
+    },
+    "vlans": [
+      "1",
+      "10 UFFICI",
+      "20 OSPITI",
+      "40 MAGAZZINO",
+      "50 VOCE (voice)",
+      "99 GESTIONE"
+    ],
+    "acls": [
+      "2000 standard 2: line vty 0 15"
+    ],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.25.99.1"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 49,
+    "coverage": {
+      "total": 231,
+      "understood": 153,
+      "ignored": 57,
+      "unknown": 21
+    }
+  },
   "juniper/fw-br7-srx340-junos-22.4.txt": {
     "hostname": "FW-BR7",
     "version": "22.4R3-S2.11",

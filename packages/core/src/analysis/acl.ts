@@ -55,6 +55,8 @@ export interface AclStep {
 export type AclDecision =
   | { kind: 'entry'; entry: AclEntry }
   | { kind: 'implicit-deny' }
+  /** The packet filter of Comware lets through what no entry matches (#83). */
+  | { kind: 'implicit-permit' }
   /** MAC and IPv6 access lists say nothing about an IPv4 flow. */
   | { kind: 'not-ipv4' };
 
@@ -291,7 +293,9 @@ export function lookupAcl(acl: Acl, flow: Flow, groups: readonly ObjectGroup[]):
       };
     }
   }
-  return { acl, steps, decision: { kind: 'implicit-deny' }, verdict: 'deny', uncertain };
+  return acl.implicit === 'permit'
+    ? { acl, steps, decision: { kind: 'implicit-permit' }, verdict: 'accept', uncertain }
+    : { acl, steps, decision: { kind: 'implicit-deny' }, verdict: 'deny', uncertain };
 }
 
 // ---- Switches ------------------------------------------------------------------------
@@ -365,7 +369,9 @@ function pbrNextHop(
   if (!map) return { result: 'maybe', routeMap: name };
   for (const entry of map.entries) {
     const acls = entry.match
-      .map((m) => /^ip address (?!prefix-list)(.+)$/.exec(m)?.[1]?.trim().split(/\s+/))
+      .map((m) =>
+        /^(?:ip address (?!prefix-list)|acl (?:name )?)(.+)$/.exec(m)?.[1]?.trim().split(/\s+/),
+      )
       .filter((x): x is string[] => !!x)
       .flat();
     if (acls.length === 0 || acls.length !== entry.match.length) {
@@ -379,7 +385,7 @@ function pbrNextHop(
       return { result: 'maybe', routeMap: name };
     if (!results.some((r) => r!.verdict === 'accept')) continue;
     if (entry.action === 'deny') return { result: 'no' };
-    const hop = entry.set.map((s) => /^ip next-hop (\S+)/.exec(s)?.[1]).find((x) => !!x);
+    const hop = entry.set.map((s) => /^(?:ip )?next-hop (\S+)/.exec(s)?.[1]).find((x) => !!x);
     return hop
       ? { result: 'yes', nextHop: hop, routeMap: name }
       : { result: 'maybe', routeMap: name };

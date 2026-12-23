@@ -44,7 +44,7 @@ export function linkShows(files: readonly FileEntry[], current?: ReadonlySet<str
   const devices = texts.flatMap((entry) => {
     if (current && !current.has(entry.id) && isVersioned(entry, texts, current)) return [];
     const content = contentStore.get(entry.id);
-    const model = content?.model ?? content?.placeholder;
+    const model = content?.model;
     if (!model) return [];
     const hostname =
       effectiveDetection(entry.detection, entry.overrides).hostname.value ?? model.hostname;

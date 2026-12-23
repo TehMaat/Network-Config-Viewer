@@ -6,6 +6,7 @@ import { isIpv4 } from '../model/ip';
 import { normalizeInterfaceName, normalizeMac } from '../model/names';
 import { aoscxReader } from './aoscx';
 import { arubaosReader } from './arubaos';
+import { COMWARE_READERS } from './comware';
 import { readUdapiState } from './udapi';
 import type {
   DeviceState,
@@ -2096,6 +2097,7 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'show ip arp': ciscoArp,
   'show arp': ciscoArp,
   'show power inline': ciscoPower,
+  ...COMWARE_READERS,
   'show port-channel summary': ciscoEtherchannel,
   'show vpc': nexusVpc,
   'get system status': fortiStatus,

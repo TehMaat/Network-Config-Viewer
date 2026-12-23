@@ -1,0 +1,231 @@
+#
+ version 5.20.99, Release 2220P07
+#
+ sysname SW-BR5-MAG
+#
+ domain default enable system
+#
+ password-recovery enable
+#
+vlan 1
+#
+vlan 10
+ name UFFICI
+#
+vlan 20
+ name OSPITI
+#
+vlan 40
+ name MAGAZZINO
+#
+vlan 50
+ name VOCE
+#
+vlan 99
+ name GESTIONE
+#
+acl number 2000
+ rule 0 permit source 10.25.99.0 0.0.0.255
+ rule 5 permit source 10.10.99.0 0.0.0.255
+#
+radius scheme system
+ server-type extended
+#
+domain system
+ access-limit disable
+ state active
+#
+user-group system
+#
+local-user admin
+ password cipher $c$3$EXAMPLEONLYEXAMPLEONLY==
+ authorization-attribute level 3
+ service-type ssh terminal
+#
+ port-security enable
+#
+ stp enable
+#
+interface Bridge-Aggregation1
+ description SW-BR5-CORE BAGG2
+ port link-type trunk
+ undo port trunk permit vlan 1
+ port trunk permit vlan 10 40 50 99
+ port trunk pvid vlan 99
+ link-aggregation mode dynamic
+#
+interface NULL0
+#
+interface Vlan-interface99
+ description Gestione
+ ip address 10.25.99.3 255.255.255.0
+#
+interface M-GigabitEthernet0/0/0
+ shutdown
+#
+interface GigabitEthernet1/0/1
+ description Postazione imballo 1
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 50 tagged
+ port hybrid vlan 10 untagged
+ port hybrid pvid vlan 10
+ voice vlan 50 enable
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/2
+ description Postazione imballo 2
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 50 tagged
+ port hybrid vlan 10 untagged
+ port hybrid pvid vlan 10
+ voice vlan 50 enable
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/3
+ description Postazione imballo 3
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 50 tagged
+ port hybrid vlan 10 untagged
+ port hybrid pvid vlan 10
+ voice vlan 50 enable
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/4
+ description Postazione imballo 4
+ port link-type hybrid
+ undo port hybrid vlan 1
+ port hybrid vlan 50 tagged
+ port hybrid vlan 10 untagged
+ port hybrid pvid vlan 10
+ voice vlan 50 enable
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/5
+ port access vlan 40
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/6
+ port access vlan 40
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/7
+ description Stampante etichette
+ port access vlan 40
+ poe enable
+ stp edged-port enable
+ port-security max-mac-count 1
+ port-security port-mode autolearn
+ port-security mac-address security sticky 0000-5e00-53ed vlan 40
+#
+interface GigabitEthernet1/0/8
+ port access vlan 40
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/9
+ port access vlan 40
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/10
+ port access vlan 40
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/11
+ port access vlan 40
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/12
+ port access vlan 40
+ poe enable
+ stp edged-port enable
+#
+interface GigabitEthernet1/0/13
+ shutdown
+#
+interface GigabitEthernet1/0/14
+ shutdown
+#
+interface GigabitEthernet1/0/15
+ shutdown
+#
+interface GigabitEthernet1/0/16
+ shutdown
+#
+interface GigabitEthernet1/0/17
+ shutdown
+#
+interface GigabitEthernet1/0/18
+ shutdown
+#
+interface GigabitEthernet1/0/19
+ shutdown
+#
+interface GigabitEthernet1/0/20
+ shutdown
+#
+interface GigabitEthernet1/0/21
+ shutdown
+#
+interface GigabitEthernet1/0/22
+ shutdown
+#
+interface GigabitEthernet1/0/23
+ shutdown
+#
+interface GigabitEthernet1/0/24
+ shutdown
+#
+interface GigabitEthernet1/0/25
+ description SW-BR5-CORE XGE1/0/51
+ port link-type trunk
+ undo port trunk permit vlan 1
+ port trunk permit vlan 10 40 50 99
+ port trunk pvid vlan 99
+ port link-aggregation group 1
+#
+interface GigabitEthernet1/0/26
+ description SW-BR5-CORE XGE2/0/51
+ port link-type trunk
+ undo port trunk permit vlan 1
+ port trunk permit vlan 10 40 50 99
+ port trunk pvid vlan 99
+ port link-aggregation group 1
+#
+interface GigabitEthernet1/0/27
+ shutdown
+#
+interface GigabitEthernet1/0/28
+ shutdown
+#
+ ip route-static 0.0.0.0 0.0.0.0 10.25.99.1
+#
+ snmp-agent
+ snmp-agent sys-info location Filiale 5 - magazzino - quadro Q1
+ snmp-agent sys-info version v3
+#
+ ntp-service source-interface Vlan-interface99
+ ntp-service unicast-server 10.40.100.31
+#
+ ssh server enable
+#
+user-interface aux 0
+ authentication-mode scheme
+#
+user-interface vty 0 15
+ acl 2000 inbound
+ authentication-mode scheme
+ protocol inbound ssh
+#
+return

@@ -1,6 +1,5 @@
 // HPE Aruba Networking switches (#64): AOS-CX, ArubaOS-Switch (formerly ProCurve) and Comware.
-// They are recognised so that they are not taken for Cisco; Comware has no reader yet: it is
-// in the roadmap (phase 5). Their configurations look like those of Cisco ("interface",
+// They are recognised so that they are not taken for Cisco. Their configurations look like those of Cisco ("interface",
 // "hostname", "!"), so these detectors run before the Cisco ones.
 
 import type { Detection } from './types';
@@ -82,7 +81,7 @@ export function detectArubaOsSwitch(lines: string[]): Detection | null {
 export function detectComware(lines: string[]): Detection | null {
   const version = findLine(
     lines,
-    /^\s*version (\d+\.\d+\.\d+),\s*(?:Release|ESS|Feature|Alpha)\s+(\S+)/,
+    /^\s*version (\d+(?:\.\d+)+),\s*(?:Release|ESS|Feature|Alpha)\s+(\S+)/,
     0,
     60,
   );

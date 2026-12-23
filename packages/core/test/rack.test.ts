@@ -151,12 +151,20 @@ describe('Fronts from the NetBox devicetype-library (#43)', () => {
       // commands of an EdgeRouter do not say the model, nor does a Nexus or a fixed Aruba CX; the
       // UniFi gateways are not in the library.
       if (
-        ['gaia', 'sfos', 'junos', 'pfsense', 'opnsense', 'edgeos', 'unifi', 'nx-os'].includes(m.os)
+        [
+          'gaia',
+          'sfos',
+          'junos',
+          'pfsense',
+          'opnsense',
+          'edgeos',
+          'unifi',
+          'nx-os',
+          'comware',
+        ].includes(m.os)
       )
         continue;
       if (m.os === 'aos-cx' && !m.model) continue;
-      // The library data has only the series the app reads.
-      if (m.unread) continue;
       const generic = /\//.test(m.model ?? '');
       expect(!!deviceType(m.model), `${hostname} ${m.model}`).toBe(!generic);
     }

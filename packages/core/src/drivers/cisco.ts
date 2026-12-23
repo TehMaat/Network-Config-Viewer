@@ -47,6 +47,7 @@ import { DriverContext, findWord, lineSrc, nodeSrc } from './context';
 import {
   AOS_CX_DEFAULTS,
   CISCO_IOS_DEFAULTS,
+  COMWARE_DEFAULTS,
   CISCO_NXOS_DEFAULTS,
   CISCO_SB_DEFAULTS,
   type SwitchDefaults,
@@ -123,7 +124,9 @@ export class CiscoReader {
         ? CISCO_NXOS_DEFAULTS
         : input.os === 'aos-cx'
           ? AOS_CX_DEFAULTS
-          : CISCO_IOS_DEFAULTS;
+          : input.os === 'comware'
+            ? COMWARE_DEFAULTS
+            : CISCO_IOS_DEFAULTS;
   }
 
   /** An interface as the file writes it, with the one name the model uses for it. */
