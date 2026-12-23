@@ -30,6 +30,7 @@ import {
   hostKey,
   isConvertible,
   isFirewall,
+  isSwitchConvertible,
   vlanGateways,
   withHits,
   type AssignReason,
@@ -57,6 +58,7 @@ import { NatView } from '../views/NatView';
 import { ObjectsView } from '../views/ObjectsView';
 import { PoliciesView } from '../views/PoliciesView';
 import { SdwanView } from '../views/SdwanView';
+import { SwitchMigrationView, type SwitchMigrationProps } from '../views/SwitchMigrationView';
 import { VpnView } from '../views/VpnView';
 import { PortsView } from '../views/PortsView';
 import { RoutingView } from '../views/RoutingView';
@@ -100,6 +102,8 @@ interface Props {
   policy?: { files: string[]; devices: string[]; error?: string };
   /** The conversion to FortiGate of a firewall (#69): its choices and how to keep them. */
   migration?(key: string): MigrationProps;
+  /** The conversion of a switch (#96). */
+  switchMigration?(key: string): SwitchMigrationProps;
 }
 
 const NO_POLICY = { files: [], devices: [] };
@@ -198,7 +202,10 @@ function tabsFor(model: DeviceModel): Tab[] {
     tabs.push('cleanup');
   // The virtual controller of a cluster of access points (#85).
   if (model.wireless) tabs.splice(tabs.indexOf('vlans') + 1, 0, 'wifi');
-  tabs.push('routing', 'config');
+  tabs.push('routing');
+  // To a Catalyst or to an Aruba CX (#96).
+  if (isSwitchConvertible(model)) tabs.push('migration');
+  tabs.push('config');
   return tabs;
 }
 
@@ -226,6 +233,7 @@ function TextView({
   goToPort = null,
   policy = NO_POLICY,
   migration,
+  switchMigration,
 }: Props & { entry: TextEntry }) {
   const { t, i18n } = useTranslation();
   const editor = useRef<EditorHandle>(null);
@@ -601,6 +609,13 @@ function TextView({
       case 'wifi':
         return <WifiView model={model} />;
       case 'migration':
+        if (!isFirewall(model))
+          return switchMigration ? (
+            <SwitchMigrationView
+              model={model}
+              migration={switchMigration(hostKey(hostname ?? entry.name))}
+            />
+          ) : null;
         return migration ? (
           <MigrationView
             model={model}

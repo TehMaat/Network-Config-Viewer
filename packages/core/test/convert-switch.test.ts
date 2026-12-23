@@ -1,0 +1,606 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  analyzeText,
+  buildModel,
+  convertSwitch,
+  correlate,
+  EMPTY_MIGRATIONS,
+  emptySwitchPlan,
+  internalPorts,
+  isEmptyMigrations,
+  isSwitchConvertible,
+  managedSwitchModel,
+  mergedPeers,
+  mergeMigrations,
+  migrationFile,
+  modelHints,
+  portId,
+  splitLines,
+  switchPlanOf,
+  switchTargets,
+  uplinkModules,
+  verifySwitch,
+  withSwitchPlan,
+  type DeviceModel,
+  type MigrationFile,
+  type NewMember,
+  type SwitchConversion,
+  type SwitchConversionInput,
+  type SwitchPlan,
+  type SwitchSource,
+  type SwitchTargetOs,
+} from '../src';
+import { aclLines, convertAcl, rangeToPrefixes } from '../src/convert-switch/acl';
+import { readSampleText, sampleClient, SAMPLES_DIR, sampleModel } from './helpers';
+
+// The conversion of every switch of the samples to a Catalyst and to an Aruba CX (#96), in a
+// compact form that can be read and checked by hand. After a deliberate change, rewrite it with
+// NCV_UPDATE_EXPECTED=1 npx vitest run test/convert-switch.test.ts and review the diff.
+const EXPECTED = join(SAMPLES_DIR, 'expected-switch-conversion.json');
+const update = process.env.NCV_UPDATE_EXPECTED === '1';
+
+const SAMPLES = [
+  'cisco-ios/sw-br1-acc-c2960x-ios-15.2-stack.txt',
+  'cisco-ios/sw-hq-acc1-c3850-iosxe-16.12-stack.txt',
+  'cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt',
+  'cisco-ios/sw-hq-core-c9300-iosxe-17.12-stack.txt',
+  'cisco-nxos/sw-dc-nx1-n93180-nxos-10.3.txt',
+  'cisco-nxos/sw-dc-nx2-n93180-nxos-10.3.txt',
+  'cisco-sb/sw-br2-acc-sg350-28p-2.5.txt',
+  'cisco-sb/sw-br3-acc-cbs350-48p-3.4-stack.txt',
+  'cisco-sb/sw-hq-acc3-c1300-48p-4.1-stack.txt',
+  'aruba-cx/sw-st-acc1-6300m-aoscx-10.13.txt',
+  'aruba-cx/sw-st-core1-8360-aoscx-10.13.txt',
+  'aruba-cx/sw-st-core2-8360-aoscx-10.13.txt',
+  'aruba-switch/sw-br4-acc-2930f-arubaos-16.11-vsf.txt',
+  'aruba-switch/sw-br4-mag-2540-arubaos-16.11.txt',
+  'hpe-comware/sw-br5-core-5130-comware-7.1-irf.txt',
+  'hpe-comware/sw-br5-mag-5120-comware-5.20.txt',
+  'tplink/sw-br7-acc-t2600g-52ts.txt',
+  'tplink/sw-br7-dmz-tl-sg3428xmp.txt',
+  'ubiquiti/sw-br10-acc-es-24-250w.txt',
+  'ubiquiti/sw-br10-dmz-es-8-150w_sessione.txt',
+  'fortiswitch/fsw-campus-01-248e-fortiswitchos-7.6.conf',
+  'fortiswitch/fsw-dc-01-124f-fortiswitchos-7.6.conf',
+];
+
+const source = (model: DeviceModel): SwitchSource => ({
+  key: model.hostname!.toLowerCase(),
+  model,
+});
+const sample = (path: string) => source(sampleModel(path));
+const plan = (os: SwitchTargetOs, members: NewMember[], more: Partial<SwitchPlan> = {}) => ({
+  ...emptySwitchPlan(os),
+  target: { os, members },
+  ...more,
+});
+const convert = (
+  sources: SwitchSource[],
+  os: SwitchTargetOs,
+  members: NewMember[],
+  more: Partial<SwitchConversionInput> & { ports?: SwitchPlan['ports'] } = {},
+) => {
+  const { ports, ...rest } = more;
+  return convertSwitch({ sources, plan: plan(os, members, ports ? { ports } : {}), ...rest });
+};
+
+const C9300: NewMember = { model: 'C9300-48P', module: 'C9300-NM-8X' };
+const CX6300: NewMember = { model: 'JL661A' };
+const CX8360: NewMember = { model: 'JL704C' };
+
+const item = (r: SwitchConversion, kind: string, name: string, device?: string) =>
+  r.items.find((i) => i.kind === kind && i.source === name && (!device || i.device === device))!;
+const codes = (r: SwitchConversion, kind: string, name: string, device?: string) =>
+  item(r, kind, name, device).reasons.map((x) => x.code);
+const place = (r: SwitchConversion, device: string, port: string) =>
+  r.choices[portId(device, port)];
+
+/** The configuration of an interface or of another block, without its first line. */
+const block = (config: string, head: string) => {
+  const lines = config.split('\n');
+  const from = lines.indexOf(head);
+  expect(from, head).toBeGreaterThanOrEqual(0);
+  const to = lines.findIndex((l, i) => i > from && !l.startsWith(' '));
+  return lines.slice(from + 1, to).map((l) => l.trim());
+};
+
+const read = (text: string): SwitchSource => {
+  const a = analyzeText(text);
+  return source(buildModel(splitLines(text), a.tree, modelHints(a.detection))!);
+};
+
+function summary(r: SwitchConversion, sources: SwitchSource[]) {
+  const v = verifySwitch(r, sources);
+  const items: Record<string, Record<string, number>> = {};
+  for (const i of r.items) {
+    items[i.kind] ??= {};
+    items[i.kind]![i.status] = (items[i.kind]![i.status] ?? 0) + 1;
+  }
+  const reasons: Record<string, number> = {};
+  for (const i of r.items) for (const x of i.reasons) reasons[x.code] = (reasons[x.code] ?? 0) + 1;
+  return {
+    target: r.target.members.map((m) => m.model).join(' + '),
+    issues: r.issues.map((i) => i.code),
+    items,
+    reasons,
+    lags: r.next.lags.map((l) => `${l.name}: ${l.members.join(', ')}`),
+    unknown: v.unknownLines.length,
+    verification: v.summary,
+  };
+}
+
+describe('conversion of the switches of the samples', () => {
+  const actual: Record<string, Record<string, ReturnType<typeof summary>>> = {};
+  for (const path of SAMPLES) {
+    it(`converts ${path} to IOS-XE and to AOS-CX and reads it again`, () => {
+      const s = sample(path);
+      expect(isSwitchConvertible(s.model)).toBe(true);
+      const members = new Set(
+        s.model.interfaces.flatMap((i) => (i.kind === 'physical' ? [i.position?.member ?? 1] : [])),
+      ).size;
+      const out: Record<string, ReturnType<typeof summary>> = {};
+      for (const os of ['ios-xe', 'aos-cx'] as const) {
+        const model = os === 'ios-xe' ? C9300 : s.model.pair ? CX8360 : CX6300;
+        const r = convert(
+          [s],
+          os,
+          Array.from({ length: members }, () => model),
+        );
+        const v = verifySwitch(r, [s]);
+        expect(v.recognized).toBe(true);
+        expect(v.unknownLines).toEqual([]);
+        // What differs is among the reasons of the items.
+        expect(v.ports.filter((p) => p.outcome === 'different')).toEqual([]);
+        expect(v.checks.filter((c) => !c.same)).toEqual([]);
+        // Every port of the old switch is in the list once.
+        const ports = s.model.interfaces.filter((i) => i.kind === 'physical');
+        expect(r.items.filter((i) => i.kind === 'port')).toHaveLength(ports.length);
+        out[os] = summary(r, [s]);
+      }
+      actual[s.model.hostname!] = out;
+    });
+  }
+
+  it('gives the expected results', () => {
+    if (update) writeFileSync(EXPECTED, `${JSON.stringify(actual, null, 2)}\n`);
+    expect(actual).toEqual(JSON.parse(readFileSync(EXPECTED, 'utf8')));
+  });
+
+  it('never carries a password or a key', () => {
+    for (const path of SAMPLES) {
+      const text = readSampleText(path);
+      const secrets = [...text.matchAll(/(?:secret|password|key|community)\s+(?:\d+\s+)?(\S{8,})/g)]
+        .map((m) => m[1]!)
+        .filter((x) => /esempio|example/i.test(x));
+      const r = convert([sample(path)], 'ios-xe', [C9300]);
+      for (const x of secrets) expect(r.config).not.toContain(x);
+    }
+  });
+});
+
+describe('ports of the new switch', () => {
+  it('keeps the numbers, and the uplinks on the uplinks', () => {
+    const s = sample('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt');
+    const r = convert([s], 'aos-cx', [CX6300]);
+    expect(place(r, s.key, 'GigabitEthernet1/0/7')).toEqual({ port: '1/1/7' });
+    expect(place(r, s.key, 'GigabitEthernet1/1/1')).toEqual({ port: '1/1/49' });
+  });
+
+  it('puts two switches of 24 ports on one of 48', () => {
+    const a = sample('aruba-switch/sw-br4-mag-2540-arubaos-16.11.txt');
+    const b = sample('tplink/sw-br7-dmz-tl-sg3428xmp.txt');
+    const r = convert([a, b], 'aos-cx', [CX6300]);
+    expect(place(r, a.key, '5')).toEqual({ port: '1/1/5' });
+    expect(place(r, b.key, 'GigabitEthernet1/0/5')).toEqual({ port: '1/1/29' });
+    const v = verifySwitch(r, [a, b]);
+    expect(v.summary.different).toBe(0);
+    // Both have a LAG 1: the second one takes another number, and says it.
+    expect(item(r, 'lag', 'Port-channel1', b.key).target).toBe('lag2');
+    expect(codes(r, 'lag', 'Port-channel1', b.key)).toContain('renumbered');
+    // One address of management for the new switch, and one default route.
+    expect(codes(r, 'svi', 'Vlan99', b.key)).toEqual(['address-merged']);
+    expect(codes(r, 'route', '0.0.0.0/0', b.key)).toEqual(['route-merged']);
+  });
+
+  it('follows the choices of the user, and says when a port is chosen twice', () => {
+    const s = sample('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt');
+    const r = convert([s], 'ios-xe', [C9300], {
+      ports: {
+        [s.key]: {
+          'GigabitEthernet1/0/1': { port: 'GigabitEthernet1/0/40' },
+          'GigabitEthernet1/0/2': { port: 'GigabitEthernet1/0/40' },
+          'GigabitEthernet1/0/3': { skip: true },
+          'GigabitEthernet1/0/4': { port: 'GigabitEthernet9/0/1' },
+        },
+      },
+    });
+    expect(item(r, 'port', 'GigabitEthernet1/0/1').target).toBe('GigabitEthernet1/0/40');
+    expect(codes(r, 'port', 'GigabitEthernet1/0/2')).toEqual(['port-twice']);
+    expect(codes(r, 'port', 'GigabitEthernet1/0/3')).toEqual(['user']);
+    expect(codes(r, 'port', 'GigabitEthernet1/0/4')).toEqual(['no-port']);
+    expect(r.config).not.toContain('interface GigabitEthernet1/0/3\n');
+    expect(verifySwitch(r, [s]).summary.different).toBe(0);
+  });
+
+  it('leaves out the ports nobody uses when there is no room, and tells of the others', () => {
+    const s = sample('cisco-ios/sw-br1-acc-c2960x-ios-15.2-stack.txt');
+    const r = convert([s], 'aos-cx', [{ model: 'JL677A' }]);
+    expect(r.target.ports.length).toBeGreaterThan(0);
+    const out = r.items.filter((i) => i.kind === 'port' && !i.target);
+    expect(out.some((i) => i.reasons[0]!.code === 'no-port' && i.status === 'unsupported')).toBe(
+      true,
+    );
+    for (const i of out) if (i.reasons[0]!.code === 'unused') expect(i.status).toBe('skipped');
+  });
+
+  it('drops the cables between the switches that become one', () => {
+    const a = sample('aruba-switch/sw-br4-acc-2930f-arubaos-16.11-vsf.txt');
+    const b = sample('aruba-switch/sw-br4-mag-2540-arubaos-16.11.txt');
+    const members = b.model.interfaces.filter((i) => i.lag).map((i) => i.name);
+    const r = convert([a, b], 'aos-cx', [CX6300, CX6300, CX6300], {
+      internal: members.map((p) => portId(b.key, p)),
+    });
+    for (const p of members) expect(codes(r, 'port', p, b.key)).toEqual(['internal']);
+    expect(codes(r, 'lag', 'Trk1', b.key)).toEqual(['internal']);
+  });
+
+  it('knows the models and their network modules', () => {
+    expect(switchTargets('ios-xe').map((t) => t.key)).toContain('C9300-48P');
+    expect(switchTargets('aos-cx').map((t) => t.key)).toContain('JL661A');
+    expect(switchTargets('ios-xe').every((t) => /^C9[23]00/.test(t.key))).toBe(true);
+    expect(uplinkModules('C9300-48P')[0]).toBe('C9300-NM-8X');
+    expect(uplinkModules('JL661A')).toEqual([]);
+    const s = sample('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt');
+    const issues = (members: NewMember[], os: SwitchTargetOs = 'ios-xe') =>
+      convert([s], os, members).issues.map((i) => i.code);
+    expect(issues([{ model: 'C9300-48P' }])).toEqual(['no-module']);
+    expect(issues([C9300, { model: 'C9200-48P', module: 'C9200-NM-4X' }])).toContain('stack-mixed');
+    expect(issues([CX8360, CX8360], 'aos-cx')).toContain('no-stack');
+    expect(issues(Array.from({ length: 9 }, () => C9300))).toContain('stack-size');
+  });
+});
+
+describe('pairs of switches', () => {
+  const nx1 = () => sample('cisco-nxos/sw-dc-nx1-n93180-nxos-10.3.txt');
+  const nx2 = () => sample('cisco-nxos/sw-dc-nx2-n93180-nxos-10.3.txt');
+
+  it('makes a VSX pair of a vPC domain', () => {
+    const [a, b] = [nx1(), nx2()];
+    const first = convert([a], 'aos-cx', [CX8360], { peer: b });
+    const second = convert([b], 'aos-cx', [CX8360], { peer: a });
+    expect(first.next.pair).toMatchObject({ role: 'primary', peerLink: 'lag1' });
+    expect(second.next.pair).toMatchObject({ role: 'secondary', peerLink: 'lag1' });
+    // The two halves have the same system MAC, and the same MAC for their gateways.
+    expect(first.next.pair!.systemMac).toBe(second.next.pair!.systemMac);
+    expect(first.config).toContain('interface lag 10 multi-chassis');
+    expect(block(first.config, 'vsx')).toEqual([
+      'system-mac 02:00:00:00:00:28',
+      'inter-switch-link lag 1',
+      'role primary',
+      'keepalive peer 10.40.99.12 source 10.40.99.11 vrf mgmt',
+    ]);
+    expect(block(first.config, 'interface vlan 200')).toContain('active-gateway ip 10.40.200.1');
+    expect(codes(first, 'svi', 'Vlan200')).toContain('gateway-active');
+    const model = verifySwitch(first, [a]).model!;
+    expect(model.pair?.peerLink).toBe('lag1');
+    expect(model.interfaces.find((i) => i.name === 'lag10')?.mclag).toEqual({ id: '10' });
+  });
+
+  it('says the role is to check without the other half', () => {
+    const r = convert([nx1()], 'aos-cx', [CX8360]);
+    expect(item(r, 'pair', 'vPC 40').reasons.map((x) => x.code)).toContain('vsx-role');
+  });
+
+  it('puts the two halves on a stack: one gateway, whole aggregates, no peer-link', () => {
+    const sources = [nx1(), nx2()];
+    expect(mergedPeers(sources).get(sources[0]!.key)).toBe(sources[1]!.key);
+    const r = convert(sources, 'ios-xe', [C9300, C9300]);
+    expect(r.next.lags.map((l) => l.id)).toEqual([10, 11, 20, 30]);
+    expect(r.next.lags[0]!.members).toEqual(['GigabitEthernet1/0/1', 'GigabitEthernet2/0/1']);
+    expect(block(r.config, 'interface Vlan200')).toContain('ip address 10.40.200.1 255.255.255.0');
+    expect(r.config).not.toContain('standby');
+    expect(codes(r, 'svi', 'Vlan200', sources[1]!.key)).toEqual(['pair-merged']);
+    expect(codes(r, 'lag', 'Port-channel1')).toEqual(['internal']);
+    // The two switches did not allow the same VLANs on the vPC 11.
+    expect(codes(r, 'lag', 'Port-channel11', sources[1]!.key)).toContain('lag-differs');
+    expect(verifySwitch(r, sources).summary.different).toBe(0);
+  });
+
+  it('keeps HSRP on a switch alone, and tells that the aggregates lose a side', () => {
+    const s = nx1();
+    const r = convert([s], 'ios-xe', [C9300]);
+    expect(block(r.config, 'interface Vlan200')).toEqual(
+      expect.arrayContaining([
+        'standby version 2',
+        'standby 200 ip 10.40.200.1',
+        'standby 200 priority 110',
+        'standby 200 preempt',
+      ]),
+    );
+    expect(codes(r, 'lag', 'Port-channel10')).toContain('mclag-lost');
+    expect(item(r, 'pair', 'vPC 40').status).toBe('unsupported');
+    const vlan = verifySwitch(r, [s]).model!.interfaces.find((i) => i.name === 'Vlan200')!;
+    expect(vlan.virtualIps).toMatchObject([
+      { protocol: 'hsrp', group: 200, ip: '10.40.200.1', priority: 110, preempt: true },
+    ]);
+  });
+
+  it('writes VRRP on an Aruba CX that is not in a pair, with a group it can have', () => {
+    const s = read(
+      'version 17.9\nhostname SW-A\nip routing\ninterface GigabitEthernet1/0/1\n switchport mode access\n' +
+        'interface Vlan300\n ip address 192.0.2.2 255.255.255.0\n standby 300 ip 192.0.2.1\n standby 300 priority 120\nend\n',
+    );
+    const r = convert([s], 'aos-cx', [CX6300]);
+    expect(block(r.config, 'interface vlan 300')).toEqual(
+      expect.arrayContaining(['vrrp 46 address-family ipv4', 'address 192.0.2.1 primary']),
+    );
+    expect(codes(r, 'svi', 'Vlan300')).toEqual(['gateway-vrrp']);
+    expect(verifySwitch(r, [s]).checks.every((c) => c.same)).toBe(true);
+  });
+
+  it('keeps the VSX pair of two Aruba CX', () => {
+    const s = sample('aruba-cx/sw-st-core1-8360-aoscx-10.13.txt');
+    const r = convert([s], 'aos-cx', [CX8360]);
+    expect(r.next.pair?.systemMac).toBe(s.model.pair!.domain);
+    expect(item(r, 'pair', `VSX ${s.model.pair!.domain}`).status).toBe('translated');
+    const low = convert([s], 'aos-cx', [CX6300]);
+    expect(low.issues.map((i) => i.code)).toContain('vsx-model');
+    expect(low.next.pair).toBeUndefined();
+  });
+});
+
+describe('what a port does', () => {
+  const port = (lines: string[], extra = '') =>
+    read(
+      `version 17.9\nhostname SW-A\n${extra}interface GigabitEthernet1/0/1\n${lines.map((l) => ` ${l}\n`).join('')}end\n`,
+    );
+  const both = (s: SwitchSource) => ({
+    ios: block(convert([s], 'ios-xe', [C9300]).config, 'interface GigabitEthernet1/0/1'),
+    cx: block(convert([s], 'aos-cx', [CX6300]).config, 'interface 1/1/1'),
+  });
+
+  it('a computer with a phone', () => {
+    const { ios, cx } = both(
+      port(['switchport access vlan 10', 'switchport mode access', 'switchport voice vlan 20']),
+    );
+    expect(ios).toEqual([
+      'switchport access vlan 10',
+      'switchport mode access',
+      'switchport voice vlan 20',
+    ]);
+    expect(cx).toContain('vlan trunk native 10');
+    expect(cx).toContain('vlan trunk allowed 10,20');
+  });
+
+  it('a trunk whose native VLAN does not pass', () => {
+    const { ios, cx } = both(
+      port([
+        'switchport trunk native vlan 999',
+        'switchport trunk allowed vlan 10-12',
+        'switchport mode trunk',
+      ]),
+    );
+    expect(ios).toEqual([
+      'switchport trunk native vlan 999',
+      'switchport trunk allowed vlan 10-12',
+      'switchport mode trunk',
+    ]);
+    expect(cx.slice(-2)).toEqual(['vlan trunk native 999', 'vlan trunk allowed 10-12']);
+  });
+
+  it('port security and 802.1X, with what the whole switch needs', () => {
+    const s = port([
+      'switchport mode access',
+      'switchport port-security maximum 2',
+      'switchport port-security mac-address sticky',
+      'switchport port-security mac-address sticky 0000.5e00.5301',
+      'switchport port-security',
+      'authentication port-control auto',
+      'mab',
+      'dot1x pae authenticator',
+    ]);
+    const cx = convert([s], 'aos-cx', [CX6300]);
+    expect(cx.config).toContain('\nport-access port-security enable\n');
+    expect(cx.config).toContain('\naaa authentication port-access mac-auth\n    enable\n');
+    expect(block(cx.config, 'interface 1/1/1')).toEqual(
+      expect.arrayContaining(['client-limit 2', 'sticky-mac-address 00:00:5e:00:53:01']),
+    );
+    expect(convert([s], 'ios-xe', [C9300]).config).toContain(
+      'aaa new-model\ndot1x system-auth-control',
+    );
+    expect(codes(cx, 'other', '802.1X')).toEqual(['dot1x-radius']);
+    expect(verifySwitch(cx, [s]).summary.different).toBe(0);
+  });
+
+  it('several VLANs without a tag: one stays, and the others are told', () => {
+    const s = read(
+      'config-file-header\nSW-B\nv2.5.9.54 / RLINUX\n@\nhostname SW-B\n' +
+        'interface GigabitEthernet1\n switchport mode general\n switchport general allowed vlan add 10,20 untagged\n' +
+        ' switchport general allowed vlan add 30 tagged\n switchport general pvid 10\n!\n',
+    );
+    const r = convert([s], 'aos-cx', [CX6300]);
+    const own = r.items.find((i) => i.kind === 'port')!;
+    expect(own.reasons).toContainEqual({ code: 'multi-untagged', names: ['20'] });
+    expect(own.status).toBe('review');
+  });
+
+  it('PoE, medium and speed that the new port does not have', () => {
+    const s = sample('hpe-comware/sw-br5-core-5130-comware-7.1-irf.txt');
+    const poor = convert([s], 'ios-xe', [{ model: 'C9300-48T', module: 'C9300-NM-4G' }]);
+    expect(codes(poor, 'port', 'GigabitEthernet1/0/1')).toContain('poe-lost');
+    const reasons = poor.items.flatMap((i) => i.reasons.map((x) => x.code));
+    expect(reasons).toContain('speed');
+    expect(reasons).toContain('slower');
+  });
+
+  it('a FortiSwitch of a FortiGate and a switch of a UniFi console', () => {
+    for (const path of [
+      'fortigate/fgt-campus-200f-fortios-7.6.conf',
+      'ubiquiti/ucg-br11-network-9.0_backup.unf',
+    ]) {
+      const gateway = sampleModel(path);
+      expect(gateway.managedSwitches?.length).toBeGreaterThan(0);
+      for (const managed of gateway.managedSwitches!) {
+        const s = source(managedSwitchModel(gateway, managed));
+        expect(isSwitchConvertible(s.model)).toBe(true);
+        for (const [os, member] of [
+          ['ios-xe', C9300],
+          ['aos-cx', CX6300],
+        ] as const) {
+          const v = verifySwitch(convert([s], os, [member]), [s]);
+          expect(v.unknownLines).toEqual([]);
+          expect(v.ports.filter((p) => p.outcome === 'different')).toEqual([]);
+          expect(v.checks.filter((c) => !c.same)).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('a firewall is not a switch', () => {
+    expect(isSwitchConvertible(sampleModel('fortigate/fgt-campus-200f-fortios-7.6.conf'))).toBe(
+      false,
+    );
+    expect(isSwitchConvertible(null)).toBe(false);
+  });
+});
+
+describe('access lists', () => {
+  const acl = (lines: string[]) => {
+    const s = read(
+      `version 17.9\nhostname SW-A\nobject-group service WEB\n tcp eq 80\n tcp eq 443\n!\n` +
+        `ip access-list extended TEST\n${lines.map((l) => ` ${l}\n`).join('')}` +
+        `interface GigabitEthernet1/0/1\n switchport mode access\n ip access-group TEST in\nend\n`,
+    );
+    const ctx = s.model.contexts[0]!;
+    const own = ctx.acls[0]!;
+    const of = (os: SwitchTargetOs) => convertAcl(own, 'TEST', ctx.objectGroups, new Map(), os);
+    return { ios: of('ios-xe'), cx: of('aos-cx'), s };
+  };
+
+  it('a range of addresses is the networks that cover it', () => {
+    expect(rangeToPrefixes('192.0.2.5', '192.0.2.8')).toEqual([
+      { ip: '192.0.2.5', prefix: 32 },
+      { ip: '192.0.2.6', prefix: 31 },
+      { ip: '192.0.2.8', prefix: 32 },
+    ]);
+  });
+
+  it('ports one by one on a CX, and groups of services in their entries', () => {
+    const { ios, cx } = acl([
+      'permit tcp any any eq 22 www',
+      'deny udp any any neq 53',
+      'permit object-group WEB any host 192.0.2.10',
+    ]);
+    expect(aclLines(ios.acl)).toEqual([
+      'permit 6 any any eq 22 80',
+      'deny 17 any any neq 53',
+      'permit 6 any 192.0.2.10/32 eq 80',
+      'permit 6 any 192.0.2.10/32 eq 443',
+    ]);
+    expect(aclLines(cx.acl)).toEqual([
+      'permit 6 any any eq 22',
+      'permit 6 any any eq 80',
+      'deny 17 any any lt 53',
+      'deny 17 any any gt 53',
+      'permit 6 any 192.0.2.10/32 eq 80',
+      'permit 6 any 192.0.2.10/32 eq 443',
+    ]);
+  });
+
+  it('an entry that cannot be said stays as a remark, and is told', () => {
+    const { ios, cx, s } = acl([
+      'permit ip 192.0.2.0 0.0.0.254 any',
+      'permit tcp any any eq 443 time-range ORARIO',
+    ]);
+    expect(ios.lost).toHaveLength(1);
+    expect(cx.lost).toHaveLength(2);
+    const r = convert([s], 'aos-cx', [CX6300]);
+    expect(item(r, 'acl', 'TEST').status).toBe('review');
+    expect(r.config).toContain('comment NCV not converted: permit tcp any any eq 443');
+  });
+
+  it('the packet filter of Comware lets pass what no entry matches', () => {
+    const s = sample('hpe-comware/sw-br5-core-5130-comware-7.1-irf.txt');
+    const r = convert([s], 'ios-xe', [C9300, C9300]);
+    // A number that IOS gives to nobody.
+    const own = item(r, 'acl', '3040');
+    expect(own.target).toBe('ACL-3040');
+    expect(own.reasons.map((x) => x.code)).toContain('acl-permit');
+    expect(block(r.config, 'ip access-list extended ACL-3040').at(-1)).toMatch(
+      /permit ip any any$/,
+    );
+  });
+});
+
+describe('the choices of the conversions of the switches', () => {
+  const example = JSON.parse(
+    readFileSync(join(SAMPLES_DIR, 'migrazione-esempio.json'), 'utf8'),
+  ) as MigrationFile;
+  const client = sampleClient();
+  const { links } = correlate(client);
+  const run = (key: string) => {
+    const own = switchPlanOf(example, key);
+    const sources = [key, ...(own.with ?? [])].map((k) => ({
+      key: k,
+      model: client.find((i) => i.model.hostname?.toLowerCase() === k)!.model,
+    }));
+    const internal = internalPorts(links, sources);
+    const result = convertSwitch({ sources, plan: own, internal });
+    return { result, internal, summary: verifySwitch(result, sources).summary };
+  };
+
+  it('puts the two switches of a branch of the example client on one stack', () => {
+    const { result, internal, summary: s } = run('sw-br7-acc');
+    // The cable between the two is not needed any more.
+    expect(internal).toEqual([
+      'sw-br7-acc|GigabitEthernet1/0/46',
+      'sw-br7-dmz|GigabitEthernet1/0/24',
+    ]);
+    expect(codes(result, 'port', 'GigabitEthernet1/0/24', 'sw-br7-dmz')).toEqual(['internal']);
+    expect(item(result, 'port', 'GigabitEthernet1/0/44', 'sw-br7-acc').target).toBe('2/1/47');
+    expect(result.target.hostname).toBe('SW-BR7-CORE');
+    expect(s).toMatchObject({ ports: 78, different: 0 });
+  });
+
+  it('puts the vPC pair of the example client on one stack', () => {
+    const { result, summary: s } = run('sw-dc-nx1');
+    expect(result.issues).toEqual([]);
+    expect(item(result, 'port', 'Ethernet1/53', 'sw-dc-nx1').reasons).toEqual([
+      { code: 'internal' },
+    ]);
+    expect(s).toMatchObject({ ports: 100, different: 0 });
+  });
+
+  it('writes only what was chosen, next to the firewalls', () => {
+    expect(switchPlanOf(EMPTY_MIGRATIONS, 'sw-a')).toEqual(emptySwitchPlan());
+    const file = withSwitchPlan(example, 'sw-a', {
+      target: { os: 'aos-cx', members: [{ model: 'JL661A' }], hostname: '  ' },
+      with: ['sw-b', 'sw-b'],
+      ports: { 'sw-a': { '1': { port: '1/1/5' }, '2': { skip: true }, '3': {} }, 'sw-b': {} },
+    });
+    expect(file.migrations).toEqual(example.migrations);
+    expect(file.switches!['sw-a']).toEqual({
+      target: { os: 'aos-cx', members: [{ model: 'JL661A' }] },
+      with: ['sw-b'],
+      ports: { 'sw-a': { '1': { port: '1/1/5' }, '2': { skip: true } } },
+    });
+    const { updatedAt: _updatedAt, ...rest } = example;
+    expect(migrationFile(example)).toEqual(rest);
+    const tab = withSwitchPlan(EMPTY_MIGRATIONS, 'sw-br7-acc', emptySwitchPlan('aos-cx'));
+    expect(isEmptyMigrations(tab)).toBe(false);
+    const merged = mergeMigrations(example, tab);
+    expect(merged.switches!['sw-br7-acc']!.target.members).toEqual([]);
+    expect(merged.switches!['sw-dc-nx1']).toEqual(example.switches!['sw-dc-nx1']);
+    expect(merged.migrations).toEqual(example.migrations);
+  });
+
+  it('a release that is not written any more gives way to the default', () => {
+    const file: MigrationFile = {
+      ...EMPTY_MIGRATIONS,
+      switches: { a: { target: { os: 'ios-xe', version: '16.12', members: [] }, ports: {} } },
+    };
+    expect(switchPlanOf(file, 'a').target.version).toBeUndefined();
+  });
+});

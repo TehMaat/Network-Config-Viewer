@@ -1,0 +1,2303 @@
+{
+  "SW-BR1-ACC": {
+    "ios-xe": {
+      "target": "C9300-48P + C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "review": 1
+        },
+        "port": {
+          "translated": 100
+        },
+        "management": {
+          "translated": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 4
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 22
+        }
+      },
+      "reasons": {
+        "acl-binding": 1,
+        "empty": 1,
+        "vlan-implicit": 4,
+        "not-carried": 22
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 100,
+        "same": 100,
+        "expected": 0,
+        "different": 0,
+        "checks": 8
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A + JL661A",
+      "issues": [
+        "stack-links"
+      ],
+      "items": {
+        "acl": {
+          "review": 1
+        },
+        "port": {
+          "translated": 100
+        },
+        "management": {
+          "translated": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 4
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 22
+        }
+      },
+      "reasons": {
+        "acl-extended": 1,
+        "acl-line": 1,
+        "acl-binding": 1,
+        "voice-tagged": 71,
+        "empty": 1,
+        "vlan-implicit": 4,
+        "not-carried": 22
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 100,
+        "same": 100,
+        "expected": 0,
+        "different": 0,
+        "checks": 8
+      }
+    }
+  },
+  "SW-HQ-ACC1": {
+    "ios-xe": {
+      "target": "C9300-48P + C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "review": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 104
+        },
+        "management": {
+          "translated": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 28
+        }
+      },
+      "reasons": {
+        "acl-binding": 1,
+        "empty": 1,
+        "not-carried": 28
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/1, TenGigabitEthernet2/1/1"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 104,
+        "same": 104,
+        "expected": 0,
+        "different": 0,
+        "checks": 12
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A + JL661A",
+      "issues": [
+        "stack-links"
+      ],
+      "items": {
+        "acl": {
+          "review": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 104
+        },
+        "management": {
+          "translated": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 28
+        }
+      },
+      "reasons": {
+        "acl-extended": 1,
+        "acl-line": 1,
+        "acl-binding": 1,
+        "voice-tagged": 83,
+        "empty": 1,
+        "not-carried": 28
+      },
+      "lags": [
+        "lag1: 1/1/49, 2/1/49"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 104,
+        "same": 104,
+        "expected": 0,
+        "different": 0,
+        "checks": 12
+      }
+    }
+  },
+  "SW-HQ-ACC2": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "review": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "management": {
+          "translated": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 31
+        }
+      },
+      "reasons": {
+        "acl-binding": 1,
+        "empty": 1,
+        "dot1x-radius": 1,
+        "not-carried": 31
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/1, TenGigabitEthernet1/1/2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 11
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "acl": {
+          "review": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "management": {
+          "translated": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 31
+        }
+      },
+      "reasons": {
+        "acl-extended": 1,
+        "acl-line": 1,
+        "acl-binding": 1,
+        "voice-tagged": 19,
+        "empty": 1,
+        "dot1x-radius": 1,
+        "not-carried": 31
+      },
+      "lags": [
+        "lag1: 1/1/49, 1/1/50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 11
+      }
+    }
+  },
+  "SW-HQ-CORE": {
+    "ios-xe": {
+      "target": "C9300-48P + C9300-48P + C9300-48P",
+      "issues": [],
+      "items": {
+        "object-group": {
+          "translated": 3,
+          "skipped": 1
+        },
+        "acl": {
+          "translated": 3,
+          "review": 2
+        },
+        "lag": {
+          "translated": 4
+        },
+        "port": {
+          "translated": 168
+        },
+        "management": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 34
+        },
+        "loopback": {
+          "translated": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 3,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 9
+        },
+        "route": {
+          "translated": 2
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 4
+        }
+      },
+      "reasons": {
+        "group-inline": 1,
+        "empty": 2,
+        "acl-binding": 3,
+        "interface-other": 3,
+        "ospf-check": 1,
+        "redistribute": 1,
+        "route-map": 3,
+        "pbr": 1,
+        "not-carried": 31
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/1, TenGigabitEthernet2/1/1",
+        "Port-channel10: TenGigabitEthernet1/1/2, TenGigabitEthernet2/1/2",
+        "Port-channel11: GigabitEthernet3/0/47, GigabitEthernet3/0/48",
+        "Port-channel12: GigabitEthernet3/0/45, GigabitEthernet3/0/46"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 168,
+        "same": 168,
+        "expected": 0,
+        "different": 0,
+        "checks": 29
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A + JL661A + JL661A",
+      "issues": [
+        "stack-links"
+      ],
+      "items": {
+        "object-group": {
+          "translated": 3,
+          "skipped": 1
+        },
+        "acl": {
+          "translated": 3,
+          "review": 2
+        },
+        "lag": {
+          "translated": 4
+        },
+        "port": {
+          "translated": 156,
+          "skipped": 12
+        },
+        "management": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 34
+        },
+        "loopback": {
+          "translated": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 3,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 9
+        },
+        "route": {
+          "translated": 2
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 4
+        }
+      },
+      "reasons": {
+        "group-inline": 1,
+        "empty": 2,
+        "acl-binding": 3,
+        "acl-extended": 1,
+        "acl-line": 1,
+        "unused": 12,
+        "interface-other": 3,
+        "ospf-check": 1,
+        "redistribute": 1,
+        "route-map": 3,
+        "pbr": 1,
+        "not-carried": 31
+      },
+      "lags": [
+        "lag1: 1/1/49, 2/1/49",
+        "lag10: 1/1/50, 2/1/50",
+        "lag11: 3/1/47, 3/1/48",
+        "lag12: 3/1/45, 3/1/46"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 156,
+        "same": 156,
+        "expected": 0,
+        "different": 0,
+        "checks": 29
+      }
+    }
+  },
+  "SW-DC-NX1": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "object-group": {
+          "translated": 2
+        },
+        "acl": {
+          "translated": 2
+        },
+        "lag": {
+          "translated": 1,
+          "review": 4
+        },
+        "port": {
+          "translated": 54
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 5
+        },
+        "management": {
+          "translated": 1
+        },
+        "loopback": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 8
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "translated": 3
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 2
+        },
+        "other": {
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "group-inline": 1,
+        "mclag-lost": 4,
+        "mtu-capped": 2,
+        "empty": 1,
+        "pair-lost": 1,
+        "ospf-check": 1,
+        "redistribute": 1,
+        "route-map": 2,
+        "not-carried": 12
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/5, TenGigabitEthernet1/1/6",
+        "Port-channel10: GigabitEthernet1/0/1",
+        "Port-channel11: GigabitEthernet1/0/2",
+        "Port-channel20: GigabitEthernet1/0/48",
+        "Port-channel30: GigabitEthernet1/0/3"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 54,
+        "same": 52,
+        "expected": 2,
+        "different": 0,
+        "checks": 26
+      }
+    },
+    "aos-cx": {
+      "target": "JL704C",
+      "issues": [],
+      "items": {
+        "object-group": {
+          "translated": 2
+        },
+        "acl": {
+          "translated": 1,
+          "review": 1
+        },
+        "lag": {
+          "translated": 3,
+          "review": 2
+        },
+        "port": {
+          "translated": 54
+        },
+        "svi": {
+          "skipped": 1,
+          "review": 4,
+          "translated": 1
+        },
+        "management": {
+          "translated": 1
+        },
+        "loopback": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 8
+        },
+        "pair": {
+          "review": 1
+        },
+        "route": {
+          "translated": 3
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 2
+        },
+        "other": {
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "group-inline": 1,
+        "acl-line": 1,
+        "mtu-capped": 2,
+        "empty": 1,
+        "gateway-active": 4,
+        "vsx-mac": 1,
+        "vsx-role": 1,
+        "ospf-check": 1,
+        "redistribute": 1,
+        "route-map": 2,
+        "not-carried": 12
+      },
+      "lags": [
+        "lag1: 1/1/53, 1/1/54",
+        "lag10: 1/1/1",
+        "lag11: 1/1/2",
+        "lag20: 1/1/48",
+        "lag30: 1/1/3"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 54,
+        "same": 52,
+        "expected": 2,
+        "different": 0,
+        "checks": 27
+      }
+    }
+  },
+  "SW-DC-NX2": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "object-group": {
+          "translated": 2
+        },
+        "acl": {
+          "translated": 2
+        },
+        "lag": {
+          "translated": 1,
+          "review": 3
+        },
+        "port": {
+          "translated": 54
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 5
+        },
+        "management": {
+          "translated": 1
+        },
+        "loopback": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 8
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "translated": 3
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 2
+        },
+        "other": {
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "group-inline": 1,
+        "mclag-lost": 3,
+        "mtu-capped": 2,
+        "empty": 1,
+        "pair-lost": 1,
+        "ospf-check": 1,
+        "redistribute": 1,
+        "route-map": 2,
+        "not-carried": 12
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/5, TenGigabitEthernet1/1/6",
+        "Port-channel10: GigabitEthernet1/0/1",
+        "Port-channel11: GigabitEthernet1/0/2",
+        "Port-channel20: GigabitEthernet1/0/48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 54,
+        "same": 52,
+        "expected": 2,
+        "different": 0,
+        "checks": 25
+      }
+    },
+    "aos-cx": {
+      "target": "JL704C",
+      "issues": [],
+      "items": {
+        "object-group": {
+          "translated": 2
+        },
+        "acl": {
+          "translated": 1,
+          "review": 1
+        },
+        "lag": {
+          "translated": 2,
+          "review": 2
+        },
+        "port": {
+          "translated": 54
+        },
+        "svi": {
+          "skipped": 1,
+          "review": 4,
+          "translated": 1
+        },
+        "management": {
+          "translated": 1
+        },
+        "loopback": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 8
+        },
+        "pair": {
+          "review": 1
+        },
+        "route": {
+          "translated": 3
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 2
+        },
+        "other": {
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "group-inline": 1,
+        "acl-line": 1,
+        "mtu-capped": 2,
+        "empty": 1,
+        "gateway-active": 4,
+        "vsx-mac": 1,
+        "vsx-role": 1,
+        "ospf-check": 1,
+        "redistribute": 1,
+        "route-map": 2,
+        "not-carried": 12
+      },
+      "lags": [
+        "lag1: 1/1/53, 1/1/54",
+        "lag10: 1/1/1",
+        "lag11: 1/1/2",
+        "lag20: 1/1/48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 54,
+        "same": 52,
+        "expected": 2,
+        "different": 0,
+        "checks": 26
+      }
+    }
+  },
+  "SW-BR2-ACC": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "unsupported": 1,
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "svi": {
+          "skipped": 4,
+          "translated": 1,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "acl-type": 1,
+        "empty": 4,
+        "acl-binding": 1,
+        "not-carried": 14
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 8
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "acl": {
+          "unsupported": 1,
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "svi": {
+          "skipped": 4,
+          "translated": 2
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "acl-type": 1,
+        "empty": 4,
+        "not-carried": 14
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 8
+      }
+    }
+  },
+  "SW-BR3-ACC": {
+    "ios-xe": {
+      "target": "C9300-48P + C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "unsupported": 1,
+          "translated": 1
+        },
+        "lag": {
+          "review": 1
+        },
+        "port": {
+          "translated": 104
+        },
+        "svi": {
+          "skipped": 4,
+          "translated": 1,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "acl-type": 1,
+        "pagp": 1,
+        "empty": 4,
+        "acl-binding": 1,
+        "not-carried": 14
+      },
+      "lags": [
+        "Port-channel1: GigabitEthernet1/0/48, GigabitEthernet2/0/48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 104,
+        "same": 104,
+        "expected": 0,
+        "different": 0,
+        "checks": 9
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A + JL661A",
+      "issues": [
+        "stack-links"
+      ],
+      "items": {
+        "acl": {
+          "unsupported": 1,
+          "translated": 1
+        },
+        "lag": {
+          "review": 1
+        },
+        "port": {
+          "translated": 104
+        },
+        "svi": {
+          "skipped": 4,
+          "translated": 2
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "acl-type": 1,
+        "pagp": 1,
+        "empty": 4,
+        "not-carried": 14
+      },
+      "lags": [
+        "lag1: 1/1/48, 2/1/48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 104,
+        "same": 104,
+        "expected": 0,
+        "different": 0,
+        "checks": 9
+      }
+    }
+  },
+  "SW-HQ-ACC3": {
+    "ios-xe": {
+      "target": "C9300-48P + C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "unsupported": 1,
+          "translated": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 104
+        },
+        "svi": {
+          "skipped": 4,
+          "translated": 1,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "acl-type": 1,
+        "empty": 4,
+        "acl-binding": 1,
+        "not-carried": 14
+      },
+      "lags": [
+        "Port-channel1: GigabitEthernet1/0/48, GigabitEthernet2/0/48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 104,
+        "same": 104,
+        "expected": 0,
+        "different": 0,
+        "checks": 9
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A + JL661A",
+      "issues": [
+        "stack-links"
+      ],
+      "items": {
+        "acl": {
+          "unsupported": 1,
+          "translated": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 104
+        },
+        "svi": {
+          "skipped": 4,
+          "translated": 2
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "acl-type": 1,
+        "empty": 4,
+        "not-carried": 14
+      },
+      "lags": [
+        "lag1: 1/1/48, 2/1/48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 104,
+        "same": 104,
+        "expected": 0,
+        "different": 0,
+        "checks": 9
+      }
+    }
+  },
+  "SW-ST-ACC1": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 8,
+          "translated": 44
+        },
+        "management": {
+          "translated": 1
+        },
+        "svi": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "dot1x-roles": 8,
+        "dot1x-radius": 1,
+        "not-carried": 12
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/1, TenGigabitEthernet1/1/2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 52,
+        "expected": 0,
+        "different": 0,
+        "checks": 8
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 8,
+          "translated": 44
+        },
+        "management": {
+          "translated": 1
+        },
+        "svi": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "dot1x-roles": 8,
+        "dot1x-radius": 1,
+        "not-carried": 12
+      },
+      "lags": [
+        "lag1: 1/1/49, 1/1/50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 52,
+        "expected": 0,
+        "different": 0,
+        "checks": 8
+      }
+    }
+  },
+  "SW-ST-CORE1": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "object-group": {
+          "translated": 3
+        },
+        "acl": {
+          "translated": 1,
+          "review": 1
+        },
+        "lag": {
+          "review": 3
+        },
+        "port": {
+          "translated": 7
+        },
+        "management": {
+          "translated": 1
+        },
+        "loopback": {
+          "translated": 1
+        },
+        "svi": {
+          "review": 5,
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "translated": 3
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 2
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "group-inline": 1,
+        "acl-binding": 1,
+        "mclag-lost": 2,
+        "renumbered": 1,
+        "native-tagged": 1,
+        "gateway-hsrp": 5,
+        "pair-lost": 1,
+        "ospf-check": 1,
+        "redistribute": 1,
+        "route-map": 2,
+        "not-carried": 9
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/1, TenGigabitEthernet1/1/2",
+        "Port-channel10: GigabitEthernet1/0/1",
+        "Port-channel11: GigabitEthernet1/0/2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 7,
+        "same": 5,
+        "expected": 2,
+        "different": 0,
+        "checks": 27
+      }
+    },
+    "aos-cx": {
+      "target": "JL704C",
+      "issues": [],
+      "items": {
+        "object-group": {
+          "translated": 3
+        },
+        "acl": {
+          "translated": 1,
+          "review": 1
+        },
+        "lag": {
+          "translated": 3
+        },
+        "port": {
+          "translated": 7
+        },
+        "management": {
+          "translated": 1
+        },
+        "loopback": {
+          "translated": 1
+        },
+        "svi": {
+          "translated": 6
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "translated": 1
+        },
+        "route": {
+          "translated": 3
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 2
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "group-inline": 1,
+        "acl-binding": 1,
+        "ospf-check": 1,
+        "redistribute": 1,
+        "route-map": 2,
+        "not-carried": 9
+      },
+      "lags": [
+        "lag10: 1/1/1",
+        "lag11: 1/1/2",
+        "lag256: 1/1/49, 1/1/50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 7,
+        "same": 7,
+        "expected": 0,
+        "different": 0,
+        "checks": 28
+      }
+    }
+  },
+  "SW-ST-CORE2": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "object-group": {
+          "translated": 3
+        },
+        "acl": {
+          "translated": 1,
+          "review": 1
+        },
+        "lag": {
+          "review": 3
+        },
+        "port": {
+          "translated": 6
+        },
+        "management": {
+          "translated": 1
+        },
+        "loopback": {
+          "translated": 1
+        },
+        "svi": {
+          "review": 5,
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "translated": 2
+        },
+        "routing": {
+          "review": 1
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "group-inline": 1,
+        "acl-binding": 1,
+        "mclag-lost": 2,
+        "renumbered": 1,
+        "native-tagged": 1,
+        "gateway-hsrp": 5,
+        "pair-lost": 1,
+        "ospf-check": 1,
+        "not-carried": 9
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/1, TenGigabitEthernet1/1/2",
+        "Port-channel10: GigabitEthernet1/0/1",
+        "Port-channel11: GigabitEthernet1/0/2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 6,
+        "same": 4,
+        "expected": 2,
+        "different": 0,
+        "checks": 26
+      }
+    },
+    "aos-cx": {
+      "target": "JL704C",
+      "issues": [],
+      "items": {
+        "object-group": {
+          "translated": 3
+        },
+        "acl": {
+          "translated": 1,
+          "review": 1
+        },
+        "lag": {
+          "translated": 3
+        },
+        "port": {
+          "translated": 6
+        },
+        "management": {
+          "translated": 1
+        },
+        "loopback": {
+          "translated": 1
+        },
+        "svi": {
+          "translated": 6
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "translated": 1
+        },
+        "route": {
+          "translated": 2
+        },
+        "routing": {
+          "review": 1
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "group-inline": 1,
+        "acl-binding": 1,
+        "ospf-check": 1,
+        "not-carried": 9
+      },
+      "lags": [
+        "lag10: 1/1/1",
+        "lag11: 1/1/2",
+        "lag256: 1/1/49, 1/1/50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 6,
+        "same": 6,
+        "expected": 0,
+        "different": 0,
+        "checks": 27
+      }
+    }
+  },
+  "SW-BR4-ACC": {
+    "ios-xe": {
+      "target": "C9300-48P + C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "translated": 2
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 12,
+          "translated": 88,
+          "skipped": 4
+        },
+        "svi": {
+          "translated": 3
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "translated": 2
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 16
+        }
+      },
+      "reasons": {
+        "dot1x-roles": 12,
+        "internal": 4,
+        "dot1x-radius": 1,
+        "not-carried": 16
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/3, TenGigabitEthernet2/1/3"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 100,
+        "same": 100,
+        "expected": 0,
+        "different": 0,
+        "checks": 13
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A + JL661A",
+      "issues": [
+        "stack-links"
+      ],
+      "items": {
+        "acl": {
+          "translated": 2
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 12,
+          "translated": 88,
+          "skipped": 4
+        },
+        "svi": {
+          "translated": 3
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "translated": 2
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 16
+        }
+      },
+      "reasons": {
+        "acl-extended": 1,
+        "voice-tagged": 44,
+        "dot1x-roles": 12,
+        "internal": 4,
+        "dot1x-radius": 1,
+        "not-carried": 16
+      },
+      "lags": [
+        "lag1: 1/1/51, 2/1/51"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 100,
+        "same": 100,
+        "expected": 0,
+        "different": 0,
+        "checks": 13
+      }
+    }
+  },
+  "SW-BR4-MAG": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "svi": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "not-carried": 11
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/3, TenGigabitEthernet1/1/4"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 7
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "svi": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "voice-tagged": 4,
+        "not-carried": 11
+      },
+      "lags": [
+        "lag1: 1/1/51, 1/1/52"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 7
+      }
+    }
+  },
+  "SW-BR5-CORE": {
+    "ios-xe": {
+      "target": "C9300-48P + C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "review": 2
+        },
+        "lag": {
+          "translated": 2
+        },
+        "port": {
+          "translated": 75,
+          "review": 25,
+          "skipped": 4
+        },
+        "svi": {
+          "translated": 3
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "route": {
+          "translated": 2
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 15
+        }
+      },
+      "reasons": {
+        "acl-name": 2,
+        "acl-binding": 1,
+        "acl-permit": 1,
+        "dot1x-roles": 23,
+        "internal": 4,
+        "speed": 2,
+        "dot1x-radius": 1,
+        "not-carried": 15
+      },
+      "lags": [
+        "Port-channel1: GigabitEthernet1/0/47, GigabitEthernet2/0/47",
+        "Port-channel2: TenGigabitEthernet1/1/3, TenGigabitEthernet2/1/3"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 100,
+        "same": 100,
+        "expected": 0,
+        "different": 0,
+        "checks": 15
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A + JL661A",
+      "issues": [
+        "stack-links"
+      ],
+      "items": {
+        "acl": {
+          "review": 2
+        },
+        "lag": {
+          "translated": 2
+        },
+        "port": {
+          "translated": 75,
+          "review": 25,
+          "skipped": 4
+        },
+        "svi": {
+          "translated": 3
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "route": {
+          "translated": 2
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 15
+        }
+      },
+      "reasons": {
+        "acl-name": 2,
+        "acl-extended": 1,
+        "acl-binding": 1,
+        "acl-permit": 1,
+        "voice-tagged": 1,
+        "dot1x-roles": 23,
+        "internal": 4,
+        "speed": 2,
+        "dot1x-radius": 1,
+        "not-carried": 15
+      },
+      "lags": [
+        "lag1: 1/1/47, 2/1/47",
+        "lag2: 1/1/51, 2/1/51"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 100,
+        "same": 100,
+        "expected": 0,
+        "different": 0,
+        "checks": 15
+      }
+    }
+  },
+  "SW-BR5-MAG": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "review": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "svi": {
+          "translated": 1
+        },
+        "management": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "acl-name": 1,
+        "not-carried": 11
+      },
+      "lags": [
+        "Port-channel1: GigabitEthernet1/0/25, GigabitEthernet1/0/26"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 10
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "acl": {
+          "review": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "svi": {
+          "translated": 1
+        },
+        "management": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "acl-name": 1,
+        "acl-extended": 1,
+        "acl-line": 1,
+        "voice-tagged": 4,
+        "not-carried": 11
+      },
+      "lags": [
+        "lag1: 1/1/25, 1/1/26"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 10
+      }
+    }
+  },
+  "SW-BR7-ACC": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "translated": 1,
+          "unsupported": 1
+        },
+        "port": {
+          "review": 10,
+          "translated": 42
+        },
+        "svi": {
+          "translated": 2,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 16
+        }
+      },
+      "reasons": {
+        "acl-type": 1,
+        "dot1x-roles": 8,
+        "acl-binding": 2,
+        "multi-untagged": 1,
+        "dot1x-radius": 1,
+        "not-carried": 16
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 51,
+        "expected": 1,
+        "different": 0,
+        "checks": 9
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "acl": {
+          "translated": 1,
+          "unsupported": 1
+        },
+        "port": {
+          "review": 10,
+          "translated": 42
+        },
+        "svi": {
+          "translated": 3
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 16
+        }
+      },
+      "reasons": {
+        "acl-type": 1,
+        "voice-tagged": 8,
+        "dot1x-roles": 8,
+        "acl-binding": 1,
+        "multi-untagged": 1,
+        "dot1x-radius": 1,
+        "not-carried": 16
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 51,
+        "expected": 1,
+        "different": 0,
+        "checks": 9
+      }
+    }
+  },
+  "SW-BR7-DMZ": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "review": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "svi": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 3
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "acl-entry": 1,
+        "not-carried": 9
+      },
+      "lags": [
+        "Port-channel1: GigabitEthernet1/0/1, GigabitEthernet1/0/2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 7
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "acl": {
+          "review": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "svi": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 3
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "acl-entry": 1,
+        "not-carried": 9
+      },
+      "lags": [
+        "lag1: 1/1/1, 1/1/2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 7
+      }
+    }
+  },
+  "SW-BR10-ACC": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "acl": {
+          "translated": 1,
+          "unsupported": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 8,
+          "translated": 18
+        },
+        "svi": {
+          "translated": 1,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 4
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "acl-type": 1,
+        "dot1x-roles": 6,
+        "acl-binding": 2,
+        "multi-untagged": 1,
+        "dot1x-radius": 1,
+        "not-carried": 11
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/1, TenGigabitEthernet1/1/2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 26,
+        "same": 25,
+        "expected": 1,
+        "different": 0,
+        "checks": 8
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "acl": {
+          "translated": 1,
+          "unsupported": 1
+        },
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 8,
+          "translated": 18
+        },
+        "svi": {
+          "translated": 2
+        },
+        "vlan": {
+          "translated": 4
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "acl-type": 1,
+        "voice-tagged": 6,
+        "dot1x-roles": 6,
+        "acl-binding": 1,
+        "multi-untagged": 1,
+        "dot1x-radius": 1,
+        "not-carried": 11
+      },
+      "lags": [
+        "lag1: 1/1/49, 1/1/50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 26,
+        "same": 25,
+        "expected": 1,
+        "different": 0,
+        "checks": 8
+      }
+    }
+  },
+  "SW-BR10-DMZ": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 10
+        },
+        "svi": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 2
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 4
+        }
+      },
+      "reasons": {
+        "not-carried": 4
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/1, TenGigabitEthernet1/1/2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 10,
+        "same": 10,
+        "expected": 0,
+        "different": 0,
+        "checks": 5
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 10
+        },
+        "svi": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 2
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 4
+        }
+      },
+      "reasons": {
+        "not-carried": 4
+      },
+      "lags": [
+        "lag1: 1/1/49, 1/1/50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 10,
+        "same": 10,
+        "expected": 0,
+        "different": 0,
+        "checks": 5
+      }
+    }
+  },
+  "FSW-CAMPUS-01": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1,
+          "review": 2
+        },
+        "port": {
+          "translated": 52
+        },
+        "management": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 2
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "unsupported": 1
+        }
+      },
+      "reasons": {
+        "fortilink": 1,
+        "mclag-lost": 1,
+        "interface-other": 1,
+        "pair-lost": 1,
+        "not-carried": 1
+      },
+      "lags": [
+        "Port-channel1: GigabitEthernet1/0/47, GigabitEthernet1/0/48",
+        "Port-channel2: TenGigabitEthernet1/1/1",
+        "Port-channel3: GigabitEthernet1/0/45"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 52,
+        "expected": 0,
+        "different": 0,
+        "checks": 11
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1,
+          "review": 2
+        },
+        "port": {
+          "translated": 52
+        },
+        "management": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 2
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "unsupported": 1
+        }
+      },
+      "reasons": {
+        "fortilink": 1,
+        "mclag-lost": 1,
+        "interface-other": 1,
+        "pair-lost": 1,
+        "not-carried": 1
+      },
+      "lags": [
+        "lag1: 1/1/47, 1/1/48",
+        "lag2: 1/1/49",
+        "lag3: 1/1/45"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 52,
+        "expected": 0,
+        "different": 0,
+        "checks": 11
+      }
+    }
+  },
+  "FSW-DC-01": {
+    "ios-xe": {
+      "target": "C9300-48P",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 25,
+          "review": 3
+        },
+        "management": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 2
+        },
+        "svi": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 3
+        },
+        "route": {
+          "translated": 1
+        }
+      },
+      "reasons": {
+        "speed": 3,
+        "interface-other": 1,
+        "not-carried": 1
+      },
+      "lags": [
+        "Port-channel1: TenGigabitEthernet1/1/1, TenGigabitEthernet1/1/2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 7
+      }
+    },
+    "aos-cx": {
+      "target": "JL661A",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 25,
+          "review": 3
+        },
+        "management": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 2
+        },
+        "svi": {
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 3
+        },
+        "route": {
+          "translated": 1
+        }
+      },
+      "reasons": {
+        "speed": 3,
+        "interface-other": 1,
+        "not-carried": 1
+      },
+      "lags": [
+        "lag1: 1/1/49, 1/1/50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 7
+      }
+    }
+  }
+}

@@ -4,6 +4,21 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-23
+
+### New
+
+- **Switch conversion** (#96): the Migration tab of every switch rewrites its configuration for a Catalyst 9200/9300 (IOS-XE) or an Aruba CX (AOS-CX), alone or in a stack, from any supported vendor. Every element is translated, to review, not supported or left out, with the reason. Passwords and keys are never copied.
+- **Port map** (#96): the app proposes where every port goes; you change it by dragging the ports on the fronts, or in a table.
+- **Several switches on one stack** (#96): other switches of the client can go on the same new one; the cables between them are left out.
+- **vPC to VSX** (#96): a vPC pair becomes a VSX pair, or goes on a single stack with whole aggregates and one gateway.
+- **Verification of a converted switch** (#96): the new configuration is read again and compared with the original port by port. The report goes to Excel and HTML, and the configuration can be saved in the client as a proposed version.
+
+### Fixed
+
+- **Cisco IOS and IOS-XE** (#96): HSRP and VRRP groups, `vrf definition`, `aaa new-model` and `dot1x system-auth-control` are now read, so a virtual gateway shows on its interface and as the gateway of its VLAN.
+- **Aruba AOS-CX** (#96): with `vlan trunk native … tag` the native VLAN is now shown as tagged; `port-access port-security` is understood.
+
 ## [0.34.0] - 2026-12-23
 
 ### New

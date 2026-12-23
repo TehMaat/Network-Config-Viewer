@@ -275,6 +275,15 @@ export class CiscoReader {
       this.ctx.understood(node);
     } else if (/^vtp\s+(domain|version|pruning|password)\b/.test(t)) {
       this.ctx.understood(node);
+    } else if (!this.sb && /^vrf definition\s+\S+$/.test(t)) {
+      this.readVrfDefinition(node);
+    } else if (
+      t === 'aaa new-model' ||
+      t === 'dot1x system-auth-control' ||
+      t === 'fhrp version vrrp v3'
+    ) {
+      // On for the whole switch: each port still has to ask for it.
+      this.ctx.understood(node);
     } else if ((m = /^voice vlan id (\d+)$/.exec(t))) {
       this.voiceVlanGlobal = Number(m[1]);
       this.ctx.understood(node);
@@ -676,6 +685,11 @@ export class CiscoReader {
         };
         ok();
       } else if (t === 'negotiation auto') {
+        ok();
+      } else if ((m = /^standby\s+(?:(\d+)\s+)?(.+)$/.exec(t))) {
+        if (this.readStandby(iface, Number(m[1] ?? 0), m[2]!, child)) ok();
+      } else if ((m = /^vrrp\s+(\d+)\s+address-family ipv4$/.exec(t))) {
+        this.readGatewayGroup(iface, 'vrrp', Number(m[1]), child);
         ok();
       } else if ((m = /^name\s+(.+)$/.exec(t)) && iface.kind === 'svi') {
         const id = Number(/\d+$/.exec(name)?.[0]);
@@ -1316,7 +1330,7 @@ export class CiscoReader {
     for (const child of node.children) {
       const t = child.text;
       let m: RegExpExecArray | null;
-      if (t === 'exit') {
+      if (t === 'exit' || t === 'exit-vrrp') {
         this.ctx.ignored(child.line);
         continue;
       }
@@ -1345,6 +1359,48 @@ export class CiscoReader {
     if (own.length === 0) return;
     (iface.virtualIps ??= []).push(...own);
     this.features.add('fhrp');
+  }
+
+  /** "standby 10 ip 192.0.2.1", "standby 10 priority 110": a group of HSRP, one line at a time. */
+  private readStandby(iface: Interface, group: number, rest: string, node: SyntaxNode): boolean {
+    let m: RegExpExecArray | null;
+    const own = () =>
+      (iface.virtualIps ?? []).filter((v) => v.protocol === 'hsrp' && v.group === group);
+    const settings = this.standby.get(`${iface.name}|${group}`) ?? {};
+    if ((m = /^ip\s+(\d+\.\d+\.\d+\.\d+)(\s+secondary)?$/.exec(rest))) {
+      (iface.virtualIps ??= []).push({
+        protocol: 'hsrp',
+        group,
+        ip: m[1]!,
+        ...(m[2] ? { secondary: true } : {}),
+        src: lineSrc(node.line),
+      });
+      this.features.add('fhrp');
+    } else if ((m = /^priority\s+(\d+)/.exec(rest))) settings.priority = Number(m[1]);
+    else if (/^preempt\b/.test(rest)) settings.preempt = true;
+    else return /^(version|timers|authentication|track|name|delay|mac-address)\b/.test(rest);
+    this.standby.set(`${iface.name}|${group}`, settings);
+    // The lines come in any order.
+    for (const v of own()) {
+      Object.assign(v, settings);
+      if (!v.src.some(([line]) => line === node.line)) v.src = [...v.src, [node.line, node.line]];
+    }
+    return true;
+  }
+
+  private readonly standby = new Map<string, { priority?: number; preempt?: boolean }>();
+
+  /** "vrf definition Mgmt-vrf" with its address families. */
+  private readVrfDefinition(node: SyntaxNode) {
+    this.ctx.understood(node);
+    for (const child of node.children)
+      if (
+        /^(address-family ipv[46]|exit-address-family|description\s.*|rd\s+\S+)$/.test(child.text)
+      ) {
+        this.ctx.understood(child);
+        for (const c of child.children)
+          if (c.text === 'exit-address-family') this.ctx.understood(c);
+      }
   }
 
   /** A loopback has nobody to talk to: it is announced, and never a neighbour. */

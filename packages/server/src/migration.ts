@@ -5,7 +5,11 @@
 // long, too many or not a value of the right kind, is refused. The original files of the client
 // are never touched.
 //
-// The same shape is described for the app by MigrationPlan in packages/core/src/convert/types.ts.
+// The conversions of the switches (#96) are next to them: the models of the new switch, the other
+// switches that go on it and where every port goes.
+//
+// The same shapes are described for the app by MigrationPlan in packages/core/src/convert/types.ts
+// and by SwitchPlan in packages/core/src/convert-switch/types.ts.
 
 import { checker } from './validate.js';
 
@@ -14,6 +18,12 @@ export const MIGRATION_FORMAT = 'ncv-migration';
 export const MAX_MIGRATION_BYTES = 2 * 1024 * 1024;
 /** The FortiOS versions the conversion writes. */
 export const FORTIOS_VERSIONS = ['7.0', '7.2', '7.4', '7.6', '8.0'] as const;
+
+/** The systems the switches are converted to, and the releases of each. */
+export const SWITCH_VERSIONS = {
+  'ios-xe': ['17.9', '17.12', '17.15'],
+  'aos-cx': ['10.10', '10.13', '10.16'],
+} as const satisfies Record<string, readonly string[]>;
 
 export interface MigrationInterface {
   port?: string;
@@ -35,14 +45,38 @@ export interface Migration {
   options?: { centralNat?: boolean };
 }
 
+export interface SwitchPort {
+  port?: string;
+  skip?: true;
+}
+
+export interface SwitchMigration {
+  target: {
+    os: keyof typeof SWITCH_VERSIONS;
+    version?: string;
+    members: { model: string; module?: string }[];
+    hostname?: string;
+  };
+  with?: string[];
+  ports: Record<string, Record<string, SwitchPort>>;
+}
+
 export interface MigrationFile {
   format: typeof MIGRATION_FORMAT;
   version: 1;
   updatedAt?: string;
   migrations?: Record<string, Migration>;
+  switches?: Record<string, SwitchMigration>;
 }
 
-const LIMITS = { devices: 2000, interfaces: 4000, ports: 512, skipped: 20000 };
+const LIMITS = {
+  devices: 2000,
+  interfaces: 4000,
+  ports: 512,
+  skipped: 20000,
+  members: 16,
+  others: 16,
+};
 
 const { fail, object, text, optional, record, list } = checker('invalid-migration');
 
@@ -111,13 +145,62 @@ function migration(value: unknown): Migration {
   return out;
 }
 
+function switchPort(value: unknown): SwitchPort {
+  const p = object(value, ['port', 'skip']);
+  if (p.skip !== undefined) {
+    if (p.skip !== true || p.port !== undefined) fail();
+    return { skip: true };
+  }
+  return { port: port(p.port) };
+}
+
+function switchMigration(value: unknown): SwitchMigration {
+  const m = object(value, ['target', 'with', 'ports']);
+  const t = object(m.target, ['os', 'version', 'members', 'hostname']);
+  const os = t.os;
+  if (os !== 'ios-xe' && os !== 'aos-cx') return fail();
+  const target: SwitchMigration['target'] = {
+    os,
+    members: list(t.members, LIMITS.members, (v) => {
+      const own = object(v, ['model', 'module']);
+      const module = optional(own.module, (x) => text(x, 40));
+      return { model: text(own.model, 40), ...(module ? { module } : {}) };
+    }),
+  };
+  const version = optional(t.version, (v) => text(v, 10));
+  if (version) {
+    if (!(SWITCH_VERSIONS[os] as readonly string[]).includes(version)) fail();
+    target.version = version;
+  }
+  const hostname = optional(t.hostname, (v) => text(v, 35));
+  if (hostname) target.hostname = hostname;
+  const others = optional(m.with, (v) => list(v, LIMITS.others, (k) => text(k, 300)));
+  if (others && new Set(others).size !== others.length) fail();
+  return {
+    target,
+    ...(others?.length ? { with: others } : {}),
+    ports:
+      m.ports === undefined
+        ? {}
+        : record(
+            m.ports,
+            LIMITS.others + 1,
+            (k) => text(k, 300),
+            (v) => record(v, LIMITS.interfaces, (k) => text(k, 200), switchPort),
+          ),
+  };
+}
+
 /** The choices of the conversions as the app sends them, checked and cleaned. */
 export function cleanMigration(value: unknown): MigrationFile {
-  const f = object(value, ['format', 'version', 'updatedAt', 'migrations']);
+  const f = object(value, ['format', 'version', 'updatedAt', 'migrations', 'switches']);
   if (f.format !== MIGRATION_FORMAT || f.version !== 1) fail();
   const out: MigrationFile = { format: MIGRATION_FORMAT, version: 1 };
   if (f.migrations !== undefined) {
     out.migrations = record(f.migrations, LIMITS.devices, (k) => text(k, 300), migration);
+  }
+  if (f.switches !== undefined) {
+    out.switches = record(f.switches, LIMITS.devices, (k) => text(k, 300), switchMigration);
   }
   return out;
 }

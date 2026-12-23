@@ -12,5 +12,30 @@
       },
       "skip": { "policies": [], "objects": [] }
     }
+  },
+  "switches": {
+    "sw-br7-acc": {
+      "target": {
+        "os": "aos-cx",
+        "version": "10.13",
+        "members": [{ "model": "JL661A" }, { "model": "JL661A" }],
+        "hostname": "SW-BR7-CORE"
+      },
+      "with": ["sw-br7-dmz"],
+      "ports": { "sw-br7-acc": { "GigabitEthernet1/0/44": { "port": "2/1/47" } } }
+    },
+    "sw-dc-nx1": {
+      "target": {
+        "os": "ios-xe",
+        "version": "17.12",
+        "members": [
+          { "model": "C9300X-48HX", "module": "C9300X-NM-2C" },
+          { "model": "C9300X-48HX", "module": "C9300X-NM-2C" }
+        ],
+        "hostname": "SW-DC-CORE"
+      },
+      "with": ["sw-dc-nx2"],
+      "ports": {}
+    }
   }
 }

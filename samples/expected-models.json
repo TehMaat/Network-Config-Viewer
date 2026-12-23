@@ -804,9 +804,9 @@
     "references": 6,
     "coverage": {
       "total": 914,
-      "understood": 705,
+      "understood": 706,
       "ignored": 160,
-      "unknown": 49
+      "unknown": 48
     }
   },
   "cisco-ios/sw-hq-acc1-c3850-iosxe-16.12-stack.txt": {
@@ -900,9 +900,9 @@
     "references": 187,
     "coverage": {
       "total": 991,
-      "understood": 751,
+      "understood": 757,
       "ignored": 178,
-      "unknown": 62
+      "unknown": 56
     }
   },
   "cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt": {
@@ -988,9 +988,9 @@
     "references": 54,
     "coverage": {
       "total": 478,
-      "understood": 322,
+      "understood": 329,
       "ignored": 81,
-      "unknown": 75
+      "unknown": 68
     }
   },
   "cisco-ios/sw-hq-core-c9300-iosxe-17.12-stack.txt": {
@@ -1131,9 +1131,9 @@
     "references": 167,
     "coverage": {
       "total": 1314,
-      "understood": 982,
+      "understood": 988,
       "ignored": 267,
-      "unknown": 65
+      "unknown": 59
     }
   },
   "cisco-nxos/sw-dc-nx1-n93180-nxos-10.3.txt": {
@@ -4133,9 +4133,9 @@
     "references": 167,
     "coverage": {
       "total": 1312,
-      "understood": 981,
+      "understood": 987,
       "ignored": 266,
-      "unknown": 65
+      "unknown": 59
     }
   }
 }

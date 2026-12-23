@@ -79,6 +79,15 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - la **verifica** rilegge la config generata come un backup FortiOS (ogni riga capita, nessun nome mancante) e prova gli stessi flussi, presi da ogni regola, sul firewall di origine e sul FortiGate: decisione, NAT di destinazione e di origine uguali, o diversi per un motivo già nella lista; i flussi delle VPN si seguono dentro i tunnel;
   - la config si copia, si scarica o si salva nel cliente come **versione proposta** dell'apparato, che non diventa mai attuale da sola; le scelte si salvano nel cliente (`migration.json`, anche nell'esportazione); il report va in Excel e in una pagina HTML;
   - per **FortiManager** la stessa config esce in due script CLI: uno per «Policy Package o ADOM Database» (oggetti, servizi, VIP, pool, policy, central NAT) e uno per «Device Database» (interfacce, zone, SD-WAN, VPN, rotte, routing, local-in).
+- **Converte uno switch verso un Catalyst 9200/9300 (IOS-XE) o un Aruba CX (AOS-CX)**, nella scheda Migrazione di ogni switch, di qualsiasi marca, compresi i FortiSwitch e gli switch UniFi gestiti dal loro gateway:
+  - si scelgono il sistema, la versione (IOS-XE dalla 17.9 alla 17.15, AOS-CX dalla 10.10 alla 10.16), il nome e i **membri dello stack**, ognuno con il suo modello della NetBox devicetype-library e, per un Catalyst, il modulo di rete;
+  - **più switch vanno sullo stesso nuovo**: si aggiungono dal cliente, e le loro porte vanno dopo quelle del primo. I cavi tra loro, noti dalla mappa, non si portano, perché non servono più. VLAN, ACL e rotte uguali si uniscono; un secondo indirizzo sulla stessa VLAN si segnala e non si porta;
+  - l'app **propone dove va ogni porta**: lo stesso numero, gli uplink sugli uplink, quelle non usate per ultime. Una porta si sposta **trascinandola sui frontali**, cliccando prima lei e poi il suo nuovo posto, o dalla tabella; se il nuovo posto è occupato, le due porte si scambiano. Una porta si può anche non portare;
+  - si traducono VLAN, porte access e trunk, VLAN voce, VLAN nativa, LAG, PoE, porte di accesso STP e BPDU guard, 802.1X e autenticazione MAC, port security, velocità, MTU, interfacce VLAN, relay DHCP, HSRP, VRRP e active gateway, loopback, porta di gestione, VRF, rotte statiche, OSPF, ACL e gruppi di indirizzi;
+  - una **coppia vPC o VSX** può diventare una coppia VSX, uno switch alla volta su un Aruba CX che la supporta, con il ruolo e gli indirizzi presi dall'altra metà; oppure i due vanno **su uno stack solo**, dove gli aggregati tornano interi e il gateway virtuale diventa l'indirizzo dello stack;
+  - ogni elemento è **tradotto**, **da rivedere**, **non supportato** o **non portato**, sempre con il motivo. Utenti, password, chiavi RADIUS, SNMP, NTP, QoS, spanning tree globale, BGP e route-map non si scrivono: sono nella lista, da rifare a mano;
+  - la **verifica** rilegge la config generata come un backup e confronta ogni porta con quella di origine, campo per campo; ciò che cambia per un motivo già nella lista è segnato come spiegato;
+  - la config si copia, si scarica o si salva nel cliente come **versione proposta**, le scelte restano nel cliente e il report va in Excel e in una pagina HTML, come per i firewall. La config è stata controllata solo rileggendola con l'app, non su switch veri: provala su quello nuovo prima del cambio.
 - **Legge i template CLI di FortiManager**: un template esportato si riconosce dalle variabili `$(nome)`, si legge come una config FortiOS parziale e le righe con le variabili sono segnate nel riepilogo.
 - **Confronta due versioni** dello stesso apparato, nella scheda Confronto: nel significato, con gli elementi aggiunti, tolti e cambiati campo per campo (policy anche spostate nell'ordine, oggetti, porte, VLAN, rotte, tunnel, ACL voce per voce…), le righe delle due versioni ed export Excel; e nel testo, con le due config affiancate e i pulsanti per passare da una differenza all'altra. Le regole di Check Point si abbinano per UID, anche quando cambiano numero; quelle di Sophos e di Junos per nome, quelle di pfSense e OPNsense per il loro identificativo (tracker o uuid), quelle di EdgeOS per ruleset e numero, anche tra `config.boot` e `show configuration commands`.
 - **Legge gli output dei comandi show** di Cisco IOS e IOS-XE, Cisco Nexus, Aruba CX, ArubaOS-Switch, HPE Comware, Aruba Instant, TP-Link JetStream, Ubiquiti EdgeSwitch, Cisco Small Business, Cisco ASA, Juniper SRX, pfSense, OPNsense, Ubiquiti EdgeRouter, gateway UniFi, FortiGate e FortiSwitch, da file singoli o da log di sessione, e li abbina da solo al loro apparato: per hostname, numero di serie o nome del file, con la correzione a mano. Le viste mostrano lo stato reale accanto alla config, e ogni dato porta alla sua riga dello show:
@@ -262,6 +271,13 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/migration-dark.png">
     <img src="../img/screenshot/it/migration-light.png" width="720" alt="La conversione dell'ASA della filiale 4 verso un FortiGate 100F: gli elementi con il loro stato e il perché, e il suggerimento di non portare quelli che la pulizia dice inutili">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/switch-migration-dark.png">
+    <img src="../img/screenshot/it/switch-migration-light.png" width="720" alt="Due switch della filiale 7 su uno stack di due Aruba 6300M: i frontali degli switch di origine e del nuovo, con il colore della VLAN di ogni porta, e la tabella di dove va ogni porta">
   </picture>
 </p>
 

@@ -46,6 +46,8 @@ interface PortFacts {
   mode?: SwitchportMode;
   access?: number;
   native?: number;
+  /** "vlan trunk native 1 tag": the native VLAN has its tag as the others. */
+  nativeTagged?: boolean;
   allowed?: VlanSet;
   /** "interface lag": active, passive, or on when LACP is not written. */
   lacp?: string;
@@ -99,7 +101,8 @@ class AoscxReader extends CiscoReader {
       // On for the whole switch: each port still has to ask for it.
       this.ctx.understood(node);
       for (const child of node.children) if (child.text === 'enable') this.ctx.understood(child);
-    } else if ((m = /^(no )?lldp$/.exec(t))) {
+    } else if (/^port-access port-security (?:enable|disable)$/.test(t)) this.ctx.understood(node);
+    else if ((m = /^(no )?lldp$/.exec(t))) {
       this.lldpRun = { on: !m[1], line: node.line };
       this.ctx.understood(node);
     } else if ((m = /^snmp-server system-location\s+(.+)$/.exec(t))) {
@@ -251,10 +254,11 @@ class AoscxReader extends CiscoReader {
       facts.mode = 'access';
       facts.access = Number(m[1]);
       vlanRef(m[1]!);
-    } else if ((m = /^vlan trunk native\s+(\d+)(?:\s+tag)?$/.exec(t))) {
+    } else if ((m = /^vlan trunk native\s+(\d+)(\s+tag)?$/.exec(t))) {
       facts.layer = 2;
       facts.mode = 'trunk';
       facts.native = Number(m[1]);
+      facts.nativeTagged = !!m[2];
       vlanRef(m[1]!);
     } else if ((m = /^(no )?vlan trunk allowed\s+(\S+)$/.exec(t))) {
       facts.layer = 2;
@@ -356,7 +360,8 @@ class AoscxReader extends CiscoReader {
       } else return /^violation\b/.test(text);
       return true;
     };
-    for (const child of node.children) if (option(child.text)) this.ctx.understood(child);
+    for (const child of node.children)
+      if (child.text === 'exit' || option(child.text)) this.ctx.understood(child);
     return rest === undefined || option(rest);
   }
 
@@ -402,6 +407,8 @@ class AoscxReader extends CiscoReader {
           ...(f.native !== undefined ? { native: f.native } : {}),
         } as const;
         i.switchport = this.switchport(i, sp, f.allowed, undefined, undefined, undefined);
+        // "vlan trunk native 1 tag": every VLAN has its tag, the native one too.
+        if (f.nativeTagged) delete i.switchport.nativeVlan;
       }
       if (layer === undefined) mark(i, 'switchport.mode');
     }

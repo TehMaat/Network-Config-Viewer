@@ -37,10 +37,11 @@ import {
   sourceRange,
   type DeviceViewApi,
 } from '../views/source';
+import { SwitchMigrationView, type SwitchMigrationProps } from '../views/SwitchMigrationView';
 import { VlansView } from '../views/VlansView';
 
-type Tab = 'summary' | 'ports' | 'vlans';
-const TABS: Tab[] = ['summary', 'ports', 'vlans'];
+type Tab = 'summary' | 'ports' | 'vlans' | 'migration';
+const TABS: Tab[] = ['summary', 'ports', 'vlans', 'migration'];
 
 export interface ManagedSwitchViewProps {
   /** The configuration of the FortiGate that manages the switch. */
@@ -61,6 +62,8 @@ export interface ManagedSwitchViewProps {
   initialPort?: string | null;
   /** The file of the own configuration of the switch, when it was loaded (#41). */
   ownFile?: string;
+  /** The conversion of the switch (#96). */
+  migration?(key: string): SwitchMigrationProps;
 }
 
 export function ManagedSwitchView({
@@ -77,6 +80,7 @@ export function ManagedSwitchView({
   fileName,
   initialPort = null,
   ownFile,
+  migration,
 }: ManagedSwitchViewProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('ports');
@@ -126,6 +130,8 @@ export function ManagedSwitchView({
         return <PortsView model={model} initialPort={port} />;
       case 'vlans':
         return <VlansView model={model} />;
+      case 'migration':
+        return migration ? <SwitchMigrationView model={model} migration={migration(key)} /> : null;
       default:
         return (
           <Stack gap="md" p="md" data-testid="managed-summary">

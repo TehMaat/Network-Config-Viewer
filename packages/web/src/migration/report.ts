@@ -185,17 +185,23 @@ const probeColumns = (t: TFunction) => [
   t('migration.verify.differs'),
 ];
 
-const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** Text for a page of HTML. */
+export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function table(columns: string[], rows: string[][], classOf?: (row: number) => string): string {
+/** A table of HTML, with the class of each row. */
+export function htmlTable(
+  columns: string[],
+  rows: string[][],
+  classOf?: (row: number) => string,
+): string {
   const head =
     columns.length && columns.some(Boolean)
-      ? `<thead><tr>${columns.map((c) => `<th>${escape(c)}</th>`).join('')}</tr></thead>`
+      ? `<thead><tr>${columns.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead>`
       : '';
   const body = rows
     .map(
       (r, n) =>
-        `<tr${classOf ? ` class="${classOf(n)}"` : ''}>${r.map((c) => `<td>${escape(c)}</td>`).join('')}</tr>`,
+        `<tr${classOf ? ` class="${classOf(n)}"` : ''}>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`,
     )
     .join('\n');
   return `<table>${head}<tbody>\n${body}\n</tbody></table>`;
@@ -206,19 +212,19 @@ export function reportHtml(
   result: ConversionResult,
   report: VerificationReport | null,
   t: TFunction,
-  meta: { date: string; version: string; language: string },
+  meta: ReportMeta,
 ): string {
   const title = t('migration.report.title', {
     source: result.source.hostname,
     target: result.target.hostname,
   });
   const sections = [
-    `<h2>${escape(t('migration.report.summary'))}</h2>`,
-    table([], summaryRows(result, report, t)),
-    `<h2>${escape(t('migration.report.interfaces'))}</h2>`,
-    table(reportSheets(result, null, t)[1]!.columns, interfaceRows(result, t)),
-    `<h2>${escape(t('migration.report.items'))}</h2>`,
-    table(
+    `<h2>${escapeHtml(t('migration.report.summary'))}</h2>`,
+    htmlTable([], summaryRows(result, report, t)),
+    `<h2>${escapeHtml(t('migration.report.interfaces'))}</h2>`,
+    htmlTable(reportSheets(result, null, t)[1]!.columns, interfaceRows(result, t)),
+    `<h2>${escapeHtml(t('migration.report.items'))}</h2>`,
+    htmlTable(
       reportSheets(result, null, t)[2]!.columns,
       itemRows(result, t),
       (n) => result.items[n]!.status,
@@ -226,16 +232,32 @@ export function reportHtml(
   ];
   if (report) {
     sections.push(
-      `<h2>${escape(t('migration.report.verification'))}</h2>`,
-      table(probeColumns(t), probeRows(report, t), (n) => outcomeOf(report.probes[n]!)),
+      `<h2>${escapeHtml(t('migration.report.verification'))}</h2>`,
+      htmlTable(probeColumns(t), probeRows(report, t), (n) => outcomeOf(report.probes[n]!)),
     );
   }
+  return htmlPage(title, sections, meta, t);
+}
+
+export interface ReportMeta {
+  date: string;
+  version: string;
+  language: string;
+}
+
+/** The page around the sections of a report: no script, no file of other sites. */
+export function htmlPage(
+  title: string,
+  sections: string[],
+  meta: ReportMeta,
+  t: TFunction,
+): string {
   return `<!DOCTYPE html>
-<html lang="${escape(meta.language)}">
+<html lang="${escapeHtml(meta.language)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)}</title>
+<title>${escapeHtml(title)}</title>
 <style>
 body { font: 14px/1.4 system-ui, sans-serif; margin: 2em; color: #222; }
 h1 { font-size: 1.5em; } h2 { font-size: 1.15em; margin-top: 2em; }
@@ -248,8 +270,8 @@ tr.skipped td { color: #777; }
 </style>
 </head>
 <body>
-<h1>${escape(title)}</h1>
-<p>${escape(t('migration.report.generated', { date: meta.date, version: meta.version }))}</p>
+<h1>${escapeHtml(title)}</h1>
+<p>${escapeHtml(t('migration.report.generated', { date: meta.date, version: meta.version }))}</p>
 ${sections.join('\n')}
 </body>
 </html>
