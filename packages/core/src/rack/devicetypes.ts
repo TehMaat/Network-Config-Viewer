@@ -141,6 +141,11 @@ export function deviceTypeKeys(model: string): string[] {
   // Aruba CX (#79), ArubaOS-Switch (#81) and Comware: the last letter is the revision, "JL727B" is drawn as the JL727A.
   const aruba = /^(J[A-Z]\d{3}|J\d{4}|[RS]\w{4})[A-Z]$/.exec(m);
   if (aruba) return [m, ...['A', 'B', 'C'].map((r) => aruba[1]! + r).filter((k) => k !== m)];
+  // TP-Link (#89): "SG3428X" and "TL-SG3428X" are the same switch.
+  const tplink = /^(?:TL-)?(S[GXL]\d{4}.*)$/.exec(m);
+  // The library has it by the older of its two names.
+  if (tplink?.[1] === 'SL2428P') return ['T1500-28PCT'];
+  if (tplink) return [m, `TL-${tplink[1]}`, tplink[1]!].filter((k, n, all) => all.indexOf(k) === n);
   const keys: string[] = [];
   for (const b of bases) {
     keys.push(b);
@@ -279,7 +284,8 @@ export function typedPorts(
               free.has(i) &&
               i.position?.slot === at.slot &&
               i.position.port === at.port &&
-              speedClass(i.name) === speedClass(p.name),
+              // The library has some SFP of the JetStreams with another speed (#89).
+              (model.os === 'jetstream' || speedClass(i.name) === speedClass(p.name)),
           ),
         );
       }

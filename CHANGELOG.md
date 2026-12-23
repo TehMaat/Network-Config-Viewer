@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-23
+
+### New
+
+- **TP-Link JetStream** (#89): the configurations of the JetStream and Omada managed switches (T1500 to T3700, TL-SG, TL-SL and TL-SX) are read: ports with tagged and untagged VLANs, voice VLAN, LAGs, 802.1X, port security, PoE, access lists with the ports and the VLANs they are bound to, static routes, OSPF and VRRP. They have the same views, map, racks, checks and Excel export as the other switches.
+- **Shows of a JetStream switch** (#89): `show system-info`, `show interface status`, `show vlan`, `show mac address-table`, `show arp`, `show lldp neighbor-information interface`, `show etherchannel summary`, `show ip route` and `show power inline information interface`.
+- **TP-Link fronts** (#89): 31 models in the device library, with the ports in their place.
+
 ## [0.31.1] - 2026-12-23
 
 ### Fixed

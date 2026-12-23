@@ -149,7 +149,7 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
   const modular = model.os === 'nx-os' || model.stack.some((s) => s.kind);
   const stackable =
     (model.vendor === 'cisco' && model.os !== 'nx-os') ||
-    (['cisco', 'hpe'].includes(model.vendor) && model.stack.length > 1);
+    (['cisco', 'hpe', 'tplink'].includes(model.vendor) && model.stack.length > 1);
   const facts: [string, string, ReactNode][] = [
     ['management', t('summary.management'), management],
     ...(stackable

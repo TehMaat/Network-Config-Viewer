@@ -36,6 +36,7 @@ export function sampleFilesByName() {
     'aruba-switch',
     'hpe-comware',
     'aruba-instant',
+    'tplink',
     'checkpoint',
     'sophos',
     'juniper',

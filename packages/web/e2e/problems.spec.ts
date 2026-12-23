@@ -31,11 +31,11 @@ const deviceMark = (page: Page, hostname: string) =>
 
 test('marks the problems on the map and lists them under it', async ({ page }) => {
   await openClient(page);
-  await expect(page.getByTestId('nav-map-problems')).toHaveAttribute('data-count', '26');
+  await expect(page.getByTestId('nav-map-problems')).toHaveAttribute('data-count', '27');
   await page.getByTestId('nav-map').click();
   await expect(page.getByTestId('map-canvas')).toBeVisible();
   await expect(page.getByTestId('map-problems-summary')).toHaveText(
-    '5 errori, 20 avvisi, 1 informazione',
+    '5 errori, 21 avvisi, 1 informazione',
   );
   // On the devices: the most serious problem gives the colour.
   await expect(deviceMark(page, 'FGT-BR2')).toHaveAttribute('data-severity', 'error');
@@ -44,7 +44,7 @@ test('marks the problems on the map and lists them under it', async ({ page }) =
   await expect(deviceMark(page, 'SW-HQ-ACC1')).toHaveCount(0);
   await expect(page.getByTestId('map-edge-problems')).not.toHaveCount(0);
   // In the list: the most serious first.
-  await expect(page.getByTestId('table-problems')).toHaveAttribute('data-rows', '26');
+  await expect(page.getByTestId('table-problems')).toHaveAttribute('data-rows', '27');
   await expect(page.getByTestId('row-problems').first()).toContainText('Errore');
   await scrollProblems(page, 'end');
   await expect(page.getByTestId('row-problems').last()).toContainText('Informazione');
@@ -112,7 +112,7 @@ test('says what is to be checked, and exports the problems to Excel', async ({ p
     'Perché',
     'Come sistemare',
   ]);
-  expect(rows).toHaveLength(27);
+  expect(rows).toHaveLength(28);
   const lag = rows.find((r) => r[1]!.includes('protocollo del LAG'))!;
   expect(lag[0]).toBe('Errore');
   expect(lag[2]).toBe('SW-HQ-ACC3, SW-HQ-CORE');
@@ -239,7 +239,7 @@ test('explains the problems in English too', async ({ page }) => {
   await page.getByTestId('language-switch').getByText('EN').click();
   await page.getByTestId('nav-map').click();
   await expect(page.getByTestId('map-problems-summary')).toHaveText(
-    '5 errors, 20 warnings, 1 note',
+    '5 errors, 21 warnings, 1 note',
   );
   await page.getByTestId('filter-problems').fill('native VLAN');
   await problemRow(page, 'trunk-native').click();

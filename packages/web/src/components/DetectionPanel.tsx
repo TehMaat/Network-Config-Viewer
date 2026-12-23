@@ -38,6 +38,7 @@ const OS_IDS: OsId[] = [
   'arubaos-switch',
   'comware',
   'aruba-instant',
+  'jetstream',
 ];
 const KINDS: FileKind[] = ['config', 'show', 'policy', 'unknown'];
 

@@ -191,3 +191,20 @@ export function comwareInterfaceKind(name: string): InterfaceKind {
   if (/\.\d+$/.test(name)) return 'subinterface';
   return 'physical';
 }
+
+const JETSTREAM_NAMES: [RegExp, string][] = [
+  [/^(?:twenty-?five-gigabitethernet|twe)(?=\d)/i, 'TwentyFiveGigE'],
+  [/^ten-gigabitethernet(?=\d)/i, 'TenGigabitEthernet'],
+  [/^(?:two-gigabitethernet|two)(?=\d)/i, 'TwoGigabitEthernet'],
+  [/^lag(?=\d)/i, 'Port-channel'],
+];
+
+/**
+ * Interface names of a TP-Link JetStream (#89): "ten-gigabitEthernet 1/0/25" in the
+ * configuration, "Te1/0/25" in the shows. They become the names Cisco gives to the same ports.
+ */
+export function jetstreamInterfaceName(raw: string): string {
+  const compact = raw.trim().replace(/^([A-Za-z-]+)\s+(?=\d)/, '$1');
+  for (const [re, full] of JETSTREAM_NAMES) if (re.test(compact)) return compact.replace(re, full);
+  return normalizeInterfaceName(compact);
+}

@@ -6,6 +6,7 @@ import {
   type ShowCommand,
   type Vendor,
 } from './types';
+import { tplinkModel } from './tplink';
 import { detected, findLine, firstNonEmpty } from './util';
 
 export interface Prompt {
@@ -221,6 +222,8 @@ export function versionOfPrompts(
   const instant = info.os ? undefined : prompts.find((p) => INSTANT_COMMAND.test(p.command));
   if (instant)
     info.os = detected<OsId>('aruba-instant', 'instant.show-command', instant.index, lines);
+  const tplink = info.os ? undefined : prompts.find((p) => JETSTREAM_COMMAND.test(p.command));
+  if (tplink) info.os = detected<OsId>('jetstream', 'tplink.show-command', tplink.index, lines);
   const cx = info.os ? undefined : prompts.find((p) => AOS_CX_COMMAND.test(p.command));
   if (cx) info.os = detected<OsId>('aos-cx', 'aoscx.show-command', cx.index, lines);
   if (info.os) info.vendor = { value: vendorOf(info.os.value), evidence: info.os.evidence };
@@ -237,6 +240,10 @@ const ARUBAOS_COMMAND =
 const INSTANT_COMMAND =
   /^show\s+(aps|swarm|allowed-aps|ap-env|network-summary|wired-port-settings|port\s+status)\b/i;
 
+/** The commands only a TP-Link JetStream has (#89). */
+const JETSTREAM_COMMAND =
+  /^show\s+(system-info|lldp\s+neighbor-information|power\s+inline\s+(?:information|configuration))\b/i;
+
 function isVersionCommand(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
   if (prompt.vendor === 'fortinet') return /^get\s+sys(tem)?\s+stat(us)?\b/.test(cmd);
@@ -246,7 +253,9 @@ function isVersionCommand(prompt: Prompt): boolean {
   if (prompt.vendor === 'ubiquiti') return /^show\s+version\b/.test(cmd);
   if (prompt.vendor === 'hpe') return /^dis(p|pl|pla|play)?\s+ver(s|si|sio|sion)?\b/.test(cmd);
   // "show system" is the AOS-CX command with the model and the serial number (#64).
-  return /^(do\s+)?(show|sh|sho)\s+(ver(s|si|sio|sion)?\b|system(\s+information)?\s*$)/.test(cmd);
+  return /^(do\s+)?(show|sh|sho)\s+(ver(s|si|sio|sion)?\b|system(\s+information|-info)?\s*$)/.test(
+    cmd,
+  );
 }
 
 interface Signature {
@@ -379,6 +388,38 @@ const SIGNATURES: Signature[] = [
   },
   { re: /^Client List\s*$/, command: 'show clients', vendor: 'hpe' },
   { re: /^Kernel IP routing table/, command: 'show ip route', vendor: 'hpe' },
+  // TP-Link JetStream (#89).
+  {
+    re: /^\s*System Description\s+- \S/,
+    command: 'show system-info',
+    vendor: 'tplink',
+    version: true,
+  },
+  {
+    re: /^\s*Port\s+Status\s+Speed\s+Duplex\s+FlowCtrl/,
+    command: 'show interface status',
+    vendor: 'tplink',
+  },
+  {
+    re: /^\s*MAC(?: Address)?\s+VLAN\s+Port\s+Type\s+Aging/,
+    command: 'show mac address-table',
+    vendor: 'tplink',
+  },
+  {
+    re: /^\s*Interface\s+Address\s+Hardware Addr\s+Type/,
+    command: 'show arp',
+    vendor: 'tplink',
+  },
+  {
+    re: /^LLDP Neighbor Information:/,
+    command: 'show lldp neighbor-information',
+    vendor: 'tplink',
+  },
+  {
+    re: /^\s*Interface\s+Power\(w\)\s+Current\(mA\)/,
+    command: 'show power inline information',
+    vendor: 'tplink',
+  },
   // HPE Comware (#83).
   {
     re: /^(?:HPE|HP|H3C) Comware (?:Platform )?Software, Version/,
@@ -652,6 +693,27 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
     set('os', detected<OsId>('aruba-instant', iapRule, instant.index, lines));
     set('version', detected(release! + (own ?? ''), iapRule, instant.index, lines));
     set('model', detected(instantModel(model!), iapRule, instant.index, lines));
+    return info;
+  }
+
+  // TP-Link JetStream (#89): " Hardware Version     - T2600G-28TS 3.0",
+  // " Software Version     - 3.0.0 Build 20170820 Rel.65183(s)".
+  const jetstream = findLine(
+    lines,
+    /^\s*Software Version\s+- (\d+(?:\.\d+)+)(?:\s+Build\s+(\S+(?:\s+Rel\.\d+)?))?/,
+    from,
+    to,
+  );
+  if (jetstream) {
+    const tpRule = 'tplink.show-system';
+    set('os', detected<OsId>('jetstream', tpRule, jetstream.index, lines));
+    set('version', detected(jetstream.match[1]!, tpRule, jetstream.index, lines));
+    if (jetstream.match[2])
+      set('build', detected(jetstream.match[2], tpRule, jetstream.index, lines));
+    const model = findLine(lines, /^\s*Hardware Version\s+- (\S+)/, from, to);
+    if (model) set('model', detected(tplinkModel(model.match[1]!), tpRule, model.index, lines));
+    const host = findLine(lines, /^\s*System Name\s+- (\S.*?)\s*$/, from, to);
+    if (host) set('hostname', detected(host.match[1]!, tpRule, host.index, lines));
     return info;
   }
 

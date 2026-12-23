@@ -6,6 +6,7 @@ import { detectArubaInstant, detectArubaOsSwitch, detectAosCx, detectComware } f
 import { detectJunos } from './junos';
 import { detectPfsense } from './pfsense';
 import { detectSophos } from './sophos';
+import { detectJetstream } from './tplink';
 import { detectUdapi, detectUnifi } from './unifi';
 import {
   detectShowSignature,
@@ -20,6 +21,7 @@ import { syntaxFor, type Detection } from './types';
 import { detected, maskLines } from './util';
 
 export * from './date';
+export { tplinkModel } from './tplink';
 export * from './types';
 export { maskLines } from './util';
 
@@ -40,6 +42,7 @@ const CONFIG_DETECTORS = [
   detectArubaOsSwitch,
   detectComware,
   detectArubaInstant,
+  detectJetstream,
   detectNxos,
   detectIos,
   detectFortiosSyntax,

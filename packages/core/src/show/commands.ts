@@ -115,6 +115,18 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     ],
   },
   { id: 'show port status', words: [['show', 'port', 'status']] },
+  // TP-Link JetStream (#89), all the ports or one of them.
+  { id: 'show system-info', words: [['show', 'system-info']] },
+  {
+    id: 'show lldp neighbor-information',
+    words: [['show', 'lldp', 'neighbor-information']],
+    args: true,
+  },
+  {
+    id: 'show power inline information',
+    words: [['show', 'power', 'inline', 'information']],
+    args: true,
+  },
   // HPE Comware (#83): "dis int br".
   {
     id: 'display version',
@@ -325,6 +337,8 @@ export function commandId(typed: string): ShowCommandId | undefined {
     .toLowerCase()
     .replace(/^do\s+/, '')
     .replace(/\s*\|.*$/, '')
+    // JetStream (#89): one LAG, "show etherchannel 2 summary".
+    .replace(/^(sh\w*\s+ether\S*)\s+\d+\s+/, '$1 ')
     .split(/\s+/)
     .filter(Boolean);
   // "diag" is "diagnose" and "sys" is also typed "system".

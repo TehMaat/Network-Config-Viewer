@@ -1,0 +1,505 @@
+!T2600G-52TS
+#
+vlan 10
+ name "UFFICI"
+#
+vlan 20
+ name "OSPITI"
+#
+vlan 30
+ name "DMZ"
+#
+vlan 50
+ name "VOCE"
+#
+vlan 99
+ name "GESTIONE"
+#
+hostname "SW-BR7-ACC"
+location "Filiale 7 - armadio di rete - rack R1"
+contact-info "noc@example.org"
+#
+serial_port baud-rate 38400
+#
+system-time ntp UTC+01:00 10.10.100.123 10.10.100.124 12
+#
+user name admin privilege admin secret 5 $1$EXAMPLE$EXAMPLEONLYEXAMPLEONLY
+#
+voice vlan 50
+#
+dot1x system-auth-control
+dot1x auth-protocol eap
+radius-server host 10.40.100.61 auth-port 1812 acct-port 1813 timeout 5 retransmit 2 key 7 EXAMPLEONLY
+aaa authentication dot1x default radius
+#
+ip http secure-server
+no ip http server
+ip ssh server
+telnet disable
+#
+snmp-server
+snmp-server community "ESEMPIO-RO" read-only viewDefault
+#
+logging host index 1 10.40.100.60 6
+#
+access-list create 500 name "OSPITI"
+access-list ip 500 rule 10 permit logging disable protocol 17 d-port 67 d-port-mask ffff
+access-list ip 500 rule 20 deny logging enable sip 10.27.20.0 sip-mask 255.255.255.0 dip 10.0.0.0 dip-mask 255.0.0.0
+access-list ip 500 rule 30 permit logging disable sip 10.27.20.0 sip-mask 255.255.255.0
+#
+access-list create 100 name "STAMPANTI"
+access-list mac 100 rule 5 permit logging disable smac 00:00:5E:00:53:29 smac-mask FF:FF:FF:FF:FF:FF
+#
+access-list bind 500 interface vlan 20
+access-list bind 100 interface gigabitEthernet 1/0/12
+#
+spanning-tree
+spanning-tree mode rstp
+#
+lldp
+#
+interface vlan 10
+  description "Gestione dalla LAN"
+  ip address 10.27.10.2 255.255.255.0
+#
+interface vlan 99
+  description "Gestione"
+  ip address 10.27.99.3 255.255.255.0
+#
+ip route 0.0.0.0 0.0.0.0 10.27.10.1
+#
+mac address-table static 00:00:5e:00:53:81 vid 10 interface gigabitEthernet 1/0/20
+#
+interface gigabitEthernet 1/0/1
+  
+  description "Reception"
+  switchport general allowed vlan 50 tagged
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  voice vlan
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  spanning-tree bpduguard
+  dot1x
+  dot1x guest-vlan 20
+  dot1x mab
+  
+#
+interface gigabitEthernet 1/0/2
+  
+  description "Postazione con telefono"
+  switchport general allowed vlan 50 tagged
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  voice vlan
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  spanning-tree bpduguard
+  dot1x
+  dot1x guest-vlan 20
+  dot1x mab
+  
+#
+interface gigabitEthernet 1/0/3
+  
+  description "Postazione con telefono"
+  switchport general allowed vlan 50 tagged
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  voice vlan
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  spanning-tree bpduguard
+  dot1x
+  dot1x guest-vlan 20
+  dot1x mab
+  
+#
+interface gigabitEthernet 1/0/4
+  
+  description "Postazione con telefono"
+  switchport general allowed vlan 50 tagged
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  voice vlan
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  spanning-tree bpduguard
+  dot1x
+  dot1x guest-vlan 20
+  dot1x mab
+  
+#
+interface gigabitEthernet 1/0/5
+  
+  description "Postazione con telefono"
+  switchport general allowed vlan 50 tagged
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  voice vlan
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  spanning-tree bpduguard
+  dot1x
+  dot1x guest-vlan 20
+  dot1x mab
+  
+#
+interface gigabitEthernet 1/0/6
+  
+  description "Postazione con telefono"
+  switchport general allowed vlan 50 tagged
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  voice vlan
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  spanning-tree bpduguard
+  dot1x
+  dot1x guest-vlan 20
+  dot1x mab
+  
+#
+interface gigabitEthernet 1/0/7
+  
+  description "Postazione con telefono"
+  switchport general allowed vlan 50 tagged
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  voice vlan
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  spanning-tree bpduguard
+  dot1x
+  dot1x guest-vlan 20
+  dot1x mab
+  
+#
+interface gigabitEthernet 1/0/8
+  
+  description "Postazione con telefono"
+  switchport general allowed vlan 50 tagged
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  voice vlan
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  spanning-tree bpduguard
+  dot1x
+  dot1x guest-vlan 20
+  dot1x mab
+  
+#
+interface gigabitEthernet 1/0/9
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/10
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/11
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/12
+  
+  description "Stampante"
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  mac address-table max-mac-count max-number 1 exceed-max-learned enable mode permanent status drop
+  
+#
+interface gigabitEthernet 1/0/13
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/14
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/15
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/16
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/17
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/18
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/19
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/20
+  
+  description "PC contabilita"
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/21
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/22
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/23
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/24
+  
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  spanning-tree
+  spanning-tree common-config port-priority 128 portfast enable
+  
+#
+interface gigabitEthernet 1/0/25
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/26
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/27
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/28
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/29
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/30
+  
+  description "Sala riunioni"
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  
+#
+interface gigabitEthernet 1/0/31
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/32
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/33
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/34
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/35
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/36
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/37
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/38
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/39
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/40
+  
+  description "AP-BR7-01"
+  switchport general allowed vlan 20 untagged
+  switchport pvid 20
+  no switchport general allowed vlan 1
+  
+#
+interface gigabitEthernet 1/0/41
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/42
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/43
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/44
+  
+  description "Centralino"
+  switchport general allowed vlan 50 untagged
+  switchport pvid 50
+  no switchport general allowed vlan 1
+  
+#
+interface gigabitEthernet 1/0/45
+  
+  description "FW-BR7 fxp0"
+  switchport general allowed vlan 99 untagged
+  switchport pvid 99
+  no switchport general allowed vlan 1
+  
+#
+interface gigabitEthernet 1/0/46
+  
+  description "SW-BR7-DMZ Gi1/0/24"
+  switchport general allowed vlan 30,99 tagged
+  no switchport general allowed vlan 1
+  switchport acceptable frame tagged
+  
+#
+interface gigabitEthernet 1/0/47
+  
+  description "FW-BR7 ge-0/0/2"
+  switchport general allowed vlan 20 tagged
+  no switchport general allowed vlan 1
+  
+#
+interface gigabitEthernet 1/0/48
+  
+  description "FW-BR7 ge-0/0/1"
+  switchport general allowed vlan 10 untagged
+  switchport pvid 10
+  no switchport general allowed vlan 1
+  
+#
+interface gigabitEthernet 1/0/49
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/50
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/51
+  
+  shutdown
+  
+#
+interface gigabitEthernet 1/0/52
+  
+  shutdown
+  
+#
+end

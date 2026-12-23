@@ -51,6 +51,10 @@ export type ShowCommandId =
   | 'show aps'
   | 'show clients'
   | 'show port status'
+  // TP-Link JetStream (#89); the commands others have too are told by their header.
+  | 'show system-info'
+  | 'show lldp neighbor-information'
+  | 'show power inline information'
   // HPE Comware (#83).
   | 'display version'
   | 'display device manuinfo'

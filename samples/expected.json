@@ -775,5 +775,54 @@
       "show arp",
       "show ip route"
     ]
+  },
+  "tplink/sw-br7-acc-t2600g-52ts.txt": {
+    "kind": "config",
+    "vendor": "tplink",
+    "os": "jetstream",
+    "model": "T2600G-52TS",
+    "hostname": "SW-BR7-ACC"
+  },
+  "tplink/sw-br7-dmz-tl-sg3428xmp.txt": {
+    "kind": "config",
+    "vendor": "tplink",
+    "os": "jetstream",
+    "model": "TL-SG3428XMP",
+    "hostname": "SW-BR7-DMZ"
+  },
+  "show/sw-br7-acc_sessione.txt": {
+    "kind": "show",
+    "vendor": "tplink",
+    "os": "jetstream",
+    "version": "3.0.0",
+    "build": "20170820 Rel.65183",
+    "model": "T2600G-52TS",
+    "hostname": "SW-BR7-ACC",
+    "commands": [
+      "show system-info",
+      "show interface status",
+      "show vlan",
+      "show mac address-table",
+      "show arp",
+      "show lldp neighbor-information interface",
+      "show ip route"
+    ]
+  },
+  "show/sw-br7-dmz_sessione.txt": {
+    "kind": "show",
+    "vendor": "tplink",
+    "os": "jetstream",
+    "version": "2.0.12",
+    "build": "20230602 Rel.73473",
+    "model": "TL-SG3428XMP",
+    "hostname": "SW-BR7-DMZ",
+    "commands": [
+      "show system-info",
+      "show interface status",
+      "show etherchannel 1 summary",
+      "show mac address-table",
+      "show lldp neighbor-information interface",
+      "show power inline information interface"
+    ]
   }
 }

@@ -40,7 +40,7 @@ export function structureFor(text: string, family: SyntaxFamily, os?: OsId): Str
 
 export function structureOfLines(lines: string[], family: SyntaxFamily, os?: OsId): Structure {
   const tree = parseSyntax(lines, family, {
-    dialect: os === 'cisco-sb' || os === 'comware' ? os : 'cisco',
+    dialect: os === 'cisco-sb' || os === 'comware' || os === 'jetstream' ? os : 'cisco',
   });
   return { tree, folds: foldRanges(tree), outline: buildOutline(tree) };
 }

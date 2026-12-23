@@ -7,7 +7,8 @@ export type Vendor =
   | 'netgate'
   | 'deciso'
   | 'ubiquiti'
-  | 'hpe';
+  | 'hpe'
+  | 'tplink';
 
 export type OsId =
   | 'fortios'
@@ -32,7 +33,9 @@ export type OsId =
   | 'arubaos-switch'
   | 'comware'
   /** The virtual controller of a cluster of Aruba access points (#85). */
-  | 'aruba-instant';
+  | 'aruba-instant'
+  /** TP-Link JetStream and Omada managed switches (#89). */
+  | 'jetstream';
 
 /**
  * "policy": a part of the policy of a firewall kept apart from its configuration (Check Point
@@ -119,6 +122,11 @@ export type EvidenceRule =
   | 'instant.name'
   | 'instant.show-version'
   | 'instant.show-command'
+  | 'tplink.header'
+  | 'tplink.syntax'
+  | 'tplink.hostname'
+  | 'tplink.show-system'
+  | 'tplink.show-command'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'
@@ -180,6 +188,7 @@ export function vendorOf(os: OsId): Vendor {
   if (os === 'edgeos' || os === 'unifi' || os === 'unifi-switch') return 'ubiquiti';
   if (os === 'aos-cx' || os === 'arubaos-switch' || os === 'comware' || os === 'aruba-instant')
     return 'hpe';
+  if (os === 'jetstream') return 'tplink';
   return os === 'fortios' || os === 'fortiswitchos' ? 'fortinet' : 'cisco';
 }
 
@@ -193,7 +202,8 @@ export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFam
   if (os === 'unifi' || os === 'unifi-switch') return 'plain';
   if (os) return 'indent';
   if (vendor === 'fortinet') return 'fortios';
-  if (vendor === 'cisco' || vendor === 'checkpoint' || vendor === 'hpe') return 'indent';
+  if (vendor === 'cisco' || vendor === 'checkpoint') return 'indent';
+  if (vendor === 'hpe' || vendor === 'tplink') return 'indent';
   if (vendor === 'juniper' || vendor === 'ubiquiti') return 'set';
   return 'plain';
 }
