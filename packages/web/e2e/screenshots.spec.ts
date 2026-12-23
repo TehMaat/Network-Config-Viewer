@@ -25,7 +25,7 @@ async function exampleClient(page: Page, request: APIRequestContext) {
   }
   await openApp(page);
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(60);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(64);
 }
 
 // Every screenshot in Italian and in English (docs/img/screenshot/<lang>/), in the light theme
@@ -255,6 +255,15 @@ for (const [lang, locale, colorScheme] of [
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/vsx-${theme}.png`, style });
     });
 
+    test('ArubaOS-Switch stack', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await selectFile(page, 'sw-br4-acc-2930f-arubaos-16.11-vsf.txt');
+      await page.getByTestId('tab-ports').click();
+      await page.locator('[data-testid="port"][data-name="1/1"]').click();
+      await expect(page.getByTestId('port-live')).toBeVisible();
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/arubaos-${theme}.png`, style });
+    });
+
     test('linked config', async ({ page, request }) => {
       await exampleClient(page, request);
       await selectFile(page, 'sw-hq-core-c9300-iosxe-17.12-stack.txt');
@@ -272,7 +281,7 @@ for (const [lang, locale, colorScheme] of [
     test('map of the infrastructure', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(33);
+      await expect(page.getByTestId('map-device')).toHaveCount(35);
       // A problem of the list: the LAG between the core and an access switch, with the two
       // protocols that do not agree.
       await page.locator('[data-testid="row-problems"][data-id^="lag-mode|"]').click();
@@ -285,7 +294,7 @@ for (const [lang, locale, colorScheme] of [
     test('map changed by hand', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(33);
+      await expect(page.getByTestId('map-device')).toHaveCount(35);
       // The cable added by hand towards the switch of the old warehouse, no longer there.
       await page.locator('[data-testid="row-problems"]').filter({ hasText: 'SW-HQ-MAG' }).click();
       await expect(page.getByTestId('map-link-manual')).toBeVisible();
@@ -299,7 +308,7 @@ for (const [lang, locale, colorScheme] of [
     test('map with the sites closed', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(33);
+      await expect(page.getByTestId('map-device')).toHaveCount(35);
       // Every branch closed into one node, the head office open (#56).
       await page.getByTestId('btn-map-sites-filter').click();
       await page.getByTestId('btn-sites-close-all').click();
@@ -344,7 +353,7 @@ for (const [lang, locale, colorScheme] of [
     test('flow across the sites', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(33);
+      await expect(page.getByTestId('map-device')).toHaveCount(35);
       // Branch 1 to the mail server of the head office, on the two tunnels of the overlay.
       await page.getByTestId('path-open').click();
       await page.getByTestId('flow-source').fill('10.21.10.5');
@@ -364,10 +373,10 @@ for (const [lang, locale, colorScheme] of [
       await expect(page.getByTestId('migration-save-state')).toHaveAttribute('data-state', 'saved');
       await page.getByTestId('migration-section').locator('label').nth(2).click();
       await page.getByTestId('migration-propose').click();
-      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(61);
+      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(65);
       // The lookup across the sites through the proposal (#72).
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(33);
+      await expect(page.getByTestId('map-device')).toHaveCount(35);
       await page.getByTestId('path-open').click();
       await page.locator('[data-testid="path-version"][data-device="fw-br4"]').click();
       await page.getByRole('option').nth(1).click();

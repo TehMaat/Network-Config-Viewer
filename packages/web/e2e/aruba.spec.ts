@@ -130,3 +130,56 @@ test('ports of an Aruba CX with their real state, and the pair on the map', asyn
   await expect(page.getByTestId('map-device')).toHaveCount(3);
   await expect(page.getByTestId('site-header')).toHaveText(['Stabilimento']);
 });
+
+// ArubaOS-Switch is read (#81): the VLANs list the ports, and the app shows them on the ports.
+
+const STACK = 'sw-br4-acc-2930f-arubaos-16.11-vsf.txt';
+const STORE = 'sw-br4-mag-2540-arubaos-16.11.txt';
+
+async function openBranch(page: Page) {
+  await openApp(page);
+  await loadFiles(
+    page,
+    [
+      samplePath('cisco-asa/fw-br4-asa5508-9.16.txt'),
+      ...[STACK, STORE].map((f) => samplePath(`aruba-switch/${f}`)),
+      ...['acc', 'mag'].map((n) => samplePath(`show/sw-br4-${n}_sessione.txt`)),
+    ],
+    5,
+  );
+}
+
+test('ports of an ArubaOS-Switch stack, with the VLANs that name them', async ({ page }) => {
+  await openBranch(page);
+  await selectFile(page, STACK);
+  await expect(page.getByTestId('field-os')).toContainText('ArubaOS-Switch');
+  await expect(page.getByTestId('field-model')).toContainText('JL256A');
+  await page.getByTestId('tab-ports').click();
+  await expect(page.getByTestId('port-panel')).toHaveCount(2);
+  const detail = page.getByTestId('port-detail');
+  await page.locator('[data-testid="port"][data-name="1/1"]').click();
+  await expect(detail).toContainText('Ufficio 01');
+  await expect(detail).toContainText('critical-auth: RUOLO-EMERGENZA (VLAN 10)');
+  await expect(detail.getByTestId('port-live-status')).toContainText('up');
+  await expect(detail.getByTestId('port-live')).toContainText('TEL-BR4-01');
+  await expect(detail.getByTestId('port-live')).toContainText(/3[.,]6/);
+
+  await page.locator('[data-testid="port"][data-name="2/51"]').click();
+  await expect(detail).toContainText('Trk1');
+  await expect(detail).toContainText('10,40,50,99');
+});
+
+test('the two switches of the branch on the map, with the VLAN that is missing', async ({
+  page,
+}) => {
+  await openBranch(page);
+  await page.getByTestId('nav-map').click();
+  await expect(page.getByTestId('map-device')).toHaveCount(3);
+  await expect(page.getByTestId('site-header')).toHaveText(['Filiale 4']);
+  const problem = page.getByTestId('row-problems');
+  await expect(problem).toHaveCount(1);
+  await problem.click();
+  const item = page.getByTestId('map-link-problem-list').getByTestId('problem');
+  await expect(item).toHaveAttribute('data-code', 'trunk-allowed');
+  await expect(item).toContainText('SW-BR4-MAG');
+});

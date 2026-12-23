@@ -1311,7 +1311,7 @@ export class CiscoReader {
         this.ctx.ignored(child.line);
         continue;
       }
-      if ((m = /^(?:ip|address)\s+(\d+\.\d+\.\d+\.\d+)(\s+secondary)?/.exec(t)))
+      if ((m = /^(?:ip|address|virtual-ip-address)\s+(\d+\.\d+\.\d+\.\d+)(\s+secondary)?/.exec(t)))
         own.push({
           protocol,
           group,
@@ -1322,7 +1322,9 @@ export class CiscoReader {
       else if ((m = /^priority\s+(\d+)/.exec(t))) priority = Number(m[1]);
       else if (/^preempt\b/.test(t)) preempt = true;
       else if (
-        !/^(timers|authentication|track|name|description|(no )?shutdown|vrrpv2|version)\b/.test(t)
+        !/^(timers|authentication|track|name|description|(no )?shutdown|vrrpv2|version|enable|owner|backup|primary-ip-address|advertise-interval)\b/.test(
+          t,
+        )
       )
         continue;
       this.ctx.understood(child);

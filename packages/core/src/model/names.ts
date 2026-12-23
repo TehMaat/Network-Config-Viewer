@@ -122,3 +122,25 @@ export function aoscxInterfaceKind(name: string): InterfaceKind {
   if (/\.\d+$/.test(name)) return 'subinterface';
   return 'physical';
 }
+
+/**
+ * Interface names of ArubaOS-Switch (#81): "5", "A1", "2/5" on a stack, "Trk1"; the shows write
+ * "47-Trk1" for a member of a trunk. The interface of a VLAN is inside its block: "vlan10".
+ */
+export function arubaosInterfaceName(raw: string): string {
+  const name = raw.trim().replace(/\*$/, '');
+  const m = /^(vlan|loopback|lo)[ _-]?(\d+)$/i.exec(name);
+  if (m) return `${m[1]!.toLowerCase() === 'vlan' ? 'vlan' : 'loopback'}${m[2]}`;
+  const member = /^(\S+)-(?:trk|dyn)\d+$/i.exec(name);
+  if (member) return member[1]!.toUpperCase();
+  const trunk = /^(trk|dyn)(\d+)$/i.exec(name);
+  if (trunk) return `${trunk[1]!.toLowerCase() === 'trk' ? 'Trk' : 'Dyn'}${trunk[2]}`;
+  return name.toLowerCase() === 'oobm' ? 'oobm' : name.toUpperCase();
+}
+
+export function arubaosInterfaceKind(name: string): InterfaceKind {
+  if (/^vlan\d+$/.test(name)) return 'svi';
+  if (/^(?:Trk|Dyn)\d+$/.test(name)) return 'lag';
+  if (/^loopback\d+$/.test(name)) return 'loopback';
+  return name === 'oobm' ? 'management' : 'physical';
+}

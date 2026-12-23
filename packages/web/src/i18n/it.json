@@ -210,7 +210,10 @@
     "arubaos": {
       "header": "prima riga «; … Configuration Editor; Created on release #…»",
       "hostname": "riga hostname",
-      "stacking": "membri dello stack in stacking"
+      "stacking": "membri dello stack in stacking o vsf",
+      "show-version": "output di show version con la riga Image stamp",
+      "show-system": "output di show system (Software revision)",
+      "show-command": "comandi show che ha solo ArubaOS-Switch (show trunks, show lldp info…)"
     },
     "comware": {
       "version": "riga version … Release in cima alla config",

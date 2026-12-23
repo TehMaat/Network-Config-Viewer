@@ -105,8 +105,8 @@ export function deviceTypeKeys(model: string): string[] {
   // Firepower: "FPR-1010" or "FPR1010" is the FPR1010-NGFW-K9.
   const fpr = /^FPR-?(\d{4})$/.exec(m);
   if (fpr) bases.push(`FPR${fpr[1]}-NGFW-K9`);
-  // Aruba CX (#79): the last letter is the revision, "JL727B" is drawn as the JL727A.
-  const aruba = /^(J[LH]\d{3}|[RS]\w{4})[A-Z]$/.exec(m);
+  // Aruba CX (#79) and ArubaOS-Switch (#81): the last letter is the revision, "JL727B" is drawn as the JL727A.
+  const aruba = /^(J[LH]\d{3}|J\d{4}|[RS]\w{4})[A-Z]$/.exec(m);
   if (aruba) return [m, ...['A', 'B', 'C'].map((r) => aruba[1]! + r).filter((k) => k !== m)];
   const keys: string[] = [];
   for (const b of bases) {
@@ -180,8 +180,15 @@ function configPorts(model: DeviceModel, member: number): Interface[] {
   return physical;
 }
 
-/** "GigabitEthernet1/0/5" on member 2 is "GigabitEthernet2/0/5"; "1/1/5" is "2/1/5" (#79). */
-function onMember(name: string, member: number): string {
+/**
+ * "GigabitEthernet1/0/5" on member 2 is "GigabitEthernet2/0/5"; "1/1/5" is "2/1/5" (#79). On
+ * ArubaOS-Switch "5" stays so on a switch alone and is "2/5" on a member of a stack (#81).
+ */
+function onMember(name: string, member: number, model: DeviceModel): string {
+  if (model.os === 'arubaos-switch') {
+    const port = name.replace(/^\d+\//, '');
+    return model.stack.length > 1 ? `${member}/${port}` : port;
+  }
   return name.replace(
     /^([A-Za-z-]*)(\d+)(\/\d+\/\d+)$/,
     (_, p: string, _m: string, rest: string) => `${p}${member}${rest}`,
@@ -208,8 +215,10 @@ export function typedPorts(
     return i;
   };
   const ports = type.ports.map((p): TypedPort => {
-    const name = p.mgmt ? p.name : onMember(p.name, member);
+    const name = p.mgmt ? p.name : onMember(p.name, member, model);
     let iface = take(byName.get(name.toLowerCase()));
+    // The library calls it "Management" or "oobm", the configuration of ArubaOS-Switch "oobm".
+    if (!iface && p.mgmt && model.os === 'arubaos-switch') iface = take(byName.get('oobm'));
     if (!iface) {
       const at = parsePortNumbers(p.name) ?? plainNumber(p.name);
       if (at && !p.mgmt) {

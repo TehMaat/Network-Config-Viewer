@@ -2,7 +2,7 @@
 // members of aggregates and hardware switches, and who owns every IP address.
 
 import { ipToInt, isIpv4, networkOf, parsePrefix, prefixContains } from '../model/ip';
-import { aoscxInterfaceName, normalizeInterfaceName } from '../model/names';
+import { aoscxInterfaceName, arubaosInterfaceName, normalizeInterfaceName } from '../model/names';
 import type { Interface, LogicalContext } from '../model/types';
 import { hostKey } from '../show/assign';
 import type { CorrelationInput } from './types';
@@ -60,8 +60,8 @@ export class DeviceInfo {
       const full = this.byName.get(normalizeInterfaceName(raw));
       if (full) return { name: full.name, known: true };
     }
-    if (this.model.os === 'aos-cx') {
-      const name = aoscxInterfaceName(raw);
+    if (this.model.os === 'aos-cx' || this.model.os === 'arubaos-switch') {
+      const name = this.model.os === 'aos-cx' ? aoscxInterfaceName(raw) : arubaosInterfaceName(raw);
       return { name, known: !!this.iface(name) };
     }
     if (this.parents.has(raw.toLowerCase())) return { name: raw, known: true };

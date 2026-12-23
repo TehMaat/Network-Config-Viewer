@@ -158,21 +158,20 @@ ${COMWARE}<SW-BR1-DIST>`,
   });
 
   it('puts a system without a reader on the map with its name and place', () => {
-    const aos = analyse(ARUBAOS_SWITCH);
-    expect(aos.model).toBeNull();
-    expect(aos.placeholder).toMatchObject({
+    const cw = analyse(COMWARE);
+    expect(cw.model).toBeNull();
+    expect(cw.placeholder).toMatchObject({
       vendor: 'hpe',
-      os: 'arubaos-switch',
-      hostname: 'SW BR1 ACC',
-      model: 'JL256A',
+      os: 'comware',
+      hostname: 'SW-BR1-DIST',
       unread: true,
-      location: { text: 'Filiale 1 - piano terra' },
+      location: { text: 'Filiale 1 - CED' },
       interfaces: [],
     });
-    expect(analyse(COMWARE).placeholder?.location?.text).toBe('Filiale 1 - CED');
     // A system with a reader has its model, not a placeholder; a file without a name has none.
     expect(analyse(C9200).placeholder).toBeNull();
     expect(analyse(AOS_CX).placeholder).toBeNull();
+    expect(analyse(ARUBAOS_SWITCH).placeholder).toBeNull();
     expect(analyse(COMWARE.replace(' sysname SW-BR1-DIST\n', '')).placeholder).toBeNull();
   });
 

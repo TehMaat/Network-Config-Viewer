@@ -522,9 +522,11 @@ function checkCable(
     if (trunkA !== trunkB || (sa.mode === 'dynamic-auto' && sb.mode === 'dynamic-auto')) {
       add('trunk-mode', 'error', { valueA: sa.mode, valueB: sb.mode });
     } else if (trunkA && trunkB) {
-      const na = sa.nativeVlan ?? 1;
-      const nb = sb.nativeVlan ?? 1;
-      if (na !== nb) add('trunk-native', 'warning', { valueA: String(na), valueB: String(nb) });
+      const na = sa.nativeVlan;
+      const nb = sb.nativeVlan;
+      // A port with tagged VLANs only has no native one (ArubaOS-Switch, #81).
+      if (na !== undefined && nb !== undefined && na !== nb)
+        add('trunk-native', 'warning', { valueA: String(na), valueB: String(nb) });
       const onlyA = missing(sa.allowed, sb.allowed);
       const onlyB = missing(sb.allowed, sa.allowed);
       if (onlyA || onlyB)

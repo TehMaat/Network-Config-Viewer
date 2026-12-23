@@ -294,6 +294,183 @@
       "unknown": 13
     }
   },
+  "aruba-switch/sw-br4-acc-2930f-arubaos-16.11-vsf.txt": {
+    "hostname": "SW-BR4-ACC",
+    "model": "JL256A",
+    "version": "WC.16.11.0020",
+    "stack": [
+      "1 JL256A",
+      "2 JL256A"
+    ],
+    "management": "10.24.99.2 vlan99",
+    "features": [
+      "acl",
+      "dot1x",
+      "ip-routing",
+      "lag",
+      "poe",
+      "port-security",
+      "stack",
+      "static-routes",
+      "svi",
+      "voice-vlan"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 1,
+        "physical": 104,
+        "svi": 3
+      },
+      "modes": {
+        "access": 97,
+        "trunk": 4
+      },
+      "shutdown": 10,
+      "uplinks": [
+        "1/49",
+        "1/50",
+        "1/51",
+        "1/52",
+        "2/49",
+        "2/50",
+        "2/51",
+        "2/52"
+      ],
+      "lags": [
+        "Trk1: 1/51 2/51"
+      ],
+      "layer3": [
+        "vlan10 10.24.10.254/24",
+        "vlan40 10.24.40.1/24",
+        "vlan99 10.24.99.2/24"
+      ],
+      "poe": {
+        "auto": 92,
+        "never": 4
+      },
+      "dot1x": 12,
+      "portSecurity": 1,
+      "voice": 44,
+      "trunks": {
+        "trunk 10,20": 1,
+        "trunk 10,40,50,99": 3
+      },
+      "withDefaults": 91,
+      "unverified": {}
+    },
+    "vlans": [
+      "1 DEFAULT_VLAN",
+      "10 UFFICI",
+      "20 OSPITI",
+      "40 MAGAZZINO",
+      "50 VOCE (voice)",
+      "99 GESTIONE"
+    ],
+    "acls": [
+      "ACL-MAGAZZINO extended 6: vlan40 in",
+      "ACL-GESTIONE standard 2: vlan99 in"
+    ],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.24.10.1",
+        "10.24.0.0/16  ad 250"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 55,
+    "coverage": {
+      "total": 242,
+      "understood": 173,
+      "ignored": 45,
+      "unknown": 24
+    }
+  },
+  "aruba-switch/sw-br4-mag-2540-arubaos-16.11.txt": {
+    "hostname": "SW-BR4-MAG",
+    "model": "JL356A",
+    "version": "YC.16.11.0020",
+    "stack": [
+      "1 JL356A"
+    ],
+    "management": "10.24.99.3 vlan99",
+    "features": [
+      "lag",
+      "poe",
+      "port-security",
+      "static-routes",
+      "svi",
+      "voice-vlan"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 1,
+        "physical": 28,
+        "svi": 1
+      },
+      "modes": {
+        "access": 26,
+        "trunk": 3
+      },
+      "shutdown": 8,
+      "uplinks": [
+        "25",
+        "26",
+        "27",
+        "28"
+      ],
+      "lags": [
+        "Trk1: 27 28"
+      ],
+      "layer3": [
+        "vlan99 10.24.99.3/24"
+      ],
+      "poe": {
+        "auto": 23,
+        "never": 1
+      },
+      "dot1x": 0,
+      "portSecurity": 1,
+      "voice": 4,
+      "trunks": {
+        "trunk 10,40,99": 3
+      },
+      "withDefaults": 22,
+      "unverified": {}
+    },
+    "vlans": [
+      "1 DEFAULT_VLAN",
+      "10 UFFICI",
+      "40 MAGAZZINO",
+      "50 VOCE (voice)",
+      "99 GESTIONE"
+    ],
+    "acls": [],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.24.99.2 (default-gateway)"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 15,
+    "coverage": {
+      "total": 119,
+      "understood": 79,
+      "ignored": 25,
+      "unknown": 15
+    }
+  },
   "checkpoint/fw-br5-gaia-r81.20.txt": {
     "hostname": "fw-br5",
     "management": "10.25.99.1 Mgmt",

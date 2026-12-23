@@ -1,0 +1,243 @@
+Running configuration:
+
+; hpStack_WC Configuration Editor; Created on release #WC.16.11.0020
+; Ver #14:67.6f.f8.1d.9b.3f.bf.bb.ef.7c.59.fc.6b.fb.9f.fc.ff.ff.37.ef:4a
+hostname "SW-BR4-ACC"
+vsf
+   enable domain 4
+   member 1
+      type "JL256A" mac-address 00005e-0053c1
+      priority 200
+      link 1 1/49
+      link 1 name "I-Link1_1"
+      link 2 1/50
+      link 2 name "I-Link1_2"
+      exit
+   member 2
+      type "JL256A" mac-address 00005e-0053c2
+      priority 150
+      link 1 2/49
+      link 1 name "I-Link2_1"
+      link 2 2/50
+      link 2 name "I-Link2_2"
+      exit
+   port-speed 10g
+   exit
+trunk 1/51,2/51 trk1 lacp
+ip access-list extended "ACL-MAGAZZINO"
+   10 remark "I lettori parlano solo con il gestionale"
+   10 permit tcp 10.24.40.0 0.0.0.255 10.10.40.0 0.0.0.255 eq 443
+   20 permit udp 0.0.0.0 255.255.255.255 0.0.0.0 255.255.255.255 eq 67
+   30 permit icmp 10.24.40.0 0.0.0.255 0.0.0.0 255.255.255.255
+   40 permit tcp 10.24.40.30 0.0.0.0 10.24.10.0 0.0.0.255 eq 9100
+   50 deny ip 0.0.0.0 255.255.255.255 0.0.0.0 255.255.255.255 log
+   exit
+ip access-list standard "ACL-GESTIONE"
+   10 permit 10.24.99.0 0.0.0.255
+   20 permit 10.10.99.0 0.0.0.255
+   exit
+radius-server host 10.40.100.61 key "EXAMPLE-ONLY"
+timesync ntp
+ntp unicast
+ntp server 10.40.100.53 iburst
+ntp enable
+time daylight-time-rule western-europe
+time timezone 60
+no telnet-server
+web-management ssl
+ip route 0.0.0.0 0.0.0.0 10.24.10.1 name "Verso FW-BR4"
+ip route 10.24.0.0 255.255.0.0 blackhole distance 250
+ip routing
+interface 1/1
+   name "Ufficio 01"
+   exit
+interface 1/2
+   name "Ufficio 02"
+   exit
+interface 1/3
+   name "Ufficio 03"
+   exit
+interface 1/4
+   name "Ufficio 04"
+   exit
+interface 1/5
+   name "Ufficio 05"
+   exit
+interface 1/6
+   name "Ufficio 06"
+   exit
+interface 1/7
+   name "Ufficio 07"
+   exit
+interface 1/8
+   name "Ufficio 08"
+   exit
+interface 1/12
+   name "Stampante uffici"
+   no power-over-ethernet
+   exit
+interface 1/46
+   name "FW-BR4 Management1/1"
+   no power-over-ethernet
+   exit
+interface 1/47
+   disable
+   name "Riserva"
+   exit
+interface 1/48
+   name "FW-BR4 GigabitEthernet1/2"
+   no power-over-ethernet
+   exit
+interface 1/51
+   name "SW-BR4-MAG 27"
+   exit
+interface 2/1
+   name "Lettore codici 1"
+   exit
+interface 2/2
+   name "Lettore codici 2"
+   exit
+interface 2/3
+   name "Lettore codici 3"
+   exit
+interface 2/4
+   name "Lettore codici 4"
+   exit
+interface 2/10
+   name "AP ospiti sala riunioni"
+   power-over-ethernet high
+   exit
+interface 2/12
+   name "Centralino telefonico"
+   speed-duplex auto-100
+   no power-over-ethernet
+   exit
+interface 2/40
+   disable
+   exit
+interface 2/41
+   disable
+   exit
+interface 2/42
+   disable
+   exit
+interface 2/43
+   disable
+   exit
+interface 2/44
+   disable
+   exit
+interface 2/45
+   disable
+   exit
+interface 2/46
+   disable
+   exit
+interface 2/47
+   disable
+   name "Riserva"
+   exit
+interface 2/48
+   disable
+   exit
+interface 2/51
+   name "SW-BR4-MAG 28"
+   exit
+interface Trk1
+   name "SW-BR4-MAG trk1"
+   exit
+snmp-server community "EXAMPLE-ONLY" operator
+snmp-server contact "ced@example.org" location "Filiale 4 - armadio rete - rack R1"
+aaa authentication port-access eap-radius
+aaa authorization user-role enable
+aaa authorization user-role name "RUOLO-EMERGENZA"
+   vlan-id 10
+   exit
+aaa port-access authenticator 1/1-1/8
+aaa port-access authenticator 1/1-1/8 tx-period 10
+aaa port-access authenticator 1/1-1/8 supplicant-timeout 10
+aaa port-access authenticator 1/1-1/8 client-limit 3
+aaa port-access authenticator active
+aaa port-access mac-based 1/1-1/8,2/1-2/4
+aaa port-access mac-based 2/1-2/4 unauth-vid 20
+aaa port-access 1/1 critical-auth user-role "RUOLO-EMERGENZA"
+aaa port-access 1/2 critical-auth user-role "RUOLO-EMERGENZA"
+aaa port-access 1/3 critical-auth user-role "RUOLO-EMERGENZA"
+aaa port-access 1/4 critical-auth user-role "RUOLO-EMERGENZA"
+aaa port-access 1/5 critical-auth user-role "RUOLO-EMERGENZA"
+aaa port-access 1/6 critical-auth user-role "RUOLO-EMERGENZA"
+aaa port-access 1/7 critical-auth user-role "RUOLO-EMERGENZA"
+aaa port-access 1/8 critical-auth user-role "RUOLO-EMERGENZA"
+port-security 2/12 learn-mode static action send-disable
+port-security 2/12 mac-address 00005e-0053d5
+spanning-tree
+spanning-tree 1/1 admin-edge-port
+spanning-tree 1/2 admin-edge-port
+spanning-tree 1/3 admin-edge-port
+spanning-tree 1/4 admin-edge-port
+spanning-tree 1/5 admin-edge-port
+spanning-tree 1/6 admin-edge-port
+spanning-tree 1/7 admin-edge-port
+spanning-tree 1/8 admin-edge-port
+spanning-tree 1/1 bpdu-protection
+spanning-tree 1/2 bpdu-protection
+spanning-tree 1/3 bpdu-protection
+spanning-tree 1/4 bpdu-protection
+spanning-tree 1/5 bpdu-protection
+spanning-tree 1/6 bpdu-protection
+spanning-tree 1/7 bpdu-protection
+spanning-tree 1/8 bpdu-protection
+spanning-tree 2/1 admin-edge-port
+spanning-tree 2/2 admin-edge-port
+spanning-tree 2/3 admin-edge-port
+spanning-tree 2/4 admin-edge-port
+spanning-tree Trk1 priority 4
+spanning-tree priority 4
+vlan 1
+   name "DEFAULT_VLAN"
+   no untagged 1/1-1/44,1/46,1/48,2/1-2/12,Trk1
+   untagged 1/45,1/47,1/52,2/13-2/48,2/52
+   no ip address
+   exit
+vlan 10
+   name "UFFICI"
+   untagged 1/1-1/44
+   tagged 1/48,Trk1
+   ip address 10.24.10.254 255.255.255.0
+   exit
+vlan 20
+   name "OSPITI"
+   untagged 2/9-2/10
+   tagged 1/48
+   no ip address
+   exit
+vlan 40
+   name "MAGAZZINO"
+   untagged 2/1-2/8
+   tagged Trk1
+   ip access-group "ACL-MAGAZZINO" in
+   ip address 10.24.40.1 255.255.255.0
+   ip helper-address 10.10.40.10
+   exit
+vlan 50
+   name "VOCE"
+   untagged 2/11-2/12
+   tagged 1/1-1/44,Trk1
+   no ip address
+   voice
+   exit
+vlan 99
+   name "GESTIONE"
+   untagged 1/46,Trk1
+   ip access-group "ACL-GESTIONE" vlan-in
+   ip address 10.24.99.2 255.255.255.0
+   exit
+no tftp server
+no autorun
+no dhcp config-file-update
+no dhcp image-file-update
+device-profile name "default-ap-profile"
+   cos 0
+   exit
+activate software-update disable
+activate provision disable
