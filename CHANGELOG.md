@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-23
+
+### New
+
+- **Aruba Instant** (#85): the configuration of a cluster of Aruba access points is read and shown as its virtual controller. The Wi-Fi view has the SSIDs with security, RADIUS servers, VLANs, band, zone and captive portal, and the access points with the SSIDs of their zone; the access rules are in the ACL view and in the cleanup, the wired ports take their VLANs from their profile, and the Excel file has a sheet for the SSIDs, the access points and the clients.
+- **Shows of an Aruba Instant cluster** (#85): `show version`, `show aps`, `show clients`, `show port status`, `show arp` and `show ip route` give the access points that are up, with model, channels and clients. The session of any access point goes with its cluster by the name in the prompt.
+- **Access points on the map** (#85): the access points of a cluster are a group under their virtual controller, each with the cable from the port of its switch, found with LLDP or with the description of the port. A new check reports the VLANs of their SSIDs that the switch port does not carry.
+
 ## [0.30.0] - 2026-12-23
 
 ### New

@@ -196,6 +196,8 @@ function tabsFor(model: DeviceModel): Tab[] {
   if (model.contexts.some((c) => c.acls.length > 0)) tabs.push('acls');
   if (model.contexts.some((c) => c.acls.length > 0 || c.objectGroups.length > 0))
     tabs.push('cleanup');
+  // The virtual controller of a cluster of access points (#85).
+  if (model.wireless) tabs.splice(tabs.indexOf('vlans') + 1, 0, 'wifi');
   tabs.push('routing', 'config');
   return tabs;
 }

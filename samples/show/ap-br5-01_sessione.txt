@@ -1,0 +1,53 @@
+AP-BR5-01# show version
+Aruba Operating System Software.
+ArubaOS (MODEL: 515), Version 8.10.0.6-8.10.0.6
+Website: http://www.arubanetworks.com
+(c) Copyright 2023 Hewlett Packard Enterprise Development LP.
+Compiled on 2023-03-29 at 15:07:21 UTC (build 86223) by jenkins
+FIPS Mode :disabled
+
+AP uptime is 11 weeks 2 days 4 hours 18 minutes 41 seconds
+Reboot Time and Cause: AP rebooted Tue Aug 26 05:12:07 CEST 2025; Image Upgrade Successful
+
+AP-BR5-01# show aps
+
+2 Access Points
+---------------
+Name       IP Address    Mode    Spectrum  Clients  Type         IPv6 Address  Mesh Role  Zone       Serial #    radio0 Channel  radio0 Power (dBm)  radio0 Utilization (%)  radio0 Noise Floor (dBm)  radio1 Channel  radio1 Power (dBm)  radio1 Utilization (%)  radio1 Noise Floor (dBm)  Need Antenna Config  From Port  Config Id
+----       ----------    ----    --------  -------  ----         ------------  ---------  ----       --------    --------------  ------------------  ----------------------  ------------------------  --------------  ------------------  ----------------------  ------------------------  -------------------  ---------  ---------
+AP-BR5-01  10.25.99.21*  access  disable   3        515(indoor)  --            Portal     --         CNEXAMPLE1  44E             18.0                12(good)                -94(good)                 6               9.0                 31(good)                -92(good)                 No                   none       61
+AP-BR5-02  10.25.99.22   access  disable   2        515(indoor)  --            Portal     magazzino  CNEXAMPLE2  100E            18.0                7(good)                 -95(good)                 11              9.0                 44(good)                -91(good)                 No                   none       61
+
+AP-BR5-01# show clients
+
+Client List
+-----------
+Name           IP Address   MAC Address        OS       ESSID          Access Point  Channel  Type  Role       IPv6 Address  Signal    Speed (mbps)
+----           ----------   -----------        --       -----          ------------  -------  ----  ----       ------------  ------    ------------
+pc-tecnico-01  10.25.10.61  00:00:5e:00:53:f8  Win 11   BR5-Uffici     AP-BR5-01     44E      AX    Uffici     --            48(good)  1201(good)
+pc-tecnico-02  10.25.10.62  00:00:5e:00:53:f9  Win 11   BR5-Uffici     AP-BR5-01     44E      AX    Uffici     --            41(good)  960(good)
+               10.25.20.31  00:00:5e:00:53:fa  iPhone   BR5-Ospiti     AP-BR5-01     6        GN    Ospiti     --            33(good)  144(good)
+terminale-07   0.0.0.0      00:00:5e:00:53:fb  Android  BR5-Magazzino  AP-BR5-02     100E     AC    Magazzino  --            37(good)  433(good)
+pc-ufficio-11  10.25.10.63  00:00:5e:00:53:fc  Win 11   BR5-Uffici     AP-BR5-02     100E     AX    Uffici     --            29(good)  720(good)
+Number of Clients   :5
+Info timestamp      :6783521
+
+AP-BR5-01# show port status
+Port   Type   Admin-State  Oper-State
+----   ----   -----------  ----------
+bond0  2.5GE  up           up
+eth1   GE     up           down
+
+AP-BR5-01# show arp
+IP address       HW type     Flags       HW address            Mask     Device
+10.25.99.22      0x1         0x2         00:00:5e:00:53:9a     *        br0
+10.25.99.1       0x1         0x2         00:a0:c9:ff:00:05     *        br0
+10.25.99.2       0x1         0x2         00:00:5e:00:53:ca     *        br0
+
+AP-BR5-01# show ip route
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags   MSS Window  irtt Iface
+10.25.99.0      0.0.0.0         255.255.255.0   U         0 0          0 br0
+0.0.0.0         10.25.99.1      0.0.0.0         UG        0 0          0 br0
+
+AP-BR5-01#

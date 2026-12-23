@@ -1084,6 +1084,7 @@ function Legend() {
     'wan',
     'fortilink',
     'capwap',
+    'instant-ap',
     'internet',
     'ipsec',
     'shortcut',

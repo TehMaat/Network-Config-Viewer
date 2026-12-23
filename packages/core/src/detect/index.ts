@@ -2,7 +2,7 @@ import { detectCheckpointJson, detectGaia } from './checkpoint';
 import { detectAsa, detectCiscoSb, detectCiscoSyntax, detectIos, detectNxos } from './cisco';
 import { detectEdgeos } from './edgeos';
 import { detectFortiosHeader, detectFortiosSyntax } from './fortios';
-import { detectArubaOsSwitch, detectAosCx, detectComware } from './hpe';
+import { detectArubaInstant, detectArubaOsSwitch, detectAosCx, detectComware } from './hpe';
 import { detectJunos } from './junos';
 import { detectPfsense } from './pfsense';
 import { detectSophos } from './sophos';
@@ -39,6 +39,7 @@ const CONFIG_DETECTORS = [
   detectAosCx,
   detectArubaOsSwitch,
   detectComware,
+  detectArubaInstant,
   detectNxos,
   detectIos,
   detectFortiosSyntax,

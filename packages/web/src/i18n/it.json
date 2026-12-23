@@ -91,7 +91,8 @@
     "unifi-switch": "Switch UniFi",
     "aos-cx": "Aruba AOS-CX",
     "arubaos-switch": "ArubaOS-Switch",
-    "comware": "HPE Comware"
+    "comware": "HPE Comware",
+    "aruba-instant": "Aruba Instant"
   },
   "detection": {
     "title": "Riconoscimento",
@@ -219,6 +220,13 @@
       "sysname": "riga sysname",
       "irf": "membri irf member",
       "display-version": "output di display version (Comware Software)"
+    },
+    "instant": {
+      "version": "riga version (rilascio-ramo) in cima alla config",
+      "syntax": "comandi del cluster: virtual-controller-…, allowed-ap, wlan ssid-profile e wlan access-rule",
+      "name": "riga name del virtual controller",
+      "show-version": "output di show version con ArubaOS (MODEL: …)",
+      "show-command": "comandi show che ha solo Aruba Instant (show aps, show swarm, show port status…)"
     }
   },
   "file": {
@@ -344,7 +352,10 @@
       "addresses": "indirizzi",
       "vips": "VIP",
       "tunnels": "tunnel IPsec",
-      "natRules": "regole NAT"
+      "natRules": "regole NAT",
+      "accessPoints": "access point",
+      "ssids": "SSID attivi",
+      "clients": "client Wi-Fi"
     },
     "features": "Funzioni in uso",
     "warnings": "Da controllare",
@@ -379,7 +390,8 @@
     "vpc": "vPC",
     "vsx": "VSX",
     "fhrp": "Gateway virtuale (HSRP, VRRP, active gateway)",
-    "fex": "Fabric extender"
+    "fex": "Fabric extender",
+    "instant-ap": "Access point Aruba Instant"
   },
   "warning": {
     "vtp-vlans-not-in-config": "Le VLAN non sono scritte nella config: con il VTP in modalità server o client stanno nel file vlan.dat dello switch. Per vederne i nomi carica l'output di show vlan brief.",
@@ -598,7 +610,9 @@
       "line": "linea {{line}}",
       "snmp": "SNMP",
       "routeMap": "route-map {{name}}",
-      "management": "accesso di gestione"
+      "management": "accesso di gestione",
+      "ssid": "SSID {{name}}",
+      "portProfile": "profilo {{name}}, non attivo su nessuna porta"
     },
     "direction": {
       "in": "in ingresso",
@@ -996,7 +1010,10 @@
       "sdwanRules": "SD-WAN regole",
       "nat": "NAT",
       "pair": "vPC",
-      "pair_vsx": "VSX"
+      "pair_vsx": "VSX",
+      "ssids": "SSID",
+      "accessPoints": "Access point",
+      "wifiClients": "Client Wi-Fi"
     },
     "col": {
       "macType": "Tipo",
@@ -1083,15 +1100,18 @@
       "wan": "WAN privata",
       "fortilink": "FortiLink",
       "capwap": "FortiAP (CAPWAP)",
-      "unifi-ap": "Access point UniFi"
+      "unifi-ap": "Access point UniFi",
+      "instant-ap": "Access point Aruba Instant"
     },
     "type": {
       "firewall": "FW",
-      "switch": "SW"
+      "switch": "SW",
+      "wireless": "WiFi"
     },
     "typeName": {
       "firewall": "Firewall",
-      "switch": "Switch"
+      "switch": "Switch",
+      "wireless": "Virtual controller Wi-Fi"
     },
     "external": {
       "internet": "Internet",
@@ -1147,7 +1167,8 @@
       "controller": "Uplink visto dalla Network application di {{device}} ({{text}})",
       "unifi-ap": "Access point {{text}} adottato dalla Network application di {{device}}",
       "vpc": "Peer-link del dominio vPC {{text}} nella config dei due switch",
-      "vsx": "Inter-switch link della coppia VSX nella config dei due switch"
+      "vsx": "Inter-switch link della coppia VSX nella config dei due switch",
+      "instant-ap": "{{text}} access point del cluster di {{device}}"
     },
     "sourceKind": {
       "lldp": "LLDP",
@@ -1169,7 +1190,8 @@
       "controller": "controller UniFi",
       "unifi-ap": "UniFi",
       "vpc": "vPC",
-      "vsx": "VSX"
+      "vsx": "VSX",
+      "instant-ap": "Aruba Instant"
     },
     "row": {
       "vdom": "VDOM",
@@ -1596,6 +1618,11 @@
         "why": "Negli show di {{device}} lo stato è «{{state}}».",
         "fix": "Guarda show vpc e show vpc consistency-parameters sui due switch, poi riprendi gli show.",
         "fix_vsx": "Guarda show vsx status e show lacp interfaces multi-chassis sui due switch, poi riprendi gli show."
+      },
+      "wifi-vlans": {
+        "title": "{{device}} {{port}}: mancano VLAN per gli SSID di {{ap}}",
+        "why": "L'access point {{ap}} manda il traffico di ogni SSID nella sua VLAN, ma la porta {{port}} di {{device}} non porta: {{vlans}}. Chi si collega a queste reti Wi-Fi da {{ap}} non riceve un indirizzo.",
+        "fix": "Aggiungi le VLAN con tag sulla porta {{port}} di {{device}}, e controlla che ci siano fino al loro gateway. Se l'SSID non serve lì, toglilo dalla zona dell'access point."
       }
     },
     "portState": {
@@ -1816,7 +1843,33 @@
       "ap": "Access point",
       "profile": "Profilo",
       "ssids": "SSID",
-      "enabled": "Attivo"
+      "enabled": "Attivo",
+      "usage": "Per chi",
+      "band": "Banda",
+      "zone": "Zona",
+      "options": "Altro",
+      "clients": "Client",
+      "channels": "Canali",
+      "channel": "Canale",
+      "client": "Client",
+      "system": "Sistema",
+      "role": "Ruolo",
+      "signal": "Segnale"
+    },
+    "clients": "Client collegati",
+    "hidden": "nome nascosto",
+    "captivePortal": "captive portal ({{kind}})",
+    "inside": "indirizzi e NAT del cluster",
+    "otherVlans": "anche {{vlans}}",
+    "usage": {
+      "employee": "dipendenti",
+      "voice": "voce",
+      "guest": "ospiti"
+    },
+    "status": {
+      "leader": "acceso, virtual controller",
+      "up": "acceso",
+      "absent": "non è in show aps"
     }
   },
   "lookup": {
@@ -2261,7 +2314,7 @@
       "object-group": "Object-group",
       "managed-switch": "FortiSwitch",
       "ssid": "SSID",
-      "access-point": "FortiAP",
+      "access-point": "Access point",
       "nat": "Regola NAT"
     },
     "position": "posizione nell'ordine",

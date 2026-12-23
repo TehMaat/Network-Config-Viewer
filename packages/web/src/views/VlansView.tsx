@@ -25,6 +25,13 @@ export const gatewayText = (u: VlanUsage) =>
     .filter(Boolean)
     .join(' · ');
 
+/** The SSIDs whose clients are in a VLAN, on a cluster of access points (#85). */
+export const vlanSsids = (model: DeviceModel, vlan: number): string =>
+  (model.wireless?.ssids ?? [])
+    .filter((s) => s.vlanId === vlan || s.otherVlans?.includes(vlan))
+    .map((s) => s.ssid)
+    .join(', ');
+
 const ROLES: VlanRole[] = ['access', 'voice', 'untagged', 'tagged'];
 
 export function VlansView({ model }: { model: DeviceModel }) {
@@ -142,6 +149,15 @@ export function VlansView({ model }: { model: DeviceModel }) {
           );
         },
       },
+      ...(model.wireless
+        ? [
+            {
+              id: 'ssids',
+              header: t('wifi.col.ssids'),
+              accessorFn: (u: VlanUsage) => vlanSsids(model, u.vlan.id),
+            },
+          ]
+        : []),
       ...ROLES.map<ColumnDef<VlanUsage, unknown>>((role) => ({
         id: role,
         header: t(`vlans.role.${role}`),
@@ -168,7 +184,7 @@ export function VlansView({ model }: { model: DeviceModel }) {
     ],
     // remoteText reads only t.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, colors, state, remote],
+    [t, colors, state, remote, model],
   );
 
   return (

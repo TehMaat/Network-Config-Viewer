@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  accessPointNames,
   analyzeText,
   assignPolicyParts,
   assignShows,
@@ -192,6 +193,7 @@ export function sampleClient(): CorrelationInput[] {
         ...(c.input.model.managedSwitches
           ? { managedSwitches: c.input.model.managedSwitches }
           : {}),
+        aliases: accessPointNames(c.input.model),
       })),
     ),
     shows,

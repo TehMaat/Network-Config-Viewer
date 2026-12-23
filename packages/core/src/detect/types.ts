@@ -30,7 +30,9 @@ export type OsId =
   // HPE and HPE Aruba Networking switches (#64).
   | 'aos-cx'
   | 'arubaos-switch'
-  | 'comware';
+  | 'comware'
+  /** The virtual controller of a cluster of Aruba access points (#85). */
+  | 'aruba-instant';
 
 /**
  * "policy": a part of the policy of a firewall kept apart from its configuration (Check Point
@@ -112,6 +114,11 @@ export type EvidenceRule =
   | 'comware.sysname'
   | 'comware.irf'
   | 'comware.display-version'
+  | 'instant.version'
+  | 'instant.syntax'
+  | 'instant.name'
+  | 'instant.show-version'
+  | 'instant.show-command'
   | 'show.prompt'
   | 'show.signature'
   | 'show.version-output'
@@ -171,7 +178,8 @@ export function vendorOf(os: OsId): Vendor {
   if (os === 'pfsense') return 'netgate';
   if (os === 'opnsense') return 'deciso';
   if (os === 'edgeos' || os === 'unifi' || os === 'unifi-switch') return 'ubiquiti';
-  if (os === 'aos-cx' || os === 'arubaos-switch' || os === 'comware') return 'hpe';
+  if (os === 'aos-cx' || os === 'arubaos-switch' || os === 'comware' || os === 'aruba-instant')
+    return 'hpe';
   return os === 'fortios' || os === 'fortiswitchos' ? 'fortinet' : 'cisco';
 }
 

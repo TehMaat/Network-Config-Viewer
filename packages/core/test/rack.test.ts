@@ -161,6 +161,7 @@ describe('Fronts from the NetBox devicetype-library (#43)', () => {
           'unifi',
           'nx-os',
           'comware',
+          'aruba-instant',
         ].includes(m.os)
       )
         continue;

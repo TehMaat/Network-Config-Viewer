@@ -176,7 +176,7 @@ function fortilinkRows(a: Side, b: Side, t: TFunction): Rows {
   ];
 }
 
-/** A FortiGate and its FortiAPs. */
+/** A FortiGate and its FortiAPs, a UniFi gateway or an Aruba Instant cluster and theirs. */
 function capwapRows(a: Side, b: Side): Rows {
   const wireless = a.model?.wireless;
   return [
@@ -407,6 +407,7 @@ export function linkRows(
       break;
     case 'capwap':
     case 'unifi-ap':
+    case 'instant-ap':
       rows = capwapRows(a, b);
       break;
   }
@@ -452,6 +453,7 @@ export const PROBLEM_ROW: Partial<Record<ProblemCode, string>> = {
   'lag-one-side': 'members',
   'lag-mode': 'lacp',
   'lag-cables': 'cables',
+  'wifi-vlans': 'vlans',
   mtu: 'mtu',
   'ospf-area': 'area',
   'ospf-passive': 'passive',

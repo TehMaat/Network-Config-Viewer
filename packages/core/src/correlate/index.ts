@@ -1,7 +1,7 @@
 // Correlation (#15, chapter 3 of the study, principle 2): the devices of a client put together.
 // It finds the links between them, the sites they are in and the nodes outside the client.
 
-import { isFirewall } from '../model/types';
+import { isFirewall, isWirelessCluster } from '../model/types';
 import { hostKey } from '../show/assign';
 import { findCables } from './cables';
 import { findProblems } from './checks';
@@ -112,7 +112,7 @@ export function correlate(
   // site of the device it is cabled to.
   for (const link of managed.links) {
     const group = externals.get(link.b.node);
-    if (link.kind !== 'capwap' && group?.kind !== 'access-point') continue;
+    if (group?.kind !== 'ap-group' && group?.kind !== 'access-point') continue;
     const site = siteOf.get(link.a.node);
     if (group && site && usedIds.has(site)) group.site = site;
   }
@@ -123,7 +123,7 @@ export function correlate(
       key: d.key,
       hostname: d.input.hostname,
       file: d.input.file,
-      type: isFirewall(m) ? 'firewall' : 'switch',
+      type: isFirewall(m) ? 'firewall' : isWirelessCluster(m) ? 'wireless' : 'switch',
       vendor: m.vendor,
       os: m.os,
       ...(m.version ? { version: m.version } : {}),

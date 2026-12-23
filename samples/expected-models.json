@@ -294,6 +294,83 @@
       "unknown": 13
     }
   },
+  "aruba-instant/iap-br5-instant-8.10.txt": {
+    "hostname": "IAP-BR5",
+    "version": "8.10.0.0-8.10.0",
+    "stack": [
+      "1"
+    ],
+    "management": "10.25.99.20 virtual-controller",
+    "features": [
+      "acl",
+      "instant-ap",
+      "static-routes"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "management": 1,
+        "physical": 3
+      },
+      "modes": {
+        "access": 2,
+        "trunk": 1
+      },
+      "shutdown": 0,
+      "uplinks": [
+        "eth0"
+      ],
+      "lags": [],
+      "layer3": [
+        "virtual-controller 10.25.99.20/24"
+      ],
+      "poe": {
+        "never": 2
+      },
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {
+        "trunk all": 1
+      },
+      "withDefaults": 0,
+      "unverified": {}
+    },
+    "vlans": [
+      "1 default (implicit)",
+      "10",
+      "20",
+      "40",
+      "99"
+    ],
+    "acls": [
+      "default_wired_port_profile extended 1: port-profile",
+      "wired-instant extended 4: eth2 in",
+      "Uffici extended 3: ssid, eth1 in",
+      "Ospiti extended 6: ssid",
+      "Magazzino extended 4: ssid",
+      "Manutenzione extended 1: ssid",
+      "Vecchio-Ospiti extended 1: "
+    ],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.25.99.1 (default-gateway)"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 11,
+    "coverage": {
+      "total": 255,
+      "understood": 193,
+      "ignored": 0,
+      "unknown": 62
+    }
+  },
   "aruba-switch/sw-br4-acc-2930f-arubaos-16.11-vsf.txt": {
     "hostname": "SW-BR4-ACC",
     "model": "JL256A",

@@ -24,7 +24,10 @@ export type SymbolKind =
   | 'health-check'
   | 'wtp-profile'
   /** A role of port-access of an Aruba CX (#79). */
-  | 'role';
+  | 'role'
+  /** Aruba Instant (#85): a RADIUS server, a profile of the wired ports. */
+  | 'auth-server'
+  | 'port-profile';
 
 interface PendingReference {
   line: number;

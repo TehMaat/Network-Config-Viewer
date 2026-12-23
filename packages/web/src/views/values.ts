@@ -134,5 +134,9 @@ export function bindingText(b: AclBinding, t: TFunction): string {
       return t('acls.binding.routeMap', { name: b.name });
     case 'management':
       return t('acls.binding.management');
+    case 'ssid':
+      return t('acls.binding.ssid', { name: b.name });
+    case 'port-profile':
+      return t('acls.binding.portProfile', { name: b.name });
   }
 }

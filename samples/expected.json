@@ -752,5 +752,28 @@
       "display lldp neighbor-information",
       "display poe interface"
     ]
+  },
+  "aruba-instant/iap-br5-instant-8.10.txt": {
+    "kind": "config",
+    "vendor": "hpe",
+    "os": "aruba-instant",
+    "version": "8.10.0.0-8.10.0",
+    "hostname": "IAP-BR5"
+  },
+  "show/ap-br5-01_sessione.txt": {
+    "kind": "show",
+    "vendor": "hpe",
+    "os": "aruba-instant",
+    "version": "8.10.0.6-8.10.0.6",
+    "model": "AP-515",
+    "hostname": "AP-BR5-01",
+    "commands": [
+      "show version",
+      "show aps",
+      "show clients",
+      "show port status",
+      "show arp",
+      "show ip route"
+    ]
   }
 }

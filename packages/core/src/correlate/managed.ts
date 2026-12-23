@@ -2,10 +2,13 @@
 // device of the client, linked to its FortiGate through FortiLink; the two switches of an MCLAG
 // pair are linked by their inter-chassis trunk; the FortiAPs are a group under the FortiGate.
 // The switches and the access points of a UniFi application (#61) are linked by the uplink the
-// application saw last: a cable from the port of the device above, even without LLDP.
+// application saw last: a cable from the port of the device above, even without LLDP. The access
+// points of an Aruba Instant cluster (#85) are a group under their virtual controller, and the
+// switches that see them are cabled to the group.
 
 import { managedSwitchModel, managedSwitchState, withOwnConfig } from '../model/managed';
 import { mergeStates } from '../show';
+import { accessPointsOf } from '../query/wireless';
 import { hostKey } from '../show/assign';
 import type { Uplink } from '../model/types';
 import type { DeviceState } from '../show/types';
@@ -59,8 +62,8 @@ function switchShows(...states: (DeviceState | null | undefined)[]): DeviceState
   return parts.length > 1 ? mergeStates(parts) : parts[0]?.state;
 }
 
-/** Id of the group of the FortiAPs of a FortiGate. */
-export const apGroupId = (fortigate: string) => `aps:${fortigate}`;
+/** Id of the group of the FortiAPs of a FortiGate, or of the access points of a cluster. */
+export const apGroupId = (device: string) => `aps:${device}`;
 
 export interface ManagedResult {
   links: NewLink[];
@@ -194,28 +197,33 @@ export function findManaged(
     }
   }
 
-  // FortiAPs: one group under their FortiGate.
+  // FortiAPs: one group under their FortiGate; the same for the access points of a cluster.
   for (const fgt of devices) {
     if (fgt.model.wireless?.platform === 'unifi') continue;
-    const aps = fgt.model.wireless?.accessPoints ?? [];
+    const instant = fgt.model.wireless?.platform === 'instant';
+    const aps = accessPointsOf(fgt.model, fgt.state);
     if (aps.length === 0) continue;
     const id = apGroupId(fgt.key);
+    const kind = instant ? 'instant-ap' : 'capwap';
     externals.push({
       id,
       kind: 'ap-group',
-      label: `FortiAP (${aps.length})`,
+      label: `${instant ? 'Aruba AP' : 'FortiAP'} (${aps.length})`,
       detail: aps.map((ap) => ap.name).join(', '),
     });
     links.push({
-      kind: 'capwap',
+      kind,
       a: { node: fgt.key },
       b: { node: id },
       sources: [
         {
-          kind: 'capwap',
+          kind,
           device: fgt.key,
           text: String(aps.length),
-          evidence: aps.flatMap((ap) => configEvidence(fgt.key, ap.src)),
+          evidence: aps.flatMap((ap) => [
+            ...(ap.src.length > 0 ? configEvidence(fgt.key, ap.src) : []),
+            ...(ap.live ? showEvidence(fgt, ap.live) : []),
+          ]),
         },
       ],
     });
