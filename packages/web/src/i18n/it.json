@@ -204,7 +204,8 @@
       "vsf": "membri vsf member con il loro type",
       "hostname": "riga hostname",
       "show-version": "output di show version con l'intestazione AOS-CX",
-      "show-system": "output di show system (Product Name, AOS-CX Version)"
+      "show-system": "output di show system (Product Name, AOS-CX Version)",
+      "show-command": "comandi show che ha solo AOS-CX (show vsx, show vsf, show lldp neighbor-info…)"
     },
     "arubaos": {
       "header": "prima riga «; … Configuration Editor; Created on release #…»",
@@ -374,7 +375,8 @@
     "unifi-switch": "Switch UniFi",
     "unifi-ap": "Access point UniFi",
     "vpc": "vPC",
-    "fhrp": "Gateway virtuale (HSRP, VRRP)",
+    "vsx": "VSX",
+    "fhrp": "Gateway virtuale (HSRP, VRRP, active gateway)",
     "fex": "Fabric extender"
   },
   "warning": {
@@ -497,10 +499,14 @@
       "pbr": "Policy route",
       "secondary": "{{ip}} (secondario)",
       "peer": "Collegata a",
+      "dot1xRoles": "Ruoli 802.1X / MAB",
       "virtualIp": "IP virtuale",
       "virtualIpValue": "{{ip}} ({{protocol}} {{group}}, priorità {{priority}})",
+      "virtualIpValue_active-gateway": "{{ip}} (active gateway, MAC {{mac}})",
       "vpc": "vPC",
-      "peerLink": "peer-link"
+      "vpc_vsx": "LAG multi-chassis",
+      "peerLink": "peer-link",
+      "peerLink_vsx": "ISL"
     },
     "live": {
       "title": "Stato reale (dagli show)",
@@ -987,7 +993,8 @@
       "sdwanHealth": "SD-WAN health check",
       "sdwanRules": "SD-WAN regole",
       "nat": "NAT",
-      "pair": "vPC"
+      "pair": "vPC",
+      "pair_vsx": "VSX"
     },
     "col": {
       "macType": "Tipo",
@@ -1137,7 +1144,8 @@
       "capwap": "{{text}} FortiAP nella config di {{device}}",
       "controller": "Uplink visto dalla Network application di {{device}} ({{text}})",
       "unifi-ap": "Access point {{text}} adottato dalla Network application di {{device}}",
-      "vpc": "Peer-link del dominio vPC {{text}} nella config dei due switch"
+      "vpc": "Peer-link del dominio vPC {{text}} nella config dei due switch",
+      "vsx": "Inter-switch link della coppia VSX nella config dei due switch"
     },
     "sourceKind": {
       "lldp": "LLDP",
@@ -1158,7 +1166,8 @@
       "capwap": "CAPWAP",
       "controller": "controller UniFi",
       "unifi-ap": "UniFi",
-      "vpc": "vPC"
+      "vpc": "vPC",
+      "vsx": "VSX"
     },
     "row": {
       "vdom": "VDOM",
@@ -1508,53 +1517,84 @@
       },
       "pair-peer-missing": {
         "title": "{{device}}: manca l'altro switch del dominio vPC {{domain}}",
+        "title_vsx": "{{device}}: manca l'altro switch della coppia VSX",
         "why": "{{device}} è metà di una coppia vPC, ma tra gli apparati caricati non c'è l'altro switch (keepalive verso {{ip}}): i controlli tra i due non si possono fare.",
-        "fix": "Carica anche la config dell'altro Nexus."
+        "why_vsx": "{{device}} è metà di una coppia VSX, ma tra gli apparati caricati non c'è l'altro switch (keepalive verso {{ip}}): i controlli tra i due non si possono fare.",
+        "fix": "Carica anche la config dell'altro Nexus.",
+        "fix_vsx": "Carica anche la config dell'altro switch Aruba CX."
       },
       "pair-domain": {
         "title": "{{a}} e {{b}}: domini vPC diversi",
+        "title_vsx": "{{a}} e {{b}}: system-mac VSX diversi",
         "why": "{{a}} ha il dominio vPC {{valueA}}, {{b}} il {{valueB}}: con due numeri diversi la coppia non si forma.",
-        "fix": "Metti lo stesso numero in vpc domain sui due switch."
+        "why_vsx": "{{a}} ha system-mac {{valueA}}, {{b}} ha {{valueB}}: con due MAC diversi chi è collegato vede due switch e i LAG multi-chassis non si formano.",
+        "fix": "Metti lo stesso numero in vpc domain sui due switch.",
+        "fix_vsx": "Metti lo stesso system-mac nel blocco vsx dei due switch."
+      },
+      "pair-role": {
+        "title": "{{a}} e {{b}}: stesso ruolo VSX",
+        "why": "I due switch hanno tutti e due role {{value}}: uno deve essere primary e l'altro secondary, altrimenti la coppia VSX non si forma.",
+        "fix": "Cambia role nel blocco vsx di uno dei due switch."
       },
       "pair-keepalive": {
         "title": "{{device}}: il keepalive vPC non va a {{peer}}",
+        "title_vsx": "{{device}}: il keepalive VSX non va a {{peer}}",
         "why": "La destinazione del keepalive di {{device}} ({{ip}}) non è un indirizzo di {{peer}}: se cade il peer-link i due switch non sanno l'uno dell'altro e lavorano tutti e due da primario.",
-        "fix": "Correggi peer-keepalive destination su {{device}} con l'indirizzo di {{peer}}, di solito quello di mgmt0."
+        "why_vsx": "La destinazione del keepalive di {{device}} ({{ip}}) non è un indirizzo di {{peer}}: se cade l'ISL i due switch non sanno l'uno dell'altro e lavorano tutti e due da primario.",
+        "fix": "Correggi peer-keepalive destination su {{device}} con l'indirizzo di {{peer}}, di solito quello di mgmt0.",
+        "fix_vsx": "Correggi keepalive peer nel blocco vsx di {{device}} con l'indirizzo di {{peer}}."
       },
       "pair-peer-link": {
         "title": "{{device}}: dominio vPC {{domain}} senza peer-link",
+        "title_vsx": "{{device}}: coppia VSX senza ISL",
         "why": "In {{device}} nessun port-channel ha vpc peer-link: senza peer-link la coppia non si forma e i vPC restano giù.",
-        "fix": "Metti vpc peer-link sul port-channel che unisce i due switch."
+        "why_vsx": "Nel blocco vsx di {{device}} manca inter-switch-link: senza ISL la coppia non si forma.",
+        "fix": "Metti vpc peer-link sul port-channel che unisce i due switch.",
+        "fix_vsx": "Metti inter-switch-link con il LAG che unisce i due switch."
       },
       "pair-peer-link-vlans": {
         "title": "{{device}} {{port}}: VLAN dei vPC che non passano sul peer-link",
+        "title_vsx": "{{device}} {{port}}: VLAN dei LAG multi-chassis che non passano sull'ISL",
         "why": "Le VLAN {{vlans}} sono su un vPC di {{device}} ma non sul peer-link: il Nexus le sospende sui vPC.",
-        "fix": "Aggiungi le VLAN {{vlans}} al trunk del peer-link sui due switch."
+        "why_vsx": "Le VLAN {{vlans}} sono su un LAG multi-chassis di {{device}} ma non sull'ISL: se cade il cavo verso uno dei due switch, il suo traffico non può passare dall'altro.",
+        "fix": "Aggiungi le VLAN {{vlans}} al trunk del peer-link sui due switch.",
+        "fix_vsx": "Aggiungi le VLAN {{vlans}} a vlan trunk allowed dell'ISL sui due switch."
       },
       "pair-lag-one-side": {
         "title": "vPC {{id}} ({{description}}): c'è su {{device}} ma non su {{peer}}",
+        "title_vsx": "LAG {{id}} ({{description}}): multi-chassis su {{device}} ma non su {{peer}}",
         "why": "{{port}} di {{device}} è nel vPC {{id}}, che su {{peer}} non esiste: chi è collegato resta senza rete se si ferma {{device}}.",
-        "fix": "Configura il vPC {{id}} anche su {{peer}} e collega il secondo cavo; se il collegamento deve restare singolo, togli vpc {{id}}."
+        "why_vsx": "{{port}} di {{device}} è multi-chassis, ma su {{peer}} non c'è un LAG multi-chassis {{id}}: chi è collegato resta senza rete se si ferma {{device}}.",
+        "fix": "Configura il vPC {{id}} anche su {{peer}} e collega il secondo cavo; se il collegamento deve restare singolo, togli vpc {{id}}.",
+        "fix_vsx": "Configura interface lag {{id}} multi-chassis anche su {{peer}} e collega il secondo cavo; se il collegamento deve restare singolo, togli multi-chassis."
       },
       "pair-lag-mode": {
         "title": "vPC {{id}}: {{what}} diversa tra {{a}} e {{b}}",
+        "title_vsx": "LAG multi-chassis {{id}}: {{what}} diversa tra {{a}} e {{b}}",
         "why": "Nel vPC {{id}} {{what}} è {{valueA}} su {{a}} {{portA}} e {{valueB}} su {{b}} {{portB}}: è un parametro che deve essere uguale, altrimenti il vPC viene sospeso sullo switch secondario.",
-        "fix": "Metti lo stesso valore sui due port-channel."
+        "why_vsx": "Nel LAG multi-chassis {{id}} {{what}} è {{valueA}} su {{a}} e {{valueB}} su {{b}}: chi è collegato vede un solo LAG, e una parte del traffico si perde a seconda dello switch da cui passa.",
+        "fix": "Metti lo stesso valore sui due port-channel.",
+        "fix_vsx": "Metti lo stesso valore sul LAG {{id}} dei due switch."
       },
       "pair-lag-vlans": {
         "title": "vPC {{id}}: VLAN permesse diverse tra {{a}} e {{b}}",
+        "title_vsx": "LAG multi-chassis {{id}}: VLAN permesse diverse tra {{a}} e {{b}}",
         "why": "Solo su {{a}} {{portA}}: {{onlyA}}. Solo su {{b}} {{portB}}: {{onlyB}}. Le VLAN che non ci sono su tutti e due gli switch vengono sospese sul vPC.",
-        "fix": "Allinea switchport trunk allowed vlan sui due port-channel."
+        "why_vsx": "Solo su {{a}} {{portA}}: {{onlyA}}. Solo su {{b}} {{portB}}: {{onlyB}}. Il traffico di queste VLAN si perde quando passa dallo switch che non le ha.",
+        "fix": "Allinea switchport trunk allowed vlan sui due port-channel.",
+        "fix_vsx": "Allinea vlan trunk allowed sul LAG {{id}} dei due switch."
       },
       "pair-virtual-ip": {
         "title": "{{port}}: gateway virtuale diverso tra {{a}} e {{b}}",
         "why": "Su {{a}} il gateway virtuale è {{valueA}}, su {{b}} {{valueB}}: gli host usano un solo gateway, e quando il traffico passa all'altro switch non lo trovano.",
-        "fix": "Metti lo stesso gruppo e lo stesso indirizzo HSRP o VRRP sui due switch."
+        "fix": "Metti lo stesso gruppo e lo stesso indirizzo HSRP o VRRP sui due switch.",
+        "fix_vsx": "Metti lo stesso active-gateway ip e lo stesso MAC sui due switch."
       },
       "pair-state": {
         "title": "{{device}}: {{what}}",
         "why": "Negli show di {{device}} lo stato è «{{state}}».",
-        "fix": "Guarda show vpc e show vpc consistency-parameters sui due switch, poi riprendi gli show."
+        "fix": "Guarda show vpc e show vpc consistency-parameters sui due switch, poi riprendi gli show.",
+        "fix_vsx": "Guarda show vsx status e show lacp interfaces multi-chassis sui due switch, poi riprendi gli show."
       }
     },
     "portState": {
@@ -1571,7 +1611,8 @@
       "peer": "l'altro switch non si vede",
       "keepalive": "il keepalive non risponde",
       "consistency": "le due config non sono coerenti",
-      "lag": "il vPC {{id}} ({{port}}) non è a posto"
+      "lag": "il vPC {{id}} ({{port}}) non è a posto",
+      "lag_vsx": "il LAG multi-chassis {{id}} non è attivo"
     }
   },
   "vpnClient": {
@@ -2872,21 +2913,26 @@
   },
   "pair": {
     "title": "Coppia vPC",
+    "title_vsx": "Coppia VSX",
     "domain": "Dominio",
+    "domain_vsx": "MAC di sistema",
     "peer": "Altro switch",
     "peerMissing": "non è tra gli apparati caricati",
     "role": "Ruolo",
     "priority": "priorità {{priority}}",
     "peerLink": "Peer-link",
+    "peerLink_vsx": "ISL",
     "linkUp": "attivo",
     "linkDown": "giù",
     "keepalive": "Keepalive verso",
     "keepaliveIn": "{{ip}} · VRF {{vrf}}",
     "consistency": "Coerenza della config",
+    "consistency_vsx": "Sincronizzazione della config",
     "absent": "manca",
     "here": "Questo switch",
     "col": {
-      "id": "vPC"
+      "id": "vPC",
+      "id_vsx": "LAG"
     }
   }
 }

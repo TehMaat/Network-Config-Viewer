@@ -108,12 +108,12 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
     },
   ];
   if (model.pair) {
-    // The LAGs across the two switches of a pair (#77), with what "show vpc" says of them.
+    // The LAGs across the two switches of a pair (#77), with what the shows say of them.
     const lags = state?.pair?.lags;
     sheets.push({
-      name: t('export.sheet.pair'),
+      name: t('export.sheet.pair', { context: model.pair.kind }),
       columns: [
-        t('pair.col.id'),
+        t('pair.col.id', { context: model.pair.kind }),
         t('ports.col.port'),
         t('ports.col.description'),
         t('ports.detail.members'),
@@ -123,7 +123,7 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
       rows: model.interfaces
         .filter((i) => i.mclag || i.trunkRole === 'icl')
         .map((i) => [
-          i.mclag?.id ?? t('ports.detail.peerLink'),
+          i.mclag?.id ?? t('ports.detail.peerLink', { context: model.pair!.kind }),
           shortInterfaceName(i.name),
           i.description,
           names(i.members ?? []),

@@ -105,6 +105,9 @@ export function deviceTypeKeys(model: string): string[] {
   // Firepower: "FPR-1010" or "FPR1010" is the FPR1010-NGFW-K9.
   const fpr = /^FPR-?(\d{4})$/.exec(m);
   if (fpr) bases.push(`FPR${fpr[1]}-NGFW-K9`);
+  // Aruba CX (#79): the last letter is the revision, "JL727B" is drawn as the JL727A.
+  const aruba = /^(J[LH]\d{3}|[RS]\w{4})[A-Z]$/.exec(m);
+  if (aruba) return [m, ...['A', 'B', 'C'].map((r) => aruba[1]! + r).filter((k) => k !== m)];
   const keys: string[] = [];
   for (const b of bases) {
     keys.push(b);
@@ -177,10 +180,10 @@ function configPorts(model: DeviceModel, member: number): Interface[] {
   return physical;
 }
 
-/** "GigabitEthernet1/0/5" on member 2 is "GigabitEthernet2/0/5". */
+/** "GigabitEthernet1/0/5" on member 2 is "GigabitEthernet2/0/5"; "1/1/5" is "2/1/5" (#79). */
 function onMember(name: string, member: number): string {
   return name.replace(
-    /^([A-Za-z-]+)(\d+)(\/\d+\/\d+)$/,
+    /^([A-Za-z-]*)(\d+)(\/\d+\/\d+)$/,
     (_, p: string, _m: string, rest: string) => `${p}${member}${rest}`,
   );
 }

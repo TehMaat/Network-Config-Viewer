@@ -21,12 +21,12 @@ ssh server vrf default
 vsf secondary-member 2
 vsf member 1 
     type jl727b
-    link 1 1/1/50
+    link 1 1/1/51
     link 2 1/1/49
 vsf member 2 
     type jl727b
     link 1 2/1/49
-    link 2 2/1/50
+    link 2 2/1/51
 vlan 1
 vlan 100
     description SERVER
@@ -38,6 +38,13 @@ interface mgmt
     ip dhcp
 interface lag 1
     description To_STOR-DC-01
+    no shutdown
+    no routing
+    vlan trunk native 1
+    vlan trunk allowed 100,110
+    lacp mode active
+interface lag 20
+    description SW-DC-NX1 e SW-DC-NX2 (vPC) port-channel20
     no shutdown
     no routing
     vlan trunk native 1
@@ -67,6 +74,10 @@ interface 1/1/4
     vlan access 110
     spanning-tree bpdu-guard
     loop-protect
+interface 1/1/50
+    description SW-DC-NX1 Eth1/48
+    no shutdown
+    lag 20
 interface 1/1/52
     no shutdown
     lag 1
@@ -94,6 +105,10 @@ interface 2/1/4
     vlan access 110
     spanning-tree bpdu-guard
     loop-protect
+interface 2/1/50
+    description SW-DC-NX2 Eth1/48
+    no shutdown
+    lag 20
 interface 2/1/52
     no shutdown
     lag 1
@@ -128,15 +143,188 @@ Build Date   : 2026-04-22 20:09:00 UTC
 Active Image : primary                       
 
 Service OS Version : ML.01.18.0001                 
-SW-DC-CX# show lldp neighbor-info 
+SW-DC-CX# show vsf
+Force Autojoin               : Disabled
+Autojoin Eligibility Status  : Not Eligible
+MAC Address                  : 00:00:5e:00:53:d0
+Secondary                    : 2
+Topology                     : Ring
+Status                       : No Split
+Split Detection Method       : None
 
+Mbr Mac Address         type           Status
+ID
+--- ------------------- -------------- ---------------
+1   00:00:5e:00:53:d0   JL727B         Conductor
+2   00:00:5e:00:53:d1   JL727B         Standby
+SW-DC-CX# show interface brief
+-----------------------------------------------------------------------------------------------------------------
+Port           Native  Mode   Type           Enabled Status  Reason                  Speed   Description
+               VLAN                                                              (Mb/s)
+-----------------------------------------------------------------------------------------------------------------
+1/1/1          100     access 1GbT           yes     up                              1000    --
+1/1/2          100     access 1GbT           yes     up                              1000    --
+1/1/3          110     access 1GbT           yes     down    Waiting for link        --      --
+1/1/4          110     access 1GbT           yes     down    Waiting for link        --      --
+1/1/5          1       access 1GbT           no      down    Administratively down   --      --
+1/1/6          1       access 1GbT           no      down    Administratively down   --      --
+1/1/7          1       access 1GbT           no      down    Administratively down   --      --
+1/1/8          1       access 1GbT           no      down    Administratively down   --      --
+1/1/9          1       access 1GbT           no      down    Administratively down   --      --
+1/1/10         1       access 1GbT           no      down    Administratively down   --      --
+1/1/11         1       access 1GbT           no      down    Administratively down   --      --
+1/1/12         1       access 1GbT           no      down    Administratively down   --      --
+1/1/13         1       access 1GbT           no      down    Administratively down   --      --
+1/1/14         1       access 1GbT           no      down    Administratively down   --      --
+1/1/15         1       access 1GbT           no      down    Administratively down   --      --
+1/1/16         1       access 1GbT           no      down    Administratively down   --      --
+1/1/17         1       access 1GbT           no      down    Administratively down   --      --
+1/1/18         1       access 1GbT           no      down    Administratively down   --      --
+1/1/19         1       access 1GbT           no      down    Administratively down   --      --
+1/1/20         1       access 1GbT           no      down    Administratively down   --      --
+1/1/21         1       access 1GbT           no      down    Administratively down   --      --
+1/1/22         1       access 1GbT           no      down    Administratively down   --      --
+1/1/23         1       access 1GbT           no      down    Administratively down   --      --
+1/1/24         1       access 1GbT           no      down    Administratively down   --      --
+1/1/25         1       access 1GbT           no      down    Administratively down   --      --
+1/1/26         1       access 1GbT           no      down    Administratively down   --      --
+1/1/27         1       access 1GbT           no      down    Administratively down   --      --
+1/1/28         1       access 1GbT           no      down    Administratively down   --      --
+1/1/29         1       access 1GbT           no      down    Administratively down   --      --
+1/1/30         1       access 1GbT           no      down    Administratively down   --      --
+1/1/31         1       access 1GbT           no      down    Administratively down   --      --
+1/1/32         1       access 1GbT           no      down    Administratively down   --      --
+1/1/33         1       access 1GbT           no      down    Administratively down   --      --
+1/1/34         1       access 1GbT           no      down    Administratively down   --      --
+1/1/35         1       access 1GbT           no      down    Administratively down   --      --
+1/1/36         1       access 1GbT           no      down    Administratively down   --      --
+1/1/37         1       access 1GbT           no      down    Administratively down   --      --
+1/1/38         1       access 1GbT           no      down    Administratively down   --      --
+1/1/39         1       access 1GbT           no      down    Administratively down   --      --
+1/1/40         1       access 1GbT           no      down    Administratively down   --      --
+1/1/41         1       access 1GbT           no      down    Administratively down   --      --
+1/1/42         1       access 1GbT           no      down    Administratively down   --      --
+1/1/43         1       access 1GbT           no      down    Administratively down   --      --
+1/1/44         1       access 1GbT           no      down    Administratively down   --      --
+1/1/45         1       access 1GbT           no      down    Administratively down   --      --
+1/1/46         1       access 1GbT           no      down    Administratively down   --      --
+1/1/47         1       access 1GbT           no      down    Administratively down   --      --
+1/1/48         1       access 1GbT           no      down    Administratively down   --      --
+1/1/49         --      --     10G-DAC1       yes     up                              10000   --
+1/1/50         1       trunk  10G-SR         yes     up                              10000   SW-DC-NX1 Eth1/48
+1/1/51         --      --     10G-DAC1       yes     up                              10000   --
+1/1/52         1       trunk  10G-SR         yes     up                              10000   --
+2/1/1          100     access 1GbT           yes     up                              1000    --
+2/1/2          100     access 1GbT           yes     down    Waiting for link        --      --
+2/1/3          110     access 1GbT           yes     down    Waiting for link        --      --
+2/1/4          110     access 1GbT           yes     down    Waiting for link        --      --
+2/1/5          1       access 1GbT           no      down    Administratively down   --      --
+2/1/6          1       access 1GbT           no      down    Administratively down   --      --
+2/1/7          1       access 1GbT           no      down    Administratively down   --      --
+2/1/8          1       access 1GbT           no      down    Administratively down   --      --
+2/1/9          1       access 1GbT           no      down    Administratively down   --      --
+2/1/10         1       access 1GbT           no      down    Administratively down   --      --
+2/1/11         1       access 1GbT           no      down    Administratively down   --      --
+2/1/12         1       access 1GbT           no      down    Administratively down   --      --
+2/1/13         1       access 1GbT           no      down    Administratively down   --      --
+2/1/14         1       access 1GbT           no      down    Administratively down   --      --
+2/1/15         1       access 1GbT           no      down    Administratively down   --      --
+2/1/16         1       access 1GbT           no      down    Administratively down   --      --
+2/1/17         1       access 1GbT           no      down    Administratively down   --      --
+2/1/18         1       access 1GbT           no      down    Administratively down   --      --
+2/1/19         1       access 1GbT           no      down    Administratively down   --      --
+2/1/20         1       access 1GbT           no      down    Administratively down   --      --
+2/1/21         1       access 1GbT           no      down    Administratively down   --      --
+2/1/22         1       access 1GbT           no      down    Administratively down   --      --
+2/1/23         1       access 1GbT           no      down    Administratively down   --      --
+2/1/24         1       access 1GbT           no      down    Administratively down   --      --
+2/1/25         1       access 1GbT           no      down    Administratively down   --      --
+2/1/26         1       access 1GbT           no      down    Administratively down   --      --
+2/1/27         1       access 1GbT           no      down    Administratively down   --      --
+2/1/28         1       access 1GbT           no      down    Administratively down   --      --
+2/1/29         1       access 1GbT           no      down    Administratively down   --      --
+2/1/30         1       access 1GbT           no      down    Administratively down   --      --
+2/1/31         1       access 1GbT           no      down    Administratively down   --      --
+2/1/32         1       access 1GbT           no      down    Administratively down   --      --
+2/1/33         1       access 1GbT           no      down    Administratively down   --      --
+2/1/34         1       access 1GbT           no      down    Administratively down   --      --
+2/1/35         1       access 1GbT           no      down    Administratively down   --      --
+2/1/36         1       access 1GbT           no      down    Administratively down   --      --
+2/1/37         1       access 1GbT           no      down    Administratively down   --      --
+2/1/38         1       access 1GbT           no      down    Administratively down   --      --
+2/1/39         1       access 1GbT           no      down    Administratively down   --      --
+2/1/40         1       access 1GbT           no      down    Administratively down   --      --
+2/1/41         1       access 1GbT           no      down    Administratively down   --      --
+2/1/42         1       access 1GbT           no      down    Administratively down   --      --
+2/1/43         1       access 1GbT           no      down    Administratively down   --      --
+2/1/44         1       access 1GbT           no      down    Administratively down   --      --
+2/1/45         1       access 1GbT           no      down    Administratively down   --      --
+2/1/46         1       access 1GbT           no      down    Administratively down   --      --
+2/1/47         1       access 1GbT           no      down    Administratively down   --      --
+2/1/48         1       access 1GbT           no      down    Administratively down   --      --
+2/1/49         --      --     10G-DAC1       yes     up                              10000   --
+2/1/50         1       trunk  10G-SR         yes     up                              10000   SW-DC-NX2 Eth1/48
+2/1/51         --      --     10G-DAC1       yes     up                              10000   --
+2/1/52         1       trunk  10G-SR         yes     up                              10000   --
+lag1           1       trunk  --             yes     up                              20000   To_STOR-DC-01
+lag20          1       trunk  --             yes     up                              20000   SW-DC-NX1 e SW-DC-NX2 (vPC) port-channel20
+vlan100        --      --     --             yes     up                              --      --
+SW-DC-CX# show lacp interfaces
+State abbreviations :
+A - Active        P - Passive      F - Aggregable I - Individual
+S - Short-timeout L - Long-timeout N - InSync     O - OutofSync
+C - Collecting    D - Distributing
+X - State m/c expired              E - Default neighbor state
+
+Actor details of all interfaces:
+----------------------------------------------------------------------------------
+Intf       Aggr       Port  Port  State   System-ID         System Aggr Forwarding
+           Name       Id    Pri                             Pri    Key  State
+----------------------------------------------------------------------------------
+1/1/52     lag1       52    1     ALFNCD  00:00:5e:00:53:d0 65534  1    up
+2/1/52     lag1       116   1     ALFNCD  00:00:5e:00:53:d0 65534  1    up
+1/1/50     lag20      50    1     ALFNCD  00:00:5e:00:53:d0 65534  20   up
+2/1/50     lag20      114   1     ALFNCD  00:00:5e:00:53:d0 65534  20   up
+
+
+Partner details of all interfaces:
+----------------------------------------------------------------------------------
+Intf       Aggr       Port  Port  State   System-ID         System Aggr Forwarding
+           Name       Id    Pri                             Pri    Key  State
+----------------------------------------------------------------------------------
+1/1/52     lag1       1     1     ALFNCD  00:00:5e:00:53:e0 65535  1
+2/1/52     lag1       2     1     ALFNCD  00:00:5e:00:53:e0 65535  1
+1/1/50     lag20      16688 1     ALFNCD  00:23:04:ee:be:28 32667  32788
+2/1/50     lag20      33072 1     ALFNCD  00:23:04:ee:be:28 32667  32788
+SW-DC-CX# show mac-address-table
+MAC age-time            : 300 seconds
+Number of MAC addresses : 4
+
+MAC Address          VLAN     Type                      Port
+--------------------------------------------------------------
+00:00:5e:00:53:f0    100      dynamic                   1/1/1
+00:00:5e:00:53:d5    100      dynamic                   1/1/2
+00:00:5e:00:53:d6    100      dynamic                   2/1/1
+00:00:5e:00:53:e0    110      dynamic                   lag1
+SW-DC-CX# show arp
+IPv4 Address     MAC                Port         Physical Port                          State
+----------------------------------------------------------------------------------------------
+10.40.100.1      00:00:5e:00:53:f0  vlan100      1/1/1                                  reachable
+10.40.100.11     00:00:5e:00:53:b1  vlan100      lag20                                  reachable
+10.40.100.12     00:00:5e:00:53:b2  vlan100      lag20                                  stale
+
+Total Number Of ARP Entries Listed- 3.
+----------------------------------------------------------------------------------------------
+SW-DC-CX# show lldp neighbor-info 
 LLDP Neighbor Information 
 =========================
 
-Total Neighbor Entries          : 2
+Total Neighbor Entries          : 4
 
 LOCAL-PORT  CHASSIS-ID         PORT-ID                      PORT-DESC                    TTL      SYS-NAME    
 -----------------------------------------------------------------------------------------------------------
+1/1/50      00:00:5e:00:53:b1  Ethernet1/48                 SW-DC-CX 1/1/50              120      SW-DC-NX1                          
 1/1/52      00:00:5e:00:53:e0  eth4                         eth4                         120      STOR-DC-01                         
+2/1/50      00:00:5e:00:53:b2  Ethernet1/48                 SW-DC-CX 2/1/50              120      SW-DC-NX2                          
 2/1/52      00:00:5e:00:53:e0  eth5                         eth5                         120      STOR-DC-01                         
-SW-DC-CX# 
+SW-DC-CX#

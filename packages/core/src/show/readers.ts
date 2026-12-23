@@ -4,6 +4,7 @@
 import { junosModel, NEXUS_CHASSIS, nexusModel } from '../detect/show';
 import { isIpv4 } from '../model/ip';
 import { normalizeInterfaceName, normalizeMac } from '../model/names';
+import { aoscxReader } from './aoscx';
 import { readUdapiState } from './udapi';
 import type {
   DeviceState,
@@ -18,24 +19,24 @@ import type {
   TunnelState,
 } from './types';
 
-interface Reader {
+export interface Reader {
   lines: string[];
   out: ShowOutput;
   state: DeviceState;
 }
 
-type ReadFn = (r: Reader) => boolean;
+export type ReadFn = (r: Reader) => boolean;
 
 const iface = (name: string) => normalizeInterfaceName(name);
 const at = (i: number) => [[i + 1, i + 1] as const];
 const span = (a: number, b: number) => [[a + 1, b + 1] as const];
 
 /** 0-based indexes of the output lines. */
-function range(r: Reader): [number, number] {
+export function range(r: Reader): [number, number] {
   return [r.out.from - 1, Math.min(r.out.to, r.lines.length) - 1];
 }
 
-function unit(state: DeviceState, member: number): StackUnit {
+export function unit(state: DeviceState, member: number): StackUnit {
   let u = state.units.find((x) => x.member === member);
   if (!u) {
     u = { member, src: [] };
@@ -2139,7 +2140,7 @@ export function readOutput(lines: string[], out: ShowOutput, state: DeviceState)
       : out.vendor === 'ubiquiti'
         ? EDGEOS_READERS
         : undefined;
-  const reader = out.id ? (own?.[out.id] ?? READERS[out.id]) : undefined;
+  const reader = out.id ? (aoscxReader(lines, out) ?? own?.[out.id] ?? READERS[out.id]) : undefined;
   if (!reader) return false;
   const read = reader({ lines, out, state });
   if (read && out.id) {

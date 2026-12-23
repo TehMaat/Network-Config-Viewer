@@ -22,7 +22,9 @@ export type SymbolKind =
   | 'phase1'
   | 'sdwan-zone'
   | 'health-check'
-  | 'wtp-profile';
+  | 'wtp-profile'
+  /** A role of port-access of an Aruba CX (#79). */
+  | 'role';
 
 interface PendingReference {
   line: number;

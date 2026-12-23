@@ -58,6 +58,39 @@ export const CISCO_NXOS_DEFAULTS: SwitchDefaults = {
   unverified: [],
 };
 
+/**
+ * Aruba AOS-CX (#79): a layer 2 port is an access port in VLAN 1, a trunk carries every VLAN
+ * ("vlan trunk native" alone allows them all), PoE is on. Layer and state of a port with nothing
+ * written depend on the series: see AOS_CX_SERIES.
+ */
+export const AOS_CX_DEFAULTS: SwitchDefaults = {
+  switchportMode: 'access',
+  accessVlan: 1,
+  nativeVlan: 1,
+  trunkAllowed: 'all',
+  poe: 'auto',
+  unverified: [],
+};
+
+/**
+ * The first letters of an AOS-CX version say the series ("ML.10.16.1040" is a 6200). The ports
+ * of the campus switches (4100i, 6000 to 6400) are born on and in VLAN 1; those of the switches
+ * for the core and the datacenter (8xxx, 9300, 10000) are born off and routed.
+ */
+export const AOS_CX_SERIES: Record<string, 'campus' | 'core'> = {
+  ML: 'campus',
+  FL: 'campus',
+  PL: 'campus',
+  RL: 'campus',
+  TL: 'core',
+  GL: 'core',
+  LL: 'core',
+  XL: 'core',
+  KL: 'core',
+  CL: 'core',
+  DL: 'core',
+};
+
 /** FortiOS 7.0–8.0: values used when an attribute is not written in a backup. */
 export const FORTIOS_DEFAULTS = {
   policy: {

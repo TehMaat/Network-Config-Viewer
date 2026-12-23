@@ -146,6 +146,8 @@ export type SourceKind =
   | 'mclag'
   /** The peer-link of a vPC pair of Nexus (#77). */
   | 'vpc'
+  /** The inter-switch link of a VSX pair of Aruba CX (#79). */
+  | 'vsx'
   | 'capwap'
   /** The uplink of a device as its UniFi controller saw it (#61). */
   | 'controller'
@@ -255,9 +257,9 @@ export interface Link {
   note?: string;
 }
 
-/** Two switches that work as one for the LAGs of the others: a vPC domain (#77). */
+/** Two switches that work as one for the LAGs of the others: a vPC domain (#77), a VSX pair (#79). */
 export interface DevicePair {
-  kind: 'vpc';
+  kind: 'vpc' | 'vsx';
   domain: string;
   /** The keys of the two devices, in alphabetical order. */
   a: string;
@@ -324,6 +326,7 @@ export const PROBLEM_CODES = [
   'advpn-no-rr',
   'pair-peer-missing',
   'pair-domain',
+  'pair-role',
   'pair-keepalive',
   'pair-peer-link',
   'pair-peer-link-vlans',

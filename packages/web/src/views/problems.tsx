@@ -36,6 +36,8 @@ function word(t: TFunction, prefix: string, value: string | undefined): string |
 /** The values of a problem as its messages show them: words for the modes, the defaults said. */
 export function problemValues(problem: Problem, t: TFunction): Record<string, string> {
   const values: Record<string, string> = { ...problem.values };
+  // The messages of a pair have the words of its system: vPC, or VSX (#79).
+  if (problem.code.startsWith('pair-') && values.kind) values.context = values.kind;
   const prefix: Partial<Record<Problem['code'], string>> = {
     'lag-mode': 'problems.lagProtocol',
     'trunk-mode': 'ports.mode',

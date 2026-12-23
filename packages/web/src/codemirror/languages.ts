@@ -99,7 +99,7 @@ interface CiscoState {
 }
 
 const INTERFACE_NAME =
-  /^(?:GigabitEthernet|TenGigabitEthernet|TwentyFiveGigE|FortyGigabitEthernet|HundredGigE|TwoGigabitEthernet|FiveGigabitEthernet|AppGigabitEthernet|FastEthernet|Ethernet|Port-channel|port-channel|Vlan|vlan|Loopback|loopback|Tunnel|mgmt|Management|Gi|Te|Fa|Fo|Hu|Po|Lo|Tu|Eth|gi|te|fa)\s?\d+(?:\/\d+)*(?:\.\d+)?/;
+  /^(?:GigabitEthernet|TenGigabitEthernet|TwentyFiveGigE|FortyGigabitEthernet|HundredGigE|TwoGigabitEthernet|FiveGigabitEthernet|AppGigabitEthernet|FastEthernet|Ethernet|Port-channel|port-channel|Vlan|vlan|Loopback|loopback|Tunnel|mgmt|Management|Gi|Te|Fa|Fo|Hu|Po|Lo|Tu|Eth|gi|te|fa|lag)\s?\d+(?:\/\d+)*(?:\.\d+)?|^\d+\/\d+\/\d+(?![\d/])/;
 const CISCO_ATOM =
   /^(permit|deny|any|host|eq|access|trunk|active|passive|on|auto|enable|disable)(?![\w-])/;
 const TEXT_COMMANDS =

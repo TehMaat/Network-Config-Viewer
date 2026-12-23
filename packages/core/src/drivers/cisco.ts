@@ -1,4 +1,4 @@
-import type { OsId } from '../detect/types';
+import type { OsId, Vendor } from '../detect/types';
 import { ipToInt, isIpv4, maskToPrefix, wildcardMatches, wildcardToPrefix } from '../model/ip';
 import {
   ciscoInterfaceKind,
@@ -30,6 +30,7 @@ import {
   type Switchport,
   type SwitchportMode,
   type Vlan,
+  type VirtualIp,
   type VlanSet,
 } from '../model/types';
 import {
@@ -44,6 +45,7 @@ import {
 import type { SyntaxNode, SyntaxTree } from '../syntax/types';
 import { DriverContext, findWord, lineSrc, nodeSrc } from './context';
 import {
+  AOS_CX_DEFAULTS,
   CISCO_IOS_DEFAULTS,
   CISCO_NXOS_DEFAULTS,
   CISCO_SB_DEFAULTS,
@@ -88,6 +90,7 @@ interface PendingBinding {
 export class CiscoReader {
   protected readonly ctx: DriverContext;
   protected readonly sb: boolean;
+  protected readonly vendor: Vendor = 'cisco';
   protected readonly defaults: SwitchDefaults;
   protected readonly interfaces = new Map<string, Interface>();
   protected readonly vlans = new Map<number, Vlan>();
@@ -108,6 +111,8 @@ export class CiscoReader {
   protected vtpMode?: string;
   protected vtpLine?: number;
   protected voiceVlanGlobal?: number;
+  /** Passive for OSPF, when it is written on the interface (NX-OS, AOS-CX). */
+  protected readonly passive = new Map<string, boolean>();
 
   constructor(protected readonly input: DriverInput) {
     this.ctx = new DriverContext(input.lines);
@@ -116,7 +121,14 @@ export class CiscoReader {
       ? CISCO_SB_DEFAULTS
       : input.os === 'nx-os'
         ? CISCO_NXOS_DEFAULTS
-        : CISCO_IOS_DEFAULTS;
+        : input.os === 'aos-cx'
+          ? AOS_CX_DEFAULTS
+          : CISCO_IOS_DEFAULTS;
+  }
+
+  /** An interface as the file writes it, with the one name the model uses for it. */
+  protected interfaceName(raw: string): string {
+    return normalizeInterfaceName(raw);
   }
 
   read(): DeviceModel {
@@ -131,9 +143,10 @@ export class CiscoReader {
     const vlans = this.finishVlans();
     const warnings: ModelWarning[] = [];
     if (
-      this.vtpMode === 'server' ||
-      this.vtpMode === 'client' ||
-      (vlans.every((v) => v.implicit) && vlans.length > 1)
+      this.vendor === 'cisco' &&
+      (this.vtpMode === 'server' ||
+        this.vtpMode === 'client' ||
+        (vlans.every((v) => v.implicit) && vlans.length > 1))
     ) {
       warnings.push({
         code: 'vtp-vlans-not-in-config',
@@ -147,7 +160,7 @@ export class CiscoReader {
     }
     if (stack.length > 1) this.features.add('stack');
     return {
-      vendor: 'cisco',
+      vendor: this.vendor,
       os: this.input.os,
       ...(this.input.version ? { version: this.input.version } : {}),
       ...(this.input.model ? { model: this.input.model } : {}),
@@ -170,7 +183,7 @@ export class CiscoReader {
     };
   }
 
-  /** What a system close to IOS (NX-OS) still has to do once everything is read. */
+  /** What a system close to IOS (NX-OS, AOS-CX) still has to do once everything is read. */
   protected finish(): void {}
 
   /** What a system close to IOS adds to the model. */
@@ -692,7 +705,7 @@ export class CiscoReader {
     const text = this.input.lines[line - 1] ?? '';
     const from = text.lastIndexOf(raw);
     if (from >= 0)
-      this.ctx.refAt(line, from, from + raw.length, 'interface', normalizeInterfaceName(raw));
+      this.ctx.refAt(line, from, from + raw.length, 'interface', this.interfaceName(raw));
   }
 
   protected refInterface(line: number, token: string, target: string) {
@@ -795,7 +808,7 @@ export class CiscoReader {
     this.placePorts(physical);
 
     // PoE: capable front ports without "power inline" use the default.
-    if (poeCapable(this.input.model ?? this.provision[0]?.model)) {
+    if (this.hasPoe()) {
       this.features.add('poe');
       for (const i of physical) {
         if (i.position && !i.position.uplink && !i.poe) {
@@ -806,6 +819,10 @@ export class CiscoReader {
     } else if (physical.some((i) => i.poe && i.poe.mode !== 'never')) {
       this.features.add('poe');
     }
+  }
+
+  protected hasPoe(): boolean {
+    return poeCapable(this.input.model ?? this.provision[0]?.model);
   }
 
   /** Positions on the front panel: stack member, slot, port; uplinks are on slot 1 or faster. */
@@ -833,6 +850,10 @@ export class CiscoReader {
   /** Interfaces of each OSPF process, with area, cost and passive state. */
   protected finishOspf() {
     for (const ospf of this.context.routing.ospf) {
+      for (const [name, passive] of this.passive) {
+        if (this.interfaces.get(name)?.ospf?.process !== ospf.process) continue;
+        (passive ? ospf.passive : ospf.notPassive).push(name);
+      }
       const isPassive = (name: string) =>
         ospf.passiveDefault ? !ospf.notPassive.includes(name) : ospf.passive.includes(name);
       for (const iface of this.interfaces.values()) {
@@ -967,10 +988,10 @@ export class CiscoReader {
         this.ospfNetworks.push({ ospf, ip: m[1]!, wildcard: m[2]!, area: m[3]! });
       } else if (t === 'passive-interface default') ospf.passiveDefault = true;
       else if ((m = /^passive-interface\s+(\S+)$/.exec(t))) {
-        ospf.passive.push(normalizeInterfaceName(m[1]!));
+        ospf.passive.push(this.interfaceName(m[1]!));
         this.refInterfaceName(child.line, m[1]!);
       } else if ((m = /^no passive-interface\s+(\S+)$/.exec(t))) {
-        ospf.notPassive.push(normalizeInterfaceName(m[1]!));
+        ospf.notPassive.push(this.interfaceName(m[1]!));
         this.refInterfaceName(child.line, m[1]!);
       } else if ((m = /^redistribute\s+(\S+(?:\s+\d+)?)(?:.*\broute-map\s+(\S+))?/.exec(t))) {
         ospf.redistribute.push({
@@ -1022,6 +1043,12 @@ export class CiscoReader {
         let m: RegExpExecArray | null;
         if ((m = /^address-family\s+ipv4(?:\s+unicast)?(?:\s+vrf\s+(\S+))?$/.exec(t))) {
           this.ctx.understood(child);
+          readChildren(child.children, m[1] ?? vrf);
+          continue;
+        }
+        // AOS-CX writes the neighbours of a VRF in its own block (#79).
+        if (this.vendor === 'hpe' && (m = /^vrf\s+(\S+)$/.exec(t))) {
+          this.ctx.understood(child);
           readChildren(child.children, m[1]);
           continue;
         }
@@ -1045,8 +1072,8 @@ export class CiscoReader {
           neighbor(m[1]!, child.line, vrf).remoteAs = m[2]!;
         else if ((m = /^neighbor\s+(\S+)\s+description\s+(.+)$/.exec(t)))
           neighbor(m[1]!, child.line, vrf).description = m[2]!;
-        else if ((m = /^neighbor\s+(\S+)\s+update-source\s+(\S+)$/.exec(t))) {
-          neighbor(m[1]!, child.line, vrf).updateSource = normalizeInterfaceName(m[2]!);
+        else if ((m = /^neighbor\s+(\S+)\s+update-source\s+(\S+(?:\s\d+)?)$/.exec(t))) {
+          neighbor(m[1]!, child.line, vrf).updateSource = this.interfaceName(m[2]!);
         } else if ((m = /^neighbor\s+(\S+)\s+route-map\s+(\S+)\s+(in|out)$/.exec(t))) {
           const n = neighbor(m[1]!, child.line, vrf);
           if (m[3] === 'in') n.routeMapIn = m[2]!;
@@ -1267,6 +1294,81 @@ export class CiscoReader {
     this.context.objectGroups.push(group);
   }
 
+  /** "hsrp 10" and "vrrp 10" with their addresses, priority and preemption. */
+  protected readGatewayGroup(
+    iface: Interface,
+    protocol: VirtualIp['protocol'],
+    group: number,
+    node: SyntaxNode,
+  ) {
+    const own: VirtualIp[] = [];
+    let priority: number | undefined;
+    let preempt = false;
+    for (const child of node.children) {
+      const t = child.text;
+      let m: RegExpExecArray | null;
+      if (t === 'exit') {
+        this.ctx.ignored(child.line);
+        continue;
+      }
+      if ((m = /^(?:ip|address)\s+(\d+\.\d+\.\d+\.\d+)(\s+secondary)?/.exec(t)))
+        own.push({
+          protocol,
+          group,
+          ip: m[1]!,
+          ...(m[2] ? { secondary: true } : {}),
+          src: nodeSrc(node),
+        });
+      else if ((m = /^priority\s+(\d+)/.exec(t))) priority = Number(m[1]);
+      else if (/^preempt\b/.test(t)) preempt = true;
+      else if (
+        !/^(timers|authentication|track|name|description|(no )?shutdown|vrrpv2|version)\b/.test(t)
+      )
+        continue;
+      this.ctx.understood(child);
+    }
+    for (const v of own) {
+      if (priority !== undefined) v.priority = priority;
+      if (preempt) v.preempt = true;
+    }
+    if (own.length === 0) return;
+    (iface.virtualIps ??= []).push(...own);
+    this.features.add('fhrp');
+  }
+
+  /** A loopback has nobody to talk to: it is announced, and never a neighbour. */
+  protected passiveLoopbacks() {
+    for (const ospf of this.context.routing.ospf)
+      for (const i of ospf.interfaces) if (/^loopback/i.test(i.name)) i.passive = true;
+  }
+
+  /** The conditions on a group of ports, with the ports of the group. */
+  protected resolvePortGroups() {
+    // "eq" with a group of ports: its ports, when one condition says them all. A group with a
+    // range and more is kept by name, and an entry with it is "maybe" in the lookups.
+    const resolve = (match: PortMatch | undefined, line: number): PortMatch | undefined => {
+      const name = /^portgroup:(.+)$/.exec(match?.ports[0] ?? '')?.[1];
+      if (!name) return match;
+      this.ctx.ref(line, name, 'object-group');
+      const ports = this.context.objectGroups
+        .find((g) => g.name === name)
+        ?.entries.flatMap((e) => (e.kind === 'service' && e.port ? [e.port] : []));
+      if (ports?.length === 1) return ports[0]!;
+      if (ports && ports.length > 0 && ports.every((p) => p.op === 'eq'))
+        return { op: 'eq', ports: ports.flatMap((p) => p.ports) };
+      return { op: 'eq', ports: [name] };
+    };
+    for (const acl of this.context.acls) {
+      for (const e of acl.entries) {
+        const line = e.src[0]?.[0] ?? 0;
+        const source = resolve(e.sourcePort, line);
+        const destination = resolve(e.destinationPort, line);
+        if (source) e.sourcePort = source;
+        if (destination) e.destinationPort = destination;
+      }
+    }
+  }
+
   protected readLine(node: SyntaxNode, name: string) {
     let used = false;
     for (const child of node.children) {
@@ -1469,8 +1571,8 @@ export function parsePortMatch(
   i: number,
 ): { match: PortMatch; next: number } | null {
   const op = toks[i];
-  // NX-OS: a group of ports, resolved by its reader once the groups are read.
-  if (op === 'portgroup' && toks[i + 1])
+  // NX-OS and AOS-CX ("group"): a group of ports, resolved once the groups are read.
+  if ((op === 'portgroup' || op === 'group') && toks[i + 1])
     return { match: { op: 'eq', ports: [`portgroup:${toks[i + 1]}`] }, next: i + 2 };
   if (op === 'range' && toks[i + 1] && toks[i + 2])
     return { match: { op: 'range', ports: [toks[i + 1]!, toks[i + 2]!] }, next: i + 3 };

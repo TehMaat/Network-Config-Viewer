@@ -183,9 +183,14 @@ export function versionOfPrompts(
       if (value && !info[k]) Object.assign(info, { [k]: value });
     }
   });
+  // Without them, the commands only AOS-CX has say enough (#79).
+  const cx = info.os ? undefined : prompts.find((p) => AOS_CX_COMMAND.test(p.command));
+  if (cx) info.os = detected<OsId>('aos-cx', 'aoscx.show-command', cx.index, lines);
   if (info.os) info.vendor = { value: vendorOf(info.os.value), evidence: info.os.evidence };
   return info;
 }
+
+const AOS_CX_COMMAND = /^show\s+(vsx|vsf|lldp\s+neighbor-info|lacp\s+interfaces)\b/i;
 
 function isVersionCommand(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
@@ -268,6 +273,23 @@ const SIGNATURES: Signature[] = [
   },
   { re: /^NAME: ".*", DESCR: "/, command: 'show inventory', vendor: 'cisco' },
   { re: /^Interface\s+Admin\s+Oper\s+Power/, command: 'show power inline', vendor: 'cisco' },
+  // Aruba AOS-CX (#79).
+  { re: /^Hostname {8,}: \S/, command: 'show system', vendor: 'hpe', version: true },
+  {
+    re: /^Port\s+Native\s+Mode\s+Type\s+Enabled/,
+    command: 'show interface brief',
+    vendor: 'hpe',
+  },
+  {
+    re: /^MAC Address\s+VLAN\s+Type\s+Port/,
+    command: 'show mac-address-table',
+    vendor: 'hpe',
+  },
+  { re: /^IPv4 Address\s+MAC\s+Port\s+Physical Port/, command: 'show arp', vendor: 'hpe' },
+  { re: /^LLDP Neighbor Information\s*$/, command: 'show lldp neighbor-info', vendor: 'hpe' },
+  { re: /^Actor details of all interfaces/, command: 'show lacp interfaces', vendor: 'hpe' },
+  { re: /^ISL State\s+:/, command: 'show vsx brief', vendor: 'hpe' },
+  { re: /^VSX Operational State/, command: 'show vsx status', vendor: 'hpe' },
   // Cisco Small Business.
   {
     re: /^Port\s+Type\s+Duplex\s+Speed\s+Neg\s+ctrl\s+State/,
@@ -448,7 +470,7 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
     const anchor = cxSystem ?? cxHeader!;
     set('os', detected<OsId>('aos-cx', cxRule, anchor.index, lines));
     if (version) set('version', detected(version.match[1]!, cxRule, version.index, lines));
-    const product = findLine(lines, /^Product Name\s*:\s*(J[LH]\d+\w)\b/i, from, to);
+    const product = findLine(lines, /^Product Name\s*:\s*([JRS]\w{5})\b/, from, to);
     if (product) {
       set('model', detected(product.match[1]!.toUpperCase(), cxRule, product.index, lines));
     }

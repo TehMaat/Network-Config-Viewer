@@ -1,7 +1,8 @@
 import { vendorOf, type Detection, type FileKind, type OsId } from '../detect/types';
-import type { DeviceModel, StackMember } from '../model/types';
+import type { DeviceModel } from '../model/types';
 import type { SyntaxTree } from '../syntax/types';
 import { maskLines } from '../detect/util';
+import { buildAoscxModel } from './aoscx';
 import { buildAsaModel } from './asa';
 import { buildCiscoModel } from './cisco';
 import { buildEdgeosModel } from './edgeos';
@@ -14,6 +15,7 @@ import { buildPfsenseModel } from './pfsense';
 import { buildUnifiModel } from './unifi';
 import { buildSophosModel } from './sophos';
 
+export { buildAoscxModel, parseAoscxEntry } from './aoscx';
 export { buildAsaModel } from './asa';
 export {
   assignPolicyParts,
@@ -57,6 +59,7 @@ export const MODEL_OS: readonly OsId[] = [
   'opnsense',
   'edgeos',
   'unifi',
+  'aos-cx',
 ];
 
 export function hasDriver(os: OsId | undefined): os is OsId {
@@ -134,6 +137,8 @@ export function buildModel(
       return buildEdgeosModel(input);
     case 'unifi':
       return buildUnifiModel(input);
+    case 'aos-cx':
+      return buildAoscxModel(input);
     default:
       return null;
   }
@@ -141,16 +146,15 @@ export function buildModel(
 
 /** The SNMP location as every system without a reader writes it (#64). */
 const LOCATION: Partial<Record<OsId, RegExp>> = {
-  'aos-cx': /^snmp-server system-location\s+(.+?)\s*$/,
   'arubaos-switch': /^snmp-server location\s+"?([^"]+?)"?\s*$/,
   comware: /^\s*snmp-agent sys-info location\s+(.+?)\s*$/,
 };
 
 /**
- * A device whose operating system is recognised but has no reader yet (#64): its name, its
- * SNMP location and, for AOS-CX, the members of the VSF stack. It is not shown as a model:
- * it only puts the device on the map, in a site and in the racks, with its shows. Null when
- * the system has a reader, is not known, or the device has no name.
+ * A device whose operating system is recognised but has no reader yet (#64): its name and its
+ * SNMP location. It is not shown as a model: it only puts the device on the map, in a site and
+ * in the racks, with its shows. Null when the system has a reader, is not known, or the device
+ * has no name.
  */
 export function buildPlaceholderModel(lines: string[], hints: ModelHints): DeviceModel | null {
   const os = hints.os;
@@ -183,26 +187,5 @@ export function buildPlaceholderModel(lines: string[], hints: ModelHints): Devic
       break;
     }
   }
-  if (os === 'aos-cx') model.stack = vsfMembers(source);
-  if (model.stack.length > 1) model.features.push('stack');
   return model;
-}
-
-/** "vsf member 2" followed by "    type jl727b": the members of an AOS-CX stack. */
-function vsfMembers(lines: string[]): StackMember[] {
-  const members: StackMember[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const m = /^vsf member (\d+)\s*$/.exec(lines[i]!);
-    if (!m) continue;
-    const member: StackMember = { member: Number(m[1]), src: [[i + 1, i + 1]] };
-    for (let j = i + 1; j < lines.length && /^\s/.test(lines[j]!); j++) {
-      const type = /^\s+type\s+(\S+)/.exec(lines[j]!);
-      if (type) {
-        member.model = type[1]!.toUpperCase();
-        member.src = [[i + 1, j + 1]];
-      }
-    }
-    members.push(member);
-  }
-  return members;
 }

@@ -108,7 +108,11 @@ function namedDevice(
 }
 
 function firstToken(rest: string): string | undefined {
-  return rest.replace(/^[\s\-_:/.,]+/, '').split(/[\s,;()]+/)[0] || undefined;
+  const [first, second] = rest.replace(/^[\s\-_:/.,]+/, '').split(/[\s,;()]+/);
+  // "SW-DC-CX lag 20": the name of a LAG with a space (#79).
+  if (/^(?:lag|port-channel|po)$/i.test(first ?? '') && /^\d+$/.test(second ?? ''))
+    return `${first}${second}`;
+  return first || undefined;
 }
 
 /** The logical side of a port: its port-channel when it is a member. */

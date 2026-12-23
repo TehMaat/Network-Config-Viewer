@@ -1,14 +1,26 @@
-import { expect, test } from '@playwright/test';
-import { loadFiles, openApp, samplePath, selectFile } from './helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { loadFiles, openApp, sampleBytes, samplePath, selectFile } from './helpers';
 
 // HPE Aruba switches (#64) and session logs with the configuration (#66): the AOS-CX switch of
 // the datacenter, taken in one SSH session with "show running-config" and other commands. It is
 // an HPE Aruba switch, not a Cisco one; its configuration is on the lines of "show
-// running-config"; without a reader it is on the map with its name, in the site of its SNMP
-// location, and it can be moved to another site.
+// running-config". A Comware switch has no reader yet: it is on the map with its name, in the
+// site of its SNMP location, and it can be moved to another site.
 
 const SESSION = 'show/sw-dc-cx_sessione.txt';
 const NAME = 'sw-dc-cx_sessione.txt';
+const COMWARE = `#
+ version 7.1.070, Release 3208P02
+#
+ sysname SW-DC-DIST
+#
+ snmp-agent sys-info location Datacenter - rack R3
+#
+interface Vlan-interface10
+ ip address 192.0.2.4 255.255.255.0
+#
+return
+`;
 const DC_FIREWALL = 'fortigate/fgt-dc-120g-fortios-8.0-vdom.conf';
 
 test('recognises the AOS-CX switch in a session log, with its configuration lines', async ({
@@ -22,27 +34,99 @@ test('recognises the AOS-CX switch in a session log, with its configuration line
   await expect(page.getByTestId('field-os')).toContainText('Aruba AOS-CX');
   await expect(page.getByTestId('field-model')).toContainText('JL727B');
   await expect(page.getByTestId('detection-session')).toContainText('9');
-  await expect(page.getByTestId('detection-session')).toContainText('107');
+  await expect(page.getByTestId('detection-session')).toContainText('122');
 });
 
 test('puts the switch without a reader on the map and moves it to another site', async ({
   page,
 }) => {
   await openApp(page);
-  await loadFiles(page, [DC_FIREWALL, SESSION].map(samplePath), 2);
+  await loadFiles(
+    page,
+    [
+      { name: 'fgt-dc.conf', mimeType: 'text/plain', buffer: sampleBytes(DC_FIREWALL) },
+      { name: 'sw-dc-dist.txt', mimeType: 'text/plain', buffer: Buffer.from(COMWARE) },
+    ],
+    2,
+  );
   await page.getByTestId('nav-map').click();
   await expect(page.getByTestId('map-canvas')).toBeVisible();
   const site = (name: string) => page.locator(`[data-testid="map-site"][data-site="${name}"]`);
   await expect(site('Datacenter')).toBeVisible();
 
-  const device = page.locator('[data-testid="map-device"][data-device="SW-DC-CX"]');
+  const device = page.locator('[data-testid="map-device"][data-device="SW-DC-DIST"]');
   await expect(device).toBeVisible();
   await device.click();
-  await expect(page.getByTestId('map-node-panel')).toHaveAttribute('data-node', 'sw-dc-cx');
-  await expect(page.getByTestId('map-node-unread')).toContainText('Aruba AOS-CX');
+  await expect(page.getByTestId('map-node-panel')).toHaveAttribute('data-node', 'sw-dc-dist');
+  await expect(page.getByTestId('map-node-unread')).toContainText('Comware');
 
   await page.getByTestId('input-device-site').fill('Magazzino');
   await page.getByTestId('btn-device-site').click();
   await expect(site('Magazzino')).toBeVisible();
   await expect(page.getByTestId('site-header')).toHaveText(['Datacenter', 'Magazzino']);
+});
+
+// AOS-CX is read (#79): the two switches of a VSX pair, side by side, and the switch below them.
+
+const CORE1 = 'sw-st-core1-8360-aoscx-10.13.txt';
+const CORE2 = 'sw-st-core2-8360-aoscx-10.13.txt';
+const ACC1 = 'sw-st-acc1-6300m-aoscx-10.13.txt';
+
+async function openPair(page: Page) {
+  await openApp(page);
+  await loadFiles(
+    page,
+    [
+      ...[CORE1, CORE2, ACC1].map((f) => samplePath(`aruba-cx/${f}`)),
+      ...['core1', 'core2', 'acc1'].map((n) => samplePath(`show/sw-st-${n}_sessione.txt`)),
+    ],
+    6,
+  );
+  await selectFile(page, CORE1);
+}
+
+test('the VSX pair in the summary, with its state and its problems', async ({ page }) => {
+  await openPair(page);
+  const pair = page.getByTestId('pair');
+  await expect(pair).toContainText('Coppia VSX');
+  await expect(pair).toHaveAttribute('data-domain', '02:01:00:00:50:00');
+  await expect(pair.getByTestId('pair-peer')).toContainText('SW-ST-CORE2');
+  await expect(pair.getByTestId('pair-peer')).toContainText('In-Sync');
+  await expect(pair.getByTestId('pair-role')).toContainText('primary');
+  await expect(pair.getByTestId('pair-link')).toContainText('lag256');
+  await expect(pair.getByTestId('pair-keepalive')).toContainText('10.50.255.2 · VRF KEEPALIVE');
+  await expect(pair.getByTestId('pair-lag')).toHaveCount(2);
+  await expect(pair.locator('[data-testid="pair-lag"][data-id="10"]')).toContainText('SW-ST-ACC1');
+
+  // The words are those of VSX, not of a vPC.
+  const problems = page.getByTestId('summary-problems');
+  await expect(problems.locator('[data-code="pair-lag-mode"]')).toContainText(
+    'LAG multi-chassis 11',
+  );
+  await expect(problems.locator('[data-code="pair-virtual-ip"]')).toBeVisible();
+  await expect(problems).not.toContainText('vPC');
+
+  await pair.getByTestId('pair-open').click();
+  await expect(page.getByTestId('pair').getByTestId('pair-peer')).toContainText('SW-ST-CORE1');
+});
+
+test('ports of an Aruba CX with their real state, and the pair on the map', async ({ page }) => {
+  await openPair(page);
+  await page.getByTestId('tab-ports').click();
+  const detail = page.getByTestId('port-detail');
+  await page.getByTestId('filter-ports').fill('vlan10');
+  await page.locator('[data-testid="row-ports"][data-id="vlan10"]').click();
+  await expect(detail).toContainText('10.50.10.1 (active gateway, MAC 12:00:00:00:50:01)');
+
+  await selectFile(page, ACC1);
+  await page.getByTestId('tab-ports').click();
+  await expect(page.getByTestId('port-panel')).toHaveCount(1);
+  await page.locator('[data-testid="port"][data-name="1/1/1"]').click();
+  await expect(detail).toContainText('critical: RUOLO-EMERGENZA (VLAN 10)');
+  await expect(detail.getByTestId('port-live-status')).toContainText('up');
+  await expect(detail.getByTestId('port-live')).toContainText(/5[.,]2/);
+
+  await page.getByTestId('nav-map').click();
+  await expect(page.getByTestId('map-device')).toHaveCount(3);
+  await expect(page.getByTestId('site-header')).toHaveText(['Stabilimento']);
 });

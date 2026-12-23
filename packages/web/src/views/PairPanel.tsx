@@ -1,5 +1,6 @@
-// The pair a switch is half of (#77): the vPC domain of two Nexus, with its peer-link, the
-// keepalive and the LAGs across the two switches, side by side, with what "show vpc" says.
+// The pair a switch is half of (#77): the vPC domain of two Nexus or the VSX pair of two
+// Aruba CX (#79), with the link between them, the keepalive and the LAGs across the two
+// switches, side by side, with what the shows say.
 
 import { Badge, Button, Group, Paper, SimpleGrid, Table, Text, Title } from '@mantine/core';
 import { IconArrowRight } from '@tabler/icons-react';
@@ -22,6 +23,8 @@ export function PairPanel({ model }: { model: DeviceModel }) {
   const peer = infra.devices.find((d) => d.key === peerKey);
   const peerModel = peerKey ? modelOf(peerKey) : null;
   const live = state?.pair;
+  /** The words of vPC or of VSX. */
+  const context = pair.kind;
 
   const lags = new Map<string, { here?: Interface; there?: Interface }>();
   for (const i of model.interfaces) if (i.mclag) lags.set(i.mclag.id, { here: i });
@@ -65,7 +68,7 @@ export function PairPanel({ model }: { model: DeviceModel }) {
     );
 
   const facts: Fact[] = [
-    ['domain', t('pair.domain'), pair.domain],
+    ['domain', t('pair.domain', { context }), pair.domain || null],
     [
       'peer',
       t('pair.peer'),
@@ -89,7 +92,7 @@ export function PairPanel({ model }: { model: DeviceModel }) {
       'role',
       t('pair.role'),
       [
-        live?.role,
+        live?.role ?? pair.role,
         pair.rolePriority !== undefined && t('pair.priority', { priority: pair.rolePriority }),
       ]
         .filter(Boolean)
@@ -97,7 +100,7 @@ export function PairPanel({ model }: { model: DeviceModel }) {
     ],
     [
       'link',
-      t('pair.peerLink'),
+      t('pair.peerLink', { context }),
       pair.peerLink && port(model.interfaces.find((i) => i.name === pair.peerLink)),
       live?.peerLink &&
         status(live.peerLink.up, t(live.peerLink.up ? 'pair.linkUp' : 'pair.linkDown')),
@@ -116,14 +119,14 @@ export function PairPanel({ model }: { model: DeviceModel }) {
   if (live?.consistencyText)
     facts.push([
       'consistency',
-      t('pair.consistency'),
+      t('pair.consistency', { context }),
       status(live.consistent, live.consistencyText),
     ]);
 
   return (
     <Paper withBorder p="sm" data-testid="pair" data-domain={pair.domain}>
       <Group justify="space-between" mb="xs" gap="xs">
-        <Title order={5}>{t('pair.title')}</Title>
+        <Title order={5}>{t('pair.title', { context })}</Title>
         <Group gap={4}>
           {live && <ShowSourceButton item={live} />}
           <SourceButton src={pair.src} />
@@ -137,7 +140,7 @@ export function PairPanel({ model }: { model: DeviceModel }) {
           <Table fz="sm" verticalSpacing={4}>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>{t('pair.col.id')}</Table.Th>
+                <Table.Th>{t('pair.col.id', { context })}</Table.Th>
                 <Table.Th>{t('ports.col.description')}</Table.Th>
                 <Table.Th>{model.hostname ?? t('pair.here')}</Table.Th>
                 {peer && <Table.Th>{peer.hostname}</Table.Th>}

@@ -37,6 +37,8 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     words: [
       ['show', 'arp'],
       ['show', 'arp', 'no-resolve'],
+      // AOS-CX: the addresses of every VRF (#79).
+      ['show', 'arp', 'all-vrfs'],
     ],
   },
   { id: 'show power inline', words: [['show', 'power', 'inline']] },
@@ -47,6 +49,33 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
     words: [
       ['show', 'vpc'],
       ['show', 'vpc', 'brief'],
+    ],
+  },
+  // Aruba AOS-CX (#79).
+  { id: 'show system', words: [['show', 'system']] },
+  { id: 'show interface brief', words: [['show', 'interface', 'brief']] },
+  {
+    id: 'show vsf',
+    words: [
+      ['show', 'vsf'],
+      ['show', 'vsf', 'detail'],
+    ],
+  },
+  { id: 'show lacp interfaces', words: [['show', 'lacp', 'interfaces']] },
+  {
+    id: 'show lldp neighbor-info',
+    words: [
+      ['show', 'lldp', 'neighbor-info'],
+      ['show', 'lldp', 'neighbor-info', 'detail'],
+    ],
+  },
+  { id: 'show vsx brief', words: [['show', 'vsx', 'brief']] },
+  { id: 'show vsx status', words: [['show', 'vsx', 'status']] },
+  {
+    id: 'show power-over-ethernet brief',
+    words: [
+      ['show', 'power-over-ethernet', 'brief'],
+      ['show', 'power-over-ethernet'],
     ],
   },
   // Cisco ASA (#45, part 1).

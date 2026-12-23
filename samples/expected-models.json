@@ -1,4 +1,299 @@
 {
+  "aruba-cx/sw-st-acc1-6300m-aoscx-10.13.txt": {
+    "hostname": "SW-ST-ACC1",
+    "model": "JL661A",
+    "version": "FL.10.13.1050",
+    "stack": [
+      "1 JL661A"
+    ],
+    "management": "10.50.99.21 vlan99",
+    "features": [
+      "dot1x",
+      "lag",
+      "poe",
+      "port-security",
+      "static-routes",
+      "svi",
+      "voice-vlan"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 1,
+        "management": 1,
+        "physical": 52,
+        "svi": 1
+      },
+      "modes": {
+        "access": 50,
+        "trunk": 3
+      },
+      "shutdown": 36,
+      "uplinks": [
+        "1/1/49",
+        "1/1/50",
+        "1/1/51",
+        "1/1/52"
+      ],
+      "lags": [
+        "lag1: 1/1/49 1/1/50"
+      ],
+      "layer3": [
+        "vlan99 10.50.99.21/24"
+      ],
+      "poe": {
+        "auto": 43,
+        "never": 5
+      },
+      "dot1x": 8,
+      "portSecurity": 4,
+      "voice": 0,
+      "trunks": {
+        "trunk 10,20,30,99": 3
+      },
+      "withDefaults": 43,
+      "unverified": {}
+    },
+    "vlans": [
+      "1",
+      "10 UFFICI",
+      "20 VOCE (voice)",
+      "30 PRODUZIONE",
+      "99 GESTIONE"
+    ],
+    "acls": [],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.50.99.1"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 64,
+    "coverage": {
+      "total": 398,
+      "understood": 364,
+      "ignored": 11,
+      "unknown": 23
+    }
+  },
+  "aruba-cx/sw-st-core1-8360-aoscx-10.13.txt": {
+    "hostname": "SW-ST-CORE1",
+    "version": "LL.10.13.1050",
+    "stack": [
+      "1"
+    ],
+    "management": "10.50.98.11 mgmt",
+    "features": [
+      "acl",
+      "fhrp",
+      "ip-routing",
+      "lag",
+      "ospf",
+      "static-routes",
+      "svi",
+      "voice-vlan",
+      "vsx"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 3,
+        "loopback": 1,
+        "management": 1,
+        "physical": 7,
+        "svi": 6
+      },
+      "modes": {
+        "access": 1,
+        "routed": 2,
+        "trunk": 7
+      },
+      "shutdown": 0,
+      "uplinks": [
+        "1/1/35",
+        "1/1/36"
+      ],
+      "lags": [
+        "lag10: 1/1/1",
+        "lag11: 1/1/2",
+        "lag256: 1/1/35 1/1/36"
+      ],
+      "layer3": [
+        "mgmt 10.50.98.11/24",
+        "1/1/31 10.50.254.2/30",
+        "1/1/32 10.50.255.1/30",
+        "loopback0 10.50.255.11/32",
+        "vlan10 10.50.10.2/24",
+        "vlan20 10.50.20.2/24",
+        "vlan30 10.50.30.2/24",
+        "vlan40 10.50.40.2/24",
+        "vlan99 10.50.99.2/24",
+        "vlan3900 10.50.255.5/30"
+      ],
+      "poe": {},
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {
+        "trunk 1,10,20,30,40,99,3900": 3,
+        "trunk 10,20,30,99": 2,
+        "trunk 30,40": 2
+      },
+      "withDefaults": 0,
+      "unverified": {}
+    },
+    "vlans": [
+      "1",
+      "10 UFFICI",
+      "20 VOCE (voice)",
+      "30 PRODUZIONE",
+      "40 SERVER",
+      "99 GESTIONE",
+      "3900 TRANSITO-CORE"
+    ],
+    "acls": [
+      "ACL-PRODUZIONE-IN extended 5: vlan30 in",
+      "ACL-GESTIONE extended 4: management"
+    ],
+    "objectGroups": [
+      "OG-PLC network 1",
+      "OG-SERVER-MES network 2",
+      "PG-MES service 2"
+    ],
+    "routing": {
+      "statics": [
+        "vrf mgmt 0.0.0.0/0 10.50.98.1 (default-gateway)",
+        "0.0.0.0/0 10.50.254.1",
+        "10.50.0.0/16  ad 250"
+      ],
+      "policyRoutes": [],
+      "ospf": [
+        "1 networks ; interfaces loopback0 passive, vlan10 passive, vlan20 passive, vlan30 passive, vlan40 passive, vlan99 passive, vlan3900"
+      ],
+      "bgp": null,
+      "routeMaps": [
+        "RM-DEFAULT 1"
+      ],
+      "prefixLists": [
+        "PL-DEFAULT 1"
+      ]
+    },
+    "references": 17,
+    "coverage": {
+      "total": 192,
+      "understood": 168,
+      "ignored": 11,
+      "unknown": 13
+    }
+  },
+  "aruba-cx/sw-st-core2-8360-aoscx-10.13.txt": {
+    "hostname": "SW-ST-CORE2",
+    "version": "LL.10.13.1050",
+    "stack": [
+      "1"
+    ],
+    "management": "10.50.98.12 mgmt",
+    "features": [
+      "acl",
+      "fhrp",
+      "ip-routing",
+      "lag",
+      "ospf",
+      "static-routes",
+      "svi",
+      "voice-vlan",
+      "vsx"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 3,
+        "loopback": 1,
+        "management": 1,
+        "physical": 6,
+        "svi": 6
+      },
+      "modes": {
+        "routed": 2,
+        "trunk": 7
+      },
+      "shutdown": 1,
+      "uplinks": [
+        "1/1/35",
+        "1/1/36"
+      ],
+      "lags": [
+        "lag10: 1/1/1",
+        "lag11: 1/1/2",
+        "lag256: 1/1/35 1/1/36"
+      ],
+      "layer3": [
+        "mgmt 10.50.98.12/24",
+        "1/1/32 10.50.255.2/30",
+        "loopback0 10.50.255.12/32",
+        "vlan10 10.50.10.3/24",
+        "vlan20 10.50.20.3/24",
+        "vlan30 10.50.30.3/24",
+        "vlan40 10.50.40.3/24",
+        "vlan99 10.50.99.3/24",
+        "vlan3900 10.50.255.6/30"
+      ],
+      "poe": {},
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {
+        "trunk 1,10,20,30,99,3900": 3,
+        "trunk 10,20,30,99": 2,
+        "trunk 30,40": 2
+      },
+      "withDefaults": 1,
+      "unverified": {}
+    },
+    "vlans": [
+      "1",
+      "10 UFFICI",
+      "20 VOCE (voice)",
+      "30 PRODUZIONE",
+      "40 SERVER",
+      "99 GESTIONE",
+      "3900 TRANSITO-CORE"
+    ],
+    "acls": [
+      "ACL-PRODUZIONE-IN extended 5: vlan30 in",
+      "ACL-GESTIONE extended 4: management"
+    ],
+    "objectGroups": [
+      "OG-PLC network 1",
+      "OG-SERVER-MES network 2",
+      "PG-MES service 2"
+    ],
+    "routing": {
+      "statics": [
+        "vrf mgmt 0.0.0.0/0 10.50.98.1 (default-gateway)",
+        "10.50.0.0/16  ad 250"
+      ],
+      "policyRoutes": [],
+      "ospf": [
+        "1 networks ; interfaces loopback0 passive, vlan10 passive, vlan20 passive, vlan30 passive, vlan40 passive, vlan99 passive, vlan3900"
+      ],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 14,
+    "coverage": {
+      "total": 178,
+      "understood": 154,
+      "ignored": 11,
+      "unknown": 13
+    }
+  },
   "checkpoint/fw-br5-gaia-r81.20.txt": {
     "hostname": "fw-br5",
     "management": "10.25.99.1 Mgmt",
@@ -2200,6 +2495,85 @@
       "understood": 548,
       "ignored": 135,
       "unknown": 0
+    }
+  },
+  "show/sw-dc-cx_sessione.txt": {
+    "hostname": "SW-DC-CX",
+    "model": "JL727B",
+    "version": "ML.10.16.1040",
+    "stack": [
+      "1 JL727B",
+      "2 JL727B"
+    ],
+    "management": "10.40.100.3 vlan100",
+    "features": [
+      "lag",
+      "poe",
+      "stack",
+      "static-routes",
+      "svi"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "lag": 2,
+        "management": 1,
+        "physical": 12,
+        "svi": 1
+      },
+      "modes": {
+        "access": 8,
+        "trunk": 6
+      },
+      "shutdown": 0,
+      "uplinks": [
+        "1/1/50",
+        "1/1/52",
+        "2/1/50",
+        "2/1/52"
+      ],
+      "lags": [
+        "lag1: 1/1/52 2/1/52",
+        "lag20: 1/1/50 2/1/50"
+      ],
+      "layer3": [
+        "vlan100 10.40.100.3/24"
+      ],
+      "poe": {
+        "auto": 8
+      },
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {
+        "trunk 100,110": 6
+      },
+      "withDefaults": 8,
+      "unverified": {}
+    },
+    "vlans": [
+      "1",
+      "100 SERVER",
+      "110 STORAGE"
+    ],
+    "acls": [],
+    "objectGroups": [],
+    "routing": {
+      "statics": [
+        "0.0.0.0/0 10.40.100.1"
+      ],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 14,
+    "coverage": {
+      "total": 114,
+      "understood": 90,
+      "ignored": 8,
+      "unknown": 16
     }
   },
   "sophos/fw-br6-sfos-20.0-Entities.xml": {

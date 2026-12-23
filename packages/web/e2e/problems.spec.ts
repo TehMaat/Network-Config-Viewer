@@ -17,6 +17,13 @@ async function openClient(page: Page, files = ALL) {
 const problemRow = (page: Page, code: string) =>
   page.locator(`[data-testid="row-problems"][data-id^="${code}|"]`);
 
+/** The list draws only the rows near the visible ones: to its end, for the least serious. */
+const scrollProblems = (page: Page, to: 'start' | 'end') =>
+  page
+    .getByTestId('table-problems')
+    .locator('.ncv-table-scroll')
+    .evaluate((e, end) => (e.scrollTop = end ? e.scrollHeight : 0), to === 'end');
+
 const deviceMark = (page: Page, hostname: string) =>
   page
     .locator(`[data-testid="map-device"][data-device="${hostname}"]`)
@@ -24,11 +31,11 @@ const deviceMark = (page: Page, hostname: string) =>
 
 test('marks the problems on the map and lists them under it', async ({ page }) => {
   await openClient(page);
-  await expect(page.getByTestId('nav-map-problems')).toHaveAttribute('data-count', '19');
+  await expect(page.getByTestId('nav-map-problems')).toHaveAttribute('data-count', '23');
   await page.getByTestId('nav-map').click();
   await expect(page.getByTestId('map-canvas')).toBeVisible();
   await expect(page.getByTestId('map-problems-summary')).toHaveText(
-    '4 errori, 14 avvisi, 1 informazione',
+    '5 errori, 17 avvisi, 1 informazione',
   );
   // On the devices: the most serious problem gives the colour.
   await expect(deviceMark(page, 'FGT-BR2')).toHaveAttribute('data-severity', 'error');
@@ -37,9 +44,11 @@ test('marks the problems on the map and lists them under it', async ({ page }) =
   await expect(deviceMark(page, 'SW-HQ-ACC1')).toHaveCount(0);
   await expect(page.getByTestId('map-edge-problems')).not.toHaveCount(0);
   // In the list: the most serious first.
-  await expect(page.getByTestId('table-problems')).toHaveAttribute('data-rows', '19');
+  await expect(page.getByTestId('table-problems')).toHaveAttribute('data-rows', '23');
   await expect(page.getByTestId('row-problems').first()).toContainText('Errore');
+  await scrollProblems(page, 'end');
   await expect(page.getByTestId('row-problems').last()).toContainText('Informazione');
+  await scrollProblems(page, 'start');
 
   // A problem of a link: the two sides, with the values that do not agree.
   await problemRow(page, 'lag-mode').click();
@@ -103,7 +112,7 @@ test('says what is to be checked, and exports the problems to Excel', async ({ p
     'Perché',
     'Come sistemare',
   ]);
-  expect(rows).toHaveLength(20);
+  expect(rows).toHaveLength(24);
   const lag = rows.find((r) => r[1]!.includes('protocollo del LAG'))!;
   expect(lag[0]).toBe('Errore');
   expect(lag[2]).toBe('SW-HQ-ACC3, SW-HQ-CORE');
@@ -230,8 +239,9 @@ test('explains the problems in English too', async ({ page }) => {
   await page.getByTestId('language-switch').getByText('EN').click();
   await page.getByTestId('nav-map').click();
   await expect(page.getByTestId('map-problems-summary')).toHaveText(
-    '4 errors, 14 warnings, 1 note',
+    '5 errors, 17 warnings, 1 note',
   );
+  await page.getByTestId('filter-problems').fill('native VLAN');
   await problemRow(page, 'trunk-native').click();
   const item = page.getByTestId('map-link-problem-list').getByTestId('problem');
   await expect(item.getByTestId('problem-title')).toHaveText(
