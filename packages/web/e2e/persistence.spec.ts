@@ -23,6 +23,8 @@ test('before the restart: a client with its files, a correction and its map', as
   await page.getByTestId('btn-start-new').click();
   await page.getByTestId('input-client-name').fill(NAME);
   await page.getByTestId('btn-client-confirm').click();
+  // Creating a client empties the page: files loaded before the end would go away with it.
+  await expect(page.getByTestId('client-menu')).toHaveAttribute('data-client', NAME);
   await loadFiles(page, [CONFIG, SHOW].map(samplePath), 2);
   await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(2);
   await page.locator('[data-testid="file-item"][data-role="current"]').click();
