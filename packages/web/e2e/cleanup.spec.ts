@@ -91,6 +91,20 @@ test('without counters, the report gives the commands that read them', async ({ 
   );
 });
 
+test('suggests the commands of the counters only where they are read', async ({ page }) => {
+  const COMWARE = 'sw-br5-core-5130-comware-7.1-irf.txt';
+  await openApp(page);
+  await loadFiles(page, [samplePath(CORE), samplePath(`hpe-comware/${COMWARE}`)], 2);
+  await selectFile(page, CORE.split('/').at(-1)!);
+  await page.getByTestId('tab-cleanup').click();
+  await expect(page.getByTestId('hits-commands')).toContainText('show ip access-lists');
+  // A switch of another vendor does not have the command of Cisco (#87).
+  await selectFile(page, COMWARE);
+  await page.getByTestId('tab-cleanup').click();
+  await expect(page.getByTestId('cleanup-hits-none')).toBeVisible();
+  await expect(page.getByTestId('hits-commands')).toHaveCount(0);
+});
+
 test('reads the hit counters of the FortiGate and finds the policies without traffic', async ({
   page,
 }) => {

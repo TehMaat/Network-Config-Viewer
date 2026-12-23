@@ -4,6 +4,12 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-23
+
+### Fixed
+
+- **Commands of the hit counters** (#87): the cleanup of a switch suggests `show ip access-lists` only on Cisco IOS and IOS-XE, whose counters are read. On the switches of other vendors it says that there are no counters.
+
 ## [0.31.0] - 2026-12-23
 
 ### New

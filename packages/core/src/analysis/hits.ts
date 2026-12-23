@@ -103,6 +103,11 @@ function countersSince(hits: Iterable<PolicyHits>): string | undefined {
 
 /** The commands to paste in the CLI of a FortiGate to read the counters of all its policies. */
 export function hitsCommands(model: DeviceModel): string {
+  // The matches of the ACL entries are read in the format of Cisco IOS and IOS-XE only (#87).
+  if (model.os === 'ios' || model.os === 'ios-xe')
+    return model.contexts.some((c) => c.acls.length > 0)
+      ? 'show version\nshow ip access-lists'
+      : '';
   if (model.os !== 'fortios') return '';
   const lines: string[] = [];
   const multi = model.contexts.length > 1;
