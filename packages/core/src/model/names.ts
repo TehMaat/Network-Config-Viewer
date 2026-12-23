@@ -192,6 +192,27 @@ export function comwareInterfaceKind(name: string): InterfaceKind {
   return 'physical';
 }
 
+/**
+ * Interface names of a Ubiquiti EdgeSwitch (#91): "0/5" is a port; "interface lag 1" of the
+ * configuration is "3/1" in the shows and on its members.
+ */
+export function edgeswitchInterfaceName(raw: string): string {
+  const name = raw.trim().toLowerCase();
+  const m = /^(lag|vlan|loopback|tunnel)\s*(\d+)$/.exec(name);
+  if (m) return `${m[1]}${m[2]}`;
+  const lag = /^3\/(\d+)$/.exec(name);
+  return lag ? `lag${lag[1]}` : name;
+}
+
+export function edgeswitchInterfaceKind(name: string): InterfaceKind {
+  // "4/1" is the interface of a VLAN, given by "vlan routing 10 1".
+  if (/^vlan\d+$|^4\/\d+$/.test(name)) return 'svi';
+  if (/^lag\d+$/.test(name)) return 'lag';
+  if (/^loopback\d+$/.test(name)) return 'loopback';
+  if (/^tunnel\d+$/.test(name)) return 'tunnel';
+  return 'physical';
+}
+
 const JETSTREAM_NAMES: [RegExp, string][] = [
   [/^(?:twenty-?five-gigabitethernet|twe)(?=\d)/i, 'TwentyFiveGigE'],
   [/^ten-gigabitethernet(?=\d)/i, 'TenGigabitEthernet'],

@@ -146,6 +146,8 @@ export function deviceTypeKeys(model: string): string[] {
   // The library has it by the older of its two names.
   if (tplink?.[1] === 'SL2428P') return ['T1500-28PCT'];
   if (tplink) return [m, `TL-${tplink[1]}`, tplink[1]!].filter((k, n, all) => all.indexOf(k) === n);
+  // Ubiquiti (#91): the model of the EdgeSwitch is the key.
+  if (/^ES-\d/.test(m)) return [m];
   const keys: string[] = [];
   for (const b of bases) {
     keys.push(b);

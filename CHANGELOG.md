@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-23
+
+### New
+
+- **Ubiquiti EdgeSwitch** (#91): the configurations of the ES-8, ES-12F, ES-16, ES-24, ES-48 and ES-16-XG are read: tagged and untagged VLANs, voice VLAN, LAGs, 802.1X, port security, PoE, access lists on ports and VLANs, static routes and the management address. The ports the switch does not write, because they have only default values, are added from the model. They have the same views, map, racks, checks and Excel export as the other switches.
+- **Shows of an EdgeSwitch** (#91): `show version`, `show sysinfo`, `show interfaces status all`, `show interfaces description`, `show vlan`, `show mac-addr-table`, `show arp`, `show lldp remote-device`, `show port-channel`, `show ip route` and `show poe status all`.
+- **EdgeSwitch fronts** (#91): 10 models in the device library, with the ports in their place.
+
 ## [0.32.0] - 2026-12-23
 
 ### New

@@ -94,7 +94,8 @@
     "arubaos-switch": "ArubaOS-Switch",
     "comware": "HPE Comware",
     "aruba-instant": "Aruba Instant",
-    "jetstream": "TP-Link JetStream"
+    "jetstream": "TP-Link JetStream",
+    "edgeswitch": "Ubiquiti EdgeSwitch"
   },
   "detection": {
     "title": "Recognition",
@@ -236,6 +237,13 @@
       "hostname": "hostname line",
       "show-system": "show system-info output (Hardware Version, Software Version)",
       "show-command": "show commands only JetStream has (show system-info, show lldp neighbor-information…)"
+    },
+    "edgeswitch": {
+      "header": "“!System Description” or “!System Software Version” line at the top of the configuration",
+      "syntax": "commands only EdgeSwitch writes (poe opmode, with vlan participation)",
+      "hostname": "hostname or snmp-server sysname line",
+      "show-version": "show version or show sysinfo output (System Description… EdgeSwitch)",
+      "show-prompt": "prompt “(name) #” of an EdgeSwitch"
     }
   },
   "file": {
@@ -413,7 +421,7 @@
     "policy-any-any_other": "{{count}} policies allow everything: source all, destination all, service ALL.",
     "policy-all-management_one": "{{count}} policy opens a management service (SSH, Telnet, SNMP, RDP, VNC) to any source.",
     "policy-all-management_other": "{{count}} policies open a management service (SSH, Telnet, SNMP, RDP, VNC) to any source.",
-    "mac-table-missing": "MAC table not loaded: load the output of show mac address-table (display mac-address on Comware) to see the devices on every port.",
+    "mac-table-missing": "MAC table not loaded: load the output of show mac address-table (display mac-address on Comware, show mac-addr-table on EdgeSwitch) to see the devices on every port.",
     "ports-without-mac_one": "{{count}} configured port, not shut down, has learnt no MAC: maybe it is not used. The MAC table is a snapshot: MACs age out (usually after 300 seconds) and a device that is off or silent may not appear.",
     "ports-without-mac_other": "{{count}} configured ports, not shut down, have learnt no MAC: maybe they are not used. The MAC table is a snapshot: MACs age out (usually after 300 seconds) and a device that is off or silent may not appear.",
     "junos-braces": "The configuration is in the format with braces: the app reads only the one with commands. On the SRX, export it with show configuration | display set.",
@@ -541,7 +549,7 @@
       "macsOn": "The MACs are on the port-channel {{name}}.",
       "noMac": "Configured, but no MAC learnt: maybe it is not used. A device that is off or silent may not appear in the MAC table.",
       "noMacShort": "none",
-      "noMacTable": "MAC table not loaded: load the output of show mac address-table (display mac-address on Comware) to see the connected devices.",
+      "noMacTable": "MAC table not loaded: load the output of show mac address-table (display mac-address on Comware, show mac-addr-table on EdgeSwitch) to see the connected devices.",
       "macCount_one": "{{count}} MAC",
       "macCount_other": "{{count}} MACs",
       "showMacs": "show the list",

@@ -6,6 +6,7 @@ import {
   type ShowCommand,
   type Vendor,
 } from './types';
+import { edgeswitchModel, edgeswitchVersion } from './edgeswitch';
 import { tplinkModel } from './tplink';
 import { detected, findLine, firstNonEmpty } from './util';
 
@@ -39,6 +40,10 @@ const OPNSENSE_PROMPT =
 // EdgeOS (Vyatta): admin@ER-BR10:~$ show version   |   admin@ER-BR10# show (configuration mode)
 const EDGEOS_PROMPT =
   /^[\w.-]+@([A-Za-z0-9][\w.-]*?):\S*?[$#] ((?:show|run|cat|configure|ping|traceroute)\b.*?)\s*$/;
+
+// EdgeSwitch: (SW-BR10-ACC) #show version   |   (UBNT EdgeSwitch) (Config)#do show vlan
+const EDGESWITCH_PROMPT =
+  /^\(([A-Za-z0-9][\w .-]*)\)\s?(?:\([^)]*\)\s?)?[#>]\s?((?:show|sh|sho|do|terminal|ping|traceroute)\b.*?)\s*$/;
 
 // Comware: <SW-BR1-DIST>display version (user view; "[SW-BR1-DIST]" is the system view).
 const COMWARE_PROMPT = /^<([A-Za-z0-9][\w.-]*)>\s?((?:display|dis|disp|ping|tracert)\b.*?)\s*$/;
@@ -89,6 +94,14 @@ export function findPrompts(lines: string[]): Prompt[] {
     if (c === 60) {
       const m = COMWARE_PROMPT.exec(line);
       if (m) prompts.push({ index: i, vendor: 'hpe', hostname: m[1]!, command: normalize(m[2]!) });
+      continue;
+    }
+    if (c === 40) {
+      const m = EDGESWITCH_PROMPT.exec(line);
+      if (m) {
+        const command = normalize(m[2]!).replace(/^do\s+/, '');
+        prompts.push({ index: i, vendor: 'ubiquiti', hostname: m[1]!, command });
+      }
       continue;
     }
     // Prompts start with a letter or a digit: skip indented and comment lines quickly.
@@ -144,9 +157,12 @@ export function isConfigDump(prompt: Prompt): boolean {
   // pfSense and OPNsense: the configuration is a file.
   if (prompt.vendor === 'netgate' || prompt.vendor === 'deciso')
     return /^cat\s+\/conf\/config\.xml\b/.test(cmd);
-  // EdgeOS: "show configuration" (also "commands") and the file config.boot.
+  // EdgeOS: "show configuration" (also "commands") and the file config.boot; EdgeSwitch (#91):
+  // "show running-config".
   if (prompt.vendor === 'ubiquiti')
-    return /^show\s+configuration\b|^cat\s+\/config\/config\.boot\b/.test(cmd);
+    return /^show\s+configuration\b|^cat\s+\/config\/config\.boot\b|^sho?w?\s+(?:run|start)/.test(
+      cmd,
+    );
   // Comware: "display current-configuration" (also "dis cu") and the saved one.
   if (prompt.vendor === 'hpe') return /^dis\w*\s+(cu\w*|saved-configuration|saved)\b/.test(cmd);
   // Junos: "show configuration", also "| display set"; in configuration mode, "show".
@@ -170,7 +186,9 @@ export function isFullConfigDump(prompt: Prompt): boolean {
     case 'juniper':
       return /^show(\s+conf\w*)?(\s*\|\s*display set)?$/.test(cmd);
     case 'ubiquiti':
-      return /^show\s+configuration(\s+commands)?$|^cat\s+\/config\/config\.boot$/.test(cmd);
+      return /^show\s+configuration(\s+commands)?$|^cat\s+\/config\/config\.boot$|^sho?w?\s+(run[\w-]*|start[\w-]*)(\s+all)?$/.test(
+        cmd,
+      );
     case 'netgate':
     case 'deciso':
       return /^cat\s+\/conf\/config\.xml$/.test(cmd);
@@ -224,6 +242,8 @@ export function versionOfPrompts(
     info.os = detected<OsId>('aruba-instant', 'instant.show-command', instant.index, lines);
   const tplink = info.os ? undefined : prompts.find((p) => JETSTREAM_COMMAND.test(p.command));
   if (tplink) info.os = detected<OsId>('jetstream', 'tplink.show-command', tplink.index, lines);
+  const edge = info.os ? undefined : prompts.find((p) => isEdgeswitchPrompt(lines[p.index]));
+  if (edge) info.os = detected<OsId>('edgeswitch', 'edgeswitch.show-prompt', edge.index, lines);
   const cx = info.os ? undefined : prompts.find((p) => AOS_CX_COMMAND.test(p.command));
   if (cx) info.os = detected<OsId>('aos-cx', 'aoscx.show-command', cx.index, lines);
   if (info.os) info.vendor = { value: vendorOf(info.os.value), evidence: info.os.evidence };
@@ -244,13 +264,19 @@ const INSTANT_COMMAND =
 const JETSTREAM_COMMAND =
   /^show\s+(system-info|lldp\s+neighbor-information|power\s+inline\s+(?:information|configuration))\b/i;
 
+/** The name in brackets, "(SW-BR10-ACC) #": the prompt of an EdgeSwitch (#91). */
+export function isEdgeswitchPrompt(line: string | undefined): boolean {
+  return line !== undefined && EDGESWITCH_PROMPT.test(line);
+}
+
 function isVersionCommand(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
   if (prompt.vendor === 'fortinet') return /^get\s+sys(tem)?\s+stat(us)?\b/.test(cmd);
   if (prompt.vendor === 'juniper') return /^show\s+ver(s|si|sio|sion)?\b/.test(cmd);
   if (prompt.vendor === 'netgate') return /^cat\s+\/etc\/version\b/.test(cmd);
   if (prompt.vendor === 'deciso') return /^opnsense-version\b/.test(cmd);
-  if (prompt.vendor === 'ubiquiti') return /^show\s+version\b/.test(cmd);
+  // "show sysinfo" of an EdgeSwitch (#91) has the name of the switch.
+  if (prompt.vendor === 'ubiquiti') return /^sho?w?\s+(?:ver|sysinfo\b)/.test(cmd);
   if (prompt.vendor === 'hpe') return /^dis(p|pl|pla|play)?\s+ver(s|si|sio|sion)?\b/.test(cmd);
   // "show system" is the AOS-CX command with the model and the serial number (#64).
   return /^(do\s+)?(show|sh|sho)\s+(ver(s|si|sio|sion)?\b|system(\s+information|-info)?\s*$)/.test(
@@ -420,6 +446,43 @@ const SIGNATURES: Signature[] = [
     command: 'show power inline information',
     vendor: 'tplink',
   },
+  // Ubiquiti EdgeSwitch (#91).
+  {
+    re: /^System Description\.+ .*EdgeSwitch/,
+    command: 'show version',
+    vendor: 'ubiquiti',
+    version: true,
+  },
+  {
+    re: /^VLAN ID\s+MAC Address\s+Interface\s+IfIndex\s+Status/,
+    command: 'show mac-addr-table',
+    vendor: 'ubiquiti',
+  },
+  {
+    re: /^VLAN ID\s+VLAN Name\s+VLAN Type/,
+    command: 'show vlan',
+    vendor: 'ubiquiti',
+  },
+  {
+    re: /^Port\s+Name\s+State\s+Mode\s+Status\s+Type\s+Status/,
+    command: 'show interfaces status all',
+    vendor: 'ubiquiti',
+  },
+  {
+    re: /^LLDP Remote Device Summary/,
+    command: 'show lldp remote-device all',
+    vendor: 'ubiquiti',
+  },
+  {
+    re: /^LLDP Remote Device Detail/,
+    command: 'show lldp remote-device detail',
+    vendor: 'ubiquiti',
+  },
+  {
+    re: /^Intf\s+Detection\s+Class\s+Consumed/,
+    command: 'show poe status all',
+    vendor: 'ubiquiti',
+  },
   // HPE Comware (#83).
   {
     re: /^(?:HPE|HP|H3C) Comware (?:Platform )?Software, Version/,
@@ -556,7 +619,10 @@ export function detectShowSignature(lines: string[]): Detection | null {
   };
   // Only a file that starts with "show version" describes the device itself: other outputs
   // (CDP, LLDP) also contain software versions, but of the neighbours.
-  const first = firstNonEmpty(lines);
+  let first = firstNonEmpty(lines);
+  // An EdgeSwitch writes "Switch: 1" before its description (#91).
+  if (first !== -1 && /^Switch: \d+\s*$/.test(lines[first]!))
+    first = firstNonEmpty(lines, first + 1);
   if (first !== -1 && SIGNATURES.some((s) => s.version && s.re.test(lines[first]!))) {
     Object.assign(result, versionInfo(lines, first, lines.length));
   }
@@ -714,6 +780,26 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
     if (model) set('model', detected(tplinkModel(model.match[1]!), tpRule, model.index, lines));
     const host = findLine(lines, /^\s*System Name\s+- (\S.*?)\s*$/, from, to);
     if (host) set('hostname', detected(host.match[1]!, tpRule, host.index, lines));
+    return info;
+  }
+
+  // EdgeSwitch (#91): "show version" and "show sysinfo", a label, dots and the value.
+  const edgeswitch = findLine(lines, /^System Description\.+ (.*EdgeSwitch.*?)\s*$/, from, to);
+  if (edgeswitch) {
+    const esRule = 'edgeswitch.show-version';
+    set('os', detected<OsId>('edgeswitch', esRule, edgeswitch.index, lines));
+    const software = findLine(lines, /^Software Version\.+ (\S+)/, from, to);
+    const release = edgeswitchVersion(
+      software?.match[1] ?? edgeswitch.match[1]!.split(/,\s*/)[1] ?? '',
+    );
+    const at = (software ?? edgeswitch).index;
+    if (release) set('version', detected(release.version, esRule, at, lines));
+    if (release?.build) set('build', detected(release.build, esRule, at, lines));
+    const own = findLine(lines, /^Machine Model\.+ (ES-\S+)/, from, to) ?? edgeswitch;
+    const model = edgeswitchModel(own.match[1]!);
+    if (model) set('model', detected(model, esRule, own.index, lines));
+    const host = findLine(lines, /^System Name\.+ (\S.*?)\s*$/, from, to);
+    if (host) set('hostname', detected(host.match[1]!, esRule, host.index, lines));
     return info;
   }
 
