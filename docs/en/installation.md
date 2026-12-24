@@ -2,7 +2,7 @@
 
 [Italiano](../it/installation.md)
 
-Network Config Viewer runs in a container on your PC.
+Network Config Viewer runs in a container on your PC. To use it with colleagues from a server in the company network, with users and HTTPS, see [Server for a team](server.md).
 
 ## Start
 

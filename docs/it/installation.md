@@ -2,7 +2,7 @@
 
 [English](../en/installation.md)
 
-Network Config Viewer gira in un container sul tuo PC.
+Network Config Viewer gira in un container sul tuo PC. Per usarlo in più persone da un server della rete aziendale, con utenti e HTTPS, vedi [Server per il team](server.md).
 
 ## Avvio
 

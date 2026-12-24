@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# Network Config Viewer, local use: see compose.yaml and the README.
+# Network Config Viewer: see compose.yaml (this computer), compose.server.yaml (a server for a
+# team) and the README.
 
 # 1. Build the app and the server with Node.js (only inside Docker: no Node.js needed on the PC).
 FROM node:25-alpine AS build
@@ -42,5 +43,5 @@ RUN mkdir /data && chown node:node /data
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -q -O /dev/null http://127.0.0.1:8080/api/health || exit 1
+  CMD ["node", "server/healthcheck.js"]
 CMD ["node", "server/main.js"]

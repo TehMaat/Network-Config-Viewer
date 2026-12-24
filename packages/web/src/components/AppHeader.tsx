@@ -1,28 +1,30 @@
-import {
-  ActionIcon,
-  Badge,
-  Burger,
-  Button,
-  Group,
-  SegmentedControl,
-  Text,
-  Tooltip,
-} from '@mantine/core';
+import { ActionIcon, Badge, Burger, Button, Group, Text, Tooltip } from '@mantine/core';
 import { IconNetwork, IconPlus } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { LANGUAGES } from '../i18n';
+import { UserMenu } from '../session/UserMenu';
 import { ColorSchemeSwitch } from './ColorSchemeSwitch';
+import { LanguageSwitch } from './LanguageSwitch';
 
 interface Props {
   navOpened: boolean;
   onToggleNav(): void;
   onAddFiles(): void;
   hasFiles: boolean;
+  /** A user who may only look adds no files to the client open (#104). */
+  canAdd: boolean;
+  /** Files on the page that are in no client. */
+  unsavedCount: number;
 }
 
-export function AppHeader({ navOpened, onToggleNav, onAddFiles, hasFiles }: Props) {
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage === 'it' ? 'it' : 'en';
+export function AppHeader({
+  navOpened,
+  onToggleNav,
+  onAddFiles,
+  hasFiles,
+  canAdd,
+  unsavedCount,
+}: Props) {
+  const { t } = useTranslation();
   return (
     <Group h="100%" px="md" justify="space-between" wrap="nowrap">
       <Group gap="sm" wrap="nowrap">
@@ -46,7 +48,7 @@ export function AppHeader({ navOpened, onToggleNav, onAddFiles, hasFiles }: Prop
         </Tooltip>
       </Group>
       <Group gap="sm" wrap="nowrap">
-        {hasFiles && (
+        {hasFiles && canAdd && (
           <>
             <Button
               size="xs"
@@ -70,21 +72,8 @@ export function AppHeader({ navOpened, onToggleNav, onAddFiles, hasFiles }: Prop
           </>
         )}
         <ColorSchemeSwitch />
-        <SegmentedControl
-          size="xs"
-          value={language}
-          onChange={(value) => void i18n.changeLanguage(value)}
-          aria-label={t('language.label')}
-          data-testid="language-switch"
-          data={LANGUAGES.map((lng) => ({
-            value: lng,
-            label: (
-              <Tooltip label={t(`language.${lng}`)}>
-                <span>{lng.toUpperCase()}</span>
-              </Tooltip>
-            ),
-          }))}
-        />
+        <LanguageSwitch />
+        <UserMenu unsavedCount={unsavedCount} />
       </Group>
     </Group>
   );

@@ -120,7 +120,14 @@ export interface RackViewProps {
 /** Where the racks are: in the client, being written, or only in this tab. */
 function SaveState({ state }: { state: SaveStateValue }) {
   const { t } = useTranslation();
-  const color = { tab: 'orange', loading: 'dimmed', saving: 'dimmed', saved: 'teal', error: 'red' };
+  const color = {
+    tab: 'orange',
+    loading: 'dimmed',
+    saving: 'dimmed',
+    saved: 'teal',
+    error: 'red',
+    readonly: 'orange',
+  };
   return (
     <Text size="xs" c={color[state]} data-testid="rack-save-state" data-state={state}>
       {t(`rack.save.${state}`)}

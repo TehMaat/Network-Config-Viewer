@@ -5,6 +5,7 @@
 | Page | What's in it |
 |---|---|
 | [Installation](installation.md) | Docker, start, update and the customer archive |
+| [Server for a team](server.md) | The app on a company server: HTTPS, users, roles and who sees each customer |
 | [Usage](usage.md) | Project status and what it does, view by view, with screenshots |
 | [Privacy](privacy.md) | Where the configs go and how they are protected |
 | [Development](development.md) | Commands, code structure, tests and screenshots |

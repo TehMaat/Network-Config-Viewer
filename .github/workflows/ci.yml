@@ -91,9 +91,34 @@ jobs:
           (cd packages/web && NCV_PERSISTENCE=verify npx playwright test persistence --project=chromium)
         env:
           NCV_BASE_URL: http://127.0.0.1:8080
+      - name: The server for a team, in a container of its own over HTTPS (#104)
+        # The same image with compose.server.yaml: a certificate made on the spot, and the first
+        # administrator from the command line, as in the guide.
+        run: |
+          mkdir -p "$NCV_CERTS"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost \
+            -keyout "$NCV_CERTS/key.pem" -out "$NCV_CERTS/cert.pem"
+          chmod 644 "$NCV_CERTS/key.pem"
+          docker compose up -d --build --wait
+          # No clients without an access, and no answer to another name.
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/api/clients)" = 401
+          test "$(curl -sk -o /dev/null -w '%{http_code}' -H 'Host: evil.example' https://localhost:8443/api/session)" = 403
+          NCV_TEAM_PASSWORD="$(docker compose exec -T app node server/users-cli.js add anna | sed -n 's/^Password: //p')"
+          export NCV_TEAM_PASSWORD
+          (cd packages/web && npx playwright test team --project=chromium)
+        env:
+          COMPOSE_FILE: compose.server.yaml
+          COMPOSE_PROJECT_NAME: ncv-team
+          NCV_SERVER_NAME: localhost
+          NCV_LISTEN: 127.0.0.1:8443
+          NCV_CERTS: ${{ runner.temp }}/certs
+          NCV_BASE_URL: https://localhost:8443
+          NCV_TEAM_URL: https://localhost:8443
       - name: Container logs
         if: failure()
-        run: docker compose logs
+        run: |
+          docker compose logs
+          NCV_SERVER_NAME=localhost docker compose -p ncv-team -f compose.server.yaml logs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -101,7 +126,9 @@ jobs:
           path: packages/web/playwright-report
           retention-days: 7
       - if: always()
-        run: docker compose down
+        run: |
+          docker compose down
+          NCV_SERVER_NAME=localhost docker compose -p ncv-team -f compose.server.yaml down
 
   release:
     name: Rilascio della versione

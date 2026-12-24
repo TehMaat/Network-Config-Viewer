@@ -3,9 +3,13 @@
 // the tab, and go with the files when these are saved in a client.
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { onBeforeLogout, useSession } from '../session/session';
 
-/** Where the changes are: only in this tab, being read or written, written, or not written. */
-export type SaveState = 'tab' | 'loading' | 'saving' | 'saved' | 'error';
+/**
+ * Where the changes are: only in this tab, being read or written, written, or not written; or
+ * only in this tab because the user may not change the client (#104).
+ */
+export type SaveState = 'tab' | 'loading' | 'saving' | 'saved' | 'error' | 'readonly';
 
 const DELAY = 400;
 
@@ -26,6 +30,7 @@ export function useSavedDocument<T>({
   read,
   write: send,
 }: SavedDocumentOptions<T>) {
+  const { canEdit } = useSession();
   const [doc, setDoc] = useState<T>(empty);
   const [state, setState] = useState<SaveState>('tab');
   /** The client whose document is loaded: changes are written only to it. */
@@ -35,7 +40,7 @@ export function useSavedDocument<T>({
   const write = useCallback(
     (id: string) => {
       setState('saving');
-      send(id, latestRef.current)
+      return send(id, latestRef.current)
         .then(() => {
           if (loaded.current === id) setState('saved');
         })
@@ -51,7 +56,7 @@ export function useSavedDocument<T>({
     if (timer.current) {
       clearTimeout(timer.current);
       timer.current = null;
-      if (loaded.current) write(loaded.current);
+      if (loaded.current) void write(loaded.current);
     }
     loaded.current = null;
     if (!clientId) {
@@ -68,7 +73,7 @@ export function useSavedDocument<T>({
         loaded.current = clientId;
         latestRef.current = value;
         setDoc(value);
-        setState('saved');
+        setState(canEdit ? 'saved' : 'readonly');
       })
       .catch(() => {
         if (alive) setState('error');
@@ -76,7 +81,7 @@ export function useSavedDocument<T>({
     return () => {
       alive = false;
     };
-  }, [clientId, latestRef, write, read, empty]);
+  }, [clientId, latestRef, write, read, empty, canEdit]);
 
   /** A change: shown at once, written a moment later. */
   const update = useCallback(
@@ -85,27 +90,32 @@ export function useSavedDocument<T>({
       latestRef.current = next;
       setDoc(next);
       const id = loaded.current;
-      if (!id) return;
+      if (!id || !canEdit) return;
       if (timer.current) clearTimeout(timer.current);
       setState('saving');
       timer.current = setTimeout(() => {
         timer.current = null;
-        write(id);
+        void write(id);
       }, DELAY);
     },
-    [latestRef, write],
+    [latestRef, write, canEdit],
   );
 
-  // A change still to write when the page goes away is written at once.
+  // A change still to write when the page goes away, or the user leaves, is written at once.
   useEffect(() => {
-    const flush = () => {
+    const flush = async () => {
       if (!timer.current || !loaded.current) return;
       clearTimeout(timer.current);
       timer.current = null;
-      write(loaded.current);
+      await write(loaded.current);
     };
-    window.addEventListener('pagehide', flush);
-    return () => window.removeEventListener('pagehide', flush);
+    const hide = () => void flush();
+    window.addEventListener('pagehide', hide);
+    const forget = onBeforeLogout(flush);
+    return () => {
+      window.removeEventListener('pagehide', hide);
+      forget();
+    };
   }, [write]);
 
   return { doc, state, update };

@@ -8,3 +8,6 @@ playwright-report
 test-results
 **/*.log
 **/data
+certs
+.env
+.env.*

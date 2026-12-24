@@ -118,6 +118,7 @@
 | Cablaggio sul rack ([#98](https://github.com/TehMaat/Network-Config-Viewer/issues/98)) | È una sezione della conversione dello switch, non una vista a sé: cambia solo la proposta delle porte, quindi configurazione e verifica seguono da sole. Posto e criterio stanno nel piano (`members[].rack`, `members[].unit`, `cabling`), in `migration.json`; senza scelte il nuovo switch prende le unità dei vecchi, nell'ordine. Il criterio di partenza resta *stesso numero*, che non tocca i cavi. *Cavi dritti* assegna prese e porte con l'algoritmo ungherese: conta la distanza tra le colonne, poi le unità, e solo dopo la fila; uplink, PoE e tipo di porta pesano più di ogni distanza. *Per VLAN* riempie le porte VLAN per VLAN, nell'ordine delle prese. Le scelte a mano vincono sempre. Due cavi si incrociano quando le due prese e le due porte sono in ordine opposto, da sinistra a destra: la fila sopra o sotto non conta. Le lunghezze sono quelle in commercio (0,5, 1, 1,5, 2, 3 e 5 m), stimate da unità e colonne e dichiarate come stime; tra rack diversi non si stimano. Le colonne sono quelle dei frontali a due file, con uno spazio ogni 12 porte: bastano per ordinare i cavi, non per misurare un modello. I rack del cliente non cambiano finché il lavoro non è fatto ([#100](https://github.com/TehMaat/Network-Config-Viewer/issues/100)) |
 | Patch list e verifica dopo il cambio ([#100](https://github.com/TehMaat/Network-Config-Viewer/issues/100)) | Due sezioni della conversione dello switch, sugli stessi dati. La lista nasce dai cavi delle prese (#98) e dalle porte in uso che non ne hanno; di un cavo tra due vecchi switch si scrive un capo solo. **PDF**: scritto dall'app (`export/pdf.ts`), con l'Helvetica che ogni lettore ha già e le sue larghezze; niente librerie per una tabella. Un carattere fuori da WinAnsi diventa un punto interrogativo. **Pagina per il telefono**: un file HTML con lo script dentro e niente da fuori; le spunte stanno in `localStorage`, con l'identità del cavo e della porta di arrivo, così una lista rifatta tiene quelle dei cavi che non sono cambiati. Se il browser non può salvare, la pagina lo dice. **Verifica**: prima gli `show` dei vecchi switch, dopo quelli del nuovo. Un vicino LLDP o CDP vale più di un MAC, che si cerca con la sua VLAN, perché due porte dello stesso firewall possono avere lo stesso; i MAC di un aggregato valgono per le sue porte accese. Quando il nuovo switch ha il nome del vecchio li distinguono i nomi delle porte; se sono uguali anche quelli non si sceglie niente e decide l'utente. **Rack aggiornati**: dopo, le prese stanno sulle porte nuove e non si possono più leggere come vecchie (su due Catalyst i nomi sono gli stessi); perciò il piano segna la data (`done` in `migration.json`), fissa porte e posti e non propone più niente. Un apparato senza configurazione è segnalato una volta sul suo posto nel rack, non da ogni sua presa |
 | Una release per ogni versione, anche con la CI lenta ([#93](https://github.com/TehMaat/Network-Config-Viewer/issues/93)) | Su `main` ogni commit ha la sua esecuzione: in un gruppo solo GitHub ne tiene una in attesa e annulla le altre, con le loro release. Ogni job ha un limite di tempo (10 minuti i controlli, 40 Docker e browser, 5 la release). Il «blocco» del 23/12 era il mirror Azure di Ubuntu, a 24 kB/s: dopo 4 minuti i pacchetti di sistema dei browser si riprendono da un altro mirror. Se due esecuzioni finiscono in ordine inverso, «Latest» resta la versione più alta |
+| Modalità server ([#104](https://github.com/TehMaat/Network-Config-Viewer/issues/104)) | Si accende con `NCV_SERVER_NAME`: senza, l'app resta quella del PC, senza utenti e solo su `localhost`. Il server parte solo con un certificato o con `NCV_PROXY=1` dietro un reverse proxy che fa HTTPS, e risponde solo al suo nome. Utenti dell'app, in `users.json` nel volume dei dati, con password (scrypt di Node, nessuna libreria) e codice TOTP (RFC 6238, scritto nel progetto) obbligatorio; il QR si disegna nel browser con uqr 0.1.3 (MIT, senza dipendenze). Il primo amministratore si crea dalla riga di comando del container, così nessuno può prendersi un server appena acceso. Ogni rotta dichiara chi la può chiamare, e un test fallisce se una non lo fa. Un cliente riservato risponde come se non esistesse. Sessioni in memoria: 2 ore senza uso, 12 al massimo; se scadono, l'accesso si chiede sopra la pagina e la chiamata si ripete. Chi è in sola lettura prova le viste senza salvare, invece di trovarle bloccate. Per la libreria SSH delle parti dopo si parte da `ssh2` in TypeScript, da verificare |
 
 ## 3. Architettura
 
@@ -810,12 +811,12 @@ Il punto forte di Python (librerie SSH come Netmiko) serve solo per la lettura l
 
 La licenza di ogni libreria va verificata prima di adottarla: deve essere compatibile con la licenza AGPL-3.0 del progetto.
 
-**Distribuzione.** L'app si usa **solo in locale**: nessuna pubblicazione online.
+**Distribuzione.** L'app si usa **in locale**, sul PC, oppure su un **server della rete aziendale** per il team: nessuna pubblicazione online.
 - Si avvia sul PC con Docker (`docker compose up -d`) e si apre nel browser su `http://localhost:8080`.
 - L'immagine si costruisce sul PC dal codice e non viene pubblicata su nessun registro.
 - Il container contiene il server dell'app, che serve l'interfaccia e conserva l'archivio dei clienti nel volume dei dati, e risponde solo al PC stesso.
 - Internet serve solo la prima volta, per costruire l'immagine; dopo, l'app funziona anche senza rete.
-- La stessa immagine servirà al server della fase 6.
+- La stessa immagine, con `compose.server.yaml`, è il server per il team ([#104](https://github.com/TehMaat/Network-Config-Viewer/issues/104)): HTTPS, utenti con password e codice dal telefono, ruoli. La guida è in [Server per il team](it/server.md).
 
 Docker Desktop è gratuito per uso personale e per le aziende con meno di 250 dipendenti e meno di 10 milioni di fatturato; in alternativa funzionano Podman Desktop e Rancher Desktop, gratuiti.
 
@@ -828,6 +829,7 @@ Docker Desktop è gratuito per uso personale e per le aziende con meno di 250 di
 - **La repo è pubblica, quindi niente config reali nella repo.** Config di esempio, test, documentazione e screenshot usano solo dati sintetici.
 - **Config reali per lo sviluppo**: nessuna repo con config dei clienti, nemmeno privata. Si sviluppa su config sintetiche; quando un parser sbaglia su una config reale, servono solo le righe che danno problemi, passate in chat con i valori sensibili cambiati a mano.
 - **Il server dell'archivio** risponde solo a `localhost`, `127.0.0.1` e `[::1]`, accetta modifiche solo dall'app e non dà permessi ad altri siti; sceglie lui i nomi dei file sul disco e gira senza root, con il filesystem in sola lettura tranne il volume dei dati. Ogni protezione ha il suo test automatico.
+- **Il server per il team** sta nella rete aziendale o dietro la VPN, mai su Internet. Solo HTTPS, solo il nome configurato, password e codice TOTP, limite ai tentativi, cookie di sessione `__Host-` non leggibile dagli script; il ruolo e chi può vedere il cliente si controllano sul server a ogni richiesta. File dei clienti e chiavi dei codici non sono cifrati sul disco: serve un disco cifrato, e la guida lo dice.
 - **La mappa modificata a mano** (`map.json`) passa dalle stesse protezioni: intestazione dell'app, nomi del server, limite di 2 MB, controllo di ogni campo (chiavi conosciute, testi senza caratteri di controllo e di lunghezza limitata, numeri finiti, quantità massime) e scrittura atomica. Le modifiche della mappa non toccano mai le config.
 - **Segreti mascherati** nell'interfaccia, visibili con un clic (fase successiva): cambia solo la visualizzazione, utile quando si condivide lo schermo, e non tocca la config.
 - **File dei clienti** salvati in locale, nell'archivio dell'app; la cifratura opzionale con una password resta da fare.
@@ -936,7 +938,21 @@ Issue [#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20), in sei 
 - Patch list per rack in PDF, Excel e pagina da telefono con spunta; verifica dopo il cambio con LLDP, tabella MAC e stato porte.
 - **Risultato**: config del nuovo switch, patch list per i tecnici e controllo del lavoro fatto in sede.
 
-### Fase 6: server per il team e lettura live
+### Fase 6: server per il team e lettura live (in corso)
+- Issue madre [#103](https://github.com/TehMaat/Network-Config-Viewer/issues/103), in dodici parti, una issue e una PR per parte, nell'ordine:
+  1. **Modalità server** ([#104](https://github.com/TehMaat/Network-Config-Viewer/issues/104), versione 0.38.0): HTTPS, utenti con password e codice, ruoli, chi vede ogni cliente;
+  2. lavoro condiviso: niente sovrascritto in silenzio, chi ha cambiato cosa, copia e ripristino dell'archivio;
+  3. lettura via SSH, base e Cisco;
+  4. lettura via SSH delle altre marche;
+  5. API di FortiGate e FortiManager;
+  6. API di UniFi;
+  7. Omada, controller locali e in cloud;
+  8. Meraki;
+  9. Aruba Central e cloud Fortinet;
+  10. Meraki come destinazione delle migrazioni;
+  11. rilievo delle prese da telefono, assistito dalla lettura live;
+  12. API di NetBox.
+- L'app non scrive mai sugli apparati; le credenziali si digitano ogni volta o, a scelta, si salvano cifrate per cliente con una chiave fuori dal volume dei dati; nessuna lettura programmata in questa fase.
 - La stessa immagine Docker usata in locale, su un server, con progetti condivisi e utenti: si parte dal server dell'archivio della fase 1.
 - Lettura via SSH/API: FortiGate, FortiManager (policy package), Meraki, UniFi e Omada (controller locali e in cloud), Aruba Central, cloud Fortinet per FortiAP e FortiSwitch, Cisco.
 - Apparati gestiti da controller o dal cloud (Meraki, UniFi, Omada, Aruba Central) e wireless nella mappa e nelle viste; Meraki anche come destinazione delle migrazioni.

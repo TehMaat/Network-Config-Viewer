@@ -2,7 +2,7 @@
 
 [English](../en/privacy.md)
 
-Le config dei clienti sono dati delicati: l'app è fatta perché non lascino mai il tuo PC.
+Le config dei clienti sono dati delicati: l'app è fatta perché non lascino mai il tuo PC o, se la usi in più persone, il server della tua azienda.
 
 - I file vengono letti ed elaborati nel browser. Quando li salvi in un cliente vanno al container, sul tuo PC, che li conserva nel suo volume così come sono: non arrivano a nessun altro server.
 - L'app risponde solo al tuo PC (`127.0.0.1`): gli altri computer della rete non la raggiungono.
@@ -10,3 +10,14 @@ Le config dei clienti sono dati delicati: l'app è fatta perché non lascino mai
 - Il browser riceve una regola di sicurezza (Content Security Policy) che blocca qualsiasi collegamento ad altri siti. I test automatici lo verificano.
 - Nessuna telemetria, nessun font o script scaricato da fuori.
 - Nella repo, nei test, nella documentazione e negli screenshot ci sono solo dati inventati: vedi [`samples/`](../../samples/README.md).
+
+## Sul server per il team
+
+Con il [server per il team](server.md) i file stanno nel volume del server invece che sul PC, e valgono queste protezioni in più:
+
+- si entra solo in HTTPS, con password e codice del telefono; senza accesso il server non dà nessun dato dei clienti;
+- il server risponde solo al nome configurato, e dopo troppi tentativi sbagliati blocca gli accessi per 15 minuti;
+- ogni richiesta passa dal controllo del ruolo e di chi può vedere quel cliente, sul server e non solo nell'interfaccia;
+- le password si conservano solo come hash (scrypt); le sessioni stanno in memoria e si chiudono al riavvio;
+- i file dei clienti e le chiavi dei codici del telefono non sono cifrati sul disco: chi amministra il server, o ne ha una copia, li può leggere. Usa un disco cifrato e proteggi i backup;
+- va tenuto nella rete aziendale o dietro la VPN, mai aperto a Internet.

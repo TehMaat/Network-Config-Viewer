@@ -26,7 +26,8 @@
     "titleClient": "Load the files of {{name}}",
     "hintClient": "Configurations, output of show commands and previous versions, also inside zip, tar and tar.gz archives: the app saves them in the archive of the client and groups them by device.",
     "privacyArchive": "The files stay on your computer: they are read in the browser and saved in the archive of the app, on this PC. They are never sent anywhere.",
-    "overlayClient": "Drop to add the files to {{name}}"
+    "overlayClient": "Drop to add the files to {{name}}",
+    "privacyTeam": "The files are read in the browser and saved on the server, in the archive of the app. They are never sent anywhere else."
   },
   "files": {
     "title": "Files",
@@ -1003,7 +1004,9 @@
       "too-large": "The file is too large for the archive.",
       "too-many-files": "The client already has the largest number of files.",
       "invalid-zip": "The file is not a client exported by this app.",
-      "corrupt-file": "A file in the zip file differs from the original: the client was not imported."
+      "corrupt-file": "A file in the zip file differs from the original: the client was not imported.",
+      "not-allowed": "Your role does not allow this.",
+      "invalid-access": "The list of people is not valid. Open the window again and retry."
     }
   },
   "export": {
@@ -1729,7 +1732,8 @@
       "loading": "Reading the map of the client…",
       "saving": "Saving the map…",
       "saved": "Changes saved in the client",
-      "error": "The changes to the map were not saved: try again."
+      "error": "The changes to the map were not saved: try again.",
+      "readonly": "View only: the changes to the map stay in this tab"
     },
     "link": {
       "edit": "Change",
@@ -2547,7 +2551,8 @@
       "loading": "Reading the racks of the client…",
       "saving": "Saving the racks…",
       "saved": "Racks saved in the client",
-      "error": "The racks were not saved: try again."
+      "error": "The racks were not saved: try again.",
+      "readonly": "View only: the changes to the racks stay in this tab"
     },
     "socket": {
       "linked": "Linked",
@@ -2815,7 +2820,8 @@
       "loading": "Reading…",
       "saving": "Saving…",
       "saved": "Choices saved in the client",
-      "error": "Choices not saved"
+      "error": "Choices not saved",
+      "readonly": "View only: choices only in this tab"
     },
     "section": {
       "interfaces": "Interfaces",
@@ -3393,5 +3399,95 @@
       "id": "vPC",
       "id_vsx": "LAG"
     }
+  },
+  "session": {
+    "login": "Log in",
+    "name": "User name",
+    "password": "Password",
+    "enter": "Enter",
+    "code": "Time-based code",
+    "codeHelp": "The 6 digits of the authenticator app on your phone",
+    "noUsers": "There are no users yet. The first administrator is created on the server, with this command and the name in place of the dots:",
+    "firstAccess": "First access of {{name}}",
+    "passwordStep": "Choose a password of your own in place of the one you were given.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "repeatPassword": "Repeat the new password",
+    "passwordHelp": "At least 12 characters, without your user name: several words are fine too.",
+    "different": "The two passwords are different",
+    "savePassword": "Save the password",
+    "codeStep": "Scan the code with an authenticator app on your phone, then type the 6 digits it shows. From now on you need them at every access.",
+    "qr": "QR code for the authenticator app",
+    "secret": "Or type this key in the app:",
+    "confirmCode": "Confirm the code",
+    "logout": "Log out",
+    "changePassword": "Change password",
+    "expired": "Session expired",
+    "expiredText": "Log in again to go on. The page stays as it is, and what you were saving is saved after the access.",
+    "leaveText_one": "{{count}} loaded file is in no client: if you go on, this page loses it.",
+    "leaveText_other": "{{count}} loaded files are in no client: if you go on, this page loses them.",
+    "readOnly": "View only: what you change stays in this page and is not saved.",
+    "emptyClient": "{{name}} has no files yet",
+    "startEmpty": "There are no clients in the archive yet. Create a client and load configs and shows into it: the whole team sees them.",
+    "nothing": "There are no clients you can see yet.",
+    "role": {
+      "admin": "Administrator",
+      "editor": "Editor",
+      "viewer": "Viewer"
+    },
+    "error": {
+      "generic": "It did not work. Try again.",
+      "unreachable": "The server does not answer: check the network or the VPN.",
+      "wrong-login": "Wrong user name or password.",
+      "wrong-code": "Wrong or already used code: wait for the next one and try again.",
+      "too-many-tries": "Too many tries: try again in 15 minutes.",
+      "wrong-password": "The current password is wrong.",
+      "weak-password": "Password too weak: at least 12 characters, not all the same and without your user name.",
+      "same-password": "The new password is the same as the current one.",
+      "not-allowed": "Your role does not allow this.",
+      "invalid-user-name": "The name can have letters without accents, digits and . _ - @, at most 64 characters.",
+      "user-exists": "There is already a user with this name.",
+      "last-admin": "At least one active administrator must remain.",
+      "own-user": "You cannot do this to your own user: ask another administrator.",
+      "not-found": "The user or the client no longer exists.",
+      "too-many-users": "The server already has the maximum number of users."
+    }
+  },
+  "users": {
+    "title": "Users",
+    "name": "User name",
+    "role": "Role",
+    "roleOf": "Role of {{name}}",
+    "add": "Add",
+    "lastLogin": "Last access",
+    "never": "never",
+    "you": "you",
+    "disabled": "disabled",
+    "pending": "first access to do",
+    "reset": "New access",
+    "disable": "Disable",
+    "enable": "Enable",
+    "remove": "Delete",
+    "resetText": "{{name}} gets a new password and connects the phone again. Their sessions close at once.",
+    "removeText": "{{name}} will no longer be able to enter. Clients and files stay.",
+    "givenTitle": "Password of {{name}}",
+    "givenText": "It is shown only now and lasts 7 days. Give it to the person who needs it: they change it at the first access.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "roleHelp": {
+      "admin": "Does everything: manages the users, deletes clients and chooses who sees them.",
+      "editor": "Creates clients, loads files and changes map, racks and migrations.",
+      "viewer": "Sees the clients and exports them, but changes nothing."
+    }
+  },
+  "access": {
+    "menu": "Who sees it…",
+    "title": "Who sees {{name}}",
+    "all": "All users",
+    "some": "Only the chosen people",
+    "nobody": "There are no other users to choose.",
+    "admins": "Administrators always see every client.",
+    "save": "Save",
+    "restricted": "Reserved to some people"
   }
 }

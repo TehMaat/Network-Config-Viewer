@@ -5,6 +5,7 @@
 | Pagina | Cosa c'è |
 |---|---|
 | [Installazione](installation.md) | Docker, avvio, aggiornamento e l'archivio dei clienti |
+| [Server per il team](server.md) | L'app su un server aziendale: HTTPS, utenti, ruoli e chi vede ogni cliente |
 | [Uso](usage.md) | Stato del progetto e cosa fa, vista per vista, con le schermate |
 | [Riservatezza](privacy.md) | Dove finiscono le config e come sono protette |
 | [Sviluppo](development.md) | Comandi, struttura del codice, test e screenshot |

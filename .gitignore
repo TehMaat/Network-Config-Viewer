@@ -13,3 +13,5 @@ Thumbs.db
 .env.*
 # Archive of the server started outside Docker (npm start)
 packages/server/data/
+# Certificate and key of the server for a team (compose.server.yaml)
+certs/
