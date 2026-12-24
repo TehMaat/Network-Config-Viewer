@@ -101,6 +101,7 @@
     "arubaos-switch": "ArubaOS-Switch",
     "comware": "HPE Comware",
     "aruba-instant": "Aruba Instant",
+    "aruba-central": "Aruba Central",
     "jetstream": "TP-Link JetStream",
     "edgeswitch": "Ubiquiti EdgeSwitch"
   },
@@ -217,6 +218,9 @@
     "meraki": {
       "api": "answers of the Meraki Dashboard API: shown as JSON, they start with merakiApi",
       "appliance": "MX firewall of the network, in the devices collection"
+    },
+    "central": {
+      "api": "answers of the Aruba Central API: shown as JSON, they start with centralApi"
     },
     "aoscx": {
       "version": "!Version AOS-CX (or ArubaOS-CX) line at the top of the config",
@@ -436,7 +440,8 @@
     "vsx": "VSX",
     "fhrp": "Virtual gateway (HSRP, VRRP, active gateway)",
     "fex": "Fabric extender",
-    "instant-ap": "Aruba Instant access points"
+    "instant-ap": "Aruba Instant access points",
+    "central-ap": "Aruba Central access points"
   },
   "warning": {
     "vtp-vlans-not-in-config": "The VLANs are not written in the config: with VTP in server or client mode they are kept in the vlan.dat file of the switch. To see their names, load the output of show vlan brief.",
@@ -1952,6 +1957,7 @@
     "profiles": "Access point profiles",
     "bridging": "on the LAN of the access point",
     "tunnel": "tunnelled to the FortiGate",
+    "tunnelGateway": "tunnelled to a gateway",
     "radio": "Radio {{n}}",
     "mode": {
       "monitor": "monitor"
@@ -1964,6 +1970,7 @@
       "vlan": "VLAN",
       "bridging": "Traffic",
       "ap": "Access point",
+      "uplink": "Connected to",
       "profile": "Profile",
       "ssids": "SSIDs",
       "enabled": "Enabled",
@@ -2910,7 +2917,8 @@
     "unifi-backup": "UniFi backup: the file is encrypted and binary, so its database is shown here as JSON, one collection after the other. The file stays as it is: \"download\" gives the original .unf.",
     "unifi-api": "Answers of the UniFi API: here they are in order, in the form of the .unf backup, with the configuration in collections and the state in state. The file stays as it is: \"download\" gives the original answers.",
     "omada-api": "Answers of the Omada API: here they are in order, with the configuration in collections and the state in state. The file stays as it is: \"download\" gives the original answers.",
-    "meraki-api": "Answers of the Meraki Dashboard API: here they are in order, with the configuration in collections and the state in state. The file stays as it is: \"download\" gives the original answers."
+    "meraki-api": "Answers of the Meraki Dashboard API: here they are in order, with the configuration in collections and the state in state. The file stays as it is: \"download\" gives the original answers.",
+    "central-api": "Answers of the Aruba Central API for the AOS 10 access points of a site: here they are in order, with the Wi-Fi networks in collections and the state in state. The file stays as it is: \"download\" gives the original answers."
   },
   "migration": {
     "intro": "The configuration of this firewall rewritten for a FortiGate: interfaces, zones, objects, rules, NAT, routes, IPsec VPNs, dynamic routing, SD-WAN and admin access. Every element says whether it is translated, to review or not supported, and why. The loaded configuration does not change: the result is a new file, to download or to save in the client as a proposed version.",
@@ -3723,6 +3731,7 @@
     "clientId": "Client ID",
     "clientSecret": "Client secret",
     "applicationHint": "Created in the controller, in the global view: Settings › Platform Integration › Open API, in Client mode. The read-only role is enough.",
+    "applicationCentralHint": "Created in HPE GreenLake: Manage Workspace › Personal API clients, for the Aruba Central service. It has the same permissions as who creates it: a user who sees the sites and can run show commands is enough. The files read can have passwords and keys.",
     "applicationBoth": "Both are needed.",
     "secretHint": "It stays in this page, unless you choose to save it encrypted.",
     "region": "Region of the cloud",
@@ -3742,6 +3751,24 @@
       "in": "India",
       "cn": "China",
       "gov": "United States government"
+    },
+    "centralRegionHint": "The one of the Aruba Central account",
+    "centralRegions": {
+      "de1": "Europe 1 (EU-1)",
+      "de2": "Central Europe 2 (EU-Central2)",
+      "de3": "Central Europe 3 (EU-Central3)",
+      "gb1": "United Kingdom (UK)",
+      "us1": "United States 1 (US-1)",
+      "us2": "United States 2 (US-2)",
+      "us4": "United States West 4 (US-WEST-4)",
+      "us5": "United States West 5 (US-WEST-5)",
+      "us6": "United States East 1 (US-East1)",
+      "ca1": "Canada (Canada-1)",
+      "in1": "Asia Pacific 1 (APAC-1)",
+      "jp1": "Asia Pacific East (APAC-EAST1)",
+      "au1": "Asia Pacific South (APAC-SOUTH1)",
+      "ae1": "United Arab Emirates (UAE)",
+      "cn1": "China"
     },
     "keyMerakiHint": "Create it in the Dashboard, in your profile. A read-only administrator is enough. The files read can have the keys of the Wi-Fi and of the VPNs. The key stays in this page until you choose to save it encrypted.",
     "organization": "Organization",
@@ -3807,7 +3834,8 @@
       "unifi-cloud": "UniFi (from the cloud)",
       "omada-api": "TP-Link Omada (controller API)",
       "omada-cloud": "TP-Link Omada (from the cloud)",
-      "meraki": "Cisco Meraki (Dashboard API)"
+      "meraki": "Cisco Meraki (Dashboard API)",
+      "aruba-central": "Aruba Central (HPE GreenLake)"
     },
     "error": {
       "generic": "The reading failed. Try again.",
@@ -3850,7 +3878,7 @@
       "organization-not-found": "This key does not see an organization with this name.",
       "network-not-found": "There is no network with this name in the organization.",
       "no-open-api": "This controller has no Open API: version 5.12 or later is needed. A gateway that is its own controller does not have it.",
-      "application-refused": "Client ID or Client secret refused. Check that the application is in Client mode and of this controller."
+      "application-refused": "Client ID or Client secret refused. Check that the application is of the right place: for Omada, of this controller and in Client mode; for Aruba Central, a client created in HPE GreenLake that has not expired."
     }
   }
 }

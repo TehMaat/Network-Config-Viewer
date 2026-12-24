@@ -40,9 +40,9 @@ Port           Native  Mode   Type           Enabled Status  Reason             
 1/1/12         30      access 1GbT           yes     down    Waiting for link        --      PLC linea 4
 1/1/13         99      access 1GbT           yes     up                              1000    Lettore badge ingresso
 1/1/14         10      access 1GbT           yes     up                              1000    Stampante reparto
-1/1/15         1       access 1GbT           no      down    Administratively down   --      --
-1/1/16         1       access 1GbT           no      down    Administratively down   --      --
-1/1/17         1       access 1GbT           no      down    Administratively down   --      --
+1/1/15         99      trunk  1GbT           yes     up                              1000    AP-ST-01
+1/1/16         99      trunk  1GbT           yes     up                              1000    AP-ST-02
+1/1/17         99      trunk  1GbT           yes     down    Waiting for link        --      AP-ST-03
 1/1/18         1       access 1GbT           no      down    Administratively down   --      --
 1/1/19         1       access 1GbT           no      down    Administratively down   --      --
 1/1/20         1       access 1GbT           no      down    Administratively down   --      --
@@ -105,7 +105,7 @@ Intf       Aggr       Port  Port  State   System-ID         System Aggr Forwardi
 1/1/50     lag1       1001  1     ALFNCD  02:01:00:00:50:00 65534  10
 SW-ST-ACC1# show mac-address-table
 MAC age-time            : 300 seconds
-Number of MAC addresses : 11
+Number of MAC addresses : 16
 
 MAC Address          VLAN     Type                      Port
 --------------------------------------------------------------
@@ -118,6 +118,11 @@ MAC Address          VLAN     Type                      Port
 00:00:5e:00:53:6b    30       port-access-security      1/1/11
 00:00:5e:00:53:74    99       dynamic                   1/1/13
 00:00:5e:00:53:75    10       dynamic                   1/1/14
+02:00:5e:50:00:01    99       dynamic                   1/1/15
+02:00:5e:50:00:02    99       dynamic                   1/1/16
+02:00:5e:50:01:01    10       dynamic                   1/1/15
+02:00:5e:50:01:02    30       dynamic                   1/1/15
+02:00:5e:50:01:04    30       dynamic                   1/1/16
 00:00:5e:00:53:51    99       dynamic                   lag1
 00:00:5e:00:53:52    99       dynamic                   lag1
 SW-ST-ACC1# show arp
@@ -131,7 +136,7 @@ Total Number Of ARP Entries Listed- 2.
 SW-ST-ACC1# show power-over-ethernet brief
 Status and Configuration Information
 
-  Available: 740 W  Used: 17.3 W  Remaining: 722.7 W
+  Available: 740 W  Used: 43.3 W  Remaining: 696.7 W
 
 PoE     Pwr  Power    Pre-std Alloc  PSE Pwr  PD Pwr   PoE Port     PD   Type
 Port    En   Priority Detect  Act    Rsrvd    Draw     Status       Cls
@@ -150,9 +155,9 @@ Port    En   Priority Detect  Act    Rsrvd    Draw     Status       Cls
 1/1/12   No   low      off     usage   0.0 W    0.0 W   Disabled     0    4
 1/1/13   Yes  high     off     usage   6.5 W    6.1 W   Delivering   3    4
 1/1/14   No   low      off     usage   0.0 W    0.0 W   Disabled     0    4
-1/1/15   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
-1/1/16   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
-1/1/17   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
+1/1/15   Yes  high     off     usage   13.0 W   12.4 W  Delivering   4    4
+1/1/16   Yes  high     off     usage   13.0 W   12.4 W  Delivering   4    4
+1/1/17   Yes  high     off     usage   0.0 W    0.0 W   Searching    0    4
 1/1/18   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
 1/1/19   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
 1/1/20   Yes  low      off     usage   0.0 W    0.0 W   Disabled     0    4
@@ -188,10 +193,12 @@ SW-ST-ACC1# show lldp neighbor-info
 LLDP Neighbor Information 
 =========================
 
-Total Neighbor Entries          : 2
+Total Neighbor Entries          : 4
 
 LOCAL-PORT  CHASSIS-ID         PORT-ID                      PORT-DESC                    TTL      SYS-NAME    
 -----------------------------------------------------------------------------------------------------------
+1/1/15      02:00:5e:50:00:01  02:00:5e:50:00:01            eth0                         120      AP-ST-01                           
+1/1/16      02:00:5e:50:00:02  02:00:5e:50:00:02            eth0                         120      AP-ST-02                           
 1/1/49      00:00:5e:00:53:51  1/1/1                        SW-ST-ACC1 1/1/49            120      SW-ST-CORE1                        
 1/1/50      00:00:5e:00:53:52  1/1/1                        SW-ST-ACC1 1/1/50            120      SW-ST-CORE2                        
 SW-ST-ACC1#

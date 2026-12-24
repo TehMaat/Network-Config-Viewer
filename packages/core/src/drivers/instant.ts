@@ -36,6 +36,10 @@ const NAT_VLAN = 3333;
 const SSID_OPTIONS =
   /^(?:no )?(?:index|dtim-period|broadcast-filter|inactivity-timeout|(?:g|a)-(?:min|max)-tx-rate|(?:g|a)-basic-rates|dmo-channel-utilization-threshold|local-probe-req-thresh|max-clients-threshold|max-authentication-failures|dot11[krv]|multicast-rate-optimization|dynamic-multicast-optimization|wmm-\S+|air-time-limit|bandwidth-limit|per-user-bandwidth-limit|okc(?:-disable)?|leap-use-session-key|radius-(?:accounting|interim-accounting-interval|reauth-interval|accounting-mode)|server-load-balancing|blacklist|denylist|key-duration|content-filtering|wispr|auth-survivability|auth-pkt-mac-format|l2-auth-failthrough|mac-authentication-\S+|high-(?:throughput|efficiency)-disable|very-high-throughput-disable|rts-threshold|mfp-\S+|explicit-ageout-client|enforce-dhcp|work-without-uplink|cluster-pmk\S*|out-of-service|utf8|strict-svp|advertise-ap-name|time-range|okc)\b/;
 
+/** What an access point writes above an output that Aruba Central asked for: no configuration (#120). */
+const OUTPUT_HEADER =
+  /^(?:## Command: .*|={20,}|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \w{3} +\d+ \d\d:\d\d:\d\d\.\d+ \d{4})$/;
+
 /** What a profile of the wired ports says. */
 interface PortProfile {
   name: string;
@@ -80,7 +84,7 @@ class InstantReader extends CiscoReader {
   protected override readTop(node: SyntaxNode): void {
     const t = node.text;
     let m: RegExpExecArray | null;
-    if (node.kind === 'comment') return this.ctx.ignoredAll(node);
+    if (node.kind === 'comment' || OUTPUT_HEADER.test(t)) return this.ctx.ignoredAll(node);
     if ((m = /^name\s+(?:"([^"]+)"|(\S+))$/.exec(t))) {
       this.hostname = (m[1] ?? m[2]!).trim();
       this.ctx.understood(node);

@@ -1,4 +1,46 @@
 {
+  "aruba-central/stabilimento_api.txt": {
+    "hostname": "Stabilimento",
+    "stack": [],
+    "management": null,
+    "features": [
+      "central-ap"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {},
+      "modes": {},
+      "shutdown": 0,
+      "uplinks": [],
+      "lags": [],
+      "layer3": [],
+      "poe": {},
+      "dot1x": 0,
+      "portSecurity": 0,
+      "voice": 0,
+      "trunks": {},
+      "withDefaults": 0,
+      "unverified": {}
+    },
+    "vlans": [],
+    "acls": [],
+    "objectGroups": [],
+    "routing": {
+      "statics": [],
+      "policyRoutes": [],
+      "ospf": [],
+      "bgp": null,
+      "routeMaps": [],
+      "prefixLists": []
+    },
+    "references": 0,
+    "coverage": {
+      "total": 538,
+      "understood": 170,
+      "ignored": 368,
+      "unknown": 0
+    }
+  },
   "aruba-cx/sw-st-acc1-6300m-aoscx-10.13.txt": {
     "hostname": "SW-ST-ACC1",
     "model": "JL661A",
@@ -25,10 +67,10 @@
         "svi": 1
       },
       "modes": {
-        "access": 50,
-        "trunk": 3
+        "access": 47,
+        "trunk": 6
       },
-      "shutdown": 36,
+      "shutdown": 33,
       "uplinks": [
         "1/1/49",
         "1/1/50",
@@ -49,7 +91,8 @@
       "portSecurity": 4,
       "voice": 0,
       "trunks": {
-        "trunk 10,20,30,99": 3
+        "trunk 10,20,30,99": 3,
+        "trunk 10,30,99": 3
       },
       "withDefaults": 43,
       "unverified": {}
@@ -75,8 +118,8 @@
     },
     "references": 64,
     "coverage": {
-      "total": 398,
-      "understood": 364,
+      "total": 410,
+      "understood": 376,
       "ignored": 11,
       "unknown": 23
     }

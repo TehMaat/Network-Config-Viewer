@@ -37,6 +37,7 @@ export function sampleFilesByName() {
     'aruba-switch',
     'hpe-comware',
     'aruba-instant',
+    'aruba-central',
     'tplink',
     'omada',
     'meraki',

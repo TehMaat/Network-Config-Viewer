@@ -234,17 +234,29 @@ interface 1/1/14
     vlan access 10
     no power-over-ethernet
 interface 1/1/15
-    shutdown
+    description AP-ST-01
+    no shutdown
     no routing
-    vlan access 1
+    vlan trunk native 99
+    vlan trunk allowed 10,30,99
+    power-over-ethernet priority high
+    spanning-tree port-type admin-edge trunk
 interface 1/1/16
-    shutdown
+    description AP-ST-02
+    no shutdown
     no routing
-    vlan access 1
+    vlan trunk native 99
+    vlan trunk allowed 10,30,99
+    power-over-ethernet priority high
+    spanning-tree port-type admin-edge trunk
 interface 1/1/17
-    shutdown
+    description AP-ST-03
+    no shutdown
     no routing
-    vlan access 1
+    vlan trunk native 99
+    vlan trunk allowed 10,30,99
+    power-over-ethernet priority high
+    spanning-tree port-type admin-edge trunk
 interface 1/1/18
     shutdown
     no routing

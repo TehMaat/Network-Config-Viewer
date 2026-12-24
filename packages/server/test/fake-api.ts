@@ -18,16 +18,13 @@ function der(tag: number, ...parts: Buffer[]): Buffer {
   return Buffer.concat([Buffer.from([tag, ...size]), body]);
 }
 
-/** A self-signed certificate, as these devices make for themselves. */
-export function selfSigned(name = 'device.example.org') {
+/** A self-signed certificate, as these devices make for themselves; for more names, when it is asked. */
+export function selfSigned(name = 'device.example.org', ...others: string[]) {
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const algorithm = der(0x30, der(0x06, Buffer.from('2a8648ce3d040302', 'hex')));
-  const commonName = der(
-    0x30,
-    der(0x06, Buffer.from('550403', 'hex')),
-    der(0x0c, Buffer.from(name)),
-  );
-  const who = der(0x30, der(0x31, commonName));
+  const commonName = (text: string) =>
+    der(0x31, der(0x30, der(0x06, Buffer.from('550403', 'hex')), der(0x0c, Buffer.from(text))));
+  const who = der(0x30, ...[name, ...others].map(commonName));
   const time = (text: string) => der(0x17, Buffer.from(text));
   const body = der(
     0x30,

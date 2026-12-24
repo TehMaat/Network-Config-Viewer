@@ -33,7 +33,10 @@ export interface Device {
    * (#116): the ID of the controller. Meraki (#118): the organization, by its name or its ID.
    */
   console?: string;
-  /** UniFi and Omada: the site to read; Meraki: the network. All of them when it is not written. */
+  /**
+   * UniFi, Omada and Aruba Central: the site to read; Meraki: the network. All of them when it is not
+   * written.
+   */
   site?: string;
 }
 
@@ -77,11 +80,35 @@ export const MERAKI_CLOUD = {
   domainOf: (host: string) => host.split('.').slice(-2).join('.'),
 } as const;
 
+/** Where Aruba Central answers (#120), an address for each region, and who gives its tokens. */
+export const CENTRAL_CLOUD = {
+  hosts: [
+    'de1.api.central.arubanetworks.com',
+    'de2.api.central.arubanetworks.com',
+    'de3.api.central.arubanetworks.com',
+    'gb1.api.central.arubanetworks.com',
+    'us1.api.central.arubanetworks.com',
+    'us2.api.central.arubanetworks.com',
+    'us4.api.central.arubanetworks.com',
+    'us5.api.central.arubanetworks.com',
+    'us6.api.central.arubanetworks.com',
+    'ca1.api.central.arubanetworks.com',
+    'in1.api.central.arubanetworks.com',
+    'jp1.api.central.arubanetworks.com',
+    'au1.api.central.arubanetworks.com',
+    'ae1.api.central.arubanetworks.com',
+    'cn1.api.central.arubanetworks.com.cn',
+  ] as readonly string[],
+  port: 443,
+  token: 'sso.common.cloud.hpe.com',
+} as const;
+
 /** The kinds that are read from the Internet, and the addresses they can have. */
 const CLOUDS: Partial<Record<DeviceKind, { hosts: readonly string[]; port: number }>> = {
   'unifi-cloud': { hosts: [UNIFI_CLOUD.host], port: UNIFI_CLOUD.port },
   'omada-cloud': OMADA_CLOUD,
   meraki: MERAKI_CLOUD,
+  'aruba-central': CENTRAL_CLOUD,
 };
 export const isCloud = (kind: DeviceKind): boolean => kind in CLOUDS;
 const WITH_SITES: readonly DeviceKind[] = [
@@ -90,6 +117,7 @@ const WITH_SITES: readonly DeviceKind[] = [
   'omada-api',
   'omada-cloud',
   'meraki',
+  'aruba-central',
 ];
 
 const { fail, object, text, optional, id, integer, list, unique } = checker('invalid-devices');
@@ -125,7 +153,7 @@ function device(value: unknown): Device {
   if (d.withoutDevices && kind !== 'fortimanager') fail();
   const cloud = CLOUDS[kind];
   const console = optional(d.console, (v) => text(v, 200));
-  if (console !== undefined && !cloud) fail();
+  if (console !== undefined && (!cloud || kind === 'aruba-central')) fail();
   if (kind === 'omada-cloud' && !OMADA_ID.test(console ?? '')) fail();
   const site = optional(d.site, (v) => text(v, 200));
   if (site !== undefined && !WITH_SITES.includes(kind)) fail();

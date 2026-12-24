@@ -901,7 +901,8 @@ export type FeatureCode =
   | 'meraki-ap'
   | 'autovpn'
   /** The access points of an Aruba Instant cluster (#85). */
-  | 'instant-ap';
+  | 'instant-ap'
+  | 'central-ap';
 
 export type ModelWarningCode =
   | 'vtp-vlans-not-in-config'
@@ -934,6 +935,8 @@ export interface ModelWarning {
  */
 export interface Uplink extends Element {
   mac: string;
+  /** Its name, when the device above can be one that nothing else ties to this controller (#120). */
+  device?: string;
   port?: string;
   localPort?: string;
 }
@@ -1033,11 +1036,16 @@ export interface AccessPoint extends Element {
   uplink?: Uplink;
   /** Aruba Instant (#85): the zone that chooses its SSIDs. */
   zone?: string;
+  /** The names of the SSIDs it sends, when each one says its own (#120). */
+  ssids?: string[];
 }
 
 export interface WirelessController {
-  /** UniFi (#61), Omada (#116), Meraki (#118) or Aruba Instant (#85); absent: FortiAPs. */
-  platform?: AdoptingPlatform | 'instant';
+  /**
+   * UniFi (#61), Omada (#116), Meraki (#118), Aruba Instant (#85) or a site of Aruba Central (#120);
+   * absent: FortiAPs.
+   */
+  platform?: AdoptingPlatform | 'instant' | 'aruba-central';
   ssids: WifiSsid[];
   profiles: ApProfile[];
   accessPoints: AccessPoint[];
@@ -1180,9 +1188,12 @@ export function isFirewall(model: Pick<DeviceModel, 'vendor' | 'os'>): boolean {
   return FIREWALL_OS.includes(model.os);
 }
 
-/** A cluster of access points, not a switch: an Aruba Instant virtual controller (#85). */
+/**
+ * Access points together, not a switch: an Aruba Instant virtual controller (#85), or those of a site
+ * of Aruba Central (#120).
+ */
 export function isWirelessCluster(model: Pick<DeviceModel, 'os'>): boolean {
-  return model.os === 'aruba-instant';
+  return model.os === 'aruba-instant' || model.os === 'aruba-central';
 }
 
 export function emptyRouting(): Routing {

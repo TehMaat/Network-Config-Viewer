@@ -209,6 +209,8 @@ function tabsFor(model: DeviceModel): Tab[] {
     tabs.push('config');
     return tabs;
   }
+  // The access points of a site of Aruba Central (#120) have neither ports nor routes to show.
+  if (model.os === 'aruba-central') return ['summary', 'wifi', 'config'];
   const tabs: Tab[] = ['summary', 'ports', 'vlans'];
   if (model.contexts.some((c) => c.acls.length > 0)) tabs.push('acls');
   if (model.contexts.some((c) => c.acls.length > 0 || c.objectGroups.length > 0))

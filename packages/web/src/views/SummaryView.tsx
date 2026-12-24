@@ -117,9 +117,14 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
             ['accessPoints', accessPointsOf(model, state).length],
             ['ssids', model.wireless?.ssids.filter((s) => !s.disabled).length ?? 0],
             ['clients', state?.wifiClients.length ?? 0],
-            ['vlans', model.vlans.length],
-            ['acls', ctx.acls.length],
-            ['statics', ctx.routing.statics.length],
+            // A site of Aruba Central has only them (#120).
+            ...(model.os === 'aruba-central'
+              ? []
+              : ([
+                  ['vlans', model.vlans.length],
+                  ['acls', ctx.acls.length],
+                  ['statics', ctx.routing.statics.length],
+                ] as [string, number][])),
           ]
         : [
             ['ports', physical.length],

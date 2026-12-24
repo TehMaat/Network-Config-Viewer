@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { DataTable } from './DataTable';
 import { ShowSourceButton, SourceButton, useDeviceView } from './source';
 import { shortList } from './values';
-import { apStatusText, ssidOptions, ssidVlanText } from './wifi';
+import { apStatusText, apUplinkText, ssidOptions, ssidTraffic, ssidVlanText } from './wifi';
 
 /** The pair of switches with an inter-chassis trunk, and the trunks spread on both. */
 function mclagPair(switches: readonly ManagedSwitch[]) {
@@ -229,14 +229,19 @@ export function WifiView({ model }: { model: DeviceModel }) {
   const profileOf = (name: string | undefined) => wireless.profiles.find((p) => p.name === name);
   // UniFi (#61), Omada (#116) and Meraki (#118): every access point sends every SSID; no profiles.
   const adopted = isAdopting(wireless.platform);
-  // Aruba Instant (#85): the access points of the shows, zones instead of profiles, clients.
-  const instant = wireless.platform === 'instant';
+  // Aruba Instant (#85): the access points of the shows, zones instead of profiles, clients. A site
+  // of Aruba Central (#120) is like it, without zones, and with networks in a tunnel to a gateway.
+  const central = wireless.platform === 'aruba-central';
+  const instant = wireless.platform === 'instant' || central;
   const accessPoints = useMemo(() => accessPointsOf(model, state), [model, state]);
   const clients = state?.wifiClients ?? [];
   const ssidColumns = useMemo<ColumnDef<WifiSsid, unknown>[]>(
     () => [
       { id: 'ssid', header: t('wifi.col.ssid'), accessorFn: (s) => s.ssid },
-      { id: 'name', header: t('wifi.col.name'), accessorFn: (s) => s.name },
+      // Aruba Central (#120) does not say the name in the configuration, for whom, RADIUS and the rest.
+      ...(central
+        ? []
+        : [{ id: 'name', header: t('wifi.col.name'), accessorFn: (s: WifiSsid) => s.name }]),
       ...(instant
         ? [
             {
@@ -244,12 +249,16 @@ export function WifiView({ model }: { model: DeviceModel }) {
               header: t('wifi.col.enabled'),
               accessorFn: (s: WifiSsid) => (s.disabled ? t('map.value.no') : t('map.value.yes')),
             },
-            {
-              id: 'usage',
-              header: t('wifi.col.usage'),
-              accessorFn: (s: WifiSsid) =>
-                s.usage ? t(`wifi.usage.${s.usage}`, { defaultValue: s.usage }) : '',
-            },
+            ...(central
+              ? []
+              : [
+                  {
+                    id: 'usage',
+                    header: t('wifi.col.usage'),
+                    accessorFn: (s: WifiSsid) =>
+                      s.usage ? t(`wifi.usage.${s.usage}`, { defaultValue: s.usage }) : '',
+                  },
+                ]),
           ]
         : []),
       {
@@ -271,7 +280,15 @@ export function WifiView({ model }: { model: DeviceModel }) {
           ) : null;
         },
       },
-      { id: 'radius', header: t('wifi.col.radius'), accessorFn: (s) => s.radiusServer ?? '' },
+      ...(central
+        ? []
+        : [
+            {
+              id: 'radius',
+              header: t('wifi.col.radius'),
+              accessorFn: (s: WifiSsid) => s.radiusServer ?? '',
+            },
+          ]),
       {
         id: 'vlan',
         header: t('wifi.col.vlan'),
@@ -284,16 +301,26 @@ export function WifiView({ model }: { model: DeviceModel }) {
               header: t('wifi.col.band'),
               accessorFn: (s: WifiSsid) => s.band ?? '',
             },
-            {
-              id: 'zone',
-              header: t('wifi.col.zone'),
-              accessorFn: (s: WifiSsid) => s.zones?.join(', ') ?? '',
-            },
-            {
-              id: 'options',
-              header: t('wifi.col.options'),
-              accessorFn: (s: WifiSsid) => ssidOptions(s, t),
-            },
+            central
+              ? {
+                  id: 'bridging',
+                  header: t('wifi.col.bridging'),
+                  accessorFn: (s: WifiSsid) => ssidTraffic(s, t),
+                }
+              : {
+                  id: 'zone',
+                  header: t('wifi.col.zone'),
+                  accessorFn: (s: WifiSsid) => s.zones?.join(', ') ?? '',
+                },
+            ...(central
+              ? []
+              : [
+                  {
+                    id: 'options',
+                    header: t('wifi.col.options'),
+                    accessorFn: (s: WifiSsid) => ssidOptions(s, t),
+                  },
+                ]),
           ]
         : [
             {
@@ -310,7 +337,7 @@ export function WifiView({ model }: { model: DeviceModel }) {
         cell: (c) => <SourceButton src={c.row.original.src} />,
       },
     ],
-    [t, instant],
+    [t, instant, central],
   );
   // Aruba Instant, and what is read with an API (#114, #116): how the access points are now.
   const seen = (adopted || instant) && !!state && state.accessPoints.length > 0;
@@ -350,13 +377,21 @@ export function WifiView({ model }: { model: DeviceModel }) {
               : [...new Set(profileOf(a.profile)?.radios.flatMap((r) => r.ssids) ?? [])].join(', '),
       },
       ...(instant
-        ? [
-            {
-              id: 'zone',
-              header: t('wifi.col.zone'),
-              accessorFn: (a: AccessPointLive) => a.zone ?? '',
-            },
-          ]
+        ? central
+          ? [
+              {
+                id: 'uplink',
+                header: t('wifi.col.uplink'),
+                accessorFn: apUplinkText,
+              },
+            ]
+          : [
+              {
+                id: 'zone',
+                header: t('wifi.col.zone'),
+                accessorFn: (a: AccessPointLive) => a.zone ?? '',
+              },
+            ]
         : [
             {
               id: 'enabled',
@@ -369,9 +404,9 @@ export function WifiView({ model }: { model: DeviceModel }) {
         ? [
             {
               id: 'status',
-              header: t(adopted ? 'managed.col.statusNow' : 'managed.col.status'),
+              header: t(adopted || central ? 'managed.col.statusNow' : 'managed.col.status'),
               accessorFn: (a: AccessPointLive) =>
-                !a.live && adopted ? t('wifi.status.absentUnifi') : apStatusText(a, t),
+                !a.live && (adopted || central) ? t('wifi.status.absentUnifi') : apStatusText(a, t),
               cell: (c: CellContext<AccessPointLive, unknown>) => {
                 const { live } = c.row.original;
                 return (

@@ -26,7 +26,7 @@ import {
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react';
-import { deviceFile, hasOwnLogin, isOmadaKind, livePort, type LiveDevice } from '@ncv/core';
+import { deviceFile, hasOwnLogin, isApplicationKind, livePort, type LiveDevice } from '@ncv/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DeviceCredentials, FileRecord } from '../archive/api';
@@ -103,7 +103,9 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
     // Some get in only with what is their own, the others also with user and password.
     const needsOwn = without.find((d) => hasOwnLogin(d.kind));
     if (needsOwn) {
-      const what = isOmadaKind(needsOwn.kind) ? 'live.missingApplication' : 'live.missingToken';
+      const what = isApplicationKind(needsOwn.kind)
+        ? 'live.missingApplication'
+        : 'live.missingToken';
       setMissing(t(what, { name: needsOwn.name }));
       return;
     }
@@ -275,7 +277,7 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
                               <Text size="xs" c="dimmed">
                                 {saved[d.id]
                                   ? t(
-                                      isOmadaKind(d.kind)
+                                      isApplicationKind(d.kind)
                                         ? 'live.savedApplication'
                                         : 'live.savedFor',
                                       { user: saved[d.id] },

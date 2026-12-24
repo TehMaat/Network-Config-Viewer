@@ -32,6 +32,26 @@ export function parseAny(body: Buffer): unknown {
 export const promptName = (hostname: string, other: string) =>
   /^[A-Za-z0-9][\w.-]*$/.test(hostname) ? hostname : other.replace(/[^\w.-]/g, '-');
 
+/** A name nobody has yet, for a prompt and for its file. */
+export function freeName(name: string, taken: Set<string>): string {
+  const words = name.replace(/\s+/g, '-');
+  const base = promptName(words, words);
+  let free = base;
+  for (let n = 2; taken.has(free.toLowerCase()); n++) free = `${base}-${n}`;
+  taken.add(free.toLowerCase());
+  return free;
+}
+
+/** Makes the calls start one after the other, whoever asks, with this time between them. */
+export function pacer(pace: number): () => Promise<void> {
+  let free = 0;
+  return async () => {
+    const now = Date.now();
+    free = Math.max(now, free + pace);
+    if (free > now) await new Promise((resolve) => setTimeout(resolve, free - now));
+  };
+}
+
 export class Log {
   private readonly parts: Buffer[] = [];
 
@@ -41,6 +61,11 @@ export class Log {
     const prompt = context ? `${this.name} (${context})` : this.name;
     this.parts.push(Buffer.from(`${prompt} # ${call}\n`), answer);
     if (answer.at(-1) !== 10) this.parts.push(Buffer.from('\n'));
+  }
+
+  /** A command and what it wrote, as in a terminal (#120). */
+  typed(command: string, output: string) {
+    this.parts.push(Buffer.from(`${this.name}# ${command}\n${output.replace(/\s*$/, '')}\n`));
   }
 
   file(name = this.name): LiveFile {

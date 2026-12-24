@@ -39,6 +39,7 @@ const OS_IDS: OsId[] = [
   'arubaos-switch',
   'comware',
   'aruba-instant',
+  'aruba-central',
   'jetstream',
   'edgeswitch',
 ];

@@ -7,6 +7,7 @@ import {
   renderUnifiBackup,
   UnifiBackupError,
 } from './unifi';
+import { looksLikeCentralApi, renderCentralApi } from './central-api';
 import { looksLikeMerakiApi, renderMerakiApi } from './meraki-api';
 import { looksLikeOmadaApi, renderOmadaApi } from './omada-api';
 import { looksLikeUnifiApi, renderUnifiApi } from './unifi-api';
@@ -19,6 +20,7 @@ export interface InputFile {
 
 /** A readable text file, found directly or inside archives. */
 const APIS = [
+  { id: 'central-api', looksLike: looksLikeCentralApi, render: renderCentralApi },
   { id: 'meraki-api', looksLike: looksLikeMerakiApi, render: renderMerakiApi },
   { id: 'omada-api', looksLike: looksLikeOmadaApi, render: renderOmadaApi },
   { id: 'unifi-api', looksLike: looksLikeUnifiApi, render: renderUnifiApi },
@@ -34,9 +36,10 @@ export interface LoadedText {
   decoded: DecodedText;
   /**
    * The text is not the content of the file but made from it (#61): the JSON of the database of
-   * a UniFi backup, or the answers of the API of a controller put in order (#114, #116, #118). The bytes stay the original ones.
+   * a UniFi backup, or the answers of the API of a controller put in order (#114, #116, #118, #120).
+   * The bytes stay the original ones.
    */
-  rendered?: 'unifi-backup' | 'unifi-api' | 'omada-api' | 'meraki-api';
+  rendered?: 'unifi-backup' | 'unifi-api' | 'omada-api' | 'meraki-api' | 'central-api';
 }
 
 export type LoadIssueCode =

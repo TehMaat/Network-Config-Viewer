@@ -25,7 +25,7 @@ import type { DeviceInfo } from './devices';
 import type { LinkEditResult } from './edits';
 import type { SubnetResult } from './l3';
 import { configEvidence, showEvidence } from './links';
-import { apGroupId } from './managed';
+import { hasPointsOnCables, pointsNode } from './managed';
 import { checkPairs, sameLag } from './pairs';
 import type {
   Advpn,
@@ -967,8 +967,8 @@ function checkUnifiState(byKey: ReadonlyMap<string, DeviceInfo>, out: Problems):
 
 /**
  * The VLANs of the SSIDs on the switch ports of the access points of an Aruba Instant cluster
- * (#85): the access point sends the traffic of every SSID in its VLAN, so a VLAN the port does
- * not carry is a network whose clients reach nothing.
+ * (#85), or of a site of Aruba Central (#120): the access point sends the traffic of every SSID in
+ * its VLAN, so a VLAN the port does not carry is a network whose clients reach nothing.
  */
 function checkWifiVlans(
   infra: Pick<Infrastructure, 'links'>,
@@ -976,8 +976,8 @@ function checkWifiVlans(
   out: Problems,
 ): void {
   for (const cluster of byKey.values()) {
-    if (cluster.model.wireless?.platform !== 'instant') continue;
-    const group = apGroupId(cluster.key);
+    if (!hasPointsOnCables(cluster)) continue;
+    const group = pointsNode(cluster);
     const points = accessPointsOf(cluster.model, cluster.state);
     for (const link of infra.links) {
       if (link.kind !== 'cable' && link.kind !== 'lag') continue;
@@ -989,7 +989,8 @@ function checkWifiVlans(
       if (!sw || !port?.switchport || port.switchport.mode === 'routed' || !ap) continue;
       const missing = new Map<number, WifiSsid[]>();
       for (const ssid of ssidsOf(cluster.model, ap)) {
-        if (ssid.inside) continue;
+        // In a tunnel to a gateway the VLAN is not on the switch (#120).
+        if (ssid.inside || !ssid.localBridging) continue;
         for (const vlan of [ssid.vlanId, ...(ssid.otherVlans ?? [])])
           if (vlan !== undefined && portVlanRole(port, vlan) === null)
             missing.set(vlan, [...(missing.get(vlan) ?? []), ssid]);

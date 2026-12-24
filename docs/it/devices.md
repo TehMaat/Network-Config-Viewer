@@ -2,7 +2,7 @@
 
 [English](../en/devices.md)
 
-Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, o con la loro API per FortiGate, FortiManager, UniFi, TP-Link Omada e Cisco Meraki, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
+Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, o con la loro API per FortiGate, FortiManager, UniFi, TP-Link Omada, Cisco Meraki e Aruba Central, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
 
 > [!IMPORTANT]
 > L'app usa **solo comandi e chiamate di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le altre righe che scrive servono solo a entrare (`enable`, la voce 8 del menu di pfSense e OPNsense, `cli` o `clish` dalla shell), a non dividere la risposta in pagine, solo per quella sessione (`terminal length 0`, `no page` e simili), a girare tra le VDOM di un FortiGate (`config global`, `end`) e a uscire (`exit`). Con l'API valgono le stesse regole: quali chiamate fa a [FortiGate e FortiManager](#fortigate-e-fortimanager-con-lapi), a [UniFi](#unifi-con-lapi), a [Omada](#omada-con-lapi) e a [Meraki](#meraki-con-lapi).
@@ -10,7 +10,7 @@ Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparat
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/devices-dark.png">
-    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare, un firewall con la password salvata, un FortiManager con il token salvato, un controller Omada, una console UniFi e la Dashboard di Meraki, lette dal cloud">
+    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare, un firewall con la password salvata, un FortiManager con il token salvato, un controller Omada, una console UniFi, la Dashboard di Meraki e Aruba Central, letti dal cloud">
   </picture>
 </p>
 
@@ -113,9 +113,36 @@ Legge, rete per rete: gli apparati, le VLAN e le porte del firewall, le regole d
 
 Il risultato è **un file per ogni rete**, con le risposte come sono arrivate. Dentro possono esserci le **chiavi del Wi-Fi e delle VPN**, quindi trattalo come un backup. Telecamere, sensori e telefoni non si leggono.
 
+## Aruba Central con l'API
+
+Se gli apparati HPE Aruba di un cliente sono in **Aruba Central**, l'app li legge da lì, senza dover arrivare a ognuno: switch AOS-CX e ArubaOS-Switch, cluster Aruba Instant e access point con AOS 10. Usa l'API ufficiale del **nuovo Central**, quello che si apre da HPE GreenLake; quella del Central classico no.
+
+**Il client.** In HPE GreenLake apri *Manage Workspace › Personal API clients* e crea un client per il servizio Aruba Central. Scrivi **Client ID** e **Client secret** nella scheda dell'apparato, con il sistema *Aruba Central (HPE GreenLake)*. Il client ha gli stessi permessi del tuo utente: basta un utente che vede i siti da leggere e può lanciare i comandi `show`.
+
+**Regione.** È quella dell'account di Central, per esempio *EU-1*. L'indirizzo lo sa l'app e non c'è un'impronta da confermare. Il container deve poter uscire in HTTPS verso `sso.common.cloud.hpe.com`, che riceve il Client secret, e verso l'indirizzo della regione, come `de1.api.central.arubanetworks.com`.
+
+**Sito.** Senza un sito l'app li legge tutti; se nell'account ci sono **altri clienti** scrivi quello di questo.
+
+| Apparato | Che cosa legge | File |
+|---|---|---|
+| Switch AOS-CX e ArubaOS-Switch | Central gli fa eseguire gli stessi `show` della [lettura via SSH](#quali-apparati) | uno per switch; uno stack è uno switch solo |
+| Aruba Instant | gli stessi `show`, chiesti al virtual controller | uno per cluster |
+| Access point AOS 10 | l'elenco, gli SSID di ognuno, a quale porta dello switch è collegato, i client | uno per sito |
+
+Le chiamate sono tutte `GET`, tranne due `POST`: la richiesta del permesso temporaneo, che dura due ore, e quella che fa eseguire i comandi, che prende **solo `show`** e solo dall'elenco scritto nel codice. Central accetta poche richieste al secondo e ogni apparato impiega un po' a rispondere: con molti apparati servono diversi minuti.
+
+- Di un AOS-CX Central lascia eseguire solo i comandi di un suo elenco: l'app lo chiede prima, e quelli che non ci sono compaiono tra i «Non disponibili». Se manca `show running-config`, leggi quello switch via SSH.
+- Gli access point con AOS 10 non hanno una configurazione loro. Gli SSID nel tunnel verso un gateway si vedono, i gateway no: l'app non ha un lettore per loro. Le autorizzazioni e i server RADIUS non ci sono.
+- Un apparato spento non si legge: resta tra i «Non disponibili», con il suo nome.
+
+I file degli switch e dei cluster contengono la configurazione, quindi trattali come un backup.
+
+> [!NOTE]
+> L'app è provata con un server che risponde come dice la documentazione di HPE, non ancora con un account vero. Se qualcosa non torna, apri una issue con le righe del messaggio, senza dati del cliente.
+
 ### Rete aziendale che ispeziona HTTPS
 
-Se il firewall dell'azienda apre il traffico HTTPS verso Internet, la lettura dal cloud si ferma con «Il certificato del cloud non è valido». La soluzione migliore è escludere dall'ispezione `api.ui.com`, l'indirizzo della regione di Omada o `*.meraki.com`. In alternativa metti il certificato della CA aziendale nella cartella `certs`, visibile nel container come [la chiave delle password](#salvarle-cifrate), e aggiungi la variabile `NODE_EXTRA_CA_CERTS: /certs/ca-aziendale.pem` in `environment`.
+Se il firewall dell'azienda apre il traffico HTTPS verso Internet, la lettura dal cloud si ferma con «Il certificato del cloud non è valido». La soluzione migliore è escludere dall'ispezione `api.ui.com`, l'indirizzo della regione di Omada, `*.meraki.com`, o `sso.common.cloud.hpe.com` e l'indirizzo della regione di Aruba Central. In alternativa metti il certificato della CA aziendale nella cartella `certs`, visibile nel container come [la chiave delle password](#salvarle-cifrate), e aggiungi la variabile `NODE_EXTRA_CA_CERTS: /certs/ca-aziendale.pem` in `environment`.
 
 > [!NOTE]
 > I comandi e le chiamate seguono la documentazione delle marche e gli output già letti dall'app, ma non tutti sono stati provati su apparati veri. Se una lettura non riesce, apri una issue con il messaggio, senza dati del cliente.
@@ -126,7 +153,7 @@ Se il firewall dell'azienda apre il traffico HTTPS verso Internet, la lettura da
 2. Aggiungi gli apparati. Quelli già caricati si aggiungono tutti insieme, con l'indirizzo scritto nella config: controllalo.
 3. Scrivi utente e password, e quella di `enable` se il tuo utente non entra già con tutti i permessi. Il token, la chiave o l'applicazione di un'API si scrivono invece nella scheda del loro apparato. Restano nella pagina finché il cliente è aperto.
 4. Leggi un apparato solo, o tutti.
-5. La prima volta l'app mostra l'**impronta** della chiave SSH, o del certificato, di ogni apparato. Confrontala con quella vera e conferma: la password o il token partono solo dopo. Per i cloud di UniFi, di Omada e di Meraki non c'è niente da confermare.
+5. La prima volta l'app mostra l'**impronta** della chiave SSH, o del certificato, di ogni apparato. Confrontala con quella vera e conferma: la password o il token partono solo dopo. Per i cloud di UniFi, di Omada, di Meraki e di Aruba non c'è niente da confermare.
 
 Ogni lettura è un nuovo file del cliente, `<apparato>_<data>_<ora>.txt`: un normale log di sessione, con la config e gli `show`. Diventa la versione attuale dell'apparato; le precedenti restano, per confrontarle. Lo stato mostrato nelle viste è quello dell'ultima lettura.
 
@@ -183,6 +210,7 @@ Sul server la può usare, senza vederla, chiunque possa modificare quel cliente.
 | La chiave API è stata rifiutata (UniFi) | Che la chiave sia giusta e non scaduta. Sul controller prova con un amministratore locale in sola lettura |
 | Questo controller non ha la Open API (Omada) | La versione del controller: serve la 5.12 o successiva |
 | Client ID o Client secret rifiutati (Omada) | Che l'applicazione sia in modalità *Client* e di questo controller; dal cloud, anche la regione e l'Omada ID |
+| Client ID o Client secret rifiutati (Aruba Central) | Che il client sia di *Personal API clients*, per il servizio Aruba Central, e non revocato |
 | Questa chiave vede più organizzazioni (Meraki) | Sotto il messaggio ci sono i nomi: scrivi quale leggere |
 | Non c'è un sito, una console, una rete o un'organizzazione con questo nome | Sotto il messaggio ci sono i nomi che l'app ha trovato |
 | La console non risponde al cloud | Che sia accesa e collegata a `unifi.ui.com`, e la versione di UniFi OS |

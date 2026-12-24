@@ -2,6 +2,7 @@ import { findPrompts, isBarePrompt, isConfigDump, signatureStarts } from '../det
 import { commandId } from './commands';
 import { readOutput } from './readers';
 import { looksLikeUdapiState } from './udapi';
+import { centralApiOutputs, isCentralApi } from './centralapi';
 import { isMerakiApi, merakiApiOutputs } from './merakiapi';
 import { isOmadaApi, omadaApiOutputs } from './omadaapi';
 import { isUnifiApi, unifiApiOutputs } from './unifiapi';
@@ -10,6 +11,7 @@ import { emptyState, type DeviceState, type ShowOutput } from './types';
 export * from './assign';
 export * from './commands';
 export * from './types';
+export { isCentralApi } from './centralapi';
 export { isMerakiApi } from './merakiapi';
 export { isOmadaApi } from './omadaapi';
 export { isUnifiApi } from './unifiapi';
@@ -47,6 +49,8 @@ export function splitShowOutputs(lines: string[]): ShowOutput[] {
   if (isUnifiApi(lines)) return unifiApiOutputs(lines);
   // A Meraki network read with the Dashboard API (#118).
   if (isMerakiApi(lines)) return merakiApiOutputs(lines);
+  // The access points of a site of Aruba Central (#120).
+  if (isCentralApi(lines)) return centralApiOutputs(lines);
   // The network of an Omada controller read with its API (#116).
   if (isOmadaApi(lines)) return omadaApiOutputs(lines);
   // The state of a UniFi gateway, alone in its file (#61).

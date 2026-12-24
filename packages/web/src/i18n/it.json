@@ -101,6 +101,7 @@
     "arubaos-switch": "ArubaOS-Switch",
     "comware": "HPE Comware",
     "aruba-instant": "Aruba Instant",
+    "aruba-central": "Aruba Central",
     "jetstream": "TP-Link JetStream",
     "edgeswitch": "Ubiquiti EdgeSwitch"
   },
@@ -217,6 +218,9 @@
     "meraki": {
       "api": "risposte della Dashboard API di Meraki: mostrate come JSON, iniziano con merakiApi",
       "appliance": "firewall MX della rete, nella collezione devices"
+    },
+    "central": {
+      "api": "risposte dell'API di Aruba Central: mostrate come JSON, iniziano con centralApi"
     },
     "aoscx": {
       "version": "riga !Version AOS-CX (o ArubaOS-CX) in cima alla config",
@@ -436,7 +440,8 @@
     "vsx": "VSX",
     "fhrp": "Gateway virtuale (HSRP, VRRP, active gateway)",
     "fex": "Fabric extender",
-    "instant-ap": "Access point Aruba Instant"
+    "instant-ap": "Access point Aruba Instant",
+    "central-ap": "Access point di Aruba Central"
   },
   "warning": {
     "vtp-vlans-not-in-config": "Le VLAN non sono scritte nella config: con il VTP in modalità server o client stanno nel file vlan.dat dello switch. Per vederne i nomi carica l'output di show vlan brief.",
@@ -1952,6 +1957,7 @@
     "profiles": "Profili degli access point",
     "bridging": "sulla LAN dell'access point",
     "tunnel": "nel tunnel verso il FortiGate",
+    "tunnelGateway": "nel tunnel verso un gateway",
     "radio": "Radio {{n}}",
     "mode": {
       "monitor": "monitoraggio"
@@ -1964,6 +1970,7 @@
       "vlan": "VLAN",
       "bridging": "Traffico",
       "ap": "Access point",
+      "uplink": "Collegato a",
       "profile": "Profilo",
       "ssids": "SSID",
       "enabled": "Attivo",
@@ -2910,7 +2917,8 @@
     "unifi-backup": "Backup UniFi: il file è cifrato e in formato binario, qui si vede il suo database come JSON, una collezione dopo l'altra. Il file resta com'è: «scarica» dà il .unf originale.",
     "unifi-api": "Risposte dell'API di UniFi: qui sono in ordine, nella forma del backup .unf, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali.",
     "omada-api": "Risposte dell'API di Omada: qui sono in ordine, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali.",
-    "meraki-api": "Risposte della Dashboard API di Meraki: qui sono in ordine, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali."
+    "meraki-api": "Risposte della Dashboard API di Meraki: qui sono in ordine, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali.",
+    "central-api": "Risposte dell'API di Aruba Central per gli access point AOS 10 di un sito: qui sono in ordine, con le reti Wi-Fi in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali."
   },
   "migration": {
     "intro": "La configurazione di questo firewall riscritta per un FortiGate: interfacce, zone, oggetti, regole, NAT, rotte, VPN IPsec, routing dinamico, SD-WAN e accessi di gestione. Ogni elemento dice se è tradotto, da rivedere o non supportato e perché. La configurazione caricata non cambia: il risultato è un file nuovo, che si scarica o si salva nel cliente come versione proposta.",
@@ -3723,6 +3731,7 @@
     "clientId": "Client ID",
     "clientSecret": "Client secret",
     "applicationHint": "Si crea nel controller, in vista globale: Impostazioni › Integrazione della piattaforma › Open API, in modalità Client. Basta il ruolo di sola lettura.",
+    "applicationCentralHint": "Si crea in HPE GreenLake: Manage Workspace › Personal API clients, per il servizio Aruba Central. Ha gli stessi permessi di chi lo crea: basta un utente che vede i siti e può lanciare i comandi show. I file letti possono contenere password e chiavi.",
     "applicationBoth": "Servono tutti e due.",
     "secretHint": "Resta in questa pagina, finché non scegli di salvarlo cifrato.",
     "region": "Regione del cloud",
@@ -3742,6 +3751,24 @@
       "in": "India",
       "cn": "Cina",
       "gov": "Governo degli Stati Uniti"
+    },
+    "centralRegionHint": "Quella dell'account di Aruba Central",
+    "centralRegions": {
+      "de1": "Europa 1 (EU-1)",
+      "de2": "Europa centrale 2 (EU-Central2)",
+      "de3": "Europa centrale 3 (EU-Central3)",
+      "gb1": "Regno Unito (UK)",
+      "us1": "Stati Uniti 1 (US-1)",
+      "us2": "Stati Uniti 2 (US-2)",
+      "us4": "Stati Uniti ovest 4 (US-WEST-4)",
+      "us5": "Stati Uniti ovest 5 (US-WEST-5)",
+      "us6": "Stati Uniti est 1 (US-East1)",
+      "ca1": "Canada (Canada-1)",
+      "in1": "Asia e Pacifico 1 (APAC-1)",
+      "jp1": "Asia e Pacifico est (APAC-EAST1)",
+      "au1": "Asia e Pacifico sud (APAC-SOUTH1)",
+      "ae1": "Emirati Arabi Uniti (UAE)",
+      "cn1": "Cina (China)"
     },
     "keyMerakiHint": "Si crea nella Dashboard, nel proprio profilo. Basta un amministratore in sola lettura. I file letti possono contenere le chiavi del Wi-Fi e delle VPN. La chiave resta in questa pagina, finché non scegli di salvarla cifrata.",
     "organization": "Organizzazione",
@@ -3807,7 +3834,8 @@
       "unifi-cloud": "UniFi (dal cloud)",
       "omada-api": "TP-Link Omada (API del controller)",
       "omada-cloud": "TP-Link Omada (dal cloud)",
-      "meraki": "Cisco Meraki (Dashboard API)"
+      "meraki": "Cisco Meraki (Dashboard API)",
+      "aruba-central": "Aruba Central (HPE GreenLake)"
     },
     "error": {
       "generic": "La lettura non è riuscita. Riprova.",
@@ -3850,7 +3878,7 @@
       "organization-not-found": "Questa chiave non vede un'organizzazione con questo nome.",
       "network-not-found": "Nell'organizzazione non c'è una rete con questo nome.",
       "no-open-api": "Questo controller non ha la Open API: serve la versione 5.12 o successiva. Un gateway che fa da controller da solo non ce l'ha.",
-      "application-refused": "Client ID o Client secret rifiutati. Controlla che l'applicazione sia in modalità Client e di questo controller."
+      "application-refused": "Client ID o Client secret rifiutati. Controlla che l'applicazione sia del posto giusto: per Omada di questo controller e in modalità Client, per Aruba Central un client creato in HPE GreenLake e non scaduto."
     }
   }
 }
