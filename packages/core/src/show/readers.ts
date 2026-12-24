@@ -12,6 +12,7 @@ import { edgeswitchReader } from './edgeswitch';
 import { jetstreamReader } from './jetstream';
 import { apiCallId, readFortigateApi } from './fortiapi';
 import { readUdapiState } from './udapi';
+import { readCentralApi } from './centralapi';
 import { readMerakiApi } from './merakiapi';
 import { readOmadaApi } from './omadaapi';
 import { readUnifiApi } from './unifiapi';
@@ -2152,6 +2153,8 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'GET devices/lldpCdp': (r) => readMerakiApi(r.lines, r.out, r.state),
   'GET wireless/ssids/statuses/byDevice': (r) => readMerakiApi(r.lines, r.out, r.state),
   'GET networks/clients': (r) => readMerakiApi(r.lines, r.out, r.state),
+  'GET site/aps': (r) => readCentralApi(r.lines, r.out, r.state),
+  'GET site/clients': (r) => readCentralApi(r.lines, r.out, r.state),
   'cat ubios-udapi-server.state': (r) => {
     const [a, b] = range(r);
     return readUdapiState(r.lines, a, b + 1, r.state);

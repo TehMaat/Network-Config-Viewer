@@ -10,7 +10,7 @@ import type { Neighbor } from '../show/types';
 import type { AddressIndex, DeviceInfo } from './devices';
 import { combineStates, configEvidence, showEvidence, type NewLink } from './links';
 import { accessPointsOf } from '../query/wireless';
-import { apGroupId, adoptedDevice } from './managed';
+import { adoptedDevice, hasPointsOnCables, pointsNode } from './managed';
 import type { EndState, ExternalNode, LinkSource } from './types';
 
 interface ClaimEnd {
@@ -132,9 +132,9 @@ function logicalOf(
 const compatible = (x?: string, y?: string) =>
   x === undefined || y === undefined || x.toLowerCase() === y.toLowerCase();
 
-/** An access point of an Aruba Instant cluster, on the cable of its switch (#85). */
+/** An access point of an Aruba Instant cluster (#85) or of a site (#120), on the cable of its switch. */
 interface ClusterPoint {
-  /** The group of the access points of its cluster. */
+  /** The group of the access points of its cluster, or the site. */
   node: string;
   name: string;
 }
@@ -143,9 +143,9 @@ interface ClusterPoint {
 function clusterPoints(devices: readonly DeviceInfo[]): Map<string, ClusterPoint> {
   const points = new Map<string, ClusterPoint>();
   for (const d of devices) {
-    if (d.model.wireless?.platform !== 'instant') continue;
+    if (!hasPointsOnCables(d)) continue;
     for (const ap of accessPointsOf(d.model, d.state)) {
-      const point = { node: apGroupId(d.key), name: ap.name };
+      const point = { node: pointsNode(d), name: ap.name };
       for (const key of [hostKey(ap.name), ap.mac, ap.ip]) if (key) points.set(key, point);
     }
   }
@@ -258,6 +258,29 @@ export function findCables(
         evidence: configEvidence(gw.key, sw.uplink.src),
       },
     });
+  }
+
+  // What is above the access points of a site of Aruba Central (#120), also when nobody has read it.
+  for (const d of devices) {
+    if (d.model.wireless?.platform !== 'aruba-central') continue;
+    for (const ap of d.model.wireless.accessPoints) {
+      if (!ap.uplink?.device) continue;
+      const { device: name, port } = ap.uplink;
+      const above = byKey.get(hostKey(name));
+      const id = above?.key ?? `host:${hostKey(name)}`;
+      if (!above && !externals.has(id)) externals.set(id, { id, kind: 'neighbor', label: name });
+      const up = above && port ? above.resolvePort(port) : undefined;
+      claims.push({
+        a: { device: id, port: up?.name ?? port, known: up?.known ?? false },
+        b: { device: d.key, port: ap.name, known: true },
+        source: {
+          kind: 'controller',
+          device: d.key,
+          text: ap.name,
+          evidence: configEvidence(d.key, ap.uplink.src),
+        },
+      });
+    }
   }
 
   // Descriptions that name another device of the client, and maybe its port.

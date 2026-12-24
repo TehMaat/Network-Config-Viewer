@@ -65,6 +65,14 @@ function switchShows(...states: (DeviceState | null | undefined)[]): DeviceState
 /** Id of the group of the FortiAPs of a FortiGate, or of the access points of a cluster. */
 export const apGroupId = (device: string) => `aps:${device}`;
 
+/** The access points on the cables of their switches: of a cluster (#85), or of a site (#120). */
+export const hasPointsOnCables = ({ model }: Pick<DeviceInfo, 'model'>): boolean =>
+  model.wireless?.platform === 'instant' || model.wireless?.platform === 'aruba-central';
+
+/** The node those cables end on: the group of the cluster, or the site, which is the group. */
+export const pointsNode = (d: Pick<DeviceInfo, 'key' | 'model'>): string =>
+  d.model.wireless?.platform === 'aruba-central' ? d.key : apGroupId(d.key);
+
 export interface ManagedResult {
   links: NewLink[];
   externals: ExternalNode[];
@@ -202,6 +210,7 @@ export function findManaged(
   // FortiAPs: one group under their FortiGate; the same for the access points of a cluster.
   for (const fgt of devices) {
     if (isAdopting(fgt.model.wireless?.platform)) continue;
+    if (pointsNode(fgt) === fgt.key) continue;
     const instant = fgt.model.wireless?.platform === 'instant';
     const aps = accessPointsOf(fgt.model, fgt.state);
     if (aps.length === 0) continue;

@@ -38,7 +38,7 @@ import {
   vlanText,
 } from '../views/values';
 import { vlanSsids } from '../views/VlansView';
-import { apStatusText, ssidOptions, ssidVlanText } from '../views/wifi';
+import { apStatusText, apUplinkText, ssidOptions, ssidTraffic, ssidVlanText } from '../views/wifi';
 import type { Sheet } from './xlsx';
 
 const ip = (i: Interface) => i.ipv4.map((a) => `${a.ip}/${a.prefix}`).join(' ');
@@ -47,6 +47,8 @@ const names = (list: readonly string[]) => list.map(shortInterfaceName).join(', 
 /** Every sheet of a device: those of a switch, or those of a FortiGate for every VDOM. */
 export function deviceSheets(model: DeviceModel, state: DeviceState | null, t: TFunction): Sheet[] {
   if (model.manager) return managerSheets(model, model.manager, t);
+  // A site of Aruba Central (#120) has only its access points.
+  if (model.os === 'aruba-central') return clusterSheets(model, state, t);
   return isFirewall(model) ? firewallSheets(model, state, t) : switchSheets(model, state, t);
 }
 
@@ -214,8 +216,9 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
   return sheets;
 }
 
-/** The SSIDs, the access points and the clients of an Aruba Instant cluster (#85). */
+/** The SSIDs, the access points and the clients of an Aruba Instant cluster (#85) or of a site (#120). */
 function clusterSheets(model: DeviceModel, state: DeviceState | null, t: TFunction): Sheet[] {
+  const central = model.os === 'aruba-central';
   const aps = accessPointsOf(model, state);
   const seen = (state?.accessPoints.length ?? 0) > 0;
   const sheets: Sheet[] = [
@@ -230,7 +233,7 @@ function clusterSheets(model: DeviceModel, state: DeviceState | null, t: TFuncti
         t('wifi.col.radius'),
         t('wifi.col.vlan'),
         t('wifi.col.band'),
-        t('wifi.col.zone'),
+        central ? t('wifi.col.bridging') : t('wifi.col.zone'),
         t('wifi.col.options'),
       ],
       rows: (model.wireless?.ssids ?? []).map((s) => [
@@ -242,7 +245,7 @@ function clusterSheets(model: DeviceModel, state: DeviceState | null, t: TFuncti
         s.radiusServer,
         ssidVlanText(s, t),
         s.band,
-        s.zones?.join(', '),
+        central ? ssidTraffic(s, t) : s.zones?.join(', '),
         ssidOptions(s, t),
       ]),
     },
@@ -254,7 +257,7 @@ function clusterSheets(model: DeviceModel, state: DeviceState | null, t: TFuncti
         t('managed.col.model'),
         t('managed.col.serial'),
         t('managed.col.address'),
-        t('wifi.col.zone'),
+        central ? t('wifi.col.uplink') : t('wifi.col.zone'),
         t('wifi.col.ssids'),
         ...(seen ? [t('managed.col.status'), t('wifi.col.clients'), t('wifi.col.channels')] : []),
       ],
@@ -264,11 +267,17 @@ function clusterSheets(model: DeviceModel, state: DeviceState | null, t: TFuncti
         ap.model,
         ap.serial,
         ap.ip,
-        ap.zone,
+        central ? apUplinkText(ap) : ap.zone,
         ssidsOf(model, ap)
           .map((s) => s.ssid)
           .join(', '),
-        ...(seen ? [apStatusText(ap, t), ap.live?.clients, ap.live?.channels.join(', ')] : []),
+        ...(seen
+          ? [
+              central && !ap.live ? t('wifi.status.absentUnifi') : apStatusText(ap, t),
+              ap.live?.clients,
+              ap.live?.channels.join(', '),
+            ]
+          : []),
       ]),
     },
   ];

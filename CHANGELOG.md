@@ -4,6 +4,13 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-24
+
+### New
+
+- **Aruba Central with its API** (#120): the app reads the HPE Aruba devices of an account of the new Central with a personal API client, all the sites or only one. AOS-CX and ArubaOS-Switch switches and Aruba Instant clusters run the same fixed list of `show` commands as over SSH, and each one is a file of its own.
+- **Access points with AOS 10** (#120): each site is a file with its access points, the SSIDs that each one sends, those tunnelled to a gateway, the switch port it is on and its clients. They are in the Wi-Fi view and on the map, and the check of the Wi-Fi VLANs on the switch ports works for them too.
+
 ## [0.45.0] - 2026-12-24
 
 ### New

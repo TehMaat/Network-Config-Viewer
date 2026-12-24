@@ -1,5 +1,6 @@
-// The devices of a client that the server reads over SSH (#108, #110) or with their API (#112, #114, #116, #118):
-// where they are, never how to get in. The server checks the same shape in packages/server/src/live/devices.ts.
+// The devices of a client that the server reads over SSH (#108, #110) or with their API (#112, #114,
+// #116, #118, #120): where they are, never how to get in. The server checks the same shape in
+// packages/server/src/live/devices.ts.
 
 import type { OsId } from './detect';
 import type { DeviceModel } from './model/types';
@@ -30,6 +31,7 @@ export const LIVE_KINDS = [
   'omada-api',
   'omada-cloud',
   'meraki',
+  'aruba-central',
 ] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 
@@ -56,7 +58,10 @@ export interface LiveDevice {
    * the ID of the controller; Meraki (#118): the organization, by its name or its ID.
    */
   console?: string;
-  /** UniFi and Omada: the site to read; Meraki: the network. All of them when it is not written. */
+  /**
+   * UniFi, Omada and Aruba Central: the site to read; Meraki: the network. All of them when it is not
+   * written.
+   */
   site?: string;
 }
 
@@ -80,6 +85,7 @@ const API_KINDS = [
   'omada-api',
   'omada-cloud',
   'meraki',
+  'aruba-central',
 ] as const;
 /** Read with their API over HTTPS (#112), with a token. */
 export const isApiKind = (kind: LiveKind): kind is (typeof API_KINDS)[number] =>
@@ -90,8 +96,12 @@ export const isTokenOnly = (kind: LiveKind): boolean =>
 /** Omada (#116): an application of the controller, with an ID and a secret of its own. */
 export const isOmadaKind = (kind: LiveKind): boolean =>
   kind === 'omada-api' || kind === 'omada-cloud';
+/** An application with an ID and a secret: of Omada, or of HPE GreenLake for Aruba Central (#120). */
+export const isApplicationKind = (kind: LiveKind): boolean =>
+  isOmadaKind(kind) || kind === 'aruba-central';
 /** What gets in is of that device alone, never the user and the password typed for all. */
-export const hasOwnLogin = (kind: LiveKind): boolean => isTokenOnly(kind) || isOmadaKind(kind);
+export const hasOwnLogin = (kind: LiveKind): boolean =>
+  isTokenOnly(kind) || isApplicationKind(kind);
 /** The ID of an Omada controller: the same rule of the server, which checks it again. */
 export const OMADA_ID = /^[\w-]{8,64}$/;
 /** Where the consoles of UniFi are reached from everywhere (#114): always the same place. */
@@ -110,9 +120,27 @@ export const MERAKI_HOSTS = [
   'api.meraki.cn',
   'api.gov-meraki.com',
 ] as const;
+/** Aruba Central (#120): one address for each of its regions. */
+export const CENTRAL_HOSTS = [
+  'de1.api.central.arubanetworks.com',
+  'de2.api.central.arubanetworks.com',
+  'de3.api.central.arubanetworks.com',
+  'gb1.api.central.arubanetworks.com',
+  'us1.api.central.arubanetworks.com',
+  'us2.api.central.arubanetworks.com',
+  'us4.api.central.arubanetworks.com',
+  'us5.api.central.arubanetworks.com',
+  'us6.api.central.arubanetworks.com',
+  'ca1.api.central.arubanetworks.com',
+  'in1.api.central.arubanetworks.com',
+  'jp1.api.central.arubanetworks.com',
+  'au1.api.central.arubanetworks.com',
+  'ae1.api.central.arubanetworks.com',
+  'cn1.api.central.arubanetworks.com.cn',
+] as const;
 /** Read through the cloud of its maker. */
 export const isCloudKind = (kind: LiveKind): boolean =>
-  kind === 'unifi-cloud' || kind === 'omada-cloud' || kind === 'meraki';
+  kind === 'unifi-cloud' || kind === 'omada-cloud' || kind === 'meraki' || kind === 'aruba-central';
 /** The host has nothing to confirm: its certificate is checked as a browser does. */
 export const isKnownHost = (device: Pick<LiveDevice, 'kind' | 'hostKey'>): boolean =>
   isCloudKind(device.kind) || device.hostKey !== undefined;

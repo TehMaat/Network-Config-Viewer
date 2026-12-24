@@ -1,4 +1,5 @@
-// The words of the Wi-Fi of an Aruba Instant cluster (#85), for the view and the Excel file.
+// The words of the Wi-Fi of an Aruba Instant cluster (#85) and of a site of Aruba Central (#120), for
+// the view and the Excel file.
 
 import type { AccessPointLive, WifiSsid } from '@ncv/core';
 import type { TFunction } from 'i18next';
@@ -21,6 +22,14 @@ export function ssidOptions(s: WifiSsid, t: TFunction): string {
     .filter(Boolean)
     .join(' · ');
 }
+
+/** Where the traffic of an SSID of Aruba Central goes (#120). */
+export const ssidTraffic = (s: WifiSsid, t: TFunction): string =>
+  s.localBridging ? t('wifi.bridging') : t('wifi.tunnelGateway');
+
+/** The switch and the port an access point is on, as Aruba Central says (#120). */
+export const apUplinkText = ({ uplink }: AccessPointLive): string =>
+  [uplink?.device ?? uplink?.mac, uplink?.port].filter(Boolean).join(' ');
 
 /** The state of an access point when "show aps" is loaded. */
 export function apStatusText(ap: AccessPointLive, t: TFunction): string {

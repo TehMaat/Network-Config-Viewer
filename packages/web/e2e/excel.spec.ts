@@ -146,3 +146,16 @@ test('exports an ASA with its rules as lines and its NAT rules', async ({ page }
   expect(nat).toHaveLength(6);
   expect(nat[2]).toMatchObject({ 0: 2, 4: 'DMZ-WEB01' });
 });
+
+test('exports the access points of a site of Aruba Central', async ({ page }) => {
+  await openApp(page);
+  await loadFiles(page, [samplePath('aruba-central/stabilimento_api.txt')], 1);
+  await selectFile(page, 'stabilimento_api.txt');
+  const { name, workbook } = await download(page, 'btn-export-device');
+  expect(name).toBe('Stabilimento.xlsx');
+  expect(workbook.worksheets.map((w) => w.name)).toHaveLength(3);
+  const [ssids, points] = workbook.worksheets.map((w) => rowsOf(workbook, w.name));
+  expect(ssids!.find((r) => r[0] === 'OSPITI')).toContain('nel tunnel verso un gateway');
+  expect(points!.find((r) => r[0] === 'AP-ST-01')).toContain('SW-ST-ACC1 1/1/15');
+  expect(points!.find((r) => r[0] === 'AP-ST-03')).toContain('non collegato');
+});

@@ -150,7 +150,7 @@ test('keeps the choices in the example client and saves a proposed version', asy
   await openApp(page);
   await page.getByTestId('btn-start-import').click();
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(82);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(83);
   await selectFile(page, 'sw-br7-acc-t2600g-52ts.txt');
   await openMigration(page);
   await expect(page.getByTestId('migration-save-state')).toHaveAttribute('data-state', 'saved');
@@ -197,7 +197,7 @@ test('plans the cabling of the new switch from the rack', async ({ page }) => {
   await openApp(page);
   await page.getByTestId('btn-start-import').click();
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(82);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(83);
   await page.getByTestId('nav-rack').click();
   await page.locator('[data-testid="rack-site"][data-site="Filiale 7"]').click();
   await page.locator('[data-testid="rack-item"][data-id="i32"]').getByText('SW-BR7-ACC').click();
@@ -274,7 +274,7 @@ test('gives the patch list, checks the cables after the change and updates the r
   await openApp(page);
   await page.getByTestId('btn-start-import').click();
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(82);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(83);
   await selectFile(page, 'sw-br7-acc-t2600g-52ts.txt');
   await openMigration(page);
   const section = page.getByTestId('migration-section');

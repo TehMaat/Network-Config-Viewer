@@ -2,7 +2,7 @@
 
 [Italiano](../it/devices.md)
 
-Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, or with their API for FortiGate, FortiManager, UniFi, TP-Link Omada and Cisco Meraki, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
+Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, or with their API for FortiGate, FortiManager, UniFi, TP-Link Omada, Cisco Meraki and Aruba Central, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
 
 > [!IMPORTANT]
 > The app uses **only commands and calls that read**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The other lines it types are only to get in (`enable`, entry 8 of the pfSense and OPNsense menu, `cli` or `clish` from the shell), to have the answer without pages, only for that session (`terminal length 0`, `no page` and the like), to move between the VDOMs of a FortiGate (`config global`, `end`) and to leave (`exit`). The same rules hold with the API: which calls it makes to [FortiGate and FortiManager](#fortigate-and-fortimanager-with-the-api), to [UniFi](#unifi-with-the-api), to [Omada](#omada-with-the-api) and to [Meraki](#meraki-with-the-api).
@@ -10,7 +10,7 @@ Instead of collecting configs and `show` outputs by hand, the app can log in to 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/devices-dark.png">
-    <img src="../img/screenshot/en/devices-light.png" width="720" alt="The list of devices to read: a core already read, a switch with its fingerprint to confirm, a firewall with a saved password, a FortiManager with a saved token, an Omada controller, a UniFi console and the Meraki Dashboard, read from the cloud">
+    <img src="../img/screenshot/en/devices-light.png" width="720" alt="The list of devices to read: a core already read, a switch with its fingerprint to confirm, a firewall with a saved password, a FortiManager with a saved token, an Omada controller, a UniFi console, the Meraki Dashboard and Aruba Central, read from the cloud">
   </picture>
 </p>
 
@@ -113,9 +113,36 @@ It reads, network by network: the devices, the VLANs and the ports of the firewa
 
 The result is **a file for each network**, with the answers as they arrived. The **keys of the Wi-Fi and of the VPNs** can be there, so treat it as a backup. Cameras, sensors and phones are not read.
 
+## Aruba Central with the API
+
+When the HPE Aruba devices of a customer are in **Aruba Central**, the app reads them from there, without having to reach each one: AOS-CX and ArubaOS-Switch switches, Aruba Instant clusters and access points with AOS 10. It uses the official API of the **new Central**, the one opened from HPE GreenLake; not the one of classic Central.
+
+**The client.** In HPE GreenLake open *Manage Workspace › Personal API clients* and create a client for the Aruba Central service. Type **Client ID** and **Client secret** in the form of the device, with the system *Aruba Central (HPE GreenLake)*. The client has the same permissions as your user: a user who sees the sites to read and can run `show` commands is enough.
+
+**Region.** It is the one of the Central account, for example *EU-1*. The app knows the address, and there is no fingerprint to confirm. The container must be able to reach over HTTPS `sso.common.cloud.hpe.com`, which gets the Client secret, and the address of the region, such as `de1.api.central.arubanetworks.com`.
+
+**Site.** Without a site the app reads them all; if the account has **other customers**, type the one of this customer.
+
+| Device | What it reads | File |
+|---|---|---|
+| AOS-CX and ArubaOS-Switch switches | Central has them run the same `show` commands as the [reading over SSH](#which-devices) | one for each switch; a stack is one switch |
+| Aruba Instant | the same `show` commands, asked to the virtual controller | one for each cluster |
+| AOS 10 access points | the list, the SSIDs of each one, the switch port it is on, the clients | one for each site |
+
+The calls are all `GET`, except for two `POST`: the request of the temporary permission, which lasts two hours, and the one that runs the commands, which takes **only `show`** and only from the list written in the code. Central accepts few requests per second and each device takes a while to answer: many devices need several minutes.
+
+- Of an AOS-CX, Central runs only the commands of a list of its own: the app asks for it first, and those that are missing are under "Not available". If `show running-config` is missing, read that switch over SSH.
+- Access points with AOS 10 have no configuration of their own. SSIDs tunnelled to a gateway are shown, the gateways are not: the app has no reader for them. Permissions and RADIUS servers are missing.
+- A device that is off is not read: it stays under "Not available", with its name.
+
+The files of the switches and of the clusters have the configuration, so treat them as a backup.
+
+> [!NOTE]
+> The app is tested with a server that answers as the documentation of HPE says, not yet with a real account. If something looks wrong, open an issue with the lines of the message, without data of the customer.
+
 ### A company network that inspects HTTPS
 
-If the company firewall opens HTTPS traffic to the Internet, the reading from the cloud stops with "The certificate of the cloud is not valid". The best way is to leave `api.ui.com`, the address of the Omada region or `*.meraki.com` out of the inspection. Otherwise put the certificate of the company CA in the `certs` folder, which the container sees as [the key of the passwords](#saving-them-encrypted), and add the variable `NODE_EXTRA_CA_CERTS: /certs/company-ca.pem` under `environment`.
+If the company firewall opens HTTPS traffic to the Internet, the reading from the cloud stops with "The certificate of the cloud is not valid". The best way is to leave `api.ui.com`, the address of the Omada region, `*.meraki.com`, or `sso.common.cloud.hpe.com` and the address of the Aruba Central region out of the inspection. Otherwise put the certificate of the company CA in the `certs` folder, which the container sees as [the key of the passwords](#saving-them-encrypted), and add the variable `NODE_EXTRA_CA_CERTS: /certs/company-ca.pem` under `environment`.
 
 > [!NOTE]
 > The commands and the calls follow the documentation of the brands and the outputs the app already reads, but not all of them have been tried on real devices. If a reading fails, open an issue with the message, without any data of the customer.
@@ -126,7 +153,7 @@ If the company firewall opens HTTPS traffic to the Internet, the reading from th
 2. Add the devices. The ones already loaded can be added all together, with the address written in their config: check it.
 3. Type the user and the password, and the one of `enable` if your user does not already log in with every permission. The token, the key or the application of an API goes instead in the form of its device. They stay in the page while the customer is open.
 4. Read a single device, or all of them.
-5. The first time, the app shows the **fingerprint** of the SSH key, or of the certificate, of each device. Compare it with the real one and confirm: only then is the password or the token sent. For the UniFi, Omada and Meraki clouds there is nothing to confirm.
+5. The first time, the app shows the **fingerprint** of the SSH key, or of the certificate, of each device. Compare it with the real one and confirm: only then is the password or the token sent. For the UniFi, Omada, Meraki and Aruba clouds there is nothing to confirm.
 
 Every reading is a new file of the customer, `<device>_<date>_<time>.txt`: a normal session log, with the config and the `show` outputs. It becomes the current version of the device; the previous ones stay, to compare them. The state shown in the views is the one of the last reading.
 
@@ -183,6 +210,7 @@ On the server, anyone who can edit that customer can use it, without seeing it. 
 | The API key was refused (UniFi) | That the key is right and has not expired. On the controller, try a local read-only administrator |
 | This controller has no Open API (Omada) | The version of the controller: 5.12 or later is needed |
 | Client ID or Client secret refused (Omada) | That the application is in *Client* mode and of this controller; from the cloud, also the region and the Omada ID |
+| Client ID or Client secret refused (Aruba Central) | That the client is one of *Personal API clients*, for the Aruba Central service, and not revoked |
 | This key sees more than one organization (Meraki) | The names are under the message: type which one to read |
 | There is no site, console, network or organization with this name | Under the message there are the names the app found |
 | The console does not answer the cloud | That it is on and connected to `unifi.ui.com`, and the version of UniFi OS |

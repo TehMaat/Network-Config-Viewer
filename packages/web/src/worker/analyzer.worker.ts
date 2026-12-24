@@ -12,6 +12,7 @@ import {
   loadFile,
   maskLines,
   modelHints,
+  isCentralApi,
   isMerakiApi,
   isOmadaApi,
   isUnifiApi,
@@ -82,13 +83,15 @@ function structureData(
   });
   const model = base && parts.length > 0 ? combineCheckpoint(base, parts) : base;
   // A session log with the configuration and other commands is both (#66), and so is
-  // a UniFi (#114), Omada (#116) or Meraki (#118) network read with its API.
+  // a UniFi (#114), Omada (#116) or Meraki (#118) network, or a site of Aruba Central (#120), read with
+  // its API.
   const session =
     hints.kind === 'config' &&
     (hints.configLines !== undefined ||
       isUnifiApi(lines) ||
       isOmadaApi(lines) ||
-      isMerakiApi(lines));
+      isMerakiApi(lines) ||
+      isCentralApi(lines));
   return {
     family: structure.tree.family,
     folds: structure.folds,

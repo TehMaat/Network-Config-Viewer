@@ -344,6 +344,7 @@ export const API_KINDS = [
   'omada-api',
   'omada-cloud',
   'meraki',
+  'aruba-central',
 ] as const;
 export type ApiKind = (typeof API_KINDS)[number];
 

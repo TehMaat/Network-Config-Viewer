@@ -8,7 +8,7 @@
 
 import { MERAKI_CLOUD, type Device } from './devices.js';
 import { Api, type ApiAnswer } from './https.js';
-import { Log, parseAny, plain, promptName, record, same, string, type Json } from './log.js';
+import { freeName, Log, pacer, parseAny, plain, record, same, string, type Json } from './log.js';
 import type { Keep } from './read.js';
 import { chosenSites, type Site } from './sites.js';
 import { LiveError, TIMES, type Credentials, type LiveOptions } from './ssh.js';
@@ -176,15 +176,6 @@ const shown = (call: string) =>
   call.replace(/\?.*/, '').replace(/^(?:organizations|networks|devices)\/\{\w+\}\/?/, '') ||
   'network';
 
-function freeName(name: string, taken: Set<string>): string {
-  const words = name.replace(/\s+/g, '-');
-  const base = promptName(words, words);
-  let free = base;
-  for (let n = 2; taken.has(free.toLowerCase()); n++) free = `${base}-${n}`;
-  taken.add(free.toLowerCase());
-  return free;
-}
-
 /** The organization of the key; with more than one, the one that was written. */
 async function theOrganization(dashboard: Dashboard, wanted: string | undefined): Promise<string> {
   const list = await dashboard.all(MERAKI_CALLS.organizations, {});
@@ -285,10 +276,9 @@ class Dashboard {
   private api!: Api;
   private readonly domain: string;
   private readonly headers: Record<string, string>;
-  private readonly pace: number;
+  private readonly turn: () => Promise<void>;
   private readonly stopping = new AbortController();
   private readonly options: LiveOptions;
-  private free = 0;
   private done = 0;
   private total: number = 2 + MERAKI_CALLS.organization.length;
 
@@ -299,7 +289,7 @@ class Dashboard {
   ) {
     this.domain = MERAKI_CLOUD.domainOf(target.host);
     this.headers = { Authorization: `Bearer ${key}` };
-    this.pace = options.times?.pace ?? TIMES.pace;
+    this.turn = pacer(options.times?.pace ?? TIMES.pace);
     const signal = options.signal
       ? AbortSignal.any([options.signal, this.stopping.signal])
       : this.stopping.signal;
@@ -371,13 +361,6 @@ class Dashboard {
       url.pathname.startsWith(BASE);
     if (!inside) throw new LiveError('no-api');
     return url.pathname + url.search;
-  }
-
-  /** The calls start one after the other, whoever asks. */
-  private async turn(): Promise<void> {
-    const now = Date.now();
-    this.free = Math.max(now, this.free + this.pace);
-    if (this.free > now) await new Promise((resolve) => setTimeout(resolve, this.free - now));
   }
 }
 

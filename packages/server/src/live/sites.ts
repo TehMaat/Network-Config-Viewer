@@ -1,4 +1,5 @@
-// The sites of a controller: often each one is another client (#114, #116); the networks of Meraki (#118).
+// The sites of a controller or of Aruba Central: often each one is another client (#114, #116, #120);
+// the networks of Meraki (#118).
 
 import { same } from './log.js';
 import { LiveError } from './ssh.js';

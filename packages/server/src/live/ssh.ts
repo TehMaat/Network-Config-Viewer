@@ -41,7 +41,7 @@ export const LIVE_ERRORS = [
   'console-not-found',
   'console-offline',
   'site-not-found',
-  // Of Omada (#116).
+  // Of Omada (#116), and of Aruba Central (#120).
   'no-open-api',
   'application-refused',
   // Of Meraki (#118).
@@ -185,7 +185,7 @@ const OLD: ConnectConfig['algorithms'] = {
 };
 
 /** What a device answers to a command it does not have, or does not allow. */
-const REFUSED = new RegExp(
+export const REFUSED = new RegExp(
   [
     String.raw`%\s*(?:Invalid|Incomplete|Ambiguous|Unrecognized|Unknown|bad |Wrong|Too many|Parse error|missing|Permission denied|Authorization)`,
     'ERROR: %|Command authorization failed|Cmd exec error|Syntax error',

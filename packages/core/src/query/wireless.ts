@@ -73,11 +73,16 @@ export function accessPointsOf(
   return listed;
 }
 
-/** The SSIDs an access point sends: those without a zone, and those of its zone (#85). */
+/**
+ * The SSIDs an access point sends: those without a zone, and those of its zone (#85); or the ones it
+ * says itself (#120).
+ */
 export function ssidsOf(
   model: Pick<DeviceModel, 'wireless'>,
-  ap: Pick<AccessPoint, 'zone'>,
+  ap: Pick<AccessPoint, 'zone' | 'ssids'>,
 ): WifiSsid[] {
+  if (ap.ssids)
+    return (model.wireless?.ssids ?? []).filter((s) => !s.disabled && ap.ssids!.includes(s.name));
   const zones = (ap.zone ?? '')
     .split(',')
     .map((z) => z.trim())

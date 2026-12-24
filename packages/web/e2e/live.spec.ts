@@ -352,3 +352,38 @@ test('asks for the key of the Dashboard of Meraki, its organization and its netw
   await meraki.getByTestId('btn-live-edit').click();
   await expect(page.getByTestId('select-device-region')).toHaveValue('Canada');
 });
+
+test('asks for the client of Aruba Central, its region and its site', async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(`Central ${Date.now()}`);
+  await page.getByTestId('btn-client-confirm').click();
+  await page.getByTestId('client-menu').click();
+  await page.getByTestId('btn-client-devices').click();
+  await page.getByTestId('btn-live-add').click();
+  await page.getByTestId('select-device-kind').fill('Central');
+  await page.getByRole('option', { name: 'Aruba Central (HPE GreenLake)' }).click();
+  await expect(page.getByTestId('input-device-host')).toHaveCount(0);
+  await expect(page.getByTestId('input-device-console')).toHaveCount(0);
+  await expect(page.getByTestId('check-device-old')).toHaveCount(0);
+  await page.getByTestId('select-device-region').click();
+  await page.getByRole('option', { name: 'Regno Unito' }).click();
+  await page.getByTestId('input-device-name').fill('Central');
+  await page.getByTestId('input-device-site').fill('Stabilimento');
+  // The secret does not go without its client.
+  await page.getByTestId('input-device-token').fill('segreto-di-esempio');
+  await page.getByTestId('btn-device-save').click();
+  await expect(page.getByTestId('device-form')).toContainText('Servono tutti e due');
+  await page.getByTestId('input-device-token').fill('');
+  await page.getByTestId('btn-device-save').click();
+  const central = row(page, 'Central');
+  await expect(central).toContainText('gb1.api.central.arubanetworks.com');
+  await expect(central).toContainText('Stabilimento');
+  // The user and the password of the others are not for it.
+  await expect(page.getByTestId('input-live-user')).toHaveCount(0);
+  await central.getByTestId('btn-live-read').click();
+  await expect(page.getByTestId('live-missing')).toContainText('Client ID');
+  // What was chosen is still there.
+  await central.getByTestId('btn-live-edit').click();
+  await expect(page.getByTestId('select-device-region')).toHaveValue('Regno Unito (UK)');
+});

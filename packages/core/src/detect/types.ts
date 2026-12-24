@@ -44,6 +44,8 @@ export type OsId =
   | 'comware'
   /** The virtual controller of a cluster of Aruba access points (#85). */
   | 'aruba-instant'
+  /** The access points with AOS 10 of a site of Aruba Central (#120). */
+  | 'aruba-central'
   /** TP-Link JetStream and Omada managed switches (#89). */
   | 'jetstream'
   | 'edgeswitch';
@@ -115,6 +117,7 @@ export type EvidenceRule =
   | 'omada.gateway'
   | 'meraki.api'
   | 'meraki.appliance'
+  | 'central.api'
   | 'unifi.version'
   | 'unifi.gateway'
   | 'unifi.udapi'
@@ -227,7 +230,7 @@ export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFam
   // The JSON made from a UniFi backup (#61): shown as it is, without blocks.
   if (os === 'unifi' || os === 'unifi-switch') return 'plain';
   if (os === 'omada' || os === 'omada-switch') return 'plain';
-  if (os === 'meraki' || os === 'meraki-switch') return 'plain';
+  if (os === 'meraki' || os === 'meraki-switch' || os === 'aruba-central') return 'plain';
   if (os) return 'indent';
   if (vendor === 'fortinet') return 'fortios';
   if (vendor === 'cisco' || vendor === 'checkpoint') return 'indent';

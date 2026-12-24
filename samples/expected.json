@@ -642,6 +642,13 @@
       "show lldp neighbors detail"
     ]
   },
+  "aruba-central/stabilimento_api.txt": {
+    "kind": "config",
+    "vendor": "hpe",
+    "os": "aruba-central",
+    "hostname": "Stabilimento",
+    "commands": ["GET site/aps", "GET site/clients"]
+  },
   "aruba-cx/sw-st-core1-8360-aoscx-10.13.txt": {
     "kind": "config",
     "vendor": "hpe",

@@ -1,6 +1,7 @@
 // The commands typed on the devices are those the app knows how to read (#108).
 
 import {
+  CENTRAL_HOSTS,
   isApiKind,
   isTokenOnly,
   LIVE_KINDS,
@@ -20,7 +21,12 @@ import {
   tokenOnly,
 } from '../../../server/src/live/commands';
 import { FORTIGATE_CALLS } from '../../../server/src/live/fortinet';
-import { MERAKI_CLOUD, OMADA_CLOUD, UNIFI_CLOUD } from '../../../server/src/live/devices';
+import {
+  CENTRAL_CLOUD,
+  MERAKI_CLOUD,
+  OMADA_CLOUD,
+  UNIFI_CLOUD,
+} from '../../../server/src/live/devices';
 
 describe('the commands of the readings', () => {
   it('are for the same systems in the app and on the server', () => {
@@ -30,6 +36,8 @@ describe('the commands of the readings', () => {
     expect(UNIFI_CLOUD.host).toBe(UNIFI_CLOUD_HOST);
     expect(OMADA_CLOUD.hosts).toEqual(OMADA_CLOUD_HOSTS);
     expect(MERAKI_CLOUD.hosts).toEqual(MERAKI_HOSTS);
+    expect(CENTRAL_CLOUD.hosts).toEqual(CENTRAL_HOSTS);
+    expect(liveKindOf('aruba-central')).toBe('aruba-central');
     expect(liveKindOf('meraki')).toBe('meraki');
     expect(liveKindOf('meraki-switch')).toBeNull();
     expect(liveKindOf('omada')).toBe('omada-api');

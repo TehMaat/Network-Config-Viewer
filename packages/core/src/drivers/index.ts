@@ -18,6 +18,7 @@ import { buildGaiaModel } from './gaia';
 import { buildJunosModel } from './junos';
 import { buildNxosModel } from './nxos';
 import { buildPfsenseModel } from './pfsense';
+import { buildCentralModel } from './central';
 import { buildMerakiModel } from './meraki';
 import { buildOmadaModel } from './omada';
 import { buildUnifiModel } from './unifi';
@@ -45,6 +46,7 @@ export { buildSophosModel } from './sophos';
 export { buildJunosModel } from './junos';
 export { buildPfsenseModel } from './pfsense';
 export { buildEdgeosModel, edgeosStatements } from './edgeos';
+export { buildCentralModel } from './central';
 export { buildMerakiModel } from './meraki';
 export { buildOmadaModel } from './omada';
 export { buildUnifiModel } from './unifi';
@@ -81,6 +83,7 @@ export const MODEL_OS: readonly OsId[] = [
   'arubaos-switch',
   'comware',
   'aruba-instant',
+  'aruba-central',
   'jetstream',
   'edgeswitch',
 ];
@@ -162,6 +165,8 @@ export function buildModel(
       return buildEdgeosModel(input);
     case 'unifi':
       return buildUnifiModel(input);
+    case 'aruba-central':
+      return buildCentralModel(input);
     case 'meraki':
       return buildMerakiModel(input);
     case 'omada':

@@ -1,6 +1,7 @@
 // Reads a device, over SSH or with its API, and gives the files to keep in the client one at a
 // time: a FortiManager has the configurations of all its FortiGates.
 
+import { readCentral } from './central.js';
 import { isApi } from './commands.js';
 import type { Device } from './devices.js';
 import { readFortigate, readFortimanager } from './fortinet.js';
@@ -35,6 +36,7 @@ export async function read(
       'omada-api': readOmada,
       'omada-cloud': readOmada,
       meraki: readMeraki,
+      'aruba-central': readCentral,
     }[kind];
     return how(device, credentials, options, keep);
   }

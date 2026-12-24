@@ -230,7 +230,8 @@ export const INSTANT_READERS: Partial<Record<ShowCommandId, ReadFn>> = {
 export function instantReader(lines: string[], out: ShowOutput): ReadFn | undefined {
   const shape = out.id ? SHAPES[out.id] : undefined;
   if (!shape) return undefined;
-  for (let i = out.from - 1; i < Math.min(out.to, out.from + 5); i++)
+  // Read with Aruba Central (#120), the command and the time are above the output.
+  for (let i = out.from - 1; i < Math.min(out.to, out.from + 11); i++)
     if (shape[0].test(lines[i] ?? '')) return shape[1];
   return undefined;
 }

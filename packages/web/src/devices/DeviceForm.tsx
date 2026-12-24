@@ -10,7 +10,9 @@ import {
   TextInput,
 } from '@mantine/core';
 import {
+  CENTRAL_HOSTS,
   isApiKind,
+  isApplicationKind,
   isCloudKind,
   isOmadaKind,
   isTokenOnly,
@@ -44,10 +46,12 @@ const regionOf = (host: string) => host.slice(0, host.indexOf('-'));
 /** Those of Meraki (#118): the end of the host, but for the one of the government. */
 const merakiRegionOf = (host: string) =>
   host.includes('gov') ? 'gov' : host.slice(host.lastIndexOf('.') + 1);
+/** Those of Aruba Central (#120): the first piece of the host. */
+const centralRegionOf = (host: string) => host.slice(0, host.indexOf('.'));
 
 /**
  * Where a device is (#108). Another address is another host: its key must be confirmed again. The
- * token of an API (#112) and the application of Omada (#116) are not of the device: they go back
+ * token of an API (#112) and the application of Omada (#116) and Aruba Central (#120) are not of the device: they go back
  * apart, and never in the list.
  */
 export function DeviceForm({
@@ -72,6 +76,9 @@ export function DeviceForm({
   const [dashboard, setDashboard] = useState<string>(
     device?.kind === 'meraki' ? device.host : MERAKI_HOSTS[0],
   );
+  const [central, setCentral] = useState<string>(
+    device?.kind === 'aruba-central' ? device.host : CENTRAL_HOSTS[0],
+  );
   const [port, setPort] = useState<number | string>(device?.port ?? 22);
   const [kind, setKind] = useState<LiveKind>(device?.kind ?? 'cisco-ios');
   const [old, setOld] = useState(device?.oldAlgorithms ?? false);
@@ -83,12 +90,16 @@ export function DeviceForm({
   const [configs, setConfigs] = useState(!device?.withoutDevices);
   const [forget, setForget] = useState(false);
   const [tried, setTried] = useState(false);
-  // The clouds of UniFi (#114), of Omada (#116) and of Meraki (#118) are always in the same places.
+  // The clouds of UniFi (#114), Omada (#116), Meraki (#118) and Aruba Central (#120) are always in the same places.
   const cloud = isCloudKind(kind);
   const omada = isOmadaKind(kind);
   const unifi = kind === 'unifi-api' || kind === 'unifi-cloud';
   const meraki = kind === 'meraki';
-  const cloudHost = omada ? region : meraki ? dashboard : UNIFI_CLOUD_HOST;
+  const aruba = kind === 'aruba-central';
+  // Omada and Aruba Central: a Client ID with its secret.
+  const application = isApplicationKind(kind);
+  const sites = unifi || application || meraki;
+  const cloudHost = omada ? region : meraki ? dashboard : aruba ? central : UNIFI_CLOUD_HOST;
   const address = cloud ? cloudHost : host.trim().toLowerCase();
   const validHost = HOST.test(address);
   const typedPort = cloud ? livePort(kind) : port;
@@ -97,7 +108,7 @@ export function DeviceForm({
   const manager = kind === 'fortimanager';
   const validConsole = !cloud || !omada || OMADA_ID.test(console.trim());
   // An application is made of both.
-  const validLogin = !omada || !client.trim() === !token.trim();
+  const validLogin = !application || !client.trim() === !token.trim();
   const validAdom = !manager || adom.trim() === '' || ADOM.test(adom.trim());
   const same =
     device !== null &&
@@ -126,10 +137,12 @@ export function DeviceForm({
         ...(old && !cloud ? { oldAlgorithms: true as const } : {}),
         ...(manager && adom.trim() ? { adom: adom.trim() } : {}),
         ...(manager && !configs ? { withoutDevices: true as const } : {}),
-        ...(cloud && console.trim() ? { console: console.trim() } : {}),
-        ...((unifi || omada || meraki) && site.trim() ? { site: site.trim() } : {}),
+        ...(cloud && !aruba && console.trim() ? { console: console.trim() } : {}),
+        ...(sites && site.trim() ? { site: site.trim() } : {}),
       },
-      api && token.trim() ? { user: omada ? client.trim() : '', password: token.trim() } : null,
+      api && token.trim()
+        ? { user: application ? client.trim() : '', password: token.trim() }
+        : null,
     );
   };
 
@@ -182,9 +195,24 @@ export function DeviceForm({
           onChange={(value) => value && changeKind(value as LiveKind)}
           data-testid="select-device-kind"
         />
-        {omada && (
+        {aruba && (
+          <Select
+            label={t('live.region')}
+            description={t('live.centralRegionHint')}
+            data={CENTRAL_HOSTS.map((value) => ({
+              value,
+              label: t(`live.centralRegions.${centralRegionOf(value)}`),
+            }))}
+            value={central}
+            allowDeselect={false}
+            searchable
+            onChange={(value) => value && setCentral(value)}
+            data-testid="select-device-region"
+          />
+        )}
+        {application && (
           <>
-            {cloud && (
+            {omada && cloud && (
               <Select
                 label={t('live.region')}
                 data={OMADA_CLOUD_HOSTS.map((value) => ({
@@ -199,7 +227,7 @@ export function DeviceForm({
             )}
             <TextInput
               label={t('live.clientId')}
-              description={t('live.applicationHint')}
+              description={t(aruba ? 'live.applicationCentralHint' : 'live.applicationHint')}
               value={client}
               maxLength={100}
               autoComplete="off"
@@ -232,7 +260,7 @@ export function DeviceForm({
             data-testid="select-device-region"
           />
         )}
-        {api && !omada && (
+        {api && !application && (
           <PasswordInput
             label={t(
               unifi || meraki
@@ -272,7 +300,7 @@ export function DeviceForm({
             />
           </>
         )}
-        {cloud && (
+        {cloud && !aruba && (
           <TextInput
             label={t(omada ? 'live.omadaId' : meraki ? 'live.organization' : 'live.console')}
             description={t(
@@ -285,7 +313,7 @@ export function DeviceForm({
             data-testid="input-device-console"
           />
         )}
-        {(unifi || omada || meraki) && (
+        {sites && (
           <TextInput
             label={t(meraki ? 'live.network' : 'live.site')}
             description={t(meraki ? 'live.networkHint' : 'live.siteHint')}

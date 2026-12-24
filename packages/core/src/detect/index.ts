@@ -9,6 +9,7 @@ import { detectJunos } from './junos';
 import { detectPfsense } from './pfsense';
 import { detectSophos } from './sophos';
 import { detectJetstream } from './tplink';
+import { detectCentral } from './central';
 import { detectMeraki } from './meraki';
 import { detectOmada } from './omada';
 import { detectUdapi, detectUnifi } from './unifi';
@@ -36,6 +37,7 @@ const CONFIG_DETECTORS = [
   detectUnifi,
   detectOmada,
   detectMeraki,
+  detectCentral,
   detectFortiosHeader,
   detectCiscoSb,
   detectAsa,
