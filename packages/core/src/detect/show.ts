@@ -21,8 +21,9 @@ export interface Prompt {
 }
 
 // FGT-HQ # get system status   |   FGT-HQ (global) # show   |   FGT-HQ (root) $ diagnose ...
+// FGT-HQ (global) # sudo OFFICE get router info bgp summary: in that VDOM (#110)
 const FORTI_PROMPT =
-  /^([A-Za-z0-9][\w.-]*)(?: \(([^)\s]+)\))? [#$] ((?:get|show|diagnose|diag|execute|exec|fnsysctl|config|edit|end|next)\b.*?)\s*$/;
+  /^([A-Za-z0-9][\w.-]*)(?: \(([^)\s]+)\))? [#$] (?:sudo ([\w-]+) )?((?:get|show|diagnose|diag|execute|exec|fnsysctl|config|edit|end|next)\b.*?)\s*$/;
 // SW-CORE#show version   |   SW-CORE>show ip interface brief   |   SW(config)#do show run
 const CISCO_PROMPT =
   /^([A-Za-z0-9][\w.\-/:]*?)(?:\([^)]*\))?[#>]\s?((?:show|sh|sho|terminal|term|more|dir|ping|traceroute|do)\b.*?)\s*$/;
@@ -126,8 +127,8 @@ export function findPrompts(lines: string[]): Prompt[] {
         index: i,
         vendor: 'fortinet',
         hostname: m[1]!,
-        command: normalize(m[3]!),
-        ...(m[2] ? { context: m[2] } : {}),
+        command: normalize(m[4]!),
+        ...((m[3] ?? m[2]) ? { context: m[3] ?? m[2]! } : {}),
       });
       continue;
     }
@@ -139,11 +140,33 @@ export function findPrompts(lines: string[]): Prompt[] {
       continue;
     }
     m = CISCO_PROMPT.exec(line);
-    if (m) {
-      prompts.push({ index: i, vendor: 'cisco', hostname: m[1]!, command: normalize(m[2]!) });
-    }
+    if (!m) continue;
+    const command = normalize(m[2]!);
+    // The clish of a Check Point gateway has the same prompt: its configuration says it (#110).
+    if (/^show configuration$/.test(command) && isGaiaHeader(lines, i + 1)) {
+      const hostname = m[1]!.replace(/:\d+$/, '');
+      prompts.push({ index: i, vendor: 'checkpoint', hostname, command });
+    } else prompts.push({ index: i, vendor: 'cisco', hostname: m[1]!, command });
   }
   return prompts;
+}
+
+function isGaiaHeader(lines: string[], from: number): boolean {
+  return lines.slice(from, from + 5).some((l) => /^#\s*Configuration of\s+\S/.test(l));
+}
+
+/** A prompt with nothing typed after it, as found at the end of a terminal log. */
+const BARE_PROMPTS = [
+  // SW-01#   |   FGT-01 (global) #   |   (SW-01) (Config)#
+  /^(?:[A-Za-z0-9][\w.\-/:]*(?:\([^)]*\))?(?: \([^)\s]+\))?|\([A-Za-z0-9][\w .-]*\)(?:\s?\([^)]*\))?)\s?[#>$]\s*$/,
+  // admin@FW-01>   |   root@fw-01:~ #   |   <SW-01>   |   [2.7.2-RELEASE][admin@fw-01]/root: (#110)
+  /^[\w.-]+@[A-Za-z0-9][\w.-]*(?::\S*?)? ?[#>$%]\s*$/,
+  /^<[A-Za-z0-9][\w.-]*>\s*$/,
+  /^\[[^\]]+\]\[[\w.-]+@[^\]]+\][^:\s]*:\s*$/,
+];
+
+export function isBarePrompt(line: string): boolean {
+  return line.length < 300 && BARE_PROMPTS.some((prompt) => prompt.test(line));
 }
 
 function normalize(command: string): string {
@@ -154,6 +177,7 @@ function normalize(command: string): string {
 export function isConfigDump(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
   if (prompt.vendor === 'fortinet') return /^show(\s|$)/.test(cmd);
+  if (prompt.vendor === 'checkpoint') return true;
   // pfSense and OPNsense: the configuration is a file.
   if (prompt.vendor === 'netgate' || prompt.vendor === 'deciso')
     return /^cat\s+\/conf\/config\.xml\b/.test(cmd);
@@ -183,6 +207,8 @@ export function isFullConfigDump(prompt: Prompt): boolean {
   switch (prompt.vendor) {
     case 'fortinet':
       return /^show(\s+full-configuration)?$/.test(cmd);
+    case 'checkpoint':
+      return true;
     case 'juniper':
       return /^show(\s+conf\w*)?(\s*\|\s*display set)?$/.test(cmd);
     case 'ubiquiti':

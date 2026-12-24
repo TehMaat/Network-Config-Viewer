@@ -1,4 +1,4 @@
-import { findPrompts, isConfigDump, signatureStarts } from '../detect/show';
+import { findPrompts, isBarePrompt, isConfigDump, signatureStarts } from '../detect/show';
 import { commandId } from './commands';
 import { readOutput } from './readers';
 import { looksLikeUdapiState } from './udapi';
@@ -7,10 +7,6 @@ import { emptyState, type DeviceState, type ShowOutput } from './types';
 export * from './assign';
 export * from './commands';
 export * from './types';
-
-/** A prompt with nothing typed after it, as found at the end of a terminal log. */
-const BARE_PROMPT =
-  /^(?:[A-Za-z0-9][\w.\-/:]*(?:\([^)]*\))?(?: \([^)\s]+\))?|\([A-Za-z0-9][\w .-]*\)(?:\s?\([^)]*\))?)\s?[#>$]\s*$/;
 
 /**
  * Splits a file of command outputs into its commands: after each prompt in a session log,
@@ -22,8 +18,7 @@ export function splitShowOutputs(lines: string[]): ShowOutput[] {
     return prompts.map((p, n) => {
       const next = prompts[n + 1]?.index ?? lines.length;
       let last = next - 1;
-      while (last > p.index && (lines[last]!.trim() === '' || BARE_PROMPT.test(lines[last]!)))
-        last--;
+      while (last > p.index && (lines[last]!.trim() === '' || isBarePrompt(lines[last]!))) last--;
       const id = commandId(p.command);
       return {
         command: p.command,

@@ -151,7 +151,7 @@ ${COMWARE}<SW-BR1-DIST>`,
     expect(d.kind.value).toBe('config');
     expect(d.os?.value).toBe('comware');
     expect(d.model?.value).toBe('5130 24G 4SFP+ EI Switch');
-    expect(d.configLines).toEqual([5, 20]);
+    expect(d.configLines).toEqual([5, 19]);
     expect(d.commands?.map((c) => c.command)).toEqual(['display version']);
   });
 

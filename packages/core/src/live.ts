@@ -1,10 +1,29 @@
-// The devices of a client that the server reads over SSH (#108): where they are, never how to
+// The devices of a client that the server reads over SSH (#108, #110): where they are, never how to
 // get in. The server checks the same shape in packages/server/src/live/devices.ts.
 
 import type { OsId } from './detect';
 import type { DeviceModel } from './model/types';
 
-export const LIVE_KINDS = ['cisco-ios', 'cisco-nxos', 'cisco-sb', 'cisco-asa'] as const;
+export const LIVE_KINDS = [
+  'cisco-ios',
+  'cisco-nxos',
+  'cisco-sb',
+  'cisco-asa',
+  'fortios',
+  'fortiswitchos',
+  'aos-cx',
+  'arubaos-switch',
+  'aruba-instant',
+  'comware',
+  'junos',
+  'gaia',
+  'pfsense',
+  'opnsense',
+  'edgeos',
+  'edgeswitch',
+  'unifi',
+  'jetstream',
+] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 
 export interface LiveDevice {
@@ -44,8 +63,14 @@ export function liveKindOf(os: OsId | undefined): LiveKind | null {
       return 'cisco-sb';
     case 'asa':
       return 'cisco-asa';
-    default:
+    // A Sophos Firewall does not write its configuration in a terminal; a UniFi switch is read
+    // with its gateway.
+    case undefined:
+    case 'sfos':
+    case 'unifi-switch':
       return null;
+    default:
+      return os;
   }
 }
 

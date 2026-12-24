@@ -578,9 +578,9 @@ for (const [lang, locale, colorScheme] of [
         ...(known ? { hostKey: `SHA256:${'A'.repeat(43)}` } : {}),
       });
       const devices = [
-        device('fw', 'FW-BR4', '10.24.10.1', 'cisco-asa'),
+        device('fw', 'FGT-HQ', '10.10.99.249', 'fortios'),
         device('acc', 'SW-BR1-ACC', '10.21.99.2', 'cisco-ios', false),
-        device('nx', 'SW-DC-NX1', '10.40.99.11', 'cisco-nxos'),
+        device('cx', 'SW-ST-CORE1', '10.50.255.1', 'aos-cx'),
         device('core', 'SW-HQ-CORE', '10.10.255.2', 'cisco-ios'),
       ];
       await page.route('**/api/clients/*/devices', (r) =>

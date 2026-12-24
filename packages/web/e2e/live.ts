@@ -6,7 +6,7 @@ import { networkInterfaces } from 'node:os';
 import { fakeDevice, outputsOf, type FakeOptions } from '../../server/test/fake-device';
 import { sampleBytes } from './helpers';
 
-const address = () => {
+export const address = () => {
   const own = Object.values(networkInterfaces())
     .flat()
     .find((a) => a && !a.internal && a.family === 'IPv4');
@@ -36,6 +36,8 @@ export async function addDevice(
   page: Page,
   name: string,
   device: { address: string; port: number },
+  /** What to search in the list of the systems, and its whole name. */
+  system?: [search: string, name: string],
 ) {
   await page.getByTestId('client-menu').click();
   await page.getByTestId('btn-client-devices').click();
@@ -43,6 +45,10 @@ export async function addDevice(
   await page.getByTestId('input-device-name').fill(name);
   await page.getByTestId('input-device-host').fill(device.address);
   await page.getByTestId('input-device-port').fill(String(device.port));
+  if (system) {
+    await page.getByTestId('select-device-kind').fill(system[0]);
+    await page.getByRole('option', { name: system[1] }).click();
+  }
   await page.getByTestId('btn-device-save').click();
   await expect(row(page, name)).toBeVisible();
 }

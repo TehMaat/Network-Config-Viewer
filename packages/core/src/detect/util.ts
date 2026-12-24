@@ -6,15 +6,20 @@ export interface LineMatch {
   match: RegExpExecArray;
 }
 
-/** First line in [from, to) matching the pattern. */
+/**
+ * First line in [from, to) matching the pattern. From the beginning, "to" counts from the first
+ * line with something: in a session log the configuration has other commands before it, emptied by
+ * maskLines (#110).
+ */
 export function findLine(
   lines: string[],
   re: RegExp,
   from = 0,
   to = lines.length,
 ): LineMatch | null {
-  const end = Math.min(to, lines.length);
-  for (let i = Math.max(0, from); i < end; i++) {
+  const start = from > 0 ? from : Math.max(0, firstNonEmpty(lines));
+  const end = Math.min(from > 0 ? to : start + to, lines.length);
+  for (let i = start; i < end; i++) {
     const match = re.exec(lines[i]!);
     if (match) return { index: i, match };
   }

@@ -1,4 +1,4 @@
-import { findPrompts } from '../detect/show';
+import { findPrompts, isBarePrompt } from '../detect/show';
 import type { SyntaxFamily } from '../detect/types';
 import { parseFortios } from './fortios';
 import { parseIndented, type IndentDialect } from './indent';
@@ -35,16 +35,13 @@ export function parseSyntax(
   }
 }
 
-/** A prompt with nothing typed after it, as found at the end of a terminal log. */
-const BARE_PROMPT = /^[A-Za-z0-9][\w.\-/:]*(?:\([^)]*\))?(?: \([^)\s]+\))?\s?[#>$]\s*$/;
-
 /** Command output: one block for each command, from its prompt to the next one. */
 export function parseShow(lines: string[]): SyntaxTree {
   const prompts = findPrompts(lines);
   const nodes: SyntaxNode[] = prompts.map((prompt, n) => {
     const next = prompts[n + 1]?.index ?? lines.length;
     let last = next - 1;
-    while (last > prompt.index && (lines[last]!.trim() === '' || BARE_PROMPT.test(lines[last]!)))
+    while (last > prompt.index && (lines[last]!.trim() === '' || isBarePrompt(lines[last]!)))
       last--;
     const node = newNode(prompt.index + 1, lines[prompt.index]!.trim(), 'block');
     node.endLine = last + 1;

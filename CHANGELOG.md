@@ -4,6 +4,17 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-24
+
+### New
+
+- **Reading from devices, the other brands** (#110): FortiGate and FortiSwitch, Aruba CX, ArubaOS-Switch, HPE Comware, Aruba Instant, TP-Link JetStream, Ubiquiti EdgeSwitch and EdgeRouter, Juniper, Check Point (Gaia), pfSense and OPNsense are read over SSH as the Cisco devices are. Of a UniFi gateway the app reads the state, to load next to its backup.
+- **FortiGate with more VDOMs** (#110): the config is read whole, with the state of each VDOM. Session logs with `sudo <vdom> …` are understood too.
+
+### Fixed
+
+- **Session logs** (#110): the configuration of a FortiGate or of a Check Point gateway is recognised also when other commands come before it, and the last empty prompt no longer counts as a line of the output on Comware, Junos, EdgeRouter, pfSense and OPNsense.
+
 ## [0.40.0] - 2026-12-24
 
 ### New

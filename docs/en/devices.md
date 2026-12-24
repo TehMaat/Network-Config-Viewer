@@ -5,7 +5,7 @@
 Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
 
 > [!IMPORTANT]
-> The app uses **only commands that show things**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The only other lines it types are `terminal …`, which is only for that session, `enable`, if needed, and `exit`.
+> The app uses **only commands that show things**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The other lines it types are only to get in (`enable`, entry 8 of the pfSense and OPNsense menu, `cli` or `clish` from the shell), to have the answer without pages, only for that session (`terminal length 0`, `no page` and the like), to move between the VDOMs of a FortiGate (`config global`, `end`) and to leave (`exit`).
 
 <p align="center">
   <picture>
@@ -22,13 +22,31 @@ Instead of collecting configs and `show` outputs by hand, the app can log in to 
 | Cisco Nexus (NX-OS) | `show running-config`, `version`, `inventory`, `vpc`, `interface status`, `vlan brief`, `port-channel summary`, `cdp neighbors detail`, `lldp neighbors detail`, `mac address-table`, `ip arp vrf all` |
 | Cisco Small Business | `show running-config`, `version`, `inventory`, `interfaces status`, `vlan`, `lldp neighbors`, `mac address-table`, `power inline` |
 | Cisco ASA | `show running-config`, `version`, `interface ip brief`, `route`, `crypto ipsec sa`, `arp` |
+| FortiGate | `show`, `get system status`, `system interface physical`, `vpn ipsec tunnel summary`, `router info routing-table all`, `router info bgp summary`, `diagnose vpn ike gateway list`, `sys sdwan health-check`, `sys sdwan service4`, and the state of the managed FortiSwitches (`switch-controller`) |
+| FortiSwitch | `show`, `get system status`, `switch lldp neighbors-detail`, `switch poe inline-status`, `diagnose switch physical-ports summary`, `switch mac-address list` |
+| Aruba CX | `show running-config`, `version`, `system`, `vsf`, `vsx brief`, `vsx status`, `interface brief`, `lacp interfaces`, `mac-address-table`, `arp all-vrfs`, `power-over-ethernet brief`, `lldp neighbor-info` |
+| ArubaOS-Switch | `show running-config`, `version`, `system`, `vsf`, `stacking`, `interfaces brief`, `trunks`, `lacp`, `vlans`, `mac-address`, `arp`, `lldp info remote-device`, `power-over-ethernet brief`, `ip route` |
+| Aruba Instant | `show running-config`, `version`, `aps`, `clients`, `clients wired`, `port status`, `arp`, `ip route` |
+| HPE Comware | `display current-configuration`, `version`, `device manuinfo`, `irf`, `interface brief`, `link-aggregation verbose`, `vlan brief`, `mac-address`, `arp`, `lldp neighbor-information`, `poe interface`, `ip routing-table`, `bgp peer` |
+| Juniper (Junos) | `show configuration \| display set`, `version`, `chassis hardware`, `interfaces terse`, `route`, `security ipsec security-associations detail`, `bgp summary`, `lldp neighbors`, `arp no-resolve` |
+| Check Point (Gaia) | `show configuration`: only the gateway. The rules are on the management server: load them separately |
+| pfSense, OPNsense | `cat /conf/config.xml`, `/etc/version` or `opnsense-version`, `ifconfig`, `netstat -rn -f inet`, `swanctl --list-sas`, `arp -an` |
+| Ubiquiti EdgeRouter | `show configuration commands`, `version`, `interfaces`, `ip route`, `vpn ipsec sa`, `arp` |
+| Ubiquiti EdgeSwitch | `show running-config`, `version`, `sysinfo`, `interfaces status all`, `vlan`, `mac-addr-table`, `arp`, `lldp remote-device all`, `port-channel all`, `poe status all`, `ip route` |
+| UniFi gateway | `cat …/ubios-udapi-server.state`: only the state. The configuration is in the `.unf` backup, to load separately |
+| TP-Link JetStream | `show running-config`, `system-info`, `interface status`, `vlan`, `etherchannel summary`, `mac address-table`, `arp`, `lldp neighbor-information interface`, `power inline information interface`, `ip route` |
 
-The other brands come with the next versions. A command that the device does not have, or that the user may not run, is skipped and reported; without the configuration, instead, nothing is saved.
+A Sophos Firewall cannot be read this way, because it does not give its configuration in a terminal: export it instead. A command that the device does not have, or that the user may not run, is skipped and reported; without the configuration, instead, nothing is saved.
+
+On a **FortiGate with more VDOMs** the config arrives whole, and the state is asked to each VDOM with `sudo <vdom> …`. It needs an administrator who sees them all: one of a single VDOM only reads that one.
+
+> [!NOTE]
+> The commands follow the documentation of the brands and the outputs the app already reads, but not all of them have been tried on real devices. If a reading fails, open an issue with the message, without any data of the customer.
 
 ## How to do it
 
 1. Open the customer and choose *Read from devices…* from its menu.
-2. Add the devices. The Cisco ones already loaded can be added all together, with the address written in their config: check it.
+2. Add the devices. The ones already loaded can be added all together, with the address written in their config: check it.
 3. Type the user and the password, and the one of `enable` if your user does not already log in with every permission. They stay in the page while the customer is open.
 4. Read a single device, or all of them.
 5. The first time, the app shows the **fingerprint** of the SSH key of each device. Compare it with the real one and confirm: only then is the password sent.
@@ -78,6 +96,7 @@ On the server, anyone who can edit that customer can use it, without seeing it. 
 | It only uses old algorithms | The device only knows outdated encryption. Upgrade it; if you cannot, *Allow old algorithms* is in the editing of the device |
 | Password refused | User and password, and that the account is not locked |
 | The enable password is needed | The user logs in without privileges: type it in its field |
-| The user cannot see the configuration | A higher privilege level is needed, usually 15 |
+| The user cannot see the configuration | A higher privilege level is needed: usually 15 on Cisco, an administrator on the other brands. On pfSense and OPNsense the user must be allowed to use the shell |
+| It logged in, but the device does not show the prompt | Check that the right system is chosen in the editing of the device |
 
 With Docker Desktop, if the PC reaches a device through the VPN and the app does not, try restarting Docker Desktop with the VPN already on.

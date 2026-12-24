@@ -13,6 +13,7 @@ import {
   detectShowSignature,
   detectShowWithPrompts,
   findPrompts,
+  isBarePrompt,
   isConfigDump,
   isFullConfigDump,
   versionOfPrompts,
@@ -62,6 +63,9 @@ export function detect(lines: string[]): Detection {
   const prompts = findPrompts(lines);
 
   if (prompts.length > 0 && prompts.every(isConfigDump)) {
+    // The log of a Check Point gateway is its configuration, between two prompts (#110).
+    const gaia = prompts[0]!.vendor === 'checkpoint' ? detectSession(lines, prompts) : null;
+    if (gaia) return gaia;
     // "show running-config" or FortiOS "show": the output is a configuration.
     const config = detectConfig(lines);
     const first = prompts[0]!;
@@ -108,7 +112,7 @@ function detectSession(lines: string[], prompts: Prompt[]): Detection | null {
   if (!dump) return null;
   const next = prompts.find((p) => p.index > dump.index);
   let last = (next?.index ?? lines.length) - 1;
-  while (last > dump.index && lines[last]!.trim() === '') last--;
+  while (last > dump.index && (lines[last]!.trim() === '' || isBarePrompt(lines[last]!))) last--;
   if (last <= dump.index) return null;
   const range: [number, number] = [dump.index + 2, last + 1];
   const masked = maskLines(lines, range);
