@@ -18,6 +18,13 @@ export interface Overrides {
   hostname?: string;
 }
 
+/** A file in the archive of the client; "device" when it was read from one over SSH (#108). */
+export interface ArchivedFile {
+  fileId: string;
+  addedAt: string;
+  device?: string;
+}
+
 export interface TextEntry {
   type: 'text';
   id: string;
@@ -41,7 +48,7 @@ export interface TextEntry {
   /** Date of the file on the user's computer, as an ISO string. */
   modifiedAt?: string;
   /** The file in the archive of the open client; missing while it is being saved. */
-  archived?: { fileId: string; addedAt: string };
+  archived?: ArchivedFile;
   /** Saving in the archive failed: the code of the error. */
   saveError?: string;
   /** When the user chose this file as the current configuration of its device. */
@@ -81,7 +88,7 @@ export type FilesAction =
   | { type: 'remove'; id: string }
   | { type: 'clear' }
   | { type: 'override'; id: string; overrides: Overrides }
-  | { type: 'archived'; id: string; archived: { fileId: string; addedAt: string } }
+  | { type: 'archived'; id: string; archived: ArchivedFile }
   | { type: 'save-failed'; id: string; code: string }
   | { type: 'pin'; id: string; pinnedAt: string | undefined };
 

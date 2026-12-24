@@ -8,6 +8,7 @@ Customer configs are sensitive data: the app is made so that they never leave yo
 - The app answers only your PC (`127.0.0.1`): the other computers on the network can't reach it.
 - The archive server accepts only requests addressed to `localhost`, `127.0.0.1` or `[::1]` and changes that come from the app: a page of another site open in the browser can neither read nor change the archive. It runs without administrator privileges, with a read-only filesystem except the data volume, and chooses the file names on disk itself.
 - The browser receives a security rule (Content Security Policy) that blocks any connection to other sites. The automated tests check it.
+- When [reading from devices](devices.md) the container connects only over SSH, only to the addresses you type, and only when you ask. Passwords go to the device after its fingerprint is confirmed; they never end in logs, exports or copies, and are saved, encrypted, only if you decide so.
 - No telemetry, no fonts or scripts downloaded from outside.
 - The repository, the tests, the documentation and the screenshots contain only made-up data: see [`samples/`](../../samples/README.md).
 

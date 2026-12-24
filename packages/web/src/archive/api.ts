@@ -2,7 +2,7 @@
 // The server answers only to its own names, and refuses changes without the header below, which
 // pages of other sites cannot send. On a server for a team (#104) every call needs an access.
 
-import type { MapEdits, MigrationFile, RackFile } from '@ncv/core';
+import type { DeviceFile, MapEdits, MigrationFile, RackFile } from '@ncv/core';
 import { loginAgain, type Role, type SessionInfo, type UserSummary } from '../session/session';
 
 export interface ClientSummary {
@@ -27,6 +27,29 @@ export interface FileRecord {
   pinnedAt?: string;
   /** A configuration made by the app (#69): never the current one unless chosen. */
   proposed?: true;
+  /** The device it was read from over SSH (#108). */
+  device?: string;
+}
+
+/** How a reading over SSH is going (#108). */
+export interface ReadingState {
+  id: string;
+  device: string;
+  state: 'running' | 'done' | 'failed';
+  command?: string;
+  done: number;
+  total: number;
+  error?: string;
+  hostKey?: { type: string; fingerprint: string };
+  file?: FileRecord;
+  /** The commands this device does not have, or does not allow. */
+  refused?: string[];
+}
+
+export interface DeviceCredentials {
+  user: string;
+  password: string;
+  enable?: string;
 }
 
 export interface ClientIndex {
@@ -51,7 +74,7 @@ export class ArchiveRequestError extends Error {
 }
 
 /** The documents of a client next to its files. */
-export type DocumentKind = 'map' | 'rack' | 'migration';
+export type DocumentKind = 'map' | 'rack' | 'migration' | 'device';
 
 /** A document with its version (#106): a change says which one it starts from. */
 export interface Tagged<T> {
@@ -208,6 +231,35 @@ export const archiveApi = {
 
   putMigrations: (id: string, file: MigrationFile, tag: string) =>
     writeTagged(`clients/${id}/migrations`, file, tag),
+
+  /** The devices of the client read over SSH (#108): where they are, never the passwords. */
+  getDevices: (id: string) => readTagged<DeviceFile>(`clients/${id}/devices`),
+
+  putDevices: (id: string, file: DeviceFile, tag: string) =>
+    writeTagged(`clients/${id}/devices`, file, tag),
+
+  /** If passwords can be saved, and the user of the devices that have one saved. */
+  credentials: (id: string) =>
+    call<{ available: boolean; saved: Record<string, string> }>(`clients/${id}/credentials`),
+
+  forgetCredentials: (id: string, device: string) =>
+    call<void>(`clients/${id}/credentials/${device}`, { method: 'DELETE', headers: CHANGE }),
+
+  /** Starts a reading; without credentials, with those saved. */
+  readDevice: (id: string, device: string, credentials: DeviceCredentials | null, save: boolean) =>
+    call<ReadingState>(
+      `clients/${id}/devices/${device}/read`,
+      json('POST', {
+        ...credentials,
+        ...(credentials && save ? { save } : {}),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }),
+    ),
+
+  reading: (id: string, reading: string) => call<ReadingState>(`clients/${id}/readings/${reading}`),
+
+  stopReading: (id: string, reading: string) =>
+    call<void>(`clients/${id}/readings/${reading}`, { method: 'DELETE', headers: CHANGE }),
 
   /** What the others are doing on the client (#106); it never asks for a new access. */
   state: async (id: string) =>

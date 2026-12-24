@@ -5,7 +5,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.js';
-import { serverSettings, SettingsError, type ServerSettings } from './settings.js';
+import { credentialsKey, serverSettings, SettingsError, type ServerSettings } from './settings.js';
 import { Users } from './users.js';
 
 const host = process.env.HOST ?? '127.0.0.1';
@@ -16,8 +16,10 @@ const webDir = resolve(
 );
 
 let server: ServerSettings | null;
+let key: Buffer | null;
 try {
   server = serverSettings(process.env);
+  key = credentialsKey(process.env);
 } catch (error) {
   if (!(error instanceof SettingsError)) throw error;
   console.error(`Network Config Viewer: ${error.message}`);
@@ -27,6 +29,7 @@ try {
 const app = await buildApp({
   dataDir,
   ...(server ? { server } : {}),
+  ...(key ? { credentialsKey: key } : {}),
   webDir,
   logger: { level: process.env.NCV_LOG_LEVEL ?? 'warn' },
 });

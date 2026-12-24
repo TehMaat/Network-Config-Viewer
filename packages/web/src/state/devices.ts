@@ -60,7 +60,21 @@ export function linkShows(files: readonly FileEntry[], current?: ReadonlySet<str
         ]
       : [];
   });
-  const shows = texts.flatMap((entry) => {
+  // Of the readings of a device (#108), only the last one says how it is now.
+  const lastRead = new Map<string, TextEntry>();
+  for (const entry of texts) {
+    const { device, addedAt } = entry.archived ?? {};
+    if (!device || !addedAt) continue;
+    const last = lastRead.get(device);
+    if (!last || last.archived!.addedAt <= addedAt) lastRead.set(device, entry);
+  }
+  const isLast = (entry: TextEntry) => lastRead.get(entry.archived!.device!) === entry;
+  // Those read first: what is in two files is taken from the first one.
+  const candidates = [
+    ...texts.filter((entry) => entry.archived?.device && isLast(entry)),
+    ...texts.filter((entry) => !entry.archived?.device),
+  ];
+  const shows = candidates.flatMap((entry) => {
     const show = contentStore.get(entry.id)?.show;
     if (!show) return [];
     const hostname = show.hostname ?? entry.detection.hostname?.value;

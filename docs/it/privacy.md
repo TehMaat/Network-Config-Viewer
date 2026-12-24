@@ -8,6 +8,7 @@ Le config dei clienti sono dati delicati: l'app è fatta perché non lascino mai
 - L'app risponde solo al tuo PC (`127.0.0.1`): gli altri computer della rete non la raggiungono.
 - Il server dell'archivio accetta solo richieste indirizzate a `localhost`, `127.0.0.1` o `[::1]` e modifiche che arrivano dall'app: una pagina di un altro sito aperta nel browser non può leggere né cambiare l'archivio. Gira senza privilegi di amministratore, con il filesystem in sola lettura tranne il volume dei dati, e sceglie lui i nomi dei file sul disco.
 - Il browser riceve una regola di sicurezza (Content Security Policy) che blocca qualsiasi collegamento ad altri siti. I test automatici lo verificano.
+- Con la [lettura dagli apparati](devices.md) il container si collega solo in SSH, solo agli indirizzi che scrivi tu, e solo quando lo chiedi. Le password vanno all'apparato dopo la conferma della sua impronta; non finiscono in log, esportazioni e copie, e si salvano, cifrate, solo se lo decidi tu.
 - Nessuna telemetria, nessun font o script scaricato da fuori.
 - Nella repo, nei test, nella documentazione e negli screenshot ci sono solo dati inventati: vedi [`samples/`](../../samples/README.md).
 

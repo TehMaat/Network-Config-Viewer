@@ -23,6 +23,7 @@ import {
   IconLock,
   IconPencil,
   IconPlus,
+  IconTerminal2,
   IconTrash,
   IconUsers,
 } from '@tabler/icons-react';
@@ -47,8 +48,11 @@ interface BarProps {
   onImport(): void;
   /** Who sees a client, on a server for a team (#104). */
   onAccess(client: ClientSummary): void;
-  /** Who changed what in the client open, or the copy of the whole archive (#106). */
-  onRead(what: 'history' | 'backup'): void;
+  /**
+   * Who changed what in the client open, or the copy of the whole archive (#106); the devices
+   * read over SSH (#108).
+   */
+  onRead(what: 'history' | 'backup' | 'devices'): void;
 }
 
 /** The client open in the app, with the actions on the clients of the archive (#10). */
@@ -106,6 +110,15 @@ export function ClientBar({
                   data-testid="btn-client-rename"
                 >
                   {t('clients.rename')}
+                </Menu.Item>
+              )}
+              {canEdit && (
+                <Menu.Item
+                  leftSection={<IconTerminal2 size={14} />}
+                  onClick={() => onRead('devices')}
+                  data-testid="btn-client-devices"
+                >
+                  {t('live.menu')}
                 </Menu.Item>
               )}
               <Menu.Item

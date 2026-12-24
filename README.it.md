@@ -34,6 +34,7 @@ Mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazi
 - **Piano del cablaggio**: il nuovo switch al posto del vecchio nel rack, con ogni presa dei patch panel sulla porta che le sta davanti, o raggruppate per VLAN; incroci e lunghezze dei cavi prima e dopo, e prese spostate trascinandole.
 - **Patch list e verifica dopo il cambio**: la lista dei cavi da spostare, rack per rack, in PDF, in Excel e in una pagina per il telefono con le spunte; poi gli `show` del nuovo switch dicono, cavo per cavo, se è arrivato sulla porta prevista.
 - **Per il team**, se serve: la stessa app su un server della rete aziendale, in HTTPS, con utenti, codice dal telefono, ruoli e clienti riservati; due persone lavorano sullo stesso cliente senza sovrascriversi, con la cronologia di chi ha cambiato cosa.
+- **Lettura dagli apparati**: gli apparati Cisco si leggono anche via SSH, dal PC o dal server, uno o tutti insieme: config e show arrivano nel cliente come nuova versione. Solo comandi di lettura, da un elenco fisso.
 - **Non modifica mai le config**: si copiano o si scaricano identiche al file; una conversione è un file nuovo.
 - Interfaccia in italiano e in inglese, tema chiaro o scuro.
 
@@ -55,6 +56,7 @@ Aggiornamento, porta e archivio dei clienti sono in [Installazione](docs/it/inst
 |---|---|
 | Docker, avvio, aggiornamento, archivio dei clienti | [Installazione](docs/it/installation.md) |
 | L'app su un server aziendale, con utenti e ruoli | [Server per il team](docs/it/server.md) |
+| Leggere gli apparati via SSH | [Leggere dagli apparati](docs/it/devices.md) |
 | Tutte le funzioni, con le schermate | [Uso](docs/it/usage.md) |
 | Dove finiscono le config | [Riservatezza](docs/it/privacy.md) |
 | Comandi, struttura del codice, test | [Sviluppo](docs/it/development.md) |

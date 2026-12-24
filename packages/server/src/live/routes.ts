@@ -1,0 +1,156 @@
+// The devices of a client read over SSH (#108): who may change the client starts a reading, asks
+// how it is going, stops it. The passwords arrive here and go to the device: no answer has them.
+
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { ArchiveError, type Archive } from '../archive.js';
+import type { HistoryAction } from '../history.js';
+import type { Vault } from './credentials.js';
+import type { Device } from './devices.js';
+import type { Readings } from './readings.js';
+import type { Credentials } from './ssh.js';
+
+interface LiveDeps {
+  archive: Archive;
+  vault: Vault;
+  readings: Readings;
+  now: () => number;
+  record(request: FastifyRequest, id: string, action: HistoryAction, what: string[]): Promise<void>;
+}
+
+type Params = { id: string };
+type DeviceParams = Params & { deviceId: string };
+type ReadingParams = Params & { readingId: string };
+
+interface ReadBody {
+  user?: unknown;
+  password?: unknown;
+  enable?: unknown;
+  save?: unknown;
+  timeZone?: unknown;
+}
+
+const MAX_SECRET = 500;
+
+/** What is typed to get in, or null to use what is saved. */
+function typed(body: ReadBody): Credentials | null {
+  const secret = (value: unknown, code: string): string => {
+    // A line break would be another command.
+    if (typeof value !== 'string' || value.length === 0 || value.length > MAX_SECRET) {
+      throw new ArchiveError(400, code);
+    }
+    // eslint-disable-next-line no-control-regex
+    if (/[\u0000-\u001f\u007f]/.test(value)) throw new ArchiveError(400, code);
+    return value;
+  };
+  if (body.password === undefined) return null;
+  return {
+    user: secret(body.user, 'invalid-credentials'),
+    password: secret(body.password, 'invalid-credentials'),
+    ...(body.enable !== undefined && body.enable !== ''
+      ? { enable: secret(body.enable, 'invalid-credentials') }
+      : {}),
+  };
+}
+
+/** "SW-HQ-CORE_2026-12-24_1015.txt", at the time of who reads. */
+export function logName(name: string, time: number, timeZone: unknown): string {
+  const options = {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  } as const;
+  let format: Intl.DateTimeFormat;
+  try {
+    const zone = typeof timeZone === 'string' ? timeZone : 'UTC';
+    format = new Intl.DateTimeFormat('en', { ...options, timeZone: zone });
+  } catch {
+    format = new Intl.DateTimeFormat('en', { ...options, timeZone: 'UTC' });
+  }
+  const parts = Object.fromEntries(format.formatToParts(time).map((p) => [p.type, p.value]));
+  const safe = name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
+  return `${safe}_${parts.year}-${parts.month}-${parts.day}_${parts.hour}${parts.minute}.txt`;
+}
+
+export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
+  const { archive, vault, readings } = deps;
+  const editor = { config: { access: 'editor' as const } };
+  app.addHook('onClose', () => readings.close());
+
+  const devicesOf = async (id: string): Promise<Device[]> =>
+    (await archive.readDocument(id, 'device')).doc.devices ?? [];
+  const find = async ({ id, deviceId }: DeviceParams): Promise<Device> => {
+    const device = (await devicesOf(id)).find((d) => d.id === deviceId);
+    if (!device) throw new ArchiveError(404, 'not-found');
+    return device;
+  };
+
+  // Which devices have a password saved, and for which user: never the password.
+  app.get<{ Params: Params }>('/api/clients/:id/credentials', editor, async (request) => {
+    const { id } = request.params;
+    const devices = await devicesOf(id);
+    return {
+      available: vault.available,
+      saved: await vault.saved(archive.clientDir(id), id, devices),
+    };
+  });
+
+  app.delete<{ Params: DeviceParams }>(
+    '/api/clients/:id/credentials/:deviceId',
+    editor,
+    async (request, reply) => {
+      const { id, deviceId } = request.params;
+      await archive.get(id);
+      await vault.forget(archive.clientDir(id), (d) => d === deviceId);
+      return reply.code(204).send();
+    },
+  );
+
+  app.post<{ Params: DeviceParams; Body: ReadBody | null }>(
+    '/api/clients/:id/devices/:deviceId/read',
+    editor,
+    async (request, reply) => {
+      const { id } = request.params;
+      const device = await find(request.params);
+      const body = request.body ?? {};
+      const dir = archive.clientDir(id);
+      const given = typed(body);
+      const credentials = given ?? (await vault.open(dir, id, device));
+      if (!credentials) throw new ArchiveError(400, 'credentials-needed');
+      const reading = readings.start(id, device, credentials, async (result) => {
+        const path = [logName(result.name, deps.now(), body.timeZone)];
+        const { record } = await archive.addFile(id, result.log, path, undefined, device.id);
+        // Only now they are known to be good.
+        if (given && body.save === true) await vault.save(dir, id, device, given);
+        await deps.record(request, id, 'file-read', [device.name]);
+        return record;
+      });
+      return reply.code(202).send(reading);
+    },
+  );
+
+  app.get<{ Params: ReadingParams }>(
+    '/api/clients/:id/readings/:readingId',
+    editor,
+    async (request) => readings.get(request.params.id, request.params.readingId),
+  );
+
+  app.delete<{ Params: ReadingParams }>(
+    '/api/clients/:id/readings/:readingId',
+    editor,
+    async (request, reply) => {
+      await readings.stop(request.params.id, request.params.readingId);
+      return reply.code(204).send();
+    },
+  );
+
+  return {
+    /** The devices have changed: the passwords of those that are gone go too. */
+    async pruned(id: string): Promise<void> {
+      const left = new Set((await devicesOf(id)).map((d) => d.id));
+      await vault.forget(archive.clientDir(id), (d) => !left.has(d));
+    },
+  };
+}

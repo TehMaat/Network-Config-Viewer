@@ -15,3 +15,5 @@ Thumbs.db
 packages/server/data/
 # Certificate and key of the server for a team (compose.server.yaml)
 certs/
+# Local changes to compose.yaml, such as the key of the saved passwords
+compose.override.yaml

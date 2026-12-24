@@ -1,0 +1,112 @@
+import { expect, test } from '@playwright/test';
+import { loadFiles, openApp, samplePath } from './helpers';
+import { addDevice, row, switchBr1 } from './live';
+
+// The devices read over SSH (#108), from a switch that answers on this machine.
+
+test('reads a switch, and what it says is its current state', async ({ page }) => {
+  const device = await switchBr1();
+  const name = `Lettura ${Date.now()}`;
+  await openApp(page);
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(name);
+  await page.getByTestId('btn-client-confirm').click();
+  await expect(page.getByTestId('btn-start-devices')).toBeVisible();
+  await loadFiles(page, [samplePath('cisco-ios/sw-br1-acc-c2960x-ios-15.2-stack.txt')], 1);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(1);
+
+  // The one already loaded is proposed, with its address; here it answers at another one.
+  await page.getByTestId('client-menu').click();
+  await page.getByTestId('btn-client-devices').click();
+  await page.getByTestId('btn-live-suggest').click();
+  const sw = row(page, 'SW-BR1-ACC');
+  await expect(sw).toContainText('10.21.99.2');
+  await sw.getByTestId('btn-live-edit').click();
+  await page.getByTestId('input-device-host').fill(device.address);
+  await page.getByTestId('input-device-port').fill(String(device.port));
+  await page.getByTestId('btn-device-save').click();
+
+  // Without a password nothing starts; then the key of the host is confirmed first.
+  await sw.getByTestId('btn-live-read').click();
+  await expect(page.getByTestId('live-missing')).toBeVisible();
+  await page.getByTestId('input-live-user').fill(device.user);
+  await page.getByTestId('input-live-password').fill(device.password);
+  await expect(page.getByTestId('check-live-save')).toHaveCount(0);
+  await sw.getByTestId('btn-live-read').click();
+  await expect(sw.getByTestId('live-error')).toHaveAttribute('data-error', 'host-key-new');
+  await expect(sw).toContainText(device.fingerprint);
+  expect(device.passwords).toEqual([]);
+  await sw.getByTestId('btn-live-confirm').click();
+  await expect(sw).toHaveAttribute('data-progress', 'done');
+  await expect(sw.getByTestId('live-refused')).toBeVisible();
+  expect(device.passwords).toEqual([device.password]);
+
+  // Read again, with a device less on the first port: one more version of the switch, and the
+  // state is only the one of the last reading.
+  const macs = device.outputs['show mac address-table']!;
+  expect(macs).toContain('0000.5e00.5341');
+  device.outputs['show mac address-table'] = macs.replace(/^.*0000\.5e00\.5341.*\n/m, '');
+  await sw.getByTestId('btn-live-read').click();
+  await expect.poll(() => device.passwords.length).toBe(2);
+  await expect(sw).toHaveAttribute('data-progress', 'done');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('read-devices')).toHaveCount(0);
+
+  // The reading is the current configuration, with its state: kept in the client.
+  await page.reload();
+  const current = page.locator('[data-testid="file-item"][data-file-name^="SW-BR1-ACC_"]');
+  await expect(current.first()).toBeVisible();
+  await current.first().click();
+  await expect(page.getByTestId('file-title')).toHaveText(
+    /^SW-BR1-ACC_\d{4}-\d\d-\d\d_\d{4}\.txt$/,
+  );
+  await page.getByTestId('tab-ports').click();
+  await page.locator('[data-testid="port"][data-name="GigabitEthernet1/0/1"]').click();
+  await expect(page.getByTestId('port-macs')).toContainText('00:00:5e:00:53:40');
+  await expect(page.getByTestId('port-macs')).not.toContainText('00:00:5e:00:53:41');
+  await page.getByTestId('client-menu').click();
+  await page.getByTestId('btn-client-devices').click();
+  await expect(row(page, 'SW-BR1-ACC')).toHaveAttribute('data-progress', 'none');
+  await device.close();
+});
+
+test('a refused password is not tried on the other devices', async ({ page }) => {
+  const [first, second] = await Promise.all([switchBr1(), switchBr1()]);
+  await openApp(page);
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(`Rifiuto ${Date.now()}`);
+  await page.getByTestId('btn-client-confirm').click();
+  await addDevice(page, 'SW 1', first);
+  await page.keyboard.press('Escape');
+  await addDevice(page, 'SW 2', second);
+  await page.getByTestId('input-live-user').fill(first.user);
+  await page.getByTestId('input-live-password').fill('sbagliata');
+  await page.getByTestId('btn-live-read-all').click();
+  await page.getByTestId('btn-live-confirm-all').click();
+  const error = (name: string) => row(page, name).getByTestId('live-error');
+  await expect(error('SW 1')).toHaveAttribute('data-error', 'login-refused');
+  await expect(error('SW 2')).toHaveAttribute('data-error', 'not-tried');
+  expect(first.passwords).toEqual(['sbagliata']);
+  expect(second.passwords).toEqual([]);
+  await Promise.all([first.close(), second.close()]);
+});
+
+test('a reading can be stopped', async ({ page }) => {
+  const device = await switchBr1({ hangAt: 'show version' });
+  await openApp(page);
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(`Fermata ${Date.now()}`);
+  await page.getByTestId('btn-client-confirm').click();
+  await addDevice(page, 'SW 1', device);
+  await page.getByTestId('input-live-user').fill(device.user);
+  await page.getByTestId('input-live-password').fill(device.password);
+  await page.getByTestId('btn-live-read').click();
+  await page.getByTestId('btn-live-confirm').click();
+  await expect(row(page, 'SW 1')).toContainText('show version');
+  await page.getByTestId('btn-live-stop').click();
+  await expect(row(page, 'SW 1').getByTestId('live-error')).toHaveAttribute(
+    'data-error',
+    'stopped',
+  );
+  await device.close();
+});

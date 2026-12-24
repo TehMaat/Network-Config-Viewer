@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-24
+
+### New
+
+- **Reading from devices** (#108): the app logs in to Cisco devices (IOS and IOS XE, Nexus, Small Business, ASA) over SSH and saves their config and show outputs in the client, one device or all together. It works on a PC and on the server for a team, and only types commands that show things, from a fixed list.
+- **Fingerprints and passwords** (#108): no password leaves before the fingerprint of the device is confirmed, and a refused one is never tried again, not even on the other devices. Passwords are typed every time; with a key outside the archive they can be saved, encrypted.
+- **State of the last reading** (#108): when a device is read more than once, the views show only what the last reading says.
+
 ## [0.39.0] - 2026-12-24
 
 ### New

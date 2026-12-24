@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
-import { buildApp, PATH_HEADER } from '../src/app.js';
+import { buildApp, PATH_HEADER, type AppOptions } from '../src/app.js';
 import { hashPassword } from '../src/password.js';
 import type { ServerSettings } from '../src/settings.js';
 import { codeAt, newSecret, stepAt } from '../src/totp.js';
@@ -17,9 +17,9 @@ export const CHANGE = { host: NAME, 'x-forwarded-proto': 'https', 'x-ncv-request
 export const PASSWORD = 'corretto cavallo graffetta';
 export const folder = () => mkdtempSync(join(tmpdir(), 'ncv-team-'));
 
-export async function start(dataDir = folder()) {
+export async function start(dataDir = folder(), more: Partial<AppOptions> = {}) {
   const clock = { time: Date.parse('2026-12-24T09:00:00Z') };
-  const app = await buildApp({ dataDir, server: SETTINGS, now: () => clock.time });
+  const app = await buildApp({ dataDir, server: SETTINGS, now: () => clock.time, ...more });
   return { app, clock, dataDir, users: new Users(dataDir) };
 }
 export type Server = Awaited<ReturnType<typeof start>>;

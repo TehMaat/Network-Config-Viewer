@@ -3,6 +3,7 @@ import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { codeAt, stepAt } from '../../server/src/totp';
 import { gotoApp, loadFiles, samplePath } from './helpers';
+import { addDevice, switchBr1 } from './live';
 
 // The server for a team (#104): HTTPS, first access, roles and a session that ends while someone
 // works. It needs a server of its own, just started and with only the administrator "anna":
@@ -165,7 +166,12 @@ test('a viewer sees everything and changes nothing', async ({ page }) => {
   }
   await page.getByTestId('client-menu').click();
   await expect(page.getByTestId('btn-client-export')).toBeVisible();
-  for (const id of ['btn-client-rename', 'btn-client-new', 'btn-client-delete']) {
+  for (const id of [
+    'btn-client-rename',
+    'btn-client-new',
+    'btn-client-delete',
+    'btn-client-devices',
+  ]) {
     await expect(page.getByTestId(id)).toHaveCount(0);
   }
   await page.keyboard.press('Escape');
@@ -266,6 +272,45 @@ test('two people work on the same client', async ({ page, browser }) => {
   await expect(entries.last()).toHaveAttribute('data-action', 'created');
   await expect(entries.last()).toHaveAttribute('data-by', 'anna');
   await context.close();
+});
+
+test('an editor reads a device, and its password is saved for the others', async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  const device = await switchBr1();
+  await login(page, 'elio');
+  await openClient(page);
+  await addDevice(page, 'Switch BR1', device);
+  await page.getByTestId('input-live-user').fill(device.user);
+  await page.getByTestId('input-live-password').fill(device.password);
+  await page.getByTestId('check-live-save').check();
+  await page.getByTestId('btn-live-read').click();
+  await page.getByTestId('btn-live-confirm').click();
+  const row = page.getByTestId('live-device');
+  await expect(row).toHaveAttribute('data-progress', 'done');
+  await expect(row.getByTestId('live-saved')).toContainText(device.user);
+
+  // Someone else reads it without knowing the password.
+  const { context, page: anna } = await other(browser);
+  await login(anna, 'anna');
+  await openClient(anna);
+  await anna.getByTestId('client-menu').click();
+  await anna.getByTestId('btn-client-devices').click();
+  const theirs = anna.getByTestId('live-device');
+  await expect(theirs.getByTestId('live-saved')).toBeVisible();
+  await anna.getByTestId('btn-live-read').click();
+  await expect(theirs).toHaveAttribute('data-progress', 'done');
+  expect(device.passwords).toEqual([device.password, device.password]);
+  await anna.keyboard.press('Escape');
+  await anna.getByTestId('client-menu').click();
+  await anna.getByTestId('btn-client-history').click();
+  const read = anna.locator('[data-testid="history-entry"][data-action="file-read"]');
+  await expect(read).toHaveCount(2);
+  await expect(read.first()).toHaveAttribute('data-by', 'anna');
+  await context.close();
+  await device.close();
 });
 
 test('the administrator reserves a client and closes a user out', async ({ page, browser }) => {

@@ -162,6 +162,30 @@ export function useArchive({
     return clients;
   }, []);
 
+  /** Downloads files of the open client and gives them to the worker, as when they are loaded. */
+  const load = useCallback(
+    async (id: string, wanted: readonly FileRecord[]) => {
+      const loaded = await mapLimit(wanted, 6, async (record) => ({
+        record,
+        buffer: await archiveApi.fileBytes(id, record.id),
+      }));
+      // Another client was opened meanwhile.
+      if (current.current?.id !== id || !analyzer.current || loaded.length === 0) return;
+      for (const { record } of loaded) records.current.set(record.id, record);
+      const batch = analyzer.current.load(
+        loaded.map(({ record, buffer }) => ({
+          name: baseName(record.path.at(-1) ?? 'file'),
+          buffer,
+          path: record.path,
+          archiveId: record.id,
+          ...(record.modifiedAt ? { lastModified: Date.parse(record.modifiedAt) } : {}),
+        })),
+      );
+      dispatch({ type: 'batch-started', batch });
+    },
+    [analyzer, dispatch],
+  );
+
   /** Opens a client: its files come from the archive and are read again, as when loaded. */
   const open = useCallback(
     async (id: string) => {
@@ -171,32 +195,26 @@ export function useArchive({
       try {
         const index = await archiveApi.index(id);
         setCurrent(summaryOf(index));
-        const loaded = await mapLimit(index.files, 6, async (record) => ({
-          record,
-          buffer: await archiveApi.fileBytes(id, record.id),
-        }));
-        // Another client was opened meanwhile.
-        if (current.current?.id !== id || !analyzer.current) return;
-        for (const { record } of loaded) records.current.set(record.id, record);
-        if (loaded.length > 0) {
-          const batch = analyzer.current.load(
-            loaded.map(({ record, buffer }) => ({
-              name: baseName(record.path.at(-1) ?? 'file'),
-              buffer,
-              path: record.path,
-              archiveId: record.id,
-              ...(record.modifiedAt ? { lastModified: Date.parse(record.modifiedAt) } : {}),
-            })),
-          );
-          dispatch({ type: 'batch-started', batch });
-        }
+        await load(id, index.files);
       } catch (error) {
         fail(error);
       } finally {
         setState((s) => ({ ...s, opening: false }));
       }
     },
-    [analyzer, closeFiles, dispatch, fail, setCurrent],
+    [closeFiles, fail, load, setCurrent],
+  );
+
+  /** A file the server has just saved in a client (#108): on the page, if it is still open. */
+  const bring = useCallback(
+    async (id: string, record: FileRecord) => {
+      const here = () =>
+        records.current.has(record.id) ||
+        files.current.some((f) => f.type === 'text' && f.archived?.fileId === record.id);
+      if (current.current?.id !== id || here()) return;
+      await load(id, [record]).catch(fail);
+    },
+    [fail, files, load],
   );
 
   // At the start: is the archive there, which clients it has, and the last one open here.
@@ -450,6 +468,7 @@ export function useArchive({
   return {
     state,
     open,
+    bring,
     take,
     save,
     saveOverrides,

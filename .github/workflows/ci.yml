@@ -98,7 +98,8 @@ jobs:
           mkdir -p "$NCV_CERTS"
           openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost \
             -keyout "$NCV_CERTS/key.pem" -out "$NCV_CERTS/cert.pem"
-          chmod 644 "$NCV_CERTS/key.pem"
+          openssl rand -base64 32 > "$NCV_CERTS/credentials.key"
+          chmod 644 "$NCV_CERTS/key.pem" "$NCV_CERTS/credentials.key"
           docker compose up -d --build --wait
           # No clients without an access, and no answer to another name.
           test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/api/clients)" = 401
@@ -115,6 +116,7 @@ jobs:
           COMPOSE_PROJECT_NAME: ncv-team
           NCV_SERVER_NAME: localhost
           NCV_LISTEN: 127.0.0.1:8443
+          NCV_CREDENTIALS_KEY: /certs/credentials.key
           NCV_CERTS: ${{ runner.temp }}/certs
           NCV_BASE_URL: https://localhost:8443
           NCV_TEAM_URL: https://localhost:8443

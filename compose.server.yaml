@@ -13,6 +13,10 @@
 #   4. The first administrator:
 #        docker compose -f compose.server.yaml exec app node server/users-cli.js add <name>
 #
+#   5. Only to save the passwords of the devices read over SSH, encrypted: a key in
+#      certs/credentials.key (openssl rand -base64 32), and in .env
+#        NCV_CREDENTIALS_KEY=/certs/credentials.key
+#
 # Keep it in the network of the company or behind its VPN, never open to the Internet.
 # Never "down -v": -v deletes the volume with the archive of the clients and the users.
 services:
@@ -24,6 +28,7 @@ services:
       NCV_TLS_CERT: ${NCV_TLS_CERT-/certs/cert.pem}
       NCV_TLS_KEY: ${NCV_TLS_KEY-/certs/key.pem}
       NCV_PROXY: ${NCV_PROXY:-0}
+      NCV_CREDENTIALS_KEY: ${NCV_CREDENTIALS_KEY:-}
     ports:
       - '${NCV_LISTEN:-443}:8080'
     volumes:
