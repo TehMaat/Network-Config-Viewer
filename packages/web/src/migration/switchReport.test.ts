@@ -1,11 +1,15 @@
 import {
   analyzeText,
+  ARRIVAL_OUTCOMES,
   buildModel,
+  checkArrivals,
   convertSwitch,
   emptySwitchPlan,
   modelHints,
+  patchList,
   PORT_FIELDS,
   portId,
+  readShowFile,
   splitLines,
   SWITCH_REASONS,
   verifySwitch,
@@ -16,11 +20,14 @@ import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 import en from '../i18n/en.json';
 import it_ from '../i18n/it.json';
+import { arrivalSheets } from './arrivalReport';
+import { patchListPage, patchListPdf, patchListSheets } from './patchList';
 import { switchReasonText, switchReportHtml, switchReportSheets } from './switchReport';
 
 // The two switches of a branch of the samples, synthetic like all of them, on one stack.
 import ACC from '../../../../samples/tplink/sw-br7-acc-t2600g-52ts.txt?raw';
 import DMZ from '../../../../samples/tplink/sw-br7-dmz-tl-sg3428xmp.txt?raw';
+import AFTER from '../../../../samples/dopo/sw-br7-core_dopo.txt?raw';
 import RACKS from '../../../../samples/rack-esempio.json';
 
 async function translator(language: 'it' | 'en') {
@@ -120,5 +127,60 @@ describe('report of the conversion of a switch (#96)', () => {
       '1/1/13',
       '0.5\u00a0m',
     ]);
+  });
+});
+
+describe('patch list and check after the change (#100)', () => {
+  const meta = { date: '2026-12-23', version: '0.0.0', language: 'it' };
+  const { result } = conversion(RACKS as RackFile);
+  const groups = patchList(result, RACKS as RackFile);
+
+  it('has a sheet of Excel for every rack', async () => {
+    const [sheet, ...rest] = patchListSheets(groups, await translator('it'), 'it');
+    expect(rest).toEqual([]);
+    expect(sheet!.name).toBe('Rack filiale');
+    expect(sheet!.rows).toHaveLength(groups[0]!.rows.length);
+    expect(sheet!.columns).toHaveLength(sheet!.rows[0]!.length);
+    expect(sheet!.rows[0]!.slice(1, 7)).toEqual([
+      'Presa',
+      'PP-7A · 1',
+      'PDL-701',
+      'SW-BR7-ACC',
+      'GigabitEthernet1/0/13',
+      '1/1/13',
+    ]);
+  });
+
+  it('writes a page for the phone with nothing of other sites, and safe texts', async () => {
+    for (const language of ['it', 'en'] as const) {
+      const t = await translator(language);
+      const evil = [
+        {
+          rows: [{ ...groups[0]!.rows[0]!, label: '<img src=x onerror=alert(1)>', id: 'a"><b>|1' }],
+        },
+      ];
+      const page = patchListPage(evil, 'A & B', '"list"', t, meta);
+      expect(page).not.toContain('<img');
+      expect(page).toContain('data-id="a&#34;&#62;&#60;b&#62;|1&#62;1/1/13"');
+      expect(page).toContain('data-list="&#34;list&#34;"');
+      expect(page).not.toMatch(/https?:/);
+      expect(page).not.toContain('switchMigration.');
+      const all = patchListPage(groups, 'x', 'x', t, meta);
+      expect(all.match(/data-id="/g)).toHaveLength(groups[0]!.rows.length);
+      expect(patchListPdf(groups, 'x', t, meta).size).toBeGreaterThan(1000);
+    }
+  });
+
+  it('has a text for every outcome, in both languages', async () => {
+    const report = checkArrivals(result, new Map(), readShowFile(splitLines(AFTER)).state);
+    for (const language of ['it', 'en'] as const) {
+      const t = await translator(language);
+      for (const o of ARRIVAL_OUTCOMES)
+        for (const kind of ['outcome', 'outcomeHelp'])
+          expect(t(`switchMigration.arrival.${kind}.${o}`)).not.toContain('switchMigration');
+      const [cables, extra] = arrivalSheets(result, report, t);
+      expect(cables!.rows).toHaveLength(report.arrivals.length);
+      expect(extra!.rows).toHaveLength(report.extra.length);
+    }
   });
 });

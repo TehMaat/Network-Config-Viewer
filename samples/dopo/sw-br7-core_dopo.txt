@@ -1,0 +1,166 @@
+SW-BR7-CORE# show system
+Hostname               : SW-BR7-CORE
+System Description     : FL.10.13.1080
+System Contact         : noc@example.org
+System Location        : Filiale 7 - armadio di rete - rack R1
+
+Vendor                 : Aruba
+Product Name           : JL661A 6300M 48G CL4 PoE 4SFP56 Swch
+Chassis Serial Nbr     : SG00EXAMPL71
+Base MAC Address       : 00005e-0053b7
+AOS-CX Version         : FL.10.13.1080
+
+Up Time                : 3 hours, 12 minutes
+SW-BR7-CORE# show vsf
+Force Autojoin               : Disabled
+Autojoin Eligibility Status  : Not Eligible
+MAC Address                  : 00:00:5e:00:53:b7
+Secondary                    : 2
+Topology                     : Ring
+Status                       : No Split
+Split Detection Method       : None
+
+Mbr Mac Address         type           Status
+ID
+--- ------------------- -------------- ---------------
+1   00:00:5e:00:53:b7   JL661A         Conductor
+2   00:00:5e:00:53:b8   JL661A         Standby
+SW-BR7-CORE# show interface brief
+-----------------------------------------------------------------------------------------------------------------
+Port           Native  Mode   Type           Enabled Status  Reason                  Speed   Description
+               VLAN                                                              (Mb/s)
+-----------------------------------------------------------------------------------------------------------------
+1/1/1          10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/2          99      access 1GbT           yes     up                              1000    FW-BR7 fxp0
+1/1/3          10      access 1GbT           yes     up                              1000    PC contabilita
+1/1/4          1       access 1GbT           no      down    Administratively down   --      --
+1/1/5          10      access 1GbT           yes     up                              1000    Postazione con telefono
+1/1/6          1       access 1GbT           no      down    Administratively down   --      --
+1/1/7          20      access 1GbT           yes     up                              1000    AP-BR7-01
+1/1/8          1       access 1GbT           no      down    Administratively down   --      --
+1/1/9          10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/10         1       access 1GbT           no      down    Administratively down   --      --
+1/1/11         10      access 1GbT           yes     down    Waiting for link        --      Postazione con telefono
+1/1/12         1       access 1GbT           no      down    Administratively down   --      --
+1/1/13         10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/14         1       access 1GbT           no      down    Administratively down   --      --
+1/1/15         10      access 1GbT           yes     up                              1000    Reception
+1/1/16         1       access 1GbT           no      down    Administratively down   --      --
+1/1/17         10      trunk  1GbT           yes     up                              1000    Sala riunioni
+1/1/18         1       access 1GbT           no      down    Administratively down   --      --
+1/1/19         10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/20         1       access 1GbT           no      down    Administratively down   --      --
+1/1/21         10      access 1GbT           yes     down    Waiting for link        --      Postazione con telefono
+1/1/22         1       access 1GbT           no      down    Administratively down   --      --
+1/1/23         10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/24         1       access 1GbT           no      down    Administratively down   --      --
+1/1/25         10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/26         1       access 1GbT           no      down    Administratively down   --      --
+1/1/27         10      access 1GbT           yes     up                              1000    Postazione con telefono
+1/1/28         1       access 1GbT           no      down    Administratively down   --      --
+1/1/29         10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/30         1       access 1GbT           no      down    Administratively down   --      --
+1/1/31         10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/32         1       access 1GbT           no      down    Administratively down   --      --
+1/1/33         10      access 1GbT           yes     down    Waiting for link        --      Postazione con telefono
+1/1/34         1       access 1GbT           no      down    Administratively down   --      --
+1/1/35         10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/36         1       access 1GbT           no      down    Administratively down   --      --
+1/1/37         10      access 1GbT           yes     down    Waiting for link        --      Stampante
+1/1/38         1       access 1GbT           yes     up                              100     --
+1/1/39         10      access 1GbT           yes     down    Waiting for link        --      Postazione con telefono
+1/1/40         1       access 1GbT           no      down    Administratively down   --      --
+1/1/41         10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/42         1       access 1GbT           no      down    Administratively down   --      --
+1/1/43         10      access 1GbT           yes     down    Waiting for link        --      Postazione con telefono
+1/1/44         1       access 1GbT           no      down    Administratively down   --      --
+1/1/45         10      access 1GbT           yes     down    Waiting for link        --      --
+1/1/46         1       access 1GbT           no      down    Administratively down   --      --
+1/1/47         1       trunk  1GbT           yes     up                              1000    FW-BR7 ge-0/0/2
+1/1/48         10      access 1GbT           yes     up                              1000    FW-BR7 ge-0/0/1
+1/1/49         1       access 50G-DAC3       yes     up                              50000   --
+1/1/50         1       access 50G-DAC3       yes     up                              50000   --
+1/1/51         1       access --             no      down    Administratively down   --      --
+1/1/52         1       access --             no      down    Administratively down   --      --
+2/1/1          10      access 1GbT           yes     down    Waiting for link        --      --
+2/1/2          --      --     1GbT           yes     up                              1000    FW-BR7 ge-0/0/4
+2/1/3          10      access 1GbT           yes     down    Waiting for link        --      --
+2/1/4          --      --     1GbT           yes     up                              1000    FW-BR7 ge-0/0/3
+2/1/5          31      access 1GbT           yes     down    Waiting for link        --      --
+2/1/6          30      access 1GbT           yes     up                              1000    SRV-WEB01-BR7
+2/1/7          10      access 1GbT           yes     down    Waiting for link        --      --
+2/1/8          1       access 1GbT           no      down    Administratively down   --      --
+2/1/9          31      access 1GbT           yes     down    Waiting for link        --      --
+2/1/10         30      access 1GbT           yes     up                              1000    SRV-FTP01-BR7
+2/1/11         31      access 1GbT           yes     down    Waiting for link        --      --
+2/1/12         1       access 1GbT           no      down    Administratively down   --      --
+2/1/13         1       access 1GbT           no      down    Administratively down   --      --
+2/1/14         1       access 1GbT           no      down    Administratively down   --      --
+2/1/15         31      access 1GbT           yes     up                              100     Telecamera ingresso
+2/1/16         1       access 1GbT           no      down    Administratively down   --      --
+2/1/17         31      access 1GbT           yes     down    Waiting for link        --      --
+2/1/18         1       access 1GbT           no      down    Administratively down   --      --
+2/1/19         31      access 1GbT           yes     down    Waiting for link        --      --
+2/1/20         1       access 1GbT           no      down    Administratively down   --      --
+2/1/21         1       access 1GbT           no      down    Administratively down   --      --
+2/1/22         1       access 1GbT           no      down    Administratively down   --      --
+2/1/23         1       access 1GbT           no      down    Administratively down   --      --
+2/1/24         1       access 1GbT           no      down    Administratively down   --      --
+2/1/25         1       access 1GbT           no      down    Administratively down   --      --
+2/1/26         1       access 1GbT           no      down    Administratively down   --      --
+2/1/27         1       access 1GbT           no      down    Administratively down   --      --
+2/1/28         1       access 1GbT           no      down    Administratively down   --      --
+2/1/29         1       access 1GbT           no      down    Administratively down   --      --
+2/1/30         1       access 1GbT           no      down    Administratively down   --      --
+2/1/31         1       access 1GbT           no      down    Administratively down   --      --
+2/1/32         1       access 1GbT           no      down    Administratively down   --      --
+2/1/33         1       access 1GbT           no      down    Administratively down   --      --
+2/1/34         1       access 1GbT           no      down    Administratively down   --      --
+2/1/35         1       access 1GbT           no      down    Administratively down   --      --
+2/1/36         1       access 1GbT           no      down    Administratively down   --      --
+2/1/37         1       access 1GbT           no      down    Administratively down   --      --
+2/1/38         1       access 1GbT           no      down    Administratively down   --      --
+2/1/39         1       access 1GbT           no      down    Administratively down   --      --
+2/1/40         1       access 1GbT           no      down    Administratively down   --      --
+2/1/41         1       access 1GbT           no      down    Administratively down   --      --
+2/1/42         1       access 1GbT           no      down    Administratively down   --      --
+2/1/43         1       access 1GbT           no      down    Administratively down   --      --
+2/1/44         1       access 1GbT           no      down    Administratively down   --      --
+2/1/45         1       access 1GbT           no      down    Administratively down   --      --
+2/1/46         1       access 1GbT           no      down    Administratively down   --      --
+2/1/47         50      access 1GbT           yes     up                              1000    Centralino
+2/1/48         1       access 1GbT           no      down    Administratively down   --      --
+2/1/49         1       access 50G-DAC3       yes     up                              50000   --
+2/1/50         1       access 50G-DAC3       yes     up                              50000   --
+2/1/51         1       access --             no      down    Administratively down   --      --
+2/1/52         1       access --             no      down    Administratively down   --      --
+lag1           30      access --             yes     up                              2000    FW-BR7 ae0
+SW-BR7-CORE# show mac-address-table
+MAC age-time            : 300 seconds
+Number of MAC addresses : 10
+
+MAC Address          VLAN     Type                      Port
+--------------------------------------------------------------
+00:00:5e:00:53:27    10       dynamic                   1/1/48
+00:00:5e:00:53:28    50       dynamic                   1/1/15
+00:00:5e:00:53:81    10       dynamic                   1/1/3
+00:00:5e:00:53:29    10       dynamic                   1/1/38
+00:00:5e:00:53:91    20       dynamic                   1/1/7
+00:00:5e:00:53:2c    99       dynamic                   1/1/2
+00:00:5e:00:53:27    30       dynamic                   lag1
+00:00:5e:00:53:2b    31       dynamic                   2/1/15
+00:00:5e:00:53:a1    30       dynamic                   2/1/6
+00:00:5e:00:53:a2    30       dynamic                   2/1/10
+SW-BR7-CORE# show lldp neighbor-info
+LLDP Neighbor Information
+=========================
+
+Total Neighbor Entries          : 4
+
+LOCAL-PORT  CHASSIS-ID         PORT-ID                      PORT-DESC                    TTL      SYS-NAME
+-----------------------------------------------------------------------------------------------------------
+1/1/47      00:00:5e:00:53:27  ge-0/0/2                     ge-0/0/2                     120      FW-BR7
+1/1/48      00:00:5e:00:53:27  ge-0/0/1                     ge-0/0/1                     120      FW-BR7
+2/1/2       00:00:5e:00:53:27  ge-0/0/4                     ge-0/0/4                     120      FW-BR7
+2/1/4       00:00:5e:00:53:27  ge-0/0/3                     ge-0/0/3                     120      FW-BR7
+SW-BR7-CORE# 

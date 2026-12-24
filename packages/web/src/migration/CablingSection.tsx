@@ -2,7 +2,7 @@
 // ports are proposed, the racks as they are today and as they will be, with a cable from every
 // socket to its port, and the list of the sockets with the length of their cables. A socket is
 // moved by dragging it onto a port of the new switch, or from its panel. The racks of the client
-// do not change: "after" is a preview.
+// do not change here: "after" is a preview, until they are updated at the end of the work (#100).
 
 import {
   ActionIcon,
@@ -60,7 +60,9 @@ export function CablingSection({
   onChange(next: Partial<SwitchPlan>): void;
 }) {
   const { t, i18n } = useTranslation();
-  const [when, setWhen] = useState<When>('after');
+  const locked = plan.done !== undefined;
+  const [view, setWhen] = useState<When>('after');
+  const when: When = locked ? 'after' : view;
   const [selected, setSelected] = useState<string | null>(null);
   const cabling = result.cabling;
   const strategy = plan.cabling ?? 'number';
@@ -82,9 +84,10 @@ export function CablingSection({
   }, [result, sources, t]);
   const shown = useMemo(() => {
     if (!cabling) return [];
-    const file = when === 'after' ? racksAfter(racks, sources, result.target, cabling) : racks;
+    const file =
+      when === 'after' && !locked ? racksAfter(racks, sources, result.target, cabling) : racks;
     return (file.racks ?? []).filter((r) => cabling.racks.includes(r.id));
-  }, [when, racks, sources, result, cabling]);
+  }, [when, locked, racks, sources, result, cabling]);
   const assign = useCallback(
     (id: string, target: string) => onChange({ ports: assignPort(result, chosen, id, target) }),
     [result, chosen, onChange],
@@ -177,57 +180,65 @@ export function CablingSection({
   const changed = cabling.cables.filter((c) => chosen[c.device]?.[c.port]).length;
   return (
     <Stack gap="sm" data-testid="cabling-section">
-      <Group gap="sm" align="flex-end">
-        <Box>
-          <Text size="xs" fw={500} mb={4}>
-            {t('switchMigration.cabling.strategy')}
+      {!locked && (
+        <>
+          <Group gap="sm" align="flex-end">
+            <Box>
+              <Text size="xs" fw={500} mb={4}>
+                {t('switchMigration.cabling.strategy')}
+              </Text>
+              <SegmentedControl
+                size="xs"
+                value={strategy}
+                onChange={(v) => onChange({ cabling: v as CablingStrategy })}
+                data={CABLING_STRATEGIES.map((s) => ({
+                  value: s,
+                  label: t(`switchMigration.cabling.by.${s}`),
+                }))}
+                data-testid="cabling-strategy"
+              />
+            </Box>
+            {cabling.places.map((p) => (
+              <Place
+                key={p.member}
+                place={p}
+                alone={cabling.places.length === 1}
+                options={freePlaces(racks, sources, cabling.places, p.member)}
+                onChange={(place) => setPlace(p.member, place)}
+              />
+            ))}
+          </Group>
+          <Text size="xs" c="dimmed">
+            {t(`switchMigration.cabling.help.${strategy}`)}
           </Text>
+        </>
+      )}
+      <Group gap="xs">
+        {!locked && (
           <SegmentedControl
             size="xs"
-            value={strategy}
-            onChange={(v) => onChange({ cabling: v as CablingStrategy })}
-            data={CABLING_STRATEGIES.map((s) => ({
-              value: s,
-              label: t(`switchMigration.cabling.by.${s}`),
-            }))}
-            data-testid="cabling-strategy"
+            value={when}
+            onChange={(v) => setWhen(v as When)}
+            data={[
+              { value: 'before', label: t('switchMigration.cabling.today') },
+              { value: 'after', label: t('switchMigration.cabling.afterwards') },
+            ]}
+            data-testid="cabling-when"
           />
-        </Box>
-        {cabling.places.map((p) => (
-          <Place
-            key={p.member}
-            place={p}
-            alone={cabling.places.length === 1}
-            options={freePlaces(racks, sources, cabling.places, p.member)}
-            onChange={(place) => setPlace(p.member, place)}
-          />
-        ))}
-      </Group>
-      <Text size="xs" c="dimmed">
-        {t(`switchMigration.cabling.help.${strategy}`)}
-      </Text>
-      <Group gap="xs">
-        <SegmentedControl
-          size="xs"
-          value={when}
-          onChange={(v) => setWhen(v as When)}
-          data={[
-            { value: 'before', label: t('switchMigration.cabling.today') },
-            { value: 'after', label: t('switchMigration.cabling.afterwards') },
-          ]}
-          data-testid="cabling-when"
-        />
+        )}
         <Badge variant="light" color="gray" tt="none">
           {t('switchMigration.cabling.sockets', { count: cabling.cables.length })}
         </Badge>
-        <Badge
-          variant="light"
-          color={cabling.crossings.after < cabling.crossings.before ? 'teal' : 'gray'}
-          tt="none"
-          data-testid="cabling-crossings"
-        >
-          {t('switchMigration.cabling.crossings', cabling.crossings)}
-        </Badge>
+        {!locked && (
+          <Badge
+            variant="light"
+            color={cabling.crossings.after < cabling.crossings.before ? 'teal' : 'gray'}
+            tt="none"
+            data-testid="cabling-crossings"
+          >
+            {t('switchMigration.cabling.crossings', cabling.crossings)}
+          </Badge>
+        )}
         {cabling.cables.some((c) => c[when]?.length) && (
           <Tooltip label={t('switchMigration.cabling.estimate')} multiline w={280}>
             <Badge variant="light" color="gray" tt="none" data-testid="cabling-lengths">
@@ -235,7 +246,7 @@ export function CablingSection({
             </Badge>
           </Tooltip>
         )}
-        {changed > 0 && (
+        {changed > 0 && !locked && (
           <Button
             size="compact-xs"
             variant="subtle"
@@ -257,11 +268,13 @@ export function CablingSection({
       <div className="ncv-cabling">
         <div className="ncv-cabling-racks">
           <Text size="xs" c="dimmed" mb={6} data-testid="cabling-help">
-            {when === 'before'
-              ? t('switchMigration.cabling.todayHelp')
-              : cable
-                ? t('switchMigration.cabling.selected', { socket: socketName(cable, t) })
-                : t('switchMigration.cabling.dragHelp')}
+            {locked
+              ? t('switchMigration.arrival.lockedHelp')
+              : when === 'before'
+                ? t('switchMigration.cabling.todayHelp')
+                : cable
+                  ? t('switchMigration.cabling.selected', { socket: socketName(cable, t) })
+                  : t('switchMigration.cabling.dragHelp')}
           </Text>
           <Stack gap="md">
             {shown.map((rack) => (
@@ -287,7 +300,8 @@ export function CablingSection({
             description={looks.get(cable.id)?.port.description}
             hostname={hostnames.get(cable.device) ?? cable.device}
             names={names}
-            chosen={Boolean(chosen[cable.device]?.[cable.port])}
+            chosen={!locked && Boolean(chosen[cable.device]?.[cable.port])}
+            locked={locked}
             onAssign={(target) => assign(cable.id, target)}
             onReset={() => onChange({ ports: withPort(chosen, cable.device, cable.port, null) })}
           />
@@ -396,6 +410,7 @@ function SocketDetail({
   hostname,
   names,
   chosen,
+  locked,
   onAssign,
   onReset,
 }: {
@@ -406,6 +421,7 @@ function SocketDetail({
   hostname: string;
   names: string[];
   chosen: boolean;
+  locked: boolean;
   onAssign(target: string): void;
   onReset(): void;
 }) {
@@ -443,6 +459,7 @@ function SocketDetail({
           placeholder={t('switchMigration.port.none')}
           searchable
           allowDeselect={false}
+          disabled={locked}
           onChange={(v) => v && onAssign(v)}
           data-testid="cabling-target"
         />

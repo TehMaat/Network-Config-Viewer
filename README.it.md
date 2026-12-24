@@ -32,6 +32,7 @@ Mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazi
 - **Conversione verso FortiGate**: un firewall ASA, Check Point, Sophos, Juniper, pfSense, OPNsense o UniFi, o un FortiGate da rinnovare, riscritto per il FortiGate scelto, con interfacce, zone, oggetti, regole, NAT, rotte, VPN IPsec, BGP, OSPF, SD-WAN e accessi di gestione, anche come script per FortiManager; ogni elemento tradotto, da rivedere o non supportato con il motivo, la verifica che rilegge la config e prova gli stessi flussi, il report in Excel e HTML.
 - **Conversione degli switch**: uno switch di qualsiasi marca supportata, o più switch su uno stack solo, riscritto per un Catalyst 9200/9300 o un Aruba CX, con le porte spostate trascinandole sui frontali, da vPC a VSX, e la nuova configurazione riletta e confrontata porta per porta.
 - **Piano del cablaggio**: il nuovo switch al posto del vecchio nel rack, con ogni presa dei patch panel sulla porta che le sta davanti, o raggruppate per VLAN; incroci e lunghezze dei cavi prima e dopo, e prese spostate trascinandole.
+- **Patch list e verifica dopo il cambio**: la lista dei cavi da spostare, rack per rack, in PDF, in Excel e in una pagina per il telefono con le spunte; poi gli `show` del nuovo switch dicono, cavo per cavo, se è arrivato sulla porta prevista.
 - **Non modifica mai le config**: si copiano o si scaricano identiche al file; una conversione è un file nuovo.
 - Interfaccia in italiano e in inglese, tema chiaro o scuro.
 

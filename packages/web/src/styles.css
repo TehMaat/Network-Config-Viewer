@@ -1069,6 +1069,14 @@ body {
   touch-action: none;
 }
 
+/* A group of fields that can be disabled together (#100). */
+.ncv-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .ncv-cabling {
   display: flex;
   flex-wrap: wrap;

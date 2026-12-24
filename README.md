@@ -32,6 +32,7 @@ It shows a customer's network infrastructure from the configuration backups of i
 - **Conversion to FortiGate**: an ASA, Check Point, Sophos, Juniper, pfSense, OPNsense or UniFi firewall, or a FortiGate to refresh, rewritten for the chosen FortiGate, with interfaces, zones, objects, rules, NAT, routes, IPsec VPNs, BGP, OSPF, SD-WAN and admin access, also as FortiManager scripts; every element translated, to review or not supported with the reason, the verification that reads the config again and tries the same flows, the report in Excel and HTML.
 - **Switch conversion**: a switch of any supported vendor, or several of them on one stack, rewritten for a Catalyst 9200/9300 or an Aruba CX, with the ports moved by dragging them on the fronts, vPC to VSX, and the new configuration read again and compared port by port.
 - **Cabling plan**: the new switch in the place of the old one in the rack, with every socket of the patch panels on the port in front of it, or grouped by VLAN; crossings and cable lengths before and after, and sockets moved by dragging them.
+- **Patch list and check after the change**: the list of the cables to move, rack by rack, as a PDF, in Excel and as a page for the phone with its ticks; then the `show` output of the new switch says, cable by cable, whether it is on the planned port.
 - **Never changes the configs**: they are copied or downloaded exactly as the file; a conversion is a new file.
 - Interface in English and Italian, light or dark theme.
 

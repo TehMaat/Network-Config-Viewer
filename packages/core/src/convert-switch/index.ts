@@ -12,8 +12,19 @@ export {
   type PlannedCable,
   type SwitchCabling,
 } from './cabling';
+export {
+  ARRIVAL_OUTCOMES,
+  checkArrivals,
+  showsAfter,
+  type Arrival,
+  type ArrivalOutcome,
+  type ArrivalReport,
+  type ExtraPort,
+  type AfterShow,
+} from './arrival';
+export { patchList, type PatchGroup, type PatchKind, type PatchRow } from './patch';
 export { convertSwitch, emptySwitchPlan, isSwitchConvertible, mergedPeers } from './convert';
-export { cleanSwitchPlan, internalPorts, switchPlanOf, withSwitchPlan } from './plan';
+export { cleanSwitchPlan, donePlan, internalPorts, switchPlanOf, withSwitchPlan } from './plan';
 export { switchTargets, uplinkModules } from './targets';
 export {
   PORT_FIELDS,

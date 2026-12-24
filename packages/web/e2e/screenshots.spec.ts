@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { openApp, samplePath, selectFile } from './helpers';
 
@@ -113,6 +114,42 @@ for (const [lang, locale, colorScheme] of [
       await page.mouse.move(2, 2);
       await page.screenshot({
         path: `${DOCS_IMG}screenshot/${lang}/switch-cabling-${theme}.png`,
+        style,
+      });
+    });
+
+    test('Patch list on the phone', async ({ page, context, request }) => {
+      await exampleClient(page, request);
+      await selectFile(page, 'sw-br7-acc-t2600g-52ts.txt');
+      await page.getByTestId('tab-migration').click();
+      await page.getByTestId('migration-section').locator('label').nth(2).click();
+      const download = page.waitForEvent('download');
+      await page.getByTestId('patch-phone').click();
+      const body = readFileSync(await (await download).path(), 'utf8');
+      const phone = await context.newPage();
+      await phone.setViewportSize({ width: 390, height: 780 });
+      await phone.route('**/patch-list.html', (r) => r.fulfill({ contentType: 'text/html', body }));
+      await phone.goto('http://phone.example.org/patch-list.html');
+      await phone.locator('label.row').nth(0).click();
+      await phone.locator('label.row').nth(1).click();
+      // Without the date and the version, that change every time.
+      await phone.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/switch-patch-phone-${theme}.png`,
+        style: 'header p { display: none; }',
+      });
+    });
+
+    test('Check of the cables after the change', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await selectFile(page, 'sw-br7-acc-t2600g-52ts.txt');
+      await page.getByTestId('tab-migration').click();
+      await expect(page.getByTestId('migration-save-state')).toHaveAttribute('data-state', 'saved');
+      await page.getByTestId('migration-section').locator('label').nth(6).click();
+      await page.getByTestId('file-input').setInputFiles(samplePath('dopo/sw-br7-core_dopo.txt'));
+      await expect(page.getByTestId('arrival-count-confirmed')).toBeVisible();
+      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(78);
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/switch-arrival-${theme}.png`,
         style,
       });
     });

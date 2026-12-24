@@ -801,6 +801,7 @@ describe('the conversions of a client', () => {
         'sw-a': {
           target: { os: 'aos-cx', members: [{ model: 'JL661A', rack: 'r1', unit: 12 }] },
           cabling: 'vlan',
+          done: '2026-12-23T18:00:00.000Z',
           ports: {},
         },
       },
@@ -904,6 +905,8 @@ describe('the conversions of a client', () => {
         target: { os: 'aos-cx', members: [{ model: 'JL661A', rack: 'r1', unit: '4' }] },
       }),
       withSwitch({ cabling: 'spiral' }),
+      withSwitch({ done: 'yesterday' }),
+      withSwitch({ done: true }),
       withSwitch({ with: ['sw-b', 'sw-b'] }),
       withSwitch({ ports: { 'sw-a': { '1': {} } } }),
       withSwitch({ ports: { 'sw-a': { '1': { port: '1/1/1', skip: true } } } }),

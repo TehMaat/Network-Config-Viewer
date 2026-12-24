@@ -310,18 +310,6 @@ export function App() {
     }),
     [migrations, clientOpenId, addProposal],
   );
-  const switchMigrationOf = useCallback(
-    (key: string) => ({
-      key,
-      plan: switchPlanOf(migrations.migrations, key),
-      onChange: (plan: Parameters<typeof withSwitchPlan>[2]) =>
-        migrations.update((file) => withSwitchPlan(file, key, plan)),
-      saveState: migrations.state,
-      racks: racks.racks,
-      ...(clientOpenId ? { onPropose: addProposal } : {}),
-    }),
-    [migrations, racks.racks, clientOpenId, addProposal],
-  );
 
   // A device opened from a rack (#31), on a port when one was clicked.
   const [goToPort, setGoToPort] = useState<{ id: string; port: string } | null>(null);
@@ -521,6 +509,44 @@ export function App() {
       return deviceState(links.showsOf.get(device.file));
     },
     [infra, links, managedInputs],
+  );
+  // For the check of a switch that changed (#100): every file of shows, and the state of a device
+  // without those of the switch that took its place.
+  const showFiles = useMemo(
+    () =>
+      state.files.flatMap((f) => {
+        const show = f.type === 'text' ? contentStore.get(f.id)?.show : undefined;
+        if (!show || f.type !== 'text') return [];
+        const hostname =
+          f.overrides.hostname?.trim() || show.hostname || f.detection.hostname?.value;
+        return [{ id: f.id, name: f.name, state: show.state, ...(hostname ? { hostname } : {}) }];
+      }),
+    [state.files],
+  );
+  const stateWithout = useCallback(
+    (key: string, files: ReadonlySet<string>) => {
+      const device = infra.devices.find((d) => d.key === key);
+      if (!device || device.managedBy) return stateOf(key);
+      return deviceState(
+        links.showsOf.get(device.file)?.filter(({ entry }) => !files.has(entry.id)),
+      );
+    },
+    [infra, links, stateOf],
+  );
+  const switchMigrationOf = useCallback(
+    (key: string) => ({
+      key,
+      plan: switchPlanOf(migrations.migrations, key),
+      onChange: (plan: Parameters<typeof withSwitchPlan>[2]) =>
+        migrations.update((file) => withSwitchPlan(file, key, plan)),
+      saveState: migrations.state,
+      racks: racks.racks,
+      onRacks: racks.update,
+      shows: showFiles,
+      stateWithout,
+      ...(clientOpenId ? { onPropose: addProposal } : {}),
+    }),
+    [migrations, racks.racks, racks.update, showFiles, stateWithout, clientOpenId, addProposal],
   );
   const { linkedShows, selectedState } = useMemo(() => {
     const shows = state.selectedId ? links.showsOf.get(state.selectedId) : undefined;

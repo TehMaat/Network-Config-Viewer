@@ -63,6 +63,8 @@ export interface SwitchMigration {
   with?: string[];
   /** How the ports are proposed (#98); absent: the same number. */
   cabling?: (typeof CABLING)[number];
+  /** When the racks of the client got the new switch (#100). */
+  done?: string;
   ports: Record<string, Record<string, SwitchPort>>;
 }
 
@@ -160,7 +162,7 @@ function switchPort(value: unknown): SwitchPort {
 }
 
 function switchMigration(value: unknown): SwitchMigration {
-  const m = object(value, ['target', 'with', 'cabling', 'ports']);
+  const m = object(value, ['target', 'with', 'cabling', 'done', 'ports']);
   const t = object(m.target, ['os', 'version', 'members', 'hostname']);
   const os = t.os;
   if (os !== 'ios-xe' && os !== 'aos-cx') return fail();
@@ -196,10 +198,13 @@ function switchMigration(value: unknown): SwitchMigration {
   if (others && new Set(others).size !== others.length) fail();
   const cabling = CABLING.find((c) => c === m.cabling);
   if (m.cabling !== undefined && !cabling) fail();
+  const done = optional(m.done, (v) => text(v, 30));
+  if (done && Number.isNaN(Date.parse(done))) fail();
   return {
     target,
     ...(others?.length ? { with: others } : {}),
     ...(cabling ? { cabling } : {}),
+    ...(done ? { done } : {}),
     ports:
       m.ports === undefined
         ? {}

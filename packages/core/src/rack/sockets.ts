@@ -272,7 +272,8 @@ export interface SocketProblem {
 
 /**
  * What does not add up in the sockets of the client. `portsOf` gives the ports of a device by
- * its hostname, or null when the device is not among the configurations.
+ * its hostname, or null when the device is not among the configurations. A device in a rack
+ * says that by itself: its sockets do not repeat it (#100).
  */
 export function socketProblems(
   file: RackFile,
@@ -285,14 +286,20 @@ export function socketProblems(
       out.push({ kind: 'port-twice', rack: p.rack.id, item: p.item.id, n: p.socket.n });
     }
   }
+  const mounted = new Set(
+    (file.racks ?? []).flatMap((r) =>
+      r.items.flatMap((i) => (i.kind === 'device' && i.device ? [hostKey(i.device)] : [])),
+    ),
+  );
   for (const rack of file.racks ?? []) {
     for (const item of rack.items) {
       for (const s of item.sockets ?? []) {
         if (!s.device || !s.port) continue;
         const ports = portsOf(s.device);
         const at = { rack: rack.id, item: item.id, n: s.n };
-        if (!ports) out.push({ kind: 'missing-device', ...at });
-        else if (!ports.includes(s.port)) out.push({ kind: 'unknown-port', ...at });
+        if (!ports) {
+          if (!mounted.has(hostKey(s.device))) out.push({ kind: 'missing-device', ...at });
+        } else if (!ports.includes(s.port)) out.push({ kind: 'unknown-port', ...at });
       }
     }
   }

@@ -3088,9 +3088,11 @@
     "section": {
       "ports": "Porte",
       "cabling": "Cablaggio",
+      "patch": "Patch list",
       "items": "Elementi",
       "config": "Configurazione",
-      "verify": "Verifica"
+      "verify": "Verifica",
+      "arrival": "Dopo il cambio"
     },
     "fronts": {
       "from": "Switch di origine",
@@ -3275,6 +3277,81 @@
       "otherRack": "in un altro rack",
       "newConfig": "Configurazione della porta nuova",
       "plan": "Pianifica la sostituzione"
+    },
+    "patch": {
+      "help": "Una riga per ogni cavo da spostare, rack per rack. Le prese vengono dal cablaggio; i cavi diretti e quelli da togliere dalle porte in uso.",
+      "cables_one": "{{count}} cavo",
+      "cables_other": "{{count}} cavi",
+      "kindTitle": "Tipo",
+      "kind": {
+        "socket": "Prese",
+        "direct": "Cavi diretti",
+        "remove": "Cavi da togliere"
+      },
+      "what": "Presa o apparato",
+      "from": "Da",
+      "to": "A",
+      "remove": "da togliere",
+      "vlan": "VLAN",
+      "note": "Note",
+      "done": "Fatto",
+      "noRack": "Senza rack",
+      "title": "Patch list: da {{source}} a {{target}}",
+      "fileName": "patch-list",
+      "page": "Pagina {{page}} di {{pages}}",
+      "pdf": "PDF",
+      "excel": "Excel",
+      "phone": "Pagina per il telefono",
+      "phoneHelp": "Un file da mandare a chi è in sede: si apre nel browser del telefono e tiene le spunte.",
+      "hideDone": "Nascondi i fatti",
+      "unsaved": "Le spunte non si possono salvare qui: apri questo file nel browser del telefono, non nell'anteprima.",
+      "kept": "Le spunte restano in questo browser, su questo telefono.",
+      "kindOne": {
+        "socket": "Presa",
+        "direct": "Cavo diretto",
+        "remove": "Da togliere"
+      }
+    },
+    "arrival": {
+      "help": "Prima di spegnere i vecchi switch carica i loro show; a lavoro finito, quelli del nuovo. L'app cerca sul nuovo switch chi era su ogni porta: prima i vicini LLDP e CDP, poi gli indirizzi MAC.",
+      "files": "Show del nuovo switch",
+      "filesPlaceholder": "Scegli i file",
+      "planned": "Porta prevista",
+      "outcomeTitle": "Esito",
+      "seenOn": "Visto su",
+      "proof": "Prova",
+      "proofOf": {
+        "neighbor": "Vicino {{value}}",
+        "mac": "MAC {{value}}"
+      },
+      "outcome": {
+        "confirmed": "Arrivato",
+        "elsewhere": "Su un'altra porta",
+        "link": "Collegato, da controllare",
+        "absent": "Non visto",
+        "quiet": "Spento anche prima",
+        "unknown": "Senza dati"
+      },
+      "outcomeHelp": {
+        "confirmed": "Chi era sulla porta vecchia è su quella prevista.",
+        "elsewhere": "Chi era sulla porta vecchia è su un'altra porta del nuovo switch.",
+        "link": "La porta è su, ma gli show non dicono chi c'è, o prima non si sapeva.",
+        "absent": "Prima la porta era su, ora è giù.",
+        "quiet": "La porta era giù anche prima: non c'è niente da controllare.",
+        "unknown": "Gli show non dicono niente di questa porta."
+      },
+      "toCheck": "Da controllare",
+      "extra": "Porte accese che il piano lascia libere:",
+      "extraSheet": "Porte in più",
+      "none": "Carica gli show di {{name}} dopo il cambio, oppure scegli qui sopra il file: servono lo stato delle porte, la tabella MAC e i vicini LLDP.",
+      "blind": "Mancano gli show di prima di {{names}}: delle loro porte si vede solo se sono su.",
+      "racks": "Aggiorna i rack del cliente",
+      "racksText": "Nella vista Rack il nuovo switch {{name}} prende il posto di {{old}}, e le prese passano sulle porte nuove.",
+      "racksWarning": "Da quel momento porte e posti di questo piano sono fissi, e da qui non si torna indietro: fallo a lavoro finito.",
+      "racksConfirm": "Aggiorna i rack",
+      "done": "I rack del cliente hanno il nuovo switch dal {{date}}. Porte e posti del piano sono fissi; le prese si cambiano nella vista Rack. Carica anche la configurazione del nuovo switch, così il rack ne mostra le porte.",
+      "fileName": "verifica-cablaggio",
+      "lockedHelp": "I rack hanno già il nuovo switch: clicca una presa per vederla"
     }
   },
   "hits": {

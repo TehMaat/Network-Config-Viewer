@@ -104,12 +104,20 @@ export function cabledSockets(racks: RackFile, sources: readonly SwitchSource[])
     for (const i of s.model.interfaces)
       if (i.kind === 'physical')
         ports.set(portKey(hostOf(s), i.name), { device: s.key, port: i.name });
+  return panelSockets(racks, (s) => ports.get(portKey(s.device, s.port)));
+}
+
+/** The sockets on the ports that `portOf` knows, rack by rack and from the top. */
+function panelSockets(
+  racks: RackFile,
+  portOf: (s: { device: string; port: string }) => { device: string; port: string } | undefined,
+): CabledSocket[] {
   const out: CabledSocket[] = [];
   const seen = new Set<string>();
   for (const rack of racks.racks ?? [])
     for (const item of [...rack.items].sort((a, b) => b.unit - a.unit))
       for (const s of item.sockets ?? []) {
-        const at = s.device && s.port ? ports.get(portKey(s.device, s.port)) : undefined;
+        const at = s.device && s.port ? portOf({ device: s.device, port: s.port }) : undefined;
         if (!at) continue;
         const id = portId(at.device, at.port);
         if (seen.has(id)) continue;
@@ -575,6 +583,71 @@ export function planCabling(
     places,
     cables,
     crossings: { before: crossings(cables, 'before'), after: crossings(cables, 'after') },
+    racks: (racks.racks ?? []).map((r) => r.id).filter((id) => seen.has(id)),
+  };
+}
+
+/**
+ * The cabling once the racks of the client have the new switch (#100): the sockets are on its
+ * ports, and the choices say which old port each one had. There is no "before" any more.
+ */
+export function doneCabling(
+  racks: RackFile,
+  target: SwitchTargetInfo,
+  members: readonly NewMember[],
+  sources: readonly SwitchSource[],
+  ports: readonly SourcePort[],
+  choices: SwitchPlan['ports'],
+): SwitchCabling {
+  const places = members.map((m, i): MemberPlace => ({
+    member: i + 1,
+    model: m.model,
+    height: deviceHeight(m.model) ?? 1,
+    chosen: true,
+    ...(m.rack && m.unit ? { rack: m.rack, unit: m.unit } : {}),
+  }));
+  const origin = new Map<string, SourcePort>();
+  for (const p of ports) {
+    const choice = choices[p.device]?.[p.port];
+    if (choice?.port && !choice.skip) origin.set(portKey(target.hostname, choice.port), p);
+  }
+  const targets = new Map(target.ports.map((p) => [portKey(target.hostname, p.name), p]));
+  const spots = targetSpots(target);
+  const cables = panelSockets(racks, (s) => {
+    const p = origin.get(portKey(s.device, s.port));
+    return p && { device: p.device, port: p.port };
+  }).map((c): PlannedCable => {
+    const p = ports.find((x) => x.device === c.device && x.port === c.port)!;
+    const to = targets.get(portKey(target.hostname, choices[p.device]![p.port]!.port!));
+    const place = to && places.find((x) => x.member === to.member);
+    const vlan = groupVlan(sources, p);
+    const y = place?.unit !== undefined && middle({ unit: place.unit, height: place.height });
+    const spot = to && spots.get(to.name);
+    return {
+      ...c,
+      ...(Number.isFinite(vlan) ? { vlan } : {}),
+      ...(to ? { target: to.name } : {}),
+      ...(spot && place?.rack && y !== undefined && y !== false
+        ? {
+            after: {
+              rack: place.rack,
+              y,
+              spot,
+              ...(place.rack === c.rack ? { length: cableLength(c.y - y, c.spot.x - spot.x) } : {}),
+            },
+          }
+        : {}),
+    };
+  });
+  const seen = new Set([
+    ...cables.map((c) => c.rack),
+    ...places.flatMap((p) => (p.rack ? [p.rack] : [])),
+  ]);
+  return {
+    strategy: 'number',
+    places,
+    cables,
+    crossings: { before: 0, after: crossings(cables, 'after') },
     racks: (racks.racks ?? []).map((r) => r.id).filter((id) => seen.has(id)),
   };
 }

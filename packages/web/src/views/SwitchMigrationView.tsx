@@ -1,7 +1,7 @@
 // The conversion of a switch, or of more of them on one stack, to a Catalyst or to an Aruba CX
 // (#96): the new switch and its members, where every port goes (in a table and on the fronts),
 // every element with its state and why, the configuration, and what comes out when it is read
-// again, port by port.
+// again, port by port; then the patch list, and the check once the cables are moved (#100).
 
 import {
   ActionIcon,
@@ -29,11 +29,16 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import {
+  checkArrivals,
   convertSwitch,
   DEFAULT_SWITCH_VERSION,
+  donePlan,
   internalPorts,
   isSwitchConvertible,
+  mergeStates,
   portId,
+  racksAfter,
+  showsAfter,
   SWITCH_ITEM_STATUSES,
   SWITCH_TARGETS,
   SWITCH_VERSIONS,
@@ -41,6 +46,7 @@ import {
   uplinkModules,
   verifySwitch,
   type DeviceModel,
+  type DeviceState,
   type NewMember,
   type PortCheck,
   type PortChoice,
@@ -63,7 +69,9 @@ import type { SaveState } from '../archive/useSavedDocument';
 import { saveBlob } from '../export/download';
 import { STATUS_COLOR } from '../migration/report';
 import { assignPort, withPort } from '../migration/assign';
+import { ArrivalSection } from '../migration/ArrivalSection';
 import { CablingSection } from '../migration/CablingSection';
+import { PatchSection } from '../migration/PatchSection';
 import { SwitchFronts, type FrontMember } from '../migration/SwitchFronts';
 import {
   portDifferencesText,
@@ -89,6 +97,12 @@ export interface SwitchMigrationProps {
   saveState: SaveState;
   /** The racks of the client, with the sockets of its patch panels (#98). */
   racks?: RackFile;
+  /** Puts the new switch in the racks once the work is done (#100). */
+  onRacks?(update: (racks: RackFile) => RackFile): void;
+  /** The files of shows of the client: among them, those of the new switch. */
+  shows?: { id: string; name: string; hostname?: string; state: DeviceState }[];
+  /** The state of a switch from its shows, without some of them. */
+  stateWithout?(key: string, files: ReadonlySet<string>): DeviceState | null;
   /** Saves the configuration in the client as a proposed version; absent without a client. */
   onPropose?(name: string, text: string, hostname: string): Promise<boolean>;
 }
@@ -96,7 +110,7 @@ export interface SwitchMigrationProps {
 /** More than any stack of these series. */
 const MAX_MEMBERS = 10;
 const MAX_OTHERS = 16;
-const SECTIONS = ['ports', 'cabling', 'items', 'config', 'verify'] as const;
+const SECTIONS = ['ports', 'cabling', 'patch', 'items', 'config', 'verify', 'arrival'] as const;
 export type SwitchMigrationSection = (typeof SECTIONS)[number];
 
 /** Another model has other names for its ports: only the ports not to carry stay so. */
@@ -121,11 +135,16 @@ export function SwitchMigrationView({
   const { t, i18n } = useTranslation();
   const api = useDeviceView();
   const { exportName, infra, modelOf, deviceKey } = api;
-  const { key, plan, onChange, saveState, onPropose, racks } = migration;
+  const { key, plan, onChange, saveState, onPropose, racks, onRacks, shows, stateWithout } =
+    migration;
   const [section, setSection] = useState<SwitchMigrationSection>(initialSection);
   const { target } = plan;
 
-  const change = (next: Partial<SwitchPlan>) => onChange({ ...plan, ...next });
+  // Once the racks have the new switch, the plan is the story of what was done.
+  const locked = plan.done !== undefined;
+  const change = (next: Partial<SwitchPlan>) => {
+    if (!locked) onChange({ ...plan, ...next });
+  };
   const setMembers = (members: NewMember[], ports = onlySkips(plan.ports)) =>
     change({ target: { ...target, members }, ports });
 
@@ -177,90 +196,123 @@ export function SwitchMigrationView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planKey, key, model, modelOf, infra, deviceKey, peerKey, racks]);
 
+  // The shows of the new switch, chosen or recognised, and those of the old ones without them.
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const arrival = useMemo(() => {
+    if (!work) return null;
+    const files = shows ?? [];
+    const own = picked?.filter((id) => files.some((f) => f.id === id));
+    const selected = own ?? showsAfter(work.result, files);
+    const excluded = new Set(selected);
+    const before = new Map(
+      work.sources.flatMap(({ key: k }) => {
+        const state = stateWithout?.(k, excluded);
+        return state ? [[k, state] as const] : [];
+      }),
+    );
+    const parts = files
+      .filter((f) => excluded.has(f.id))
+      .map((f) => ({ file: f.id, state: f.state }));
+    return {
+      selected,
+      before,
+      report: parts.length > 0 ? checkArrivals(work.result, before, mergeStates(parts)) : null,
+    };
+  }, [work, shows, picked, stateWithout]);
+
+  const updateRacks = () => {
+    const cabling = work?.result.cabling;
+    if (!work || !cabling || !onRacks) return;
+    onRacks((file) => racksAfter(file, work.sources, work.result.target, cabling));
+    onChange(donePlan(plan, work.result, new Date().toISOString()));
+  };
+
   const chooser = (
-    <Stack gap="xs">
-      <Group align="flex-end" gap="sm" wrap="wrap">
-        <Select
-          size="xs"
-          w={160}
-          label={t('switchMigration.os')}
-          data={SWITCH_TARGETS.map((os) => ({
-            value: os,
-            label: t(`switchMigration.osName.${os}`),
-          }))}
-          value={target.os}
-          allowDeselect={false}
-          onChange={(v) => {
-            if (!v || v === target.os) return;
-            change({
-              target: {
-                os: v as SwitchTargetOs,
-                members: [],
-                ...(target.hostname ? { hostname: target.hostname } : {}),
-              },
-              ports: onlySkips(plan.ports),
-            });
-          }}
-          data-testid="switch-os"
-        />
-        <Select
-          size="xs"
-          w={100}
-          label={t('switchMigration.version')}
-          data={[...SWITCH_VERSIONS[target.os]]}
-          value={target.version ?? DEFAULT_SWITCH_VERSION[target.os]}
-          allowDeselect={false}
-          onChange={(v) => v && change({ target: { ...target, version: v } })}
-          data-testid="switch-version"
-        />
-        <TextInput
-          size="xs"
-          w={180}
-          label={t('switchMigration.hostname')}
-          placeholder={model.hostname ?? ''}
-          title={t('switchMigration.hostnameHelp')}
-          defaultValue={target.hostname ?? ''}
-          maxLength={35}
-          onBlur={(e) => {
-            const v = e.currentTarget.value.trim();
-            const { hostname, ...rest } = target;
-            if (v !== (hostname ?? '')) change({ target: v ? { ...rest, hostname: v } : rest });
-          }}
-          data-testid="switch-hostname"
-        />
-        {others.length > 0 && (
-          <MultiSelect
+    <fieldset disabled={locked} className="ncv-fieldset">
+      <Stack gap="xs">
+        <Group align="flex-end" gap="sm" wrap="wrap">
+          <Select
             size="xs"
-            miw={280}
-            maw={520}
-            label={t('switchMigration.with')}
-            title={t('switchMigration.withHelp')}
-            placeholder={plan.with?.length ? '' : t('switchMigration.withPlaceholder')}
-            data={[
-              ...others,
-              // Chosen before, and not in the client any more.
-              ...(plan.with ?? [])
-                .filter((k) => !others.some((o) => o.value === k))
-                .map((k) => ({ value: k, label: k })),
-            ]}
-            value={plan.with ?? []}
-            searchable
-            maxValues={MAX_OTHERS}
-            onChange={(v) =>
+            w={160}
+            label={t('switchMigration.os')}
+            data={SWITCH_TARGETS.map((os) => ({
+              value: os,
+              label: t(`switchMigration.osName.${os}`),
+            }))}
+            value={target.os}
+            allowDeselect={false}
+            onChange={(v) => {
+              if (!v || v === target.os) return;
               change({
-                with: v,
-                ports: Object.fromEntries(
-                  Object.entries(plan.ports).filter(([k]) => k === key || v.includes(k)),
-                ),
-              })
-            }
-            data-testid="switch-with"
+                target: {
+                  os: v as SwitchTargetOs,
+                  members: [],
+                  ...(target.hostname ? { hostname: target.hostname } : {}),
+                },
+                ports: onlySkips(plan.ports),
+              });
+            }}
+            data-testid="switch-os"
           />
-        )}
-        <SaveBadge state={saveState} />
-      </Group>
-      <Members os={target.os} members={target.members} onChange={setMembers} />
-    </Stack>
+          <Select
+            size="xs"
+            w={100}
+            label={t('switchMigration.version')}
+            data={[...SWITCH_VERSIONS[target.os]]}
+            value={target.version ?? DEFAULT_SWITCH_VERSION[target.os]}
+            allowDeselect={false}
+            onChange={(v) => v && change({ target: { ...target, version: v } })}
+            data-testid="switch-version"
+          />
+          <TextInput
+            size="xs"
+            w={180}
+            label={t('switchMigration.hostname')}
+            placeholder={model.hostname ?? ''}
+            title={t('switchMigration.hostnameHelp')}
+            defaultValue={target.hostname ?? ''}
+            maxLength={35}
+            onBlur={(e) => {
+              const v = e.currentTarget.value.trim();
+              const { hostname, ...rest } = target;
+              if (v !== (hostname ?? '')) change({ target: v ? { ...rest, hostname: v } : rest });
+            }}
+            data-testid="switch-hostname"
+          />
+          {others.length > 0 && (
+            <MultiSelect
+              size="xs"
+              miw={280}
+              maw={520}
+              label={t('switchMigration.with')}
+              title={t('switchMigration.withHelp')}
+              placeholder={plan.with?.length ? '' : t('switchMigration.withPlaceholder')}
+              data={[
+                ...others,
+                // Chosen before, and not in the client any more.
+                ...(plan.with ?? [])
+                  .filter((k) => !others.some((o) => o.value === k))
+                  .map((k) => ({ value: k, label: k })),
+              ]}
+              value={plan.with ?? []}
+              searchable
+              maxValues={MAX_OTHERS}
+              onChange={(v) =>
+                change({
+                  with: v,
+                  ports: Object.fromEntries(
+                    Object.entries(plan.ports).filter(([k]) => k === key || v.includes(k)),
+                  ),
+                })
+              }
+              data-testid="switch-with"
+            />
+          )}
+          <SaveBadge state={saveState} />
+        </Group>
+        <Members os={target.os} members={target.members} onChange={setMembers} />
+      </Stack>
+    </fieldset>
   );
 
   return (
@@ -359,6 +411,7 @@ export function SwitchMigrationView({
               result={work.result}
               sources={work.sources}
               chosen={plan.ports}
+              locked={locked}
               onChange={(ports) => change({ ports })}
               own={key}
             />
@@ -370,6 +423,14 @@ export function SwitchMigrationView({
               racks={racks ?? {}}
               plan={plan}
               onChange={change}
+            />
+          )}
+          {section === 'patch' && arrival && (
+            <PatchSection
+              result={work.result}
+              racks={racks ?? {}}
+              states={arrival.before}
+              exportName={exportName}
             />
           )}
           {section === 'items' && <ItemsSection result={work.result} own={key} />}
@@ -387,6 +448,20 @@ export function SwitchMigrationView({
           )}
           {section === 'verify' && (
             <VerifySection result={work.result} verification={work.verification} />
+          )}
+          {section === 'arrival' && arrival && (
+            <ArrivalSection
+              result={work.result}
+              report={arrival.report}
+              files={shows ?? []}
+              selected={arrival.selected}
+              onSelect={setPicked}
+              exportName={exportName}
+              {...(plan.done ? { done: plan.done } : {})}
+              {...(onRacks && !locked && work.result.cabling?.places.some((p) => p.rack)
+                ? { onUpdateRacks: updateRacks }
+                : {})}
+            />
           )}
         </>
       )}
@@ -550,12 +625,15 @@ function PortsSection({
   result,
   sources,
   chosen,
+  locked,
   onChange,
   own,
 }: {
   result: SwitchConversion;
   sources: SwitchSource[];
   chosen: SwitchPlan['ports'];
+  /** The work is done: nothing changes any more (#100). */
+  locked: boolean;
   onChange(ports: SwitchPlan['ports']): void;
   own: string;
 }) {
@@ -742,6 +820,7 @@ function PortsSection({
               placeholder={t('switchMigration.port.none')}
               searchable
               allowDeselect={false}
+              disabled={locked}
               onChange={(v) => v && assign(r.id, v)}
               aria-label={t('switchMigration.port.target')}
               data-testid="switch-port-target"
@@ -757,11 +836,12 @@ function PortsSection({
             <Checkbox
               size="xs"
               checked={r.skip}
+              disabled={locked}
               onChange={(e) => set(r, e.currentTarget.checked ? { skip: true } : null)}
               aria-label={t('switchMigration.port.skip')}
               data-testid="switch-port-skip"
             />
-            {r.chosen && !r.skip && (
+            {r.chosen && !r.skip && !locked && (
               <Tooltip label={t('switchMigration.port.auto')}>
                 <ActionIcon
                   size="sm"
@@ -790,7 +870,7 @@ function PortsSection({
         cell: ({ getValue }) => <Reasons text={getValue() as string} />,
       },
     ],
-    [t, several, names, assign, set, own],
+    [t, several, names, assign, set, own, locked],
   );
 
   const data = rows.filter(
@@ -819,7 +899,7 @@ function PortsSection({
               data={PORT_FILTERS.map((f) => ({ value: f, label: t(`switchMigration.port.${f}`) }))}
               data-testid="switch-port-filter"
             />
-            {changed > 0 && (
+            {changed > 0 && !locked && (
               <Button
                 size="compact-xs"
                 variant="subtle"
