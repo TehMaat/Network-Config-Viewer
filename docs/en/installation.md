@@ -28,4 +28,5 @@ The first time Docker downloads what it needs and builds the image: it needs the
 
 - Customers live in the Docker volume `ncv-data`, on your PC: they stay when you stop, restart or update the app.
 - **Never use `docker compose down -v`**: `-v` deletes the volume and all the customers with it. The same happens when you reset Docker Desktop to factory defaults or delete its data.
-- On Windows and macOS the volume lives inside Docker and doesn't open like a normal folder. To have the files at hand, and as a backup, export the customer from the app: customer menu, *Export to a zip file*.
+- On Windows and macOS the volume lives inside Docker and doesn't open like a normal folder. To have the files at hand, export the customer from the app: customer menu, *Export to a zip file*.
+- **Backup**: *Copy of the archive…*, on the start page or in the customer menu, downloads one file with every customer and, when needed, brings back those that are missing. It holds the configs: keep it encrypted.

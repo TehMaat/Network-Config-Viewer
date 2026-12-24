@@ -33,7 +33,7 @@ It shows a customer's network infrastructure from the configuration backups of i
 - **Switch conversion**: a switch of any supported vendor, or several of them on one stack, rewritten for a Catalyst 9200/9300 or an Aruba CX, with the ports moved by dragging them on the fronts, vPC to VSX, and the new configuration read again and compared port by port.
 - **Cabling plan**: the new switch in the place of the old one in the rack, with every socket of the patch panels on the port in front of it, or grouped by VLAN; crossings and cable lengths before and after, and sockets moved by dragging them.
 - **Patch list and check after the change**: the list of the cables to move, rack by rack, as a PDF, in Excel and as a page for the phone with its ticks; then the `show` output of the new switch says, cable by cable, whether it is on the planned port.
-- **For a team**, if you need it: the same app on a server in the company network, over HTTPS, with users, a code from the phone, roles and reserved customers.
+- **For a team**, if you need it: the same app on a server in the company network, over HTTPS, with users, a code from the phone, roles and reserved customers; two people work on the same customer without overwriting each other, with the history of who changed what.
 - **Never changes the configs**: they are copied or downloaded exactly as the file; a conversion is a new file.
 - Interface in English and Italian, light or dark theme.
 

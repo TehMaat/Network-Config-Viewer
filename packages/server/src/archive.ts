@@ -5,6 +5,8 @@
 //   <data>/clients/<client id>/files/<file id>
 //   <data>/clients/<client id>/map.json        the map changed by hand, when there is one
 //   <data>/clients/<client id>/rack.json       the racks of the client, when there are some
+//   <data>/clients/<client id>/migration.json  the choices of the conversions
+//   <data>/clients/<client id>/history.jsonl   who changed what, on a server for a team
 //
 // File names on disk are chosen here, never by who uploads: the names and paths given by the
 // user are kept only in the index, so no file can end up outside the archive.
@@ -14,6 +16,7 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { join } from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { cleanMap, EMPTY_MAP, type MapFile } from './map.js';
+import { HISTORY_FILE } from './history.js';
 import { cleanMigration, EMPTY_MIGRATION, type MigrationFile } from './migration.js';
 import { cleanRacks, EMPTY_RACKS, type RackFile } from './rack.js';
 
@@ -32,9 +35,10 @@ const DOCUMENTS = {
     error: 'invalid-migration',
   },
 } as const;
-type DocumentKind = keyof typeof DOCUMENTS;
-const DOCUMENT_KINDS = Object.keys(DOCUMENTS) as DocumentKind[];
-type DocumentOf<K extends DocumentKind> = K extends 'map'
+export type DocumentKind = keyof typeof DOCUMENTS;
+export const DOCUMENT_KINDS = Object.keys(DOCUMENTS) as DocumentKind[];
+export const DOCUMENT_FILES = Object.values(DOCUMENTS).map((d) => d.file);
+export type DocumentOf<K extends DocumentKind> = K extends 'map'
   ? MapFile
   : K extends 'rack'
     ? RackFile
@@ -116,13 +120,24 @@ export class ArchiveError extends Error {
 }
 
 const OVERRIDE_KEYS = ['kind', 'os', 'version', 'model', 'hostname'] as const;
-const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const CLIENT_ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const ID = new RegExp(`^${CLIENT_ID}$`);
 // Control characters have no place in names, paths and corrections.
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
 const now = () => new Date().toISOString();
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+
+/** The version of a document (#106): another one means that someone has changed it. */
+export const NO_DOCUMENT = 'none';
+const tagOf = (bytes: Uint8Array | null) => (bytes ? sha256(bytes).slice(0, 32) : NO_DOCUMENT);
+
+/** A document with its version. */
+export interface Tagged<T> {
+  doc: T;
+  tag: string;
+}
 
 function assertId(id: string): void {
   if (!ID.test(id)) throw new ArchiveError(404, 'not-found');
@@ -182,6 +197,15 @@ function cleanAccess(value: unknown): string[] {
   return [...new Set(value)];
 }
 
+function parseDocument<K extends DocumentKind>(kind: K, bytes: Uint8Array | null): DocumentOf<K> {
+  if (!bytes) return { ...DOCUMENTS[kind].empty } as DocumentOf<K>;
+  try {
+    return JSON.parse(strFromU8(bytes)) as DocumentOf<K>;
+  } catch {
+    throw new ArchiveError(500, 'damaged');
+  }
+}
+
 const summary = (index: ClientIndex): ClientSummary => ({
   id: index.id,
   name: index.name,
@@ -211,7 +235,7 @@ export class Archive {
     return join(this.root, 'clients');
   }
 
-  private clientDir(id: string) {
+  clientDir(id: string) {
     assertId(id);
     return join(this.clientsDir, id);
   }
@@ -354,73 +378,112 @@ export class Archive {
     });
   }
 
-  async removeFile(id: string, fileId: string): Promise<void> {
+  async removeFile(id: string, fileId: string): Promise<FileRecord> {
     assertId(fileId);
-    await this.change(id, (index) => {
+    const removed = await this.change(id, (index) => {
       const at = index.files.findIndex((f) => f.id === fileId);
       if (at < 0) throw new ArchiveError(404, 'not-found');
-      index.files.splice(at, 1);
+      return index.files.splice(at, 1)[0]!;
     });
     await rm(join(this.clientDir(id), 'files', fileId), { force: true });
+    return removed;
   }
 
-  /** The map of the client changed by hand, or an empty one. */
-  readMap(id: string): Promise<MapFile> {
-    return this.readDocument(id, 'map');
-  }
-
-  /** Saves the map changed by hand, checked field by field and written in one go. */
-  writeMap(id: string, value: unknown): Promise<MapFile> {
-    return this.writeDocument(id, 'map', value);
-  }
-
-  /** The racks of the client (#31), or none. */
-  readRacks(id: string): Promise<RackFile> {
-    return this.readDocument(id, 'rack');
-  }
-
-  /** The choices of the conversions to FortiGate (#69), or none. */
-  readMigrations(id: string): Promise<MigrationFile> {
-    return this.readDocument(id, 'migration');
-  }
-
-  /** Saves the choices of the conversions, checked field by field and written in one go. */
-  writeMigrations(id: string, value: unknown): Promise<MigrationFile> {
-    return this.writeDocument(id, 'migration', value);
-  }
-
-  /** Saves the racks, checked field by field and written in one go. */
-  writeRacks(id: string, value: unknown): Promise<RackFile> {
-    return this.writeDocument(id, 'rack', value);
-  }
-
-  private async readDocument<K extends DocumentKind>(id: string, kind: K): Promise<DocumentOf<K>> {
+  /**
+   * The map changed by hand (#15), the racks (#31) or the choices of the conversions (#69) of the
+   * client, or an empty document.
+   */
+  async readDocument<K extends DocumentKind>(id: string, kind: K): Promise<Tagged<DocumentOf<K>>> {
     const bytes = await this.documentBytes(id, kind);
-    if (!bytes) return { ...DOCUMENTS[kind].empty } as DocumentOf<K>;
-    try {
-      return JSON.parse(strFromU8(bytes)) as DocumentOf<K>;
-    } catch {
-      throw new ArchiveError(500, 'damaged');
-    }
+    return { doc: parseDocument(kind, bytes), tag: tagOf(bytes) };
   }
 
-  private async writeDocument<K extends DocumentKind>(
+  /**
+   * Saves a document, checked field by field and written in one go. With the version it starts
+   * from (#106), only if nobody has changed it since.
+   */
+  async writeDocument<K extends DocumentKind>(
     id: string,
     kind: K,
     value: unknown,
-  ): Promise<DocumentOf<K>> {
+    expected?: string,
+  ): Promise<Tagged<DocumentOf<K>> & { before: DocumentOf<K> }> {
     const { format, version, ...rest } = DOCUMENTS[kind].clean(value);
     return this.withLock(id, async () => {
       const index = await this.readIndex(id);
+      const old = await this.documentBytes(id, kind);
+      if (expected !== undefined && expected !== tagOf(old)) throw new ArchiveError(409, 'changed');
       const doc = { format, version, updatedAt: now(), ...rest } as DocumentOf<K>;
-      await this.writeFileAtomic(
-        this.documentPath(id, kind),
-        strToU8(`${JSON.stringify(doc, null, 2)}\n`),
-      );
+      const bytes = strToU8(`${JSON.stringify(doc, null, 2)}\n`);
+      await this.writeFileAtomic(this.documentPath(id, kind), bytes);
       index.updatedAt = now();
       await this.writeIndex(index);
-      return doc;
+      return { doc, tag: tagOf(bytes), before: parseDocument(kind, old) };
     });
+  }
+
+  /** The versions of the documents of a client, to know what someone else has changed. */
+  async tags(id: string): Promise<Record<DocumentKind, string>> {
+    const tags = await Promise.all(
+      DOCUMENT_KINDS.map(async (kind) => [kind, tagOf(await this.documentBytes(id, kind))]),
+    );
+    return Object.fromEntries(tags) as Record<DocumentKind, string>;
+  }
+
+  /** The index of a client and what is next to it, as they are in one moment (#106). */
+  snapshot(id: string): Promise<{ index: ClientIndex; others: [string, Uint8Array][] }> {
+    return this.withLock(id, async () => {
+      const index = await this.readIndex(id);
+      const others: [string, Uint8Array][] = [];
+      for (const name of [...DOCUMENT_FILES, HISTORY_FILE]) {
+        try {
+          others.push([name, new Uint8Array(await readFile(join(this.clientDir(id), name)))]);
+        } catch {
+          // The client does not have it.
+        }
+      }
+      return { index, others };
+    });
+  }
+
+  /**
+   * A client of a backup (#106), already unpacked in a folder of this archive, takes its place
+   * if it is whole: every file as the index says, every field as this app writes it.
+   */
+  async adopt(
+    id: string,
+    dir: string,
+    files: ReadonlyMap<string, { size: number; sha256: string }>,
+  ): Promise<boolean> {
+    assertId(id);
+    try {
+      const index = JSON.parse(await readFile(join(dir, 'client.json'), 'utf8')) as ClientIndex;
+      if (index.format !== 'ncv-client' || index.version !== 1 || index.id !== id) return false;
+      if (!Array.isArray(index.files) || index.files.length > this.limits.maxFiles) return false;
+      cleanName(index.name);
+      cleanDate(index.createdAt, 'damaged');
+      cleanDate(index.updatedAt, 'damaged');
+      if (index.access !== undefined) cleanAccess(index.access);
+      for (const record of index.files) {
+        assertId(record.id);
+        cleanPath(record.path);
+        cleanOverrides(record.overrides);
+        cleanDate(record.addedAt, 'damaged');
+        if (record.modifiedAt !== undefined) cleanDate(record.modifiedAt, 'damaged');
+        if (record.pinnedAt !== undefined) cleanDate(record.pinnedAt, 'damaged');
+        const file = files.get(`files/${record.id}`);
+        if (!file || file.size !== record.size || file.sha256 !== record.sha256) return false;
+      }
+      for (const kind of DOCUMENT_KINDS) {
+        const { file, clean } = DOCUMENTS[kind];
+        if (files.has(file)) clean(JSON.parse(await readFile(join(dir, file), 'utf8')));
+      }
+    } catch {
+      return false;
+    }
+    await mkdir(join(dir, 'files'), { recursive: true });
+    await rename(dir, this.clientDir(id));
+    return true;
   }
 
   private documentPath(id: string, kind: DocumentKind) {

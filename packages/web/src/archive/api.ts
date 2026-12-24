@@ -43,9 +43,44 @@ export class ArchiveRequestError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** Who has changed the document meanwhile (#106). */
+    readonly by?: string,
   ) {
     super(code);
   }
+}
+
+/** The documents of a client next to its files. */
+export type DocumentKind = 'map' | 'rack' | 'migration';
+
+/** A document with its version (#106): a change says which one it starts from. */
+export interface Tagged<T> {
+  doc: T;
+  tag: string;
+}
+
+/** A client as it is now, for the page that has it open (#106). */
+export interface ClientState {
+  tags: Record<DocumentKind, string>;
+  /** Who wrote the last version of each. */
+  by: Partial<Record<DocumentKind, string>>;
+  /** The last change to the files made by someone else. */
+  files?: { at: string; by: string };
+  /** Who else has it open. */
+  others: string[];
+}
+
+export interface HistoryEntry {
+  at: string;
+  by: string;
+  action: string;
+  what?: string[];
+}
+
+export interface RestoreResult {
+  restored: string[];
+  kept: string[];
+  damaged: string[];
 }
 
 const CHANGE = { 'x-ncv-request': '1' };
@@ -53,7 +88,7 @@ const CHANGE = { 'x-ncv-request': '1' };
 /** Relative URLs: the app works also behind a path of a reverse proxy. */
 const url = (path: string) => `api/${path}`;
 
-async function request(path: string, init: RequestInit = {}): Promise<Response> {
+async function request(path: string, init: RequestInit = {}, ask = true): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(url(path), { ...init, cache: 'no-store' });
@@ -62,14 +97,35 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   }
   if (response.ok) return response;
   let code = 'error';
+  let by: string | undefined;
   try {
-    code = ((await response.json()) as { error?: string }).error ?? code;
+    const body = (await response.json()) as { error?: string; by?: string };
+    code = body.error ?? code;
+    by = body.by;
   } catch {
     // Not JSON: a refusal of the protections, or a server that is not ours.
   }
   // The session has ended: the call is made again after a new access.
-  if (code === 'login-needed' && (await loginAgain())) return request(path, init);
-  throw new ArchiveRequestError(response.status, code);
+  if (ask && code === 'login-needed' && (await loginAgain())) return request(path, init);
+  throw new ArchiveRequestError(response.status, code, by);
+}
+
+/** The version in the ETag; a reverse proxy that compresses the answers marks it as weak. */
+const tagOf = (response: Response) =>
+  (response.headers.get('etag') ?? '').replace(/^W\//, '').replace(/"/g, '');
+
+async function readTagged<T>(path: string): Promise<Tagged<T>> {
+  const response = await request(path);
+  return { doc: (await response.json()) as T, tag: tagOf(response) };
+}
+
+async function writeTagged<T>(path: string, doc: T, tag: string): Promise<Tagged<T>> {
+  const init = json('PUT', doc);
+  const response = await request(path, {
+    ...init,
+    headers: { ...init.headers, 'if-match': `"${tag}"` },
+  });
+  return { doc: (await response.json()) as T, tag: tagOf(response) };
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -137,21 +193,41 @@ export const archiveApi = {
     call<void>(`clients/${id}/files/${fileId}`, { method: 'DELETE', headers: CHANGE }),
 
   /** The map of the client changed by hand (#15, part 3): an empty one when there is none. */
-  getMap: (id: string) => call<MapEdits>(`clients/${id}/map`),
+  getMap: (id: string) => readTagged<MapEdits>(`clients/${id}/map`),
 
-  putMap: (id: string, map: MapEdits) => call<MapEdits>(`clients/${id}/map`, json('PUT', map)),
+  putMap: (id: string, map: MapEdits, tag: string) => writeTagged(`clients/${id}/map`, map, tag),
 
   /** The racks of the client (#31): none when there are none. */
-  getRacks: (id: string) => call<RackFile>(`clients/${id}/racks`),
+  getRacks: (id: string) => readTagged<RackFile>(`clients/${id}/racks`),
 
-  putRacks: (id: string, racks: RackFile) =>
-    call<RackFile>(`clients/${id}/racks`, json('PUT', racks)),
+  putRacks: (id: string, racks: RackFile, tag: string) =>
+    writeTagged(`clients/${id}/racks`, racks, tag),
 
   /** The choices of the conversions to FortiGate (#69): none when there are none. */
-  getMigrations: (id: string) => call<MigrationFile>(`clients/${id}/migrations`),
+  getMigrations: (id: string) => readTagged<MigrationFile>(`clients/${id}/migrations`),
 
-  putMigrations: (id: string, file: MigrationFile) =>
-    call<MigrationFile>(`clients/${id}/migrations`, json('PUT', file)),
+  putMigrations: (id: string, file: MigrationFile, tag: string) =>
+    writeTagged(`clients/${id}/migrations`, file, tag),
+
+  /** What the others are doing on the client (#106); it never asks for a new access. */
+  state: async (id: string) =>
+    (await (await request(`clients/${id}/state`, {}, false)).json()) as ClientState,
+
+  /** Who changed what (#106), from the most recent. */
+  history: async (id: string) =>
+    (await call<{ entries: HistoryEntry[] }>(`clients/${id}/history`)).entries,
+
+  /** The same for the whole archive: clients deleted, backups. */
+  activity: async () => (await call<{ entries: HistoryEntry[] }>('activity')).entries,
+
+  backupUrl: () => url('backup'),
+
+  restore: (backup: Blob) =>
+    call<RestoreResult>('restore', {
+      method: 'POST',
+      headers: { ...CHANGE, 'content-type': 'application/gzip' },
+      body: backup,
+    }),
 
   /** Who sees the client besides the administrators, or everyone with null (#104). */
   setAccess: (id: string, users: string[] | null) =>

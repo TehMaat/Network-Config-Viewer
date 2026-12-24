@@ -19,5 +19,6 @@ Con il [server per il team](server.md) i file stanno nel volume del server invec
 - il server risponde solo al nome configurato, e dopo troppi tentativi sbagliati blocca gli accessi per 15 minuti;
 - ogni richiesta passa dal controllo del ruolo e di chi può vedere quel cliente, sul server e non solo nell'interfaccia;
 - le password si conservano solo come hash (scrypt); le sessioni stanno in memoria e si chiudono al riavvio;
-- i file dei clienti e le chiavi dei codici del telefono non sono cifrati sul disco: chi amministra il server, o ne ha una copia, li può leggere. Usa un disco cifrato e proteggi i backup;
+- i file dei clienti e le chiavi dei codici del telefono non sono cifrati sul disco: chi amministra il server, o ne ha una copia, li può leggere. Usa un disco cifrato e proteggi le copie dell'archivio, che contengono tutte le config;
+- la cronologia dei clienti conserva i nomi degli utenti e le loro azioni; resta sul server e non entra nello zip esportato;
 - va tenuto nella rete aziendale o dietro la VPN, mai aperto a Internet.

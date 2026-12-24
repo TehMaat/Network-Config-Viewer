@@ -12,6 +12,7 @@ import {
 } from '@mantine/core';
 import {
   IconBriefcase,
+  IconArchive,
   IconFileImport,
   IconFolderOpen,
   IconLock,
@@ -30,15 +31,17 @@ interface Props {
   archive: Archive;
   onDialog(dialog: ClientDialog): void;
   onImport(): void;
+  /** The copy of the whole archive (#106): to bring it back into an empty one. */
+  onBackup(): void;
 }
 
 /**
  * Shown when no file is loaded: everything can be dropped anywhere in the window. Without a
  * client open, the clients of the archive are listed below.
  */
-export function EmptyState({ onChoose, archive, onDialog, onImport }: Props) {
+export function EmptyState({ onChoose, archive, onDialog, onImport, onBackup }: Props) {
   const { t } = useTranslation();
-  const { team, canEdit } = useSession();
+  const { team, canEdit, isAdmin } = useSession();
   const { available, current, clients } = archive.state;
   // Who may only look adds no files to a client (#104).
   const closed = current !== null && !canEdit;
@@ -93,6 +96,17 @@ export function EmptyState({ onChoose, archive, onDialog, onImport }: Props) {
               </Title>
               {canEdit && (
                 <Group gap="xs">
+                  {isAdmin && (
+                    <Button
+                      size="xs"
+                      variant="subtle"
+                      leftSection={<IconArchive size={14} />}
+                      onClick={onBackup}
+                      data-testid="btn-start-backup"
+                    >
+                      {t('backup.menu')}
+                    </Button>
+                  )}
                   <Button
                     size="xs"
                     variant="default"

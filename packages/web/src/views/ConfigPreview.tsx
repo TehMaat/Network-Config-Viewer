@@ -14,7 +14,9 @@ export function SaveBadge({ state }: { state: SaveState }) {
     <Badge
       ml="auto"
       variant="light"
-      color={state === 'error' ? 'red' : state === 'saved' ? 'teal' : 'gray'}
+      color={
+        state === 'error' || state === 'conflict' ? 'red' : state === 'saved' ? 'teal' : 'gray'
+      }
       tt="none"
       data-testid="migration-save-state"
       data-state={state}

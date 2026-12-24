@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { codeAt, stepAt } from '../../server/src/totp';
 import { gotoApp, loadFiles, samplePath } from './helpers';
@@ -75,7 +76,7 @@ async function other(browser: Browser) {
 
 const openClient = async (page: Page) => {
   await page.locator(`[data-testid="client-card"][data-client="${CLIENT}"]`).click();
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]').first()).toBeVisible();
 };
 
 test('the administrator makes the first access and prepares the server', async ({ page }) => {
@@ -191,6 +192,82 @@ test('a viewer sees everything and changes nothing', async ({ page }) => {
   expect(changes).toEqual([]);
 });
 
+/** The page asks what the others are doing now, without waiting for the next time. */
+const look = (page: Page) =>
+  page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+const node = (page: Page, label: string) =>
+  page.locator('[data-testid="map-external"]').filter({ hasText: label });
+
+async function addNode(page: Page, label: string) {
+  await page.getByTestId('btn-map-add-node').click();
+  await page.getByTestId('input-external-label').fill(label);
+  await page.getByTestId('btn-external-save').click();
+}
+async function renameNode(page: Page, from: string, to: string) {
+  await node(page, from).click();
+  await page.getByTestId('btn-external-edit').click();
+  await page.getByTestId('input-external-label').fill(to);
+  await page.getByTestId('btn-external-save').click();
+}
+
+test('two people work on the same client', async ({ page, browser }) => {
+  // Two accesses with new codes, and two pages.
+  test.slow();
+  const anna = page;
+  await login(anna, 'anna');
+  const { context, page: elio } = await other(browser);
+  await login(elio, 'elio');
+  for (const p of [anna, elio]) {
+    await openClient(p);
+    await p.getByTestId('nav-map').click();
+    await expect(node(p, 'NAS del team')).toBeVisible();
+  }
+  await look(anna);
+  await expect(anna.getByTestId('others')).toContainText('elio');
+
+  // What one adds comes to the other, and is not lost with what they add.
+  await addNode(anna, 'Nodo di Anna');
+  await expect(anna.getByTestId('map-save-state')).toHaveAttribute('data-state', 'saved');
+  await addNode(elio, 'Nodo di Elio');
+  await expect(node(elio, 'Nodo di Anna')).toBeVisible();
+  await expect(elio.getByTestId('news')).toContainText('anna');
+  await expect(elio.getByTestId('map-save-state')).toHaveAttribute('data-state', 'saved');
+  await look(anna);
+  await expect(node(anna, 'Nodo di Elio')).toBeVisible();
+  await expect(node(anna, 'Nodo di Anna')).toBeVisible();
+
+  // The same node with two names: who comes second chooses.
+  await renameNode(anna, 'NAS del team', 'NAS secondo Anna');
+  await expect(anna.getByTestId('map-save-state')).toHaveAttribute('data-state', 'saved');
+  await renameNode(elio, 'NAS del team', 'NAS secondo Elio');
+  await expect(elio.getByTestId('conflict')).toContainText('anna');
+  await expect(elio.getByTestId('conflict-item')).toHaveCount(1);
+  await elio.getByTestId('btn-conflict-mine').click();
+  await expect(elio.getByTestId('conflict')).toHaveCount(0);
+  await expect(elio.getByTestId('map-save-state')).toHaveAttribute('data-state', 'saved');
+  await look(anna);
+  await expect(node(anna, 'NAS secondo Elio')).toBeVisible();
+  await expect(node(anna, 'Nodo di Anna')).toBeVisible();
+
+  // New files are told, and read when the other wants.
+  await loadFiles(elio, [samplePath('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt')], 2);
+  await expect(elio.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(2);
+  await look(anna);
+  await expect(anna.getByTestId('files-changed')).toContainText('elio');
+  await anna.getByTestId('btn-files-reload').click();
+  await expect(anna.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(2);
+  await expect(anna.getByTestId('files-changed')).toHaveCount(0);
+
+  await anna.getByTestId('client-menu').click();
+  await anna.getByTestId('btn-client-history').click();
+  const entries = anna.getByTestId('history-entry');
+  await expect(entries.first()).toHaveAttribute('data-action', 'file-added');
+  await expect(entries.first()).toHaveAttribute('data-by', 'elio');
+  await expect(entries.last()).toHaveAttribute('data-action', 'created');
+  await expect(entries.last()).toHaveAttribute('data-by', 'anna');
+  await context.close();
+});
+
 test('the administrator reserves a client and closes a user out', async ({ page, browser }) => {
   await login(page, 'anna');
   const vera = await other(browser);
@@ -218,6 +295,34 @@ test('the administrator reserves a client and closes a user out', async ({ page,
   // Out at once, not at the next access.
   expect((await vera.page.request.get('/api/clients')).status()).toBe(401);
   await vera.context.close();
+});
+
+test('a deleted client comes back from the copy of the archive', async ({ page }) => {
+  await login(page, 'anna');
+  await openClient(page);
+  await page.getByTestId('client-menu').click();
+  await page.getByTestId('btn-backup').click();
+  const downloading = page.waitForEvent('download');
+  await page.getByTestId('btn-backup-download').click();
+  const copy = await (await downloading).path();
+  await page.keyboard.press('Escape');
+
+  await page.getByTestId('client-menu').click();
+  await page.getByTestId('btn-client-delete').click();
+  await page.getByTestId('btn-client-delete-confirm').click();
+  await expect(page.getByTestId('clients-start')).toBeVisible();
+  await expect(page.getByTestId('client-card')).toHaveCount(0);
+
+  await page.getByTestId('btn-start-backup').click();
+  await page.getByTestId('input-restore').setInputFiles(samplePath('README.md'));
+  await expect(page.getByTestId('restore-error')).toHaveAttribute('data-error', 'invalid-backup');
+  await page.getByTestId('input-restore').setInputFiles(copy);
+  await expect(page.getByTestId('restore-restored')).toContainText(CLIENT);
+  await expect(page.locator('[data-testid="history-entry"][data-action="deleted"]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await openClient(page);
+  await page.getByTestId('nav-map').click();
+  await expect(node(page, 'NAS secondo Elio')).toBeVisible();
 });
 
 test.describe('screenshots', () => {
@@ -287,6 +392,94 @@ test.describe('screenshots', () => {
         await expect(page.getByTestId('user-row')).toHaveCount(4);
         await page.waitForTimeout(400);
         await page.screenshot({ path: path('team-users'), style });
+
+        // Two people on the client of the samples: what happened, and a choice to make.
+        const names = ['sw-hq-core-c9300-iosxe-17.12-stack.txt', 'sw-hq-acc2-c9200-iosxe-17.9.txt'];
+        const id = '00000000-0000-4000-8000-000000000001';
+        const day = '2026-12-24T';
+        const summary = {
+          id,
+          name: 'Azienda Esempio',
+          createdAt: `${day}07:50:00Z`,
+          updatedAt: `${day}09:40:00Z`,
+        };
+        const files = names.map((file, i) => ({
+          id: `00000000-0000-4000-8000-00000000001${i}`,
+          path: [file],
+          size: statSync(samplePath(`cisco-ios/${file}`)).size,
+          sha256: `${i}`.repeat(64),
+          addedAt: `${day}08:0${i}:00Z`,
+          overrides: {},
+        }));
+        const externals = (label: string) => ({
+          json: { format: 'ncv-map', version: 1, externals: [{ id: 'nas', label }] },
+          headers: { etag: `"${label.length}"` },
+        });
+        let theirs = false;
+        await page.route('**/api/clients', (r) =>
+          r.fulfill({ json: { clients: [{ ...summary, files: 2, size: 1 }] } }),
+        );
+        await page.route(`**/api/clients/${id}`, (r) => r.fulfill({ json: { ...summary, files } }));
+        await page.route(`**/api/clients/${id}/files/*`, (r) => {
+          const at = files.findIndex((f) => r.request().url().endsWith(f.id));
+          return r.fulfill({ path: samplePath(`cisco-ios/${names[at]}`) });
+        });
+        for (const [url, format, etag] of [
+          ['racks', 'ncv-rack', '"r"'],
+          ['migrations', 'ncv-migration', '"m"'],
+        ] as const) {
+          await page.route(`**/api/clients/${id}/${url}`, (r) =>
+            r.fulfill({ json: { format, version: 1 }, headers: { etag } }),
+          );
+        }
+        await page.route(`**/api/clients/${id}/map`, (r) => {
+          if (r.request().method() === 'GET') {
+            return r.fulfill(externals(theirs ? 'NAS (rack B)' : 'NAS'));
+          }
+          theirs = true;
+          return r.fulfill({ status: 409, json: { error: 'changed', by: 'lucia' } });
+        });
+        await page.route(`**/api/clients/${id}/state`, (r) =>
+          r.fulfill({
+            json: { tags: { map: '3', rack: 'r', migration: 'm' }, by: {}, others: ['lucia'] },
+          }),
+        );
+        const entry = (at: string, by: string, action: string, what: string[]) => ({
+          at: `${day}${at}:00Z`,
+          by,
+          action,
+          what,
+        });
+        await page.route(`**/api/clients/${id}/history`, (r) =>
+          r.fulfill({
+            json: {
+              entries: [
+                entry('09:40', 'lucia', 'map', ['externals', 'links']),
+                entry('09:12', 'paolo', 'rack', ['Rack A', 'Rack B']),
+                entry('08:55', 'lucia', 'file-corrected', [names[1]!]),
+                entry('08:01', 'mario', 'file-added', [names[1]!]),
+                entry('08:00', 'mario', 'file-added', [names[0]!]),
+                entry('07:50', 'mario', 'created', ['Azienda Esempio']),
+              ],
+            },
+          }),
+        );
+        await page.reload();
+        await page.getByTestId('client-card').click();
+        await expect(page.getByTestId('file-item')).toHaveCount(2);
+        await expect(page.getByTestId('others')).toBeVisible();
+        await page.getByTestId('client-menu').click();
+        await page.getByTestId('btn-client-history').click();
+        await expect(page.getByTestId('history-entry')).toHaveCount(6);
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: path('team-history'), style });
+        await page.keyboard.press('Escape');
+
+        await page.getByTestId('nav-map').click();
+        await renameNode(page, 'NAS', lang === 'it' ? 'NAS dei backup' : 'Backup NAS');
+        await expect(page.getByTestId('conflict')).toBeVisible();
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: path('team-conflict'), style });
         await context.close();
       });
     }

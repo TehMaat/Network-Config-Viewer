@@ -1733,7 +1733,8 @@
       "saving": "Saving the map…",
       "saved": "Changes saved in the client",
       "error": "The changes to the map were not saved: try again.",
-      "readonly": "View only: the changes to the map stay in this tab"
+      "readonly": "View only: the changes to the map stay in this tab",
+      "conflict": "To choose: someone else changed the same things"
     },
     "link": {
       "edit": "Change",
@@ -2552,7 +2553,8 @@
       "saving": "Saving the racks…",
       "saved": "Racks saved in the client",
       "error": "The racks were not saved: try again.",
-      "readonly": "View only: the changes to the racks stay in this tab"
+      "readonly": "View only: the changes to the racks stay in this tab",
+      "conflict": "To choose: someone else changed the same things"
     },
     "socket": {
       "linked": "Linked",
@@ -2821,7 +2823,8 @@
       "saving": "Saving…",
       "saved": "Choices saved in the client",
       "error": "Choices not saved",
-      "readonly": "View only: choices only in this tab"
+      "readonly": "View only: choices only in this tab",
+      "conflict": "To choose: changed by someone else too"
     },
     "section": {
       "interfaces": "Interfaces",
@@ -3489,5 +3492,85 @@
     "admins": "Administrators always see every client.",
     "save": "Save",
     "restricted": "Reserved to some people"
+  },
+  "shared": {
+    "others_one": "{{names}} has this client open too",
+    "others_other": "{{names}} have this client open too",
+    "files": "{{by}} changed the files of this client.",
+    "reload": "Update",
+    "someone": "Another tab",
+    "news": {
+      "map": "{{by}} changed the map: you see it up to date.",
+      "rack": "{{by}} changed the racks: you see them up to date.",
+      "migration": "{{by}} changed the conversions: you see them up to date."
+    },
+    "conflict": {
+      "title": {
+        "map": "Map changed by two people",
+        "rack": "Racks changed by two people",
+        "migration": "Conversion changed by two people"
+      },
+      "text": "While you were working, {{by}} changed the same things. Choose which version to keep. All the other changes, yours and theirs, stay.",
+      "textTab": "While you were working, the same things changed in another tab. Choose which version to keep. All the other changes stay.",
+      "mine": "Keep mine",
+      "theirs": "Take theirs"
+    },
+    "section": {
+      "sites": "names of the sites",
+      "deviceSites": "sites of the devices",
+      "externals": "nodes added",
+      "links": "links",
+      "decisions": "inferred links",
+      "positions": "positions",
+      "racks": "racks",
+      "items": "items of the racks",
+      "migrations": "firewall conversions",
+      "switches": "switch conversions"
+    }
+  },
+  "history": {
+    "menu": "History…",
+    "title": "History of {{name}}",
+    "empty": "No changes recorded so far.",
+    "error": "The history is not available. Try again.",
+    "when": "When",
+    "who": "Who",
+    "what": "What",
+    "action": {
+      "created": "created the client {{what}}",
+      "imported": "imported the client {{what}}",
+      "restored": "restored {{what}}",
+      "renamed": "renamed the client: {{what}}",
+      "access": "chose who sees the client",
+      "file-added": "loaded {{what}}",
+      "file-removed": "deleted {{what}}",
+      "file-corrected": "corrected {{what}}",
+      "map": "changed the map: {{what}}",
+      "rack": "changed the racks: {{what}}",
+      "migration": "changed the conversion of {{what}}",
+      "deleted": "deleted the client {{what}}",
+      "backup": "downloaded a copy of the archive"
+    }
+  },
+  "backup": {
+    "menu": "Copy of the archive…",
+    "title": "Copy of the archive",
+    "text": "One file with every client: original files, maps, racks and conversions. It holds the configurations: keep it encrypted, somewhere else.",
+    "noUsers": "The users are not in it: to have them, use the command described in the guide.",
+    "download": "Download the copy",
+    "restore": "Restore",
+    "restoreText": "Brings back the clients of the copy that are missing here. Those that are here do not change: to go back to the version of the copy, delete them first.",
+    "choose": "Restore from a copy…",
+    "restored": "Restored: {{names}}",
+    "kept": "Already here, left as they are: {{names}}",
+    "damaged": "Damaged in the copy, not restored: {{names}}",
+    "nothing": "There are no clients in the copy.",
+    "activity": "Activity on the archive",
+    "error": {
+      "generic": "The restore did not work and nothing has changed. Try again.",
+      "invalid-backup": "The file is not a whole copy made by this app: nothing was restored.",
+      "too-large": "The copy has a file that is too large: nothing was restored.",
+      "unreachable": "The server does not answer. For very large copies use the command described in the guide."
+    }
   }
 }

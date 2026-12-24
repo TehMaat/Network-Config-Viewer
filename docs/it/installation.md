@@ -28,4 +28,5 @@ La prima volta Docker scarica il necessario e costruisce l'immagine: serve inter
 
 - I clienti stanno nel volume Docker `ncv-data`, sul PC: restano quando fermi, riavvii o aggiorni l'app.
 - **Non usare mai `docker compose down -v`**: `-v` cancella il volume e con lui tutti i clienti. Lo stesso succede ripristinando Docker Desktop ai valori di fabbrica o cancellandone i dati.
-- Su Windows e macOS il volume sta dentro Docker e non si apre come una cartella normale. Per avere i file a portata di mano, e come copia di sicurezza, esporta il cliente dall'app: menu del cliente, *Esporta in un file zip*.
+- Su Windows e macOS il volume sta dentro Docker e non si apre come una cartella normale. Per avere i file a portata di mano, esporta il cliente dall'app: menu del cliente, *Esporta in un file zip*.
+- **Copia di sicurezza**: *Copia dell'archivio…*, nella pagina iniziale o nel menu del cliente, scarica un solo file con tutti i clienti e, quando serve, riporta quelli che mancano. Contiene le config: conservalo cifrato.

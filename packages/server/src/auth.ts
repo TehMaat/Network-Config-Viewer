@@ -21,6 +21,8 @@ export type Access = 'anyone' | 'signed-in' | Role;
 declare module 'fastify' {
   interface FastifyContextConfig {
     access?: Access;
+    /** Called by the page on its own (#106): it does not count as using the app. */
+    onItsOwn?: true;
   }
   interface FastifyRequest {
     /** The user of the call; undefined on this computer, where there are none. */
@@ -82,7 +84,10 @@ export function serverAuth(app: FastifyInstance, { settings, users, now = Date.n
     const access = request.routeOptions.config?.access;
     // The files of the app are public, and hold nothing of the clients.
     if (!access) return;
-    const session = sessions.find(cookieToken(request.headers.cookie));
+    const session = sessions.find(
+      cookieToken(request.headers.cookie),
+      !request.routeOptions.config?.onItsOwn,
+    );
     const user = session && (await users.byId(session.userId));
     if (session && user && !user.disabled && user.stamp === session.stamp) {
       request.session = session;

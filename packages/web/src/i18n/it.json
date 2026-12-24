@@ -1733,7 +1733,8 @@
       "saving": "Salvataggio della mappa…",
       "saved": "Modifiche salvate nel cliente",
       "error": "Le modifiche alla mappa non sono state salvate: riprova.",
-      "readonly": "Sola lettura: le modifiche alla mappa restano in questa scheda"
+      "readonly": "Sola lettura: le modifiche alla mappa restano in questa scheda",
+      "conflict": "Da scegliere: un'altra persona ha cambiato le stesse cose"
     },
     "link": {
       "edit": "Modifica",
@@ -2552,7 +2553,8 @@
       "saving": "Salvataggio dei rack…",
       "saved": "Rack salvati nel cliente",
       "error": "I rack non sono stati salvati: riprova.",
-      "readonly": "Sola lettura: le modifiche ai rack restano in questa scheda"
+      "readonly": "Sola lettura: le modifiche ai rack restano in questa scheda",
+      "conflict": "Da scegliere: un'altra persona ha cambiato le stesse cose"
     },
     "socket": {
       "linked": "Collegata",
@@ -2821,7 +2823,8 @@
       "saving": "Salvataggio…",
       "saved": "Scelte salvate nel cliente",
       "error": "Scelte non salvate",
-      "readonly": "Sola lettura: scelte solo in questa scheda"
+      "readonly": "Sola lettura: scelte solo in questa scheda",
+      "conflict": "Da scegliere: cambiata anche da un'altra persona"
     },
     "section": {
       "interfaces": "Interfacce",
@@ -3489,5 +3492,85 @@
     "admins": "Gli amministratori vedono sempre tutti i clienti.",
     "save": "Salva",
     "restricted": "Riservato ad alcune persone"
+  },
+  "shared": {
+    "others_one": "Anche {{names}} ha aperto questo cliente",
+    "others_other": "Anche {{names}} hanno aperto questo cliente",
+    "files": "{{by}} ha cambiato i file di questo cliente.",
+    "reload": "Aggiorna",
+    "someone": "Un'altra scheda",
+    "news": {
+      "map": "{{by}} ha cambiato la mappa: la vedi aggiornata.",
+      "rack": "{{by}} ha cambiato i rack: li vedi aggiornati.",
+      "migration": "{{by}} ha cambiato le conversioni: le vedi aggiornate."
+    },
+    "conflict": {
+      "title": {
+        "map": "Mappa cambiata da due persone",
+        "rack": "Rack cambiati da due persone",
+        "migration": "Conversione cambiata da due persone"
+      },
+      "text": "Mentre lavoravi, {{by}} ha cambiato le stesse cose. Scegli quale versione tenere. Le altre modifiche, le tue e le sue, restano tutte.",
+      "textTab": "Mentre lavoravi, le stesse cose sono cambiate in un'altra scheda. Scegli quale versione tenere. Le altre modifiche restano tutte.",
+      "mine": "Tieni le mie",
+      "theirs": "Prendi le sue"
+    },
+    "section": {
+      "sites": "nomi dei siti",
+      "deviceSites": "siti degli apparati",
+      "externals": "nodi aggiunti",
+      "links": "collegamenti",
+      "decisions": "collegamenti dedotti",
+      "positions": "posizioni",
+      "racks": "rack",
+      "items": "elementi dei rack",
+      "migrations": "conversioni dei firewall",
+      "switches": "conversioni degli switch"
+    }
+  },
+  "history": {
+    "menu": "Cronologia…",
+    "title": "Cronologia di {{name}}",
+    "empty": "Nessuna modifica registrata finora.",
+    "error": "La cronologia non è disponibile. Riprova.",
+    "when": "Quando",
+    "who": "Chi",
+    "what": "Cosa",
+    "action": {
+      "created": "ha creato il cliente {{what}}",
+      "imported": "ha importato il cliente {{what}}",
+      "restored": "ha ripristinato {{what}}",
+      "renamed": "ha rinominato il cliente: {{what}}",
+      "access": "ha scelto chi vede il cliente",
+      "file-added": "ha caricato {{what}}",
+      "file-removed": "ha eliminato {{what}}",
+      "file-corrected": "ha corretto {{what}}",
+      "map": "ha cambiato la mappa: {{what}}",
+      "rack": "ha cambiato i rack: {{what}}",
+      "migration": "ha cambiato la conversione di {{what}}",
+      "deleted": "ha eliminato il cliente {{what}}",
+      "backup": "ha scaricato una copia dell'archivio"
+    }
+  },
+  "backup": {
+    "menu": "Copia dell'archivio…",
+    "title": "Copia dell'archivio",
+    "text": "Un solo file con tutti i clienti: file originali, mappe, rack e conversioni. Contiene le config: conservalo cifrato, in un posto diverso da questo.",
+    "noUsers": "Gli utenti non ci sono: per averli, usa il comando descritto nella guida.",
+    "download": "Scarica la copia",
+    "restore": "Ripristina",
+    "restoreText": "Riporta i clienti della copia che qui mancano. Quelli che ci sono non cambiano: per tornare alla versione della copia, prima eliminali.",
+    "choose": "Ripristina da una copia…",
+    "restored": "Ripristinati: {{names}}",
+    "kept": "Già presenti, non toccati: {{names}}",
+    "damaged": "Rovinati nella copia, non ripristinati: {{names}}",
+    "nothing": "La copia non contiene clienti.",
+    "activity": "Attività sull'archivio",
+    "error": {
+      "generic": "Il ripristino non è riuscito e non è cambiato niente. Riprova.",
+      "invalid-backup": "Il file non è una copia intera fatta da questa app: non è stato ripristinato niente.",
+      "too-large": "La copia contiene un file troppo grande: non è stato ripristinato niente.",
+      "unreachable": "Il server non risponde. Per le copie molto grandi usa il comando descritto nella guida."
+    }
   }
 }

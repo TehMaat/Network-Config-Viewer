@@ -33,7 +33,7 @@ Mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazi
 - **Conversione degli switch**: uno switch di qualsiasi marca supportata, o più switch su uno stack solo, riscritto per un Catalyst 9200/9300 o un Aruba CX, con le porte spostate trascinandole sui frontali, da vPC a VSX, e la nuova configurazione riletta e confrontata porta per porta.
 - **Piano del cablaggio**: il nuovo switch al posto del vecchio nel rack, con ogni presa dei patch panel sulla porta che le sta davanti, o raggruppate per VLAN; incroci e lunghezze dei cavi prima e dopo, e prese spostate trascinandole.
 - **Patch list e verifica dopo il cambio**: la lista dei cavi da spostare, rack per rack, in PDF, in Excel e in una pagina per il telefono con le spunte; poi gli `show` del nuovo switch dicono, cavo per cavo, se è arrivato sulla porta prevista.
-- **Per il team**, se serve: la stessa app su un server della rete aziendale, in HTTPS, con utenti, codice dal telefono, ruoli e clienti riservati.
+- **Per il team**, se serve: la stessa app su un server della rete aziendale, in HTTPS, con utenti, codice dal telefono, ruoli e clienti riservati; due persone lavorano sullo stesso cliente senza sovrascriversi, con la cronologia di chi ha cambiato cosa.
 - **Non modifica mai le config**: si copiano o si scaricano identiche al file; una conversione è un file nuovo.
 - Interfaccia in italiano e in inglese, tema chiaro o scuro.
 
