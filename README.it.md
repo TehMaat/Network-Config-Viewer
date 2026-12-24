@@ -25,7 +25,7 @@
 
 Mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazione degli apparati. Gira tutto sul tuo PC: le config vengono lette nel browser, conservate nell'archivio dell'app sul PC e non vengono mai inviate altrove.
 
-- **Legge** config e show di FortiGate (FortiOS 7.0–8.0, anche con VDOM), FortiSwitch (FortiSwitchOS 7.6+, autonomi o gestiti) e FortiAP gestiti, Cisco IOS e IOS-XE, Cisco Nexus (NX-OS, con le coppie vPC), Aruba CX (AOS-CX, con le coppie VSX), switch Aruba e ProCurve con ArubaOS-Switch, switch HPE FlexNetwork e FlexFabric con Comware, access point Aruba Instant, switch TP-Link JetStream e Ubiquiti EdgeSwitch, Cisco Small Business, Cisco ASA, Check Point (Gaia e policy in JSON), Sophos Firewall (Entities.xml), Juniper SRX (Junos `display set`), pfSense e OPNsense (config.xml), Ubiquiti EdgeRouter (EdgeOS, comandi `set` o config.boot), gateway, switch e access point UniFi (il backup `.unf` della Network application), anche da archivi zip e tar e da log di sessione SSH.
+- **Legge** config e show di FortiGate (FortiOS 7.0–8.0, anche con VDOM), FortiSwitch (FortiSwitchOS 7.6+, autonomi o gestiti), FortiAP gestiti e FortiManager (policy package, oggetti e template), Cisco IOS e IOS-XE, Cisco Nexus (NX-OS, con le coppie vPC), Aruba CX (AOS-CX, con le coppie VSX), switch Aruba e ProCurve con ArubaOS-Switch, switch HPE FlexNetwork e FlexFabric con Comware, access point Aruba Instant, switch TP-Link JetStream e Ubiquiti EdgeSwitch, Cisco Small Business, Cisco ASA, Check Point (Gaia e policy in JSON), Sophos Firewall (Entities.xml), Juniper SRX (Junos `display set`), pfSense e OPNsense (config.xml), Ubiquiti EdgeRouter (EdgeOS, comandi `set` o config.boot), gateway, switch e access point UniFi (il backup `.unf` della Network application), anche da archivi zip e tar e da log di sessione SSH.
 - **Viste per apparato**: porte, VLAN, ACL, policy nell'ordine reale con la ricerca per IP, regole NAT, oggetti, routing, VPN IPsec, SD-WAN, sempre collegate alla riga della config originale.
 - **Analisi**: prova un flusso sulle policy e sulle ACL, e tra le sedi da un apparato all'altro, andata e ritorno; report di pulizia, confronto tra due versioni dello stesso apparato.
 - **Il cliente intero**: mappa dell'infrastruttura con i problemi trovati confrontando gli apparati, vista VPN con ADVPN, correzioni a mano, export in draw.io, PNG, SVG ed Excel; i siti da mostrare, nascondere o chiudere sulla mappa, e una pagina per ogni sito con mappa, rack, hardware e problemi; i rack di ogni sito, con i frontali dei modelli della NetBox devicetype-library o disegnati dalle porte, e le prese dei patch panel collegate alle loro porte, a mano o da un CSV, un Excel o l'export di NetBox.
@@ -34,7 +34,7 @@ Mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazi
 - **Piano del cablaggio**: il nuovo switch al posto del vecchio nel rack, con ogni presa dei patch panel sulla porta che le sta davanti, o raggruppate per VLAN; incroci e lunghezze dei cavi prima e dopo, e prese spostate trascinandole.
 - **Patch list e verifica dopo il cambio**: la lista dei cavi da spostare, rack per rack, in PDF, in Excel e in una pagina per il telefono con le spunte; poi gli `show` del nuovo switch dicono, cavo per cavo, se è arrivato sulla porta prevista.
 - **Per il team**, se serve: la stessa app su un server della rete aziendale, in HTTPS, con utenti, codice dal telefono, ruoli e clienti riservati; due persone lavorano sullo stesso cliente senza sovrascriversi, con la cronologia di chi ha cambiato cosa.
-- **Lettura dagli apparati**: Cisco, Fortinet, HPE Aruba, Juniper, Check Point, pfSense, OPNsense, Ubiquiti e TP-Link si leggono anche via SSH, dal PC o dal server, uno o tutti insieme: config e show arrivano nel cliente come nuova versione. Solo comandi di lettura, da un elenco fisso.
+- **Lettura dagli apparati**: Cisco, Fortinet, HPE Aruba, Juniper, Check Point, pfSense, OPNsense, Ubiquiti e TP-Link si leggono anche via SSH, FortiGate e FortiManager anche con la loro API, dal PC o dal server, uno o tutti insieme: config e show arrivano nel cliente come nuova versione. Solo letture, da un elenco fisso.
 - **Non modifica mai le config**: si copiano o si scaricano identiche al file; una conversione è un file nuovo.
 - Interfaccia in italiano e in inglese, tema chiaro o scuro.
 
@@ -56,7 +56,7 @@ Aggiornamento, porta e archivio dei clienti sono in [Installazione](docs/it/inst
 |---|---|
 | Docker, avvio, aggiornamento, archivio dei clienti | [Installazione](docs/it/installation.md) |
 | L'app su un server aziendale, con utenti e ruoli | [Server per il team](docs/it/server.md) |
-| Leggere gli apparati via SSH | [Leggere dagli apparati](docs/it/devices.md) |
+| Leggere gli apparati via SSH o con l'API | [Leggere dagli apparati](docs/it/devices.md) |
 | Tutte le funzioni, con le schermate | [Uso](docs/it/usage.md) |
 | Dove finiscono le config | [Riservatezza](docs/it/privacy.md) |
 | Comandi, struttura del codice, test | [Sviluppo](docs/it/development.md) |

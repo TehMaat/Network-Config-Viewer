@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DeviceKind } from '../src/live/commands.js';
+import type { SshKind } from '../src/live/commands.js';
 import type { FakeOptions } from './fake-device.js';
 
 const file = (path: string) => join(import.meta.dirname, '../../../samples', path);
@@ -13,7 +13,7 @@ const sample = (path: string) =>
     .replace(/^\ufeff/, '');
 
 export interface Brand {
-  kind: DeviceKind;
+  kind: SshKind;
   name: string;
   /** Its configuration, among the samples. */
   config: string;
@@ -49,7 +49,7 @@ const forti = (name: string, _all: boolean, context: string) =>
   `${name}${context ? ` (${context})` : ''} # `;
 
 function brand(
-  kind: DeviceKind,
+  kind: SshKind,
   name: string,
   config: string,
   command: string,

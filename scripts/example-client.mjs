@@ -28,6 +28,7 @@ export function sampleFilesByName() {
   for (const dir of [
     'fortigate',
     'fortiswitch',
+    'fortimanager',
     'cisco-ios',
     'cisco-sb',
     'cisco-asa',

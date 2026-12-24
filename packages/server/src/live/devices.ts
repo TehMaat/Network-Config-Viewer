@@ -1,10 +1,11 @@
-// The devices of a client that can be read over SSH (#108), in devices.json next to client.json:
-// where they are, not how to get in. The passwords are never here: see credentials.ts.
+// The devices of a client that can be read over SSH (#108) or with their API (#112), in
+// devices.json next to client.json: where they are, not how to get in. The passwords and the
+// tokens are never here: see credentials.ts.
 //
 // The same shape is described for the app by DeviceFile in packages/core/src/live.ts.
 
 import { checker } from '../validate.js';
-import { DEVICE_KINDS, type DeviceKind } from './commands.js';
+import { DEVICE_KINDS, isApi, type DeviceKind } from './commands.js';
 
 export const DEVICES_FORMAT = 'ncv-devices';
 export const MAX_DEVICES_BYTES = 512 * 1024;
@@ -16,10 +17,17 @@ export interface Device {
   host: string;
   port: number;
   kind: DeviceKind;
-  /** The key of the host the user has confirmed: "SHA256:…", as "ssh" writes it. */
+  /**
+   * The key of the host the user has confirmed: "SHA256:…", as "ssh" writes it, or
+   * "SHA256:AB:CD:…", the fingerprint of the certificate of an API.
+   */
   hostKey?: string;
   /** Old devices speak only algorithms that are no longer safe: only where the user says so. */
   oldAlgorithms?: true;
+  /** FortiManager: the ADOM to read, "root" when it is not written. */
+  adom?: string;
+  /** FortiManager: not the configurations of the FortiGates it manages. */
+  withoutDevices?: true;
 }
 
 export interface DeviceFile {
@@ -31,6 +39,9 @@ export interface DeviceFile {
 
 const HOST = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9.:-]*[A-Za-z0-9])?$/;
 const HOST_KEY = /^SHA256:[A-Za-z0-9+/]{43}$/;
+const CERTIFICATE = /^SHA256:(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+/** What a FortiManager takes in the name of an ADOM. */
+const ADOM = /^[\w.-]{1,64}$/;
 
 const { fail, object, text, optional, id, integer, list, unique } = checker('invalid-devices');
 
@@ -41,19 +52,36 @@ export function cleanHost(value: unknown): string {
 }
 
 function device(value: unknown): Device {
-  const d = object(value, ['id', 'name', 'host', 'port', 'kind', 'hostKey', 'oldAlgorithms']);
+  const d = object(value, [
+    'id',
+    'name',
+    'host',
+    'port',
+    'kind',
+    'hostKey',
+    'oldAlgorithms',
+    'adom',
+    'withoutDevices',
+  ]);
   if (!(DEVICE_KINDS as readonly unknown[]).includes(d.kind)) fail();
-  const hostKey = optional(d.hostKey, (v) => text(v, 60));
-  if (hostKey !== undefined && !HOST_KEY.test(hostKey)) fail();
+  const kind = d.kind as DeviceKind;
+  const hostKey = optional(d.hostKey, (v) => text(v, 120));
+  if (hostKey !== undefined && !(isApi(kind) ? CERTIFICATE : HOST_KEY).test(hostKey)) fail();
   if (d.oldAlgorithms !== undefined && d.oldAlgorithms !== true) fail();
+  const adom = optional(d.adom, (v) => text(v, 64));
+  if (adom !== undefined && (kind !== 'fortimanager' || !ADOM.test(adom))) fail();
+  if (d.withoutDevices !== undefined && d.withoutDevices !== true) fail();
+  if (d.withoutDevices && kind !== 'fortimanager') fail();
   return {
     id: id(d.id),
     name: text(d.name, 100),
     host: cleanHost(d.host),
     port: integer(d.port, 1, 65535),
-    kind: d.kind as DeviceKind,
+    kind,
     ...(hostKey ? { hostKey } : {}),
     ...(d.oldAlgorithms ? { oldAlgorithms: true as const } : {}),
+    ...(adom ? { adom } : {}),
+    ...(d.withoutDevices ? { withoutDevices: true as const } : {}),
   };
 }
 

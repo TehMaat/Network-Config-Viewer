@@ -1,12 +1,15 @@
-// The devices of a client read over SSH (#108): who may change the client starts a reading, asks
-// how it is going, stops it. The passwords arrive here and go to the device: no answer has them.
+// The devices of a client read over SSH (#108) or with their API (#112): who may change the client
+// starts a reading, asks how it is going, stops it. The passwords and the tokens arrive here and
+// go to the device: no answer has them.
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { ArchiveError, type Archive } from '../archive.js';
 import type { HistoryAction } from '../history.js';
+import { isApi } from './commands.js';
 import type { Vault } from './credentials.js';
 import type { Device } from './devices.js';
 import type { Readings } from './readings.js';
+import type { LiveFile } from './read.js';
 import type { Credentials } from './ssh.js';
 
 interface LiveDeps {
@@ -32,7 +35,7 @@ interface ReadBody {
 const MAX_SECRET = 500;
 
 /** What is typed to get in, or null to use what is saved. */
-function typed(body: ReadBody): Credentials | null {
+function typed(body: ReadBody, token: boolean): Credentials | null {
   const secret = (value: unknown, code: string): string => {
     // A line break would be another command.
     if (typeof value !== 'string' || value.length === 0 || value.length > MAX_SECRET) {
@@ -44,7 +47,11 @@ function typed(body: ReadBody): Credentials | null {
   };
   if (body.password === undefined) return null;
   return {
-    user: secret(body.user, 'invalid-credentials'),
+    // Without a user, what is typed is the token of the API.
+    user:
+      token && (body.user === undefined || body.user === '')
+        ? ''
+        : secret(body.user, 'invalid-credentials'),
     password: secret(body.password, 'invalid-credentials'),
     ...(body.enable !== undefined && body.enable !== ''
       ? { enable: secret(body.enable, 'invalid-credentials') }
@@ -53,7 +60,12 @@ function typed(body: ReadBody): Credentials | null {
 }
 
 /** "SW-HQ-CORE_2026-12-24_1015.txt", at the time of who reads. */
-export function logName(name: string, time: number, timeZone: unknown): string {
+export function logName(
+  name: string,
+  time: number,
+  timeZone: unknown,
+  extension: LiveFile['extension'] = 'txt',
+): string {
   const options = {
     year: 'numeric',
     month: '2-digit',
@@ -71,7 +83,7 @@ export function logName(name: string, time: number, timeZone: unknown): string {
   }
   const parts = Object.fromEntries(format.formatToParts(time).map((p) => [p.type, p.value]));
   const safe = name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
-  return `${safe}_${parts.year}-${parts.month}-${parts.day}_${parts.hour}${parts.minute}.txt`;
+  return `${safe}_${parts.year}-${parts.month}-${parts.day}_${parts.hour}${parts.minute}.${extension}`;
 }
 
 export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
@@ -116,17 +128,26 @@ export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
       const device = await find(request.params);
       const body = request.body ?? {};
       const dir = archive.clientDir(id);
-      const given = typed(body);
+      const given = typed(body, isApi(device.kind));
       const credentials = given ?? (await vault.open(dir, id, device));
-      if (!credentials) throw new ArchiveError(400, 'credentials-needed');
-      const reading = readings.start(id, device, credentials, async (result) => {
-        const path = [logName(result.name, deps.now(), body.timeZone)];
-        const { record } = await archive.addFile(id, result.log, path, undefined, device.id);
-        // Only now they are known to be good.
-        if (given && body.save === true) await vault.save(dir, id, device, given);
-        await deps.record(request, id, 'file-read', [device.name]);
-        return record;
-      });
+      // The API of a FortiGate has only a token: a password would be sent as one.
+      const wrong = device.kind === 'fortigate-api' && credentials?.user;
+      if (!credentials || wrong) throw new ArchiveError(400, 'credentials-needed');
+      const time = deps.now();
+      const reading = readings.start(
+        id,
+        device,
+        credentials,
+        async ({ name, extension, data }) => {
+          const path = [logName(name, time, body.timeZone, extension)];
+          return (await archive.addFile(id, data, path, undefined, device.id)).record;
+        },
+        async () => {
+          // Only now they are known to be good.
+          if (given && body.save === true) await vault.save(dir, id, device, given);
+          await deps.record(request, id, 'file-read', [device.name]);
+        },
+      );
       return reply.code(202).send(reading);
     },
   );

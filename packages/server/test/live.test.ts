@@ -11,13 +11,13 @@ import { buildApp } from '../src/app.js';
 import type { ClientIndex, ClientSummary } from '../src/archive.js';
 import {
   commandsOf,
-  DEVICE_KINDS,
   RECIPES,
   namesOf,
   recipeOf,
+  SSH_KINDS,
   stepsOf,
   vdomNames,
-  type DeviceKind,
+  type SshKind,
 } from '../src/live/commands.js';
 import type { Device } from '../src/live/devices.js';
 import type { ReadingState } from '../src/live/readings.js';
@@ -93,7 +93,7 @@ describe('the commands', () => {
     /^(terminal (length|width|pager|datadump)( \d+)?|no page|screen-length disable|set clienv rows 0|set cli (screen-length 0|screen-width 0|complete-on-space off))$/;
 
   it('only show things, and only change how the session writes', () => {
-    for (const kind of DEVICE_KINDS) {
+    for (const kind of SSH_KINDS) {
       for (const command of commandsOf(kind)) {
         if (!SHELL.includes(command)) expect(command).toMatch(SHOWS);
       }
@@ -211,7 +211,7 @@ describe('a session', () => {
     expect(steps.at(-1)).toMatch(/^12\/12 /);
   });
 
-  it.each<[DeviceKind, string, string, string]>([
+  it.each<[SshKind, string, string, string]>([
     ['cisco-nxos', 'SW-DC-NX1', 'show/sw-dc-nx1_sessione.txt', 'cisco-nxos'],
     ['cisco-sb', 'SW-BR3-ACC', 'show/sw-br3-acc_sessione.txt', 'cisco-sb'],
     ['cisco-asa', 'FW-BR4', 'show/fw-br4_sessione.txt', 'cisco-asa'],
@@ -421,7 +421,7 @@ describe('the readings of a client', () => {
     expect(body).not.toContain(fake.password);
     const { files } = (await call(app, 'GET', client)).json<ClientIndex>();
     expect(files).toHaveLength(1);
-    expect(files[0]).toMatchObject({ id: state.file!.id, device: 'd1' });
+    expect(files[0]).toMatchObject({ id: state.files![0]!.id, device: 'd1' });
     expect(files[0]!.path[0]).toMatch(/^SW-BR1-ACC_\d{4}-\d\d-\d\d_\d{4}\.txt$/);
     // Nothing was asked to be saved.
     const saved = await call(app, 'GET', `${client}/credentials`);

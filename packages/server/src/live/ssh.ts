@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { BlockList, isIP } from 'node:net';
 import ssh2, { type AuthHandlerMiddleware, type ClientChannel, type ConnectConfig } from 'ssh2';
-import { namesOf, recipeOf, stepsOf, type DeviceKind, type Recipe, type Step } from './commands.js';
+import { namesOf, recipeOf, stepsOf, type SshKind, type Recipe, type Step } from './commands.js';
 import { Terminal } from './terminal.js';
 
 export const LIVE_ERRORS = [
@@ -28,6 +28,10 @@ export const LIVE_ERRORS = [
   'timeout',
   'closed',
   'too-large',
+  // Of the APIs (#112).
+  'no-api',
+  'api-refused',
+  'adom-not-found',
   'stopped',
   'internal',
 ] as const;
@@ -57,7 +61,7 @@ export interface Credentials {
 export interface LiveTarget {
   host: string;
   port: number;
-  kind: DeviceKind;
+  kind: SshKind;
   hostKey?: string;
   oldAlgorithms?: true;
 }
@@ -78,6 +82,9 @@ export const TIMES: LiveTimes = {
   total: 15 * 60_000,
   settle: 400,
 };
+
+/** What a device can say in one reading. */
+export const MAX_BYTES = 64 * 1024 * 1024;
 
 export interface LiveOptions {
   signal?: AbortSignal;
@@ -109,7 +116,7 @@ LOOPBACK.addSubnet('127.0.0.0', 8);
 LOOPBACK.addAddress('::1', 'ipv6');
 
 /** The address to connect to: checked after the name is resolved, and then used as it is. */
-async function resolveHost(host: string, allowLoopback: boolean): Promise<string> {
+export async function resolveHost(host: string, allowLoopback: boolean): Promise<string> {
   let address = host;
   if (!isIP(host)) {
     try {
@@ -264,7 +271,7 @@ export async function readDevice(
       recipeOf(target.kind),
       ended,
       times,
-      options.maxBytes ?? 64 * 1024 * 1024,
+      options.maxBytes ?? MAX_BYTES,
     );
     return await session.read(stepsOf(target.kind), credentials, passwordSent, options.progress);
   } finally {

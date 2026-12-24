@@ -1,3 +1,4 @@
+import { apiCallId } from './fortiapi';
 import type { ShowCommandId } from './types';
 
 /**
@@ -341,6 +342,8 @@ const COMMANDS: { id: ShowCommandId; words: string[][]; args?: boolean }[] = [
 
 /** The canonical command for a command as typed, or undefined when no reader knows it. */
 export function commandId(typed: string): ShowCommandId | undefined {
+  const api = apiCallId(typed);
+  if (api) return api;
   const words = typed
     .trim()
     .toLowerCase()

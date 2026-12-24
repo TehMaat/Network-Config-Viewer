@@ -18,6 +18,7 @@ import { IconSearch } from '@tabler/icons-react';
 import {
   findingsByPolicy,
   isIpv4,
+  isAbout,
   lookupFirewall,
   policyHitsOf,
   policyMatchesIp,
@@ -111,16 +112,17 @@ export function PoliciesView({
     [model, context],
   );
 
-  // Warnings of the policies of this VDOM, by the first line of the policy.
+  // Warnings of the policies of this VDOM.
   const warnings = useMemo(() => {
-    const out = new Map<number, ModelWarningCode[]>();
+    const out = new Map<FirewallPolicy, ModelWarningCode[]>();
     for (const w of model.warnings) {
       if (w.context !== context.name || w.line === undefined) continue;
-      out.set(w.line, [...(out.get(w.line) ?? []), w.code]);
+      const policy = context.policies.find((p) => isAbout(w, p));
+      if (policy) out.set(policy, [...(out.get(policy) ?? []), w.code]);
     }
     return out;
   }, [model, context]);
-  const warningsOf = (p: FirewallPolicy) => warnings.get(p.src[0]?.[0] ?? -1) ?? [];
+  const warningsOf = (p: FirewallPolicy) => warnings.get(p) ?? [];
 
   const matches = useMemo(() => {
     const out = new Map<FirewallPolicy, Match>();
@@ -385,18 +387,21 @@ export function PoliciesView({
 
   return (
     <Stack gap="md" p="md" data-testid="view-policies">
-      <FlowPanel
-        interfaces={interfaces}
-        open={flowOpen}
-        onOpen={() => setFlowOpen(true)}
-        onLookup={setFlow}
-        onClose={() => {
-          setFlowOpen(false);
-          setFlow(null);
-        }}
-      >
-        {lookup && <FirewallResult lookup={lookup} onShowPolicy={(id) => setSelected(id)} />}
-      </FlowPanel>
+      {/* A FortiManager has no routes: where a flow goes out is known only on the FortiGate. */}
+      {!model.manager && (
+        <FlowPanel
+          interfaces={interfaces}
+          open={flowOpen}
+          onOpen={() => setFlowOpen(true)}
+          onLookup={setFlow}
+          onClose={() => {
+            setFlowOpen(false);
+            setFlow(null);
+          }}
+        >
+          {lookup && <FirewallResult lookup={lookup} onShowPolicy={(id) => setSelected(id)} />}
+        </FlowPanel>
+      )}
       <Group gap="md" align="flex-end" wrap="wrap">
         <TextInput
           w={300}

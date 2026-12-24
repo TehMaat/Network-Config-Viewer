@@ -32,7 +32,7 @@ export { siteCode, siteFromLocation } from './sites';
 /**
  * The infrastructure of a client from the current configuration of each of its devices and
  * their shows, with the changes made by hand to its map. A device appears once, by hostname:
- * the first one given wins.
+ * the first one given wins. A FortiManager (#112) is not one of them: no traffic goes through it.
  */
 export function correlate(
   inputs: readonly CorrelationInput[],
@@ -40,7 +40,8 @@ export function correlate(
 ): Infrastructure {
   const byKey = new Map<string, DeviceInfo>();
   // The FortiSwitches managed by a FortiGate are devices too (#15, part 4).
-  for (const input of withManagedSwitches(inputs)) {
+  const present = inputs.filter((input) => !input.model.manager);
+  for (const input of withManagedSwitches(present)) {
     const d = new DeviceInfo(input);
     if (!byKey.has(d.key)) byKey.set(d.key, d);
   }

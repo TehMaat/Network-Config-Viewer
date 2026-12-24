@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { loadFiles, openApp, samplePath } from './helpers';
 import { fakeDevice } from '../../server/test/fake-device';
 import { BRANDS } from '../../server/test/brands';
+import { fakeApi } from '../../server/test/fake-api';
+import { admin, fortigate, fortimanager, TOKEN } from '../../server/test/fake-fortinet';
 import { addDevice, address, row, switchBr1 } from './live';
 
 // The devices read over SSH (#108), from a switch that answers on this machine.
@@ -135,5 +137,73 @@ test('reads a FortiGate with more VDOMs, and the state of each one', async ({ pa
   await page.locator('[data-testid="file-item"][data-file-name^="FGT-HQ_"]').click();
   await page.getByTestId('tab-policies').click();
   await expect(page.getByTestId('vdom-select')).toBeVisible();
+  await device.close();
+});
+
+test('reads a FortiGate with the token of its API', async ({ page }) => {
+  const device = await fakeApi(fortigate(), { host: '0.0.0.0' });
+  await openApp(page);
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(`API ${Date.now()}`);
+  await page.getByTestId('btn-client-confirm').click();
+  await page.getByTestId('client-menu').click();
+  await page.getByTestId('btn-client-devices').click();
+  await page.getByTestId('btn-live-add').click();
+  await expect(page.getByTestId('input-device-token')).toHaveCount(0);
+  await expect(page.getByTestId('input-device-port')).toHaveValue('22');
+  await page.getByTestId('select-device-kind').fill('forti');
+  await page.getByRole('option', { name: 'FortiGate (API)' }).click();
+  // The port follows the system.
+  await expect(page.getByTestId('input-device-port')).toHaveValue('443');
+  await page.getByTestId('input-device-name').fill('FGT-BR2');
+  await page.getByTestId('input-device-host').fill(address());
+  await page.getByTestId('input-device-port').fill(String(device.port));
+  await page.getByTestId('btn-device-save').click();
+  const fw = row(page, 'FGT-BR2');
+  // User and password are of no use here.
+  await expect(page.getByTestId('input-live-user')).toHaveCount(0);
+  await fw.getByTestId('btn-live-read').click();
+  await expect(page.getByTestId('live-missing')).toContainText('FGT-BR2');
+  await fw.getByTestId('btn-live-edit').click();
+  await page.getByTestId('input-device-token').fill(TOKEN);
+  await page.getByTestId('btn-device-save').click();
+  await fw.getByTestId('btn-live-read').click();
+  await expect(fw.getByTestId('live-error')).toHaveAttribute('data-error', 'host-key-new');
+  await expect(fw).toContainText(device.fingerprint);
+  expect(device.asked).toEqual([]);
+  await fw.getByTestId('btn-live-confirm').click();
+  await expect(fw).toHaveAttribute('data-progress', 'done');
+  await expect(fw.getByTestId('live-refused')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // The configuration and its state, in one file.
+  await page.locator('[data-testid="file-item"][data-file-name^="FGT-BR2_"]').click();
+  await page.getByTestId('tab-vpn').click();
+  await expect(page.getByTestId('view-vpn')).toContainText('HUB-WAN1');
+  await device.close();
+});
+
+test('reads a FortiManager, and the configurations it has', async ({ page }) => {
+  const device = await fakeApi(fortimanager(), { host: '0.0.0.0' });
+  await openApp(page);
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(`FMG ${Date.now()}`);
+  await page.getByTestId('btn-client-confirm').click();
+  await addDevice(page, 'Manager', { address: address(), port: device.port }, [
+    'fortiman',
+    'FortiManager (API)',
+  ]);
+  const fmg = row(page, 'Manager');
+  await page.getByTestId('input-live-user').fill(admin.user);
+  await page.getByTestId('input-live-password').fill(admin.password);
+  await fmg.getByTestId('btn-live-read').click();
+  await fmg.getByTestId('btn-live-confirm').click();
+  await expect(fmg).toHaveAttribute('data-progress', 'done');
+  await expect(fmg.getByTestId('live-refused')).toContainText('FGT-HQ');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-testid="file-item"][data-file-name^="FGT-BR1_"]')).toBeVisible();
+  await expect(page.locator('[data-testid="file-item"][data-file-name^="FGT-BR2_"]')).toBeVisible();
+  await page.locator('[data-testid="file-item"][data-file-name^="FMG-HQ_"]').click();
+  await page.getByTestId('tab-manager').click();
+  await expect(page.getByTestId('manager-packages')).toHaveAttribute('data-count', '2');
   await device.close();
 });

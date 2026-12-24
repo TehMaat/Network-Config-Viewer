@@ -26,7 +26,7 @@ async function exampleClient(page: Page, request: APIRequestContext) {
   }
   await openApp(page);
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(77);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(79);
 }
 
 // Every screenshot in Italian and in English (docs/img/screenshot/<lang>/), in the light theme
@@ -147,7 +147,7 @@ for (const [lang, locale, colorScheme] of [
       await page.getByTestId('migration-section').locator('label').nth(6).click();
       await page.getByTestId('file-input').setInputFiles(samplePath('dopo/sw-br7-core_dopo.txt'));
       await expect(page.getByTestId('arrival-count-confirmed')).toBeVisible();
-      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(78);
+      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(80);
       await page.screenshot({
         path: `${DOCS_IMG}screenshot/${lang}/switch-arrival-${theme}.png`,
         style,
@@ -483,7 +483,7 @@ for (const [lang, locale, colorScheme] of [
       await expect(page.getByTestId('migration-save-state')).toHaveAttribute('data-state', 'saved');
       await page.getByTestId('migration-section').locator('label').nth(2).click();
       await page.getByTestId('migration-propose').click();
-      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(78);
+      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(80);
       // The lookup across the sites through the proposal (#72).
       await page.getByTestId('nav-map').click();
       await expect(page.getByTestId('map-device')).toHaveCount(42);
@@ -564,8 +564,21 @@ for (const [lang, locale, colorScheme] of [
       });
     });
 
+    test('FortiManager', async ({ page, request }) => {
+      await page.setViewportSize({ width: 1280, height: 1330 });
+      await exampleClient(page, request);
+      await page.locator('[data-testid="file-item"][data-file-name="fmg-hq_root.txt"]').click();
+      await page.getByTestId('tab-manager').click();
+      await page.getByTestId('row-manager-templates').filter({ hasText: 'SYSLOG' }).first().click();
+      await expect(page.getByTestId('manager-template-text')).toBeVisible();
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/fortimanager-${theme}.png`,
+        style,
+      });
+    });
+
     test('devices to read', async ({ page, request }) => {
-      await page.setViewportSize({ width: 1200, height: 760 });
+      await page.setViewportSize({ width: 1200, height: 840 });
       await exampleClient(page, request);
       // Made-up answers: a core just read, a switch seen for the first time, a firewall with its
       // password saved.
@@ -573,12 +586,20 @@ for (const [lang, locale, colorScheme] of [
         id,
         name,
         host,
-        port: 22,
+        port: kind === 'fortimanager' ? 443 : 22,
         kind,
-        ...(known ? { hostKey: `SHA256:${'A'.repeat(43)}` } : {}),
+        ...(known
+          ? {
+              hostKey:
+                kind === 'fortimanager'
+                  ? `SHA256:${Array(32).fill('AB').join(':')}`
+                  : `SHA256:${'A'.repeat(43)}`,
+            }
+          : {}),
       });
       const devices = [
         device('fw', 'FGT-HQ', '10.10.99.249', 'fortios'),
+        device('fmg', 'FMG-HQ', '10.10.99.20', 'fortimanager'),
         device('acc', 'SW-BR1-ACC', '10.21.99.2', 'cisco-ios', false),
         device('cx', 'SW-ST-CORE1', '10.50.255.1', 'aos-cx'),
         device('core', 'SW-HQ-CORE', '10.10.255.2', 'cisco-ios'),
@@ -590,7 +611,7 @@ for (const [lang, locale, colorScheme] of [
         }),
       );
       await page.route('**/api/clients/*/credentials', (r) =>
-        r.fulfill({ json: { available: true, saved: { fw: 'lettura' } } }),
+        r.fulfill({ json: { available: true, saved: { fw: 'lettura', fmg: '' } } }),
       );
       await page.route('**/api/clients/*/devices/*/read', (r) => {
         const id = new URL(r.request().url()).pathname.split('/').at(-2)!;
@@ -617,7 +638,7 @@ for (const [lang, locale, colorScheme] of [
         });
       });
       await page.reload();
-      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(77);
+      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(79);
       await page.getByTestId('client-menu').click();
       await page.getByTestId('btn-client-devices').click();
       const row = (name: string) =>
@@ -629,7 +650,7 @@ for (const [lang, locale, colorScheme] of [
         await expect(row(name)).toHaveAttribute('data-progress', /done|failed/);
       }
       await expect(page.getByTestId('btn-live-confirm')).toBeVisible();
-      await expect(page.getByTestId('live-saved')).toBeVisible();
+      await expect(page.getByTestId('live-saved')).toHaveCount(2);
       await page.getByTestId('read-devices').getByRole('paragraph').first().click();
       await page.waitForTimeout(400);
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/devices-${theme}.png`, style });

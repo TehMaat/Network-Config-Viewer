@@ -23,6 +23,7 @@ import type { EffectiveDetection, Field } from '../state/effective';
 const OS_IDS: OsId[] = [
   'fortios',
   'fortiswitchos',
+  'fortimanager',
   'ios',
   'ios-xe',
   'nx-os',

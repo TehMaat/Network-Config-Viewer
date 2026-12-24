@@ -4,14 +4,13 @@
 import { randomUUID } from 'node:crypto';
 import { ArchiveError, type FileRecord } from '../archive.js';
 import type { Device } from './devices.js';
+import { read, type LiveFile } from './read.js';
 import {
   LiveError,
-  readDevice,
   type Credentials,
   type HostKey,
   type LiveErrorCode,
   type LiveOptions,
-  type LiveResult,
 } from './ssh.js';
 
 const MAX_RUNNING = 10;
@@ -22,15 +21,15 @@ export interface ReadingState {
   id: string;
   device: string;
   state: 'running' | 'done' | 'failed';
-  /** The command being run, and how many are over. */
+  /** The command or the call being run, and how many are over. */
   command?: string;
   done: number;
   total: number;
   error?: LiveErrorCode | string;
   /** The key the host has shown, when it is not the confirmed one. */
   hostKey?: HostKey;
-  /** The file saved in the client. */
-  file?: FileRecord;
+  /** The files saved in the client, also of a reading that then failed. */
+  files?: FileRecord[];
   refused?: string[];
 }
 
@@ -51,9 +50,11 @@ export class Readings {
     client: string,
     device: Device,
     credentials: Credentials,
-    save: (result: LiveResult) => Promise<FileRecord>,
+    keep: (file: LiveFile) => Promise<FileRecord>,
+    finished: () => Promise<void>,
   ): ReadingState {
-    const place = `${device.host}:${device.port}`;
+    // Two ADOMs of a FortiManager are two readings.
+    const place = `${device.host}:${device.port}/${device.adom ?? ''}`;
     const running = [...this.all.values()].filter((r) => r.view.state === 'running');
     if (running.some((r) => r.place === place)) throw new ArchiveError(409, 'device-busy');
     if (running.length >= MAX_RUNNING) throw new ArchiveError(429, 'too-many-readings');
@@ -65,8 +66,8 @@ export class Readings {
       total: 0,
     };
     const abort = new AbortController();
-    const finished = this.run(view, device, credentials, save, abort.signal);
-    this.all.set(view.id, { client, place, view, abort, finished });
+    const ended = this.run(view, device, credentials, keep, finished, abort.signal);
+    this.all.set(view.id, { client, place, view, abort, finished: ended });
     return { ...view };
   }
 
@@ -74,17 +75,26 @@ export class Readings {
     view: ReadingState,
     device: Device,
     credentials: Credentials,
-    save: (result: LiveResult) => Promise<FileRecord>,
+    keep: (file: LiveFile) => Promise<FileRecord>,
+    finished: () => Promise<void>,
     signal: AbortSignal,
   ): Promise<void> {
     try {
-      const result = await readDevice(device, credentials, {
-        ...this.options,
-        signal,
-        progress: (command, done, total) => Object.assign(view, { command, done, total }),
-      });
-      view.file = await save(result);
-      if (result.refused.length > 0) view.refused = result.refused;
+      const refused = await read(
+        device,
+        credentials,
+        {
+          ...this.options,
+          signal,
+          progress: (command, done, total) => Object.assign(view, { command, done, total }),
+        },
+        async (file) => {
+          view.files = [...(view.files ?? []), await keep(file)];
+        },
+      );
+      await finished();
+      if (refused.length > 0) view.refused = refused;
+      view.done = view.total;
       view.state = 'done';
     } catch (error) {
       // Only the code: the messages of the library may have what was typed.

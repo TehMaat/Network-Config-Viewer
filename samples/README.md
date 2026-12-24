@@ -17,6 +17,7 @@ Le config descrivono una rete immaginaria: una sede, dodici filiali, un campus, 
 | | `fgt-dc-120g-fortios-8.0-vdom.conf` | FortiGate 120G, datacenter, **VDOM multiple**, eBGP verso due provider, tunnel statico VPN-HQ verso la sede, policy e oggetti da pulire | FortiOS 8.0 |
 | `fortiswitch/` | `fsw-dc-01-124f-fortiswitchos-7.6.conf` | FortiSwitch 124F-FPOE **standalone** nel datacenter (#41): server nella VLAN 100, NAS nella 110, un hypervisor in trunk e un trunk LACP verso il secondo hypervisor, telecamera e AP in PoE, uplink in porta 28 verso la x1 di FGT-DC, SVI di gestione nella VLAN 100 | FortiSwitchOS 7.6 |
 | | `fsw-campus-01-248e-fortiswitchos-7.6.conf` | la config presa **sullo switch** di FSW-CAMPUS-01, gestito da FGT-CAMPUS (#41): l'app la unisce allo switch del FortiGate. Due differenze volute con il FortiGate, descritte [più sotto](#problemi-voluti) | FortiSwitchOS 7.6 |
+| `fortimanager/` | `fmg-hq_root.txt` | **ADOM root** di un FortiManager letto con l'API (#112), ogni risposta su una riga: tre FortiGate gestiti (FGT-BR2 non sincronizzato), i pacchetti `Filiali/Standard` e `Sede OFFICE` (con NAT centrale), `LAN-LOCALE` con un valore diverso sulle due filiali, template CLI (uno in Jinja), di sistema e SD-WAN. Da pulire: la policy 4 già compresa nella 2, la 5 disattivata e senza log, `SRV-FAX` non usato | FortiManager 7.4 |
 | `cisco-ios/` | `sw-br1-acc-c2960x-ios-15.2-stack.txt` | Catalyst 2960-X, **stack di 2**, fine riga Windows (CRLF), **VTP server**: le VLAN non sono nella config ma solo nello show | IOS 15.2 |
 | | `sw-hq-acc1-c3850-iosxe-16.12-stack.txt` | Catalyst 3850, **stack di 2**, port security con MAC sticky, PoE statico sugli AP | IOS-XE 16.12 |
 | | `sw-hq-acc2-c9200-iosxe-17.9.txt` | Catalyst 9200, singolo, **802.1X e MAB** | IOS-XE 17.9 |
@@ -69,6 +70,7 @@ Le config descrivono una rete immaginaria: una sede, dodici filiali, un campus, 
 | | `sw-br7-acc_sessione.txt`, `sw-br7-dmz_sessione.txt` | log di sessione dei due switch della filiale 7: `show system-info`, stato delle porte, VLAN, LAG, tabella MAC, ARP, vicini LLDP, rotte e PoE | JetStream 3.0.0 e 2.0.12 |
 | | `sw-br10-acc_sessione.txt` | log di sessione dello switch di accesso della filiale 10: `show version`, stato delle porte, VLAN, tabella MAC, ARP, vicini LLDP, LAG, PoE e rotte | EdgeSwitch 1.9.3 |
 | | `fgt-br1_sessione.txt` | log di sessione della filiale 1: stato, health check e regole SD-WAN, tunnel con la scorciatoia ADVPN aperta verso la filiale 2, routing e BGP | FortiOS 7.0 |
+| | `fgt-br2_api.txt` | stato della filiale 2 letto con l'**API** (#112), senza la configurazione, come con un token che non può scaricarla: porte, contatori delle policy (la 4 senza traffico), rotte, BGP, tunnel (HUB-WAN2 giù), health check e ARP | FortiOS 7.4 |
 | | `fgt-campus_sessione.txt` | log di sessione del FortiGate del campus: stato, stato dei due FortiSwitch gestiti e MAC sulle loro porte, con porte configurate senza MAC, vicini LLDP e PoE di ogni switch (`diagnose switch-controller switch-info lldp` e `poe`) | FortiOS 7.6 |
 | | `fsw-dc-01_sessione.txt` | log di sessione del FortiSwitch del datacenter: stato, porte, tabella MAC (con il trunk verso il secondo hypervisor), vicini LLDP e PoE | FortiSwitchOS 7.6 |
 | | `fsw-campus-02_sessione.txt` | log di sessione preso sullo switch gestito FSW-CAMPUS-02, che non ha una config sua tra i file: l'app lo dà allo switch del FortiGate dal numero di serie e dall'hostname | FortiSwitchOS 7.6 |
@@ -104,7 +106,7 @@ Per ogni controllo di coerenza (#15, parte 2) gli esempi hanno almeno un problem
 | Controllo | Dove | Causa |
 |---|---|---|
 | Tunnel IPsec | FGT-BR2 HUB-WAN2 ↔ FGT-HQ ADVPN-WAN2 | la filiale propone solo `aes128-sha1` con il gruppo DH 21, che l'hub non ha (sull'hub i gruppi DH sono il default di FortiOS, quindi l'avviso è "da verificare") |
-| Sessione BGP | FGT-BR2 ↔ FGT-HQ su WAN2 | giù negli show della sede: il tunnel che la porta non si negozia |
+| Sessione BGP | FGT-BR2 ↔ FGT-HQ su WAN2 | giù negli show della sede e della filiale: il tunnel che la porta non si negozia |
 | Trunk | SW-HQ-ACC2 Po1 ↔ SW-HQ-CORE Po11 | VLAN nativa 999 sullo switch di accesso, 1 sul centro stella |
 | LAG | SW-HQ-ACC3 Po1 ↔ SW-HQ-CORE Po12 | statico (`channel-group 1 mode on`) da un lato, LACP active dall'altro: negli show il Po12 è giù e le porte sono sospese |
 | MTU | FGT-HQ LAG-CORE ↔ SW-HQ-CORE Po1 | 9000 sul FortiGate, il default di 1500 sullo switch |
@@ -155,6 +157,7 @@ Per la pulizia delle regole (#20, parte 2) gli esempi hanno almeno un caso per o
 | Policy UniFi oscurata e ridondante | UCG-BR11, policy 10001 e 10003 | "HTTPS verso il web dei server" è già permessa da "Uffici verso il web dei server"; "Sede verso i server" fa quello che la policy predefinita tra VPN e Server fa già |
 | Gruppi UniFi duplicati e non usati | UCG-BR11 | SRV-WEB-BR11-BIS ha lo stesso indirizzo di SRV-WEB-BR11; VECCHI-SERVER non è usato; la policy Prova SSH da Internet è disattivata |
 | Regola UniFi oscurata | UDM-BR12, LAN_IN 2001 | "Telecamere verso l'NVR" è già fermata dalla 2000, che blocca le telecamere verso tutte le reti private; il gruppo di porte PORTE-ALTE non è usato |
+| Policy di un FortiManager oscurata, oggetto non usato | FMG-HQ, pacchetto Filiali/Standard | la policy 4 è già compresa nella 2, la 5 è disattivata e senza log; SRV-FAX non è usato da nessun pacchetto |
 
 ## Flussi di prova
 

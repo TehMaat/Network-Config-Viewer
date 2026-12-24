@@ -11,6 +11,7 @@ import { buildJetstreamModel } from './jetstream';
 import { buildAsaModel } from './asa';
 import { buildCiscoModel } from './cisco';
 import { buildEdgeosModel } from './edgeos';
+import { buildFortimanagerModel } from './fortimanager';
 import { buildFortiosModel } from './fortios';
 import { buildFortiswitchModel } from './fortiswitch';
 import { buildGaiaModel } from './gaia';
@@ -56,6 +57,7 @@ export * from './defaults';
 /** Operating systems that have a driver: the others are only shown as text. */
 export const MODEL_OS: readonly OsId[] = [
   'fortios',
+  'fortimanager',
   'fortiswitchos',
   'ios',
   'ios-xe',
@@ -135,6 +137,8 @@ export function buildModel(
       return buildNxosModel(input);
     case 'fortios':
       return buildFortiosModel(input);
+    case 'fortimanager':
+      return buildFortimanagerModel(input);
     case 'fortiswitchos':
       return buildFortiswitchModel(input);
     case 'asa':

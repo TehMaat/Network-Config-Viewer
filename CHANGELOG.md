@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-24
+
+### New
+
+- **FortiGate with its API** (#112): a FortiGate can also be read over HTTPS with the token of a REST API administrator: config, state of each VDOM and the hit counters of the policies. If the token cannot download the config, the app reads the state and says so.
+- **FortiManager** (#112): the app reads an ADOM with the JSON-RPC API, with a user or a token. A new tab shows managed devices, policy packages, templates, normalized interfaces and the values that change per device; policies, central NAT, objects and cleanup work package by package. The last config of each managed FortiGate arrives with it.
+- **Certificates and tokens** (#112): nothing is sent before the fingerprint of the HTTPS certificate is confirmed. Tokens stay in the page or, with a key outside the archive, are saved encrypted.
+
 ## [0.41.0] - 2026-12-24
 
 ### New

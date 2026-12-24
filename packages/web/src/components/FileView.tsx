@@ -54,6 +54,7 @@ import { CompareView } from '../views/CompareView';
 import { MigrationView, type MigrationProps } from '../views/MigrationView';
 import { FortiSwitchView, WifiView } from '../views/ManagedViews';
 import { FirewallVlansView, InterfacesView } from '../views/InterfacesView';
+import { ManagerView } from '../views/ManagerView';
 import { NatView } from '../views/NatView';
 import { ObjectsView } from '../views/ObjectsView';
 import { PoliciesView } from '../views/PoliciesView';
@@ -144,6 +145,7 @@ function IssueView({ entry }: { entry: Extract<FileEntry, { type: 'issue' }> }) 
 
 type Tab =
   | 'summary'
+  | 'manager'
   | 'ports'
   | 'interfaces'
   | 'vlans'
@@ -175,6 +177,15 @@ const PER_CONTEXT: Tab[] = [
 
 /** The views of a device, after the summary; the config is always the last one. */
 function tabsFor(model: DeviceModel): Tab[] {
+  // A FortiManager (#112): its packages, and no interfaces or routes of its own.
+  if (model.manager) {
+    const nat = model.contexts.some((c) => c.natRules?.length);
+    return [
+      ...(['summary', 'manager', 'policies'] as const),
+      ...(nat ? (['nat'] as const) : []),
+      ...(['objects', 'cleanup', 'config'] as const),
+    ];
+  }
   if (isFirewall(model)) {
     const tabs: Tab[] = [
       'summary',
@@ -544,6 +555,18 @@ function TextView({
             policyFiles={policy.files}
           />
         );
+      case 'manager':
+        return (
+          model.manager && (
+            <ManagerView
+              manager={model.manager}
+              onOpenPackage={(name) => {
+                setContextName(name);
+                setTab('policies');
+              }}
+            />
+          )
+        );
       case 'ports':
         return (
           <PortsView key={focus?.port ?? ''} model={model} initialPort={focus?.port ?? null} />
@@ -632,16 +655,17 @@ function TextView({
         return null;
     }
   };
+  const contextLabel = t(model.manager ? 'device.package' : 'device.vdom');
   const vdomSelector =
     model.contexts.length > 1 && PER_CONTEXT.includes(tab) ? (
       <Select
         size="xs"
-        w={180}
+        w={model.manager ? 260 : 180}
         ml="auto"
         my={4}
-        aria-label={t('device.vdom')}
-        leftSection={<Text size="xs">{t('device.vdom')}</Text>}
-        leftSectionWidth={52}
+        aria-label={contextLabel}
+        leftSection={<Text size="xs">{contextLabel}</Text>}
+        leftSectionWidth={model.manager ? 72 : 52}
         data={model.contexts.map((c) => c.name)}
         value={context.name}
         onChange={(v) => v && setContextName(v)}

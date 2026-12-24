@@ -2290,6 +2290,132 @@
       "unknown": 58
     }
   },
+  "fortimanager/fmg-hq_root.txt": {
+    "hostname": "FMG-HQ",
+    "model": "FMG-VM64",
+    "version": "7.4.5",
+    "management": null,
+    "features": [
+      "nat"
+    ],
+    "warnings": [
+      "policy-disabled Filiali/Standard 30",
+      "policy-no-log Filiali/Standard 30",
+      "fmg-device-value  12"
+    ],
+    "interfaces": {
+      "kinds": {},
+      "byContext": {},
+      "shutdown": 0,
+      "lags": [],
+      "layer3": [],
+      "vlans": []
+    },
+    "contexts": [
+      {
+        "name": "Filiali/Standard",
+        "zones": [],
+        "addresses": "12 + 0 built in",
+        "addressGroups": [
+          "GRP-CORPORATE 4",
+          "GRP-DNS 2"
+        ],
+        "services": "5 + 0 built in",
+        "serviceGroups": [
+          "SVC-UFFICIO 2"
+        ],
+        "policies": [
+          "1. #1 LAN-verso-Internet LAN>underlay LAN-LOCALE>all ALL accept nat log all",
+          "2. #2 LAN-verso-Corporate LAN>overlay LAN-LOCALE>GRP-CORPORATE ALL accept log all",
+          "3. #3 Corporate-verso-LAN overlay>LAN GRP-CORPORATE>LAN-LOCALE ALL accept log all",
+          "4. #4 DNS-verso-DC LAN>overlay LAN-LOCALE>GRP-DNS DNS accept log all",
+          "5. #5 Ospiti-verso-Portale LAN>underlay RETE-OSPITI>PORTALE HTTPS accept nat disabled log disable"
+        ],
+        "vips": [],
+        "ippools": [
+          "POOL-OFFICE overload 203.0.113.20-203.0.113.21"
+        ],
+        "routing": {
+          "statics": [],
+          "policyRoutes": [],
+          "ospf": [],
+          "bgp": null,
+          "routeMaps": [],
+          "prefixLists": []
+        },
+        "ipsec": [],
+        "sdwan": null
+      },
+      {
+        "name": "Sede OFFICE",
+        "zones": [],
+        "addresses": "12 + 0 built in",
+        "addressGroups": [
+          "GRP-CORPORATE 4",
+          "GRP-DNS 2"
+        ],
+        "services": "5 + 0 built in",
+        "serviceGroups": [
+          "SVC-UFFICIO 2"
+        ],
+        "policies": [
+          "1. #1 Uffici-verso-Internet LAN>underlay LAN-HQ>all SVC-UFFICIO,DNS accept log all",
+          "2. #2 Uffici-verso-Filiali LAN>overlay LAN-HQ>LAN-BR1,LAN-BR2 ALL accept log utm",
+          "3. #3 Filiali-verso-Syslog overlay>LAN LAN-BR1,LAN-BR2>SRV-SYSLOG SYSLOG accept log all"
+        ],
+        "vips": [],
+        "ippools": [
+          "POOL-OFFICE overload 203.0.113.20-203.0.113.21"
+        ],
+        "routing": {
+          "statics": [],
+          "policyRoutes": [],
+          "ospf": [],
+          "bgp": null,
+          "routeMaps": [],
+          "prefixLists": []
+        },
+        "ipsec": [],
+        "sdwan": null
+      }
+    ],
+    "references": 0,
+    "coverage": {
+      "total": 34,
+      "understood": 34,
+      "ignored": 0,
+      "unknown": 0
+    },
+    "manager": {
+      "adom": "root",
+      "devices": [
+        "FGT-BR1 FortiGate-60F 7.0.15 FGT60FTK20000021 10.21.99.1 true insync",
+        "FGT-BR2 FortiGate-60F 7.4.4 FGT60FTK20000022 10.22.99.1 true outofsync",
+        "FGT-HQ FortiGate-100F 7.2.10 FG100FTK20000001 10.10.99.250 true insync"
+      ],
+      "packages": [
+        "Filiali/Standard: FGT-BR1/root FGT-BR2/root",
+        "Sede OFFICE: FGT-HQ/OFFICE, central nat"
+      ],
+      "templates": [
+        "cli SYSLOG:   6 lines",
+        "cli NTP:   12 lines, jinja",
+        "cli-group FILIALI-BASE: FGT-BR1/root FGT-BR2/root NTP SYSLOG 0 lines",
+        "system default:   0 lines",
+        "system FILIALI-60F: FGT-BR1 FGT-BR2  0 lines",
+        "sdwan SDWAN-FILIALI: FGT-BR2/root  0 lines"
+      ],
+      "interfaces": [
+        "LAN: LAN, FGT-HQ/OFFICE DATA",
+        "underlay: underlay, FGT-BR1/root virtual-wan-link",
+        "overlay: overlay"
+      ],
+      "values": [
+        "address LAN-LOCALE FGT-BR1/root 10.21.0.0/16",
+        "address LAN-LOCALE FGT-BR2/root 10.22.0.0/16"
+      ]
+    }
+  },
   "fortiswitch/fsw-campus-01-248e-fortiswitchos-7.6.conf": {
     "hostname": "FSW-CAMPUS-01",
     "model": "FortiSwitch 248E-POE",

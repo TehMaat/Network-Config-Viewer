@@ -14,6 +14,7 @@ import {
   type DeviceModel,
   type FirewallPolicy,
   type LogicalContext,
+  type ModelWarning,
   type ModelWarningCode,
   type ObjectGroup,
   type Src,
@@ -508,7 +509,12 @@ const WARNING_SEVERITY: Record<ModelWarningCode, Severity | null> = {
   'unverified-defaults': null,
   'junos-braces': null,
   'fmg-template-variable': null,
+  'fmg-device-value': null,
 };
+
+/** The policy a warning is about: by its ID, or by the first line of its definition. */
+export const isAbout = (w: ModelWarning, p: FirewallPolicy): boolean =>
+  w.policy !== undefined ? w.policy === p.id : p.src[0]?.[0] === w.line;
 
 /** The warnings of the policies the driver already gives, in the report. */
 function warningFindings(model: DeviceModel, out: CleanupFinding[]) {
@@ -516,7 +522,7 @@ function warningFindings(model: DeviceModel, out: CleanupFinding[]) {
     const severity = WARNING_SEVERITY[w.code];
     if (!severity || w.line === undefined) continue;
     const ctx = model.contexts.find((c) => c.name === w.context) ?? model.contexts[0]!;
-    const policy = ctx.policies.find((p) => p.src[0]?.[0] === w.line);
+    const policy = ctx.policies.find((p) => isAbout(w, p));
     if (!policy) continue;
     out.push({
       code: w.code as CleanupCode,
@@ -961,7 +967,21 @@ const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warning: 1, info: 2
 export function cleanupReport(model: DeviceModel, lines?: readonly string[]): CleanupReport {
   const findings: CleanupFinding[] = [];
   let notJudged = 0;
-  if (isFirewall(model)) {
+  if (model.manager) {
+    // Every package has the same objects: they are judged once, with the uses of all of them.
+    const perPackage = model.contexts.map((ctx) => {
+      const own: CleanupFinding[] = [];
+      notJudged += policyFindings(ctx, model, findings);
+      fortiosObjects(ctx, null, own);
+      return own;
+    });
+    const key = (f: CleanupFinding) => `${f.code}|${f.subject.kind}|${f.subject.name}`;
+    const [first, ...others] = perPackage;
+    for (const { context: _, ...f } of first ?? []) {
+      if (others.every((o) => o.some((x) => key(x) === key(f)))) findings.push(f);
+    }
+    warningFindings(model, findings);
+  } else if (isFirewall(model)) {
     // FortiOS: the uses are in the "set" lines; the others: the uses the model knows.
     const fortios = model.os === 'fortios';
     const uses = lines && fortios ? setLineUses(lines) : null;

@@ -47,7 +47,7 @@ export async function addDevice(
   await page.getByTestId('input-device-port').fill(String(device.port));
   if (system) {
     await page.getByTestId('select-device-kind').fill(system[0]);
-    await page.getByRole('option', { name: system[1] }).click();
+    await page.getByRole('option', { name: system[1], exact: true }).click();
   }
   await page.getByTestId('btn-device-save').click();
   await expect(row(page, name)).toBeVisible();

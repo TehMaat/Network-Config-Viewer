@@ -889,5 +889,33 @@
       "show mac-address-table",
       "show lldp neighbor-info"
     ]
+  },
+  "show/fgt-br2_api.txt": {
+    "kind": "show",
+    "vendor": "fortinet",
+    "os": "fortios",
+    "version": "7.4.4",
+    "build": "2662",
+    "model": "FortiGate-60F",
+    "hostname": "FGT-BR2",
+    "commands": [
+      "GET /api/v2/monitor/system/status",
+      "GET /api/v2/monitor/system/interface",
+      "GET /api/v2/monitor/firewall/policy",
+      "GET /api/v2/monitor/router/ipv4",
+      "GET /api/v2/monitor/router/bgp/neighbors",
+      "GET /api/v2/monitor/vpn/ipsec",
+      "GET /api/v2/monitor/virtual-wan/health-check",
+      "GET /api/v2/monitor/network/arp"
+    ]
+  },
+  "fortimanager/fmg-hq_root.txt": {
+    "kind": "config",
+    "vendor": "fortinet",
+    "os": "fortimanager",
+    "version": "7.4.5",
+    "build": "2553",
+    "model": "FMG-VM64",
+    "hostname": "FMG-HQ"
   }
 }

@@ -12,6 +12,7 @@ import {
   splitLines,
   type DeviceModel,
   type Element,
+  type Manager,
   type Routing,
 } from '../src';
 import { readSampleText, SAMPLES_DIR, sampleFiles } from './helpers';
@@ -191,7 +192,33 @@ function summarizeFirewall(m: DeviceModel) {
   };
 }
 
+/** What only a FortiManager has (#112). */
+function summarizeManager(m: Manager) {
+  const on = (scopes: { device: string; vdom?: string }[]) =>
+    scopes.map((s) => `${s.device}${s.vdom ? `/${s.vdom}` : ''}`).join(' ');
+  return {
+    adom: m.adom,
+    devices: m.devices.map(
+      (d) =>
+        `${d.name} ${d.platform} ${d.version} ${d.serial} ${d.ip} ${d.connected} ${d.configStatus}`,
+    ),
+    packages: m.packages.map(
+      (p) => `${p.name}: ${on(p.installedOn)}${p.centralNat ? ', central nat' : ''}`,
+    ),
+    templates: m.templates.map(
+      (t) =>
+        `${t.kind} ${t.name}: ${on(t.installedOn)} ${(t.members ?? []).join(' ')} ${t.text?.split('\n').length ?? 0} lines${t.jinja ? ', jinja' : ''}`,
+    ),
+    interfaces: m.interfaces.map(
+      (i) =>
+        `${i.name}: ${i.default ?? '-'}${i.mappings.map((x) => `, ${on([x])} ${x.interfaces.join(' ')}`).join('')}`,
+    ),
+    values: m.values.map((v) => `${v.kind} ${v.name} ${on([v])} ${v.value}`),
+  };
+}
+
 export function summarize(m: DeviceModel) {
+  if (m.manager) return { ...summarizeFirewall(m), manager: summarizeManager(m.manager) };
   return isFirewall(m) ? summarizeFirewall(m) : summarizeSwitch(m);
 }
 
@@ -201,6 +228,11 @@ function elements(m: DeviceModel): Element[] {
     ...m.interfaces,
     ...m.vlans,
     ...m.stack,
+    ...(m.manager?.devices ?? []),
+    ...(m.manager?.packages ?? []),
+    ...(m.manager?.templates ?? []),
+    ...(m.manager?.interfaces ?? []),
+    ...(m.manager?.values ?? []),
     ...m.contexts.flatMap((ctx) => [
       ...ctx.acls,
       ...ctx.acls.flatMap((a) => a.entries),

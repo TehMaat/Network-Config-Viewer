@@ -1704,9 +1704,9 @@
       ],
       "routes": [
         {
-          "outcome": "blocked (maybe)",
+          "outcome": "blocked",
           "forward": [
-            "FGT-BR2 - > -: maybe implicit-deny [start-several]",
+            "FGT-BR2 - > -: no implicit-deny [start-several]",
             "= blocked"
           ]
         },
@@ -1819,10 +1819,10 @@
       ],
       "routes": [
         {
-          "outcome": "both-ways (maybe)",
+          "outcome": "both-ways",
           "forward": [
             "FGT-BR1 - > HUB-WAN1: yes policy 2",
-            "FGT-BR2 HUB-WAN1 > internal: maybe policy 3 via shortcut verified [rpf-maybe]",
+            "FGT-BR2 HUB-WAN1 > internal: yes policy 3 via shortcut verified",
             "= delivered internal"
           ],
           "back": [
@@ -1834,11 +1834,11 @@
           ]
         },
         {
-          "outcome": "both-ways (maybe)",
+          "outcome": "both-ways",
           "forward": [
             "FGT-BR1 - > HUB-WAN2: yes policy 2",
             "FGT-HQ/OFFICE ADVPN-WAN2 > ADVPN-WAN1: yes policy 3 via ipsec verified",
-            "FGT-BR2 HUB-WAN1 > internal: maybe policy 3 via ipsec verified [rpf-maybe]",
+            "FGT-BR2 HUB-WAN1 > internal: yes policy 3 via ipsec verified",
             "= delivered internal"
           ],
           "back": [
@@ -2049,6 +2049,15 @@
         "info policy-disabled (OFFICE) policy 9"
       ]
     },
+    "fortimanager/fmg-hq_root.txt": {
+      "notJudged": 0,
+      "findings": [
+        "warning policy-shadowed (Filiali/Standard) policy 4 ← 2",
+        "warning policy-no-log (Filiali/Standard) policy 5",
+        "info object-unused address SRV-FAX",
+        "info policy-disabled (Filiali/Standard) policy 5"
+      ]
+    },
     "juniper/fw-br7-srx340-junos-22.4.txt": {
       "notJudged": 0,
       "findings": [
@@ -2171,6 +2180,9 @@
       "info acl-no-counters acl ACL-PBR-OSPITI · count 0 · period 486",
       "info acl-entry-no-traffic ACL-SERVER-IN 20 permit tcp 10.10.100.0 0.0.0.255 eq 445 10.10.0.0 0.0.255.255 · count 0 · period 486",
       "info acl-entry-no-traffic MGMT-ACCESS 20 permit 10.10.99.0 0.0.0.255 · count 0 · period 486"
+    ],
+    "fortigate/fgt-br2-60f-fortios-7.4.conf": [
+      "info policy-no-traffic (root) policy 4 · count 0 · period 59 · weak"
     ],
     "fortigate/fgt-hq-100f-fortios-7.2-vdom.conf": [
       "warning policy-shadowed-traffic (OFFICE) policy 8 · count 412 · last 2025-10-26 15:31:09 · idle 2 · period 598",

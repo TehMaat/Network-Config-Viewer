@@ -78,6 +78,7 @@
   "os": {
     "fortios": "FortiOS",
     "fortiswitchos": "FortiSwitchOS",
+    "fortimanager": "FortiManager",
     "ios": "Cisco IOS",
     "ios-xe": "Cisco IOS-XE",
     "nx-os": "Cisco NX-OS",
@@ -315,6 +316,7 @@
   },
   "tabs": {
     "summary": "Summary",
+    "manager": "FortiManager",
     "ports": "Ports",
     "vlans": "VLANs",
     "acls": "ACLs",
@@ -374,7 +376,11 @@
       "natRules": "NAT rules",
       "accessPoints": "access points",
       "ssids": "active SSIDs",
-      "clients": "Wi-Fi clients"
+      "clients": "Wi-Fi clients",
+      "managedDevices": "managed devices",
+      "packages": "policy packages",
+      "services": "services",
+      "templates": "templates"
     },
     "features": "Features in use",
     "warnings": "To check",
@@ -428,7 +434,9 @@
     "ports-without-mac_other": "{{count}} configured ports, not shut down, have learnt no MAC: maybe they are not used. The MAC table is a snapshot: MACs age out (usually after 300 seconds) and a device that is off or silent may not appear.",
     "junos-braces": "The configuration is in the format with braces: the app reads only the one with commands. On the SRX, export it with show configuration | display set.",
     "fmg-template-variable_one": "{{count}} line with variables of a FortiManager CLI template, $(name): FortiManager replaces them with the values of each device.",
-    "fmg-template-variable_other": "{{count}} lines with variables of a FortiManager CLI template, $(name): FortiManager replaces them with the values of each device."
+    "fmg-template-variable_other": "{{count}} lines with variables of a FortiManager CLI template, $(name): FortiManager replaces them with the values of each device.",
+    "fmg-device-value_one": "{{count}} object has another value on some devices: policies and cleanup use the common value. The values are in the FortiManager tab.",
+    "fmg-device-value_other": "{{count}} objects have other values on some devices: policies and cleanup use the common value. The values are in the FortiManager tab."
   },
   "coverage": {
     "title": "Reading coverage",
@@ -728,7 +736,54 @@
     "highlightUnknown_other": "Highlight the lines not interpreted ({{count}})"
   },
   "device": {
-    "vdom": "VDOM"
+    "vdom": "VDOM",
+    "package": "Package"
+  },
+  "manager": {
+    "intro": "What the FortiManager has in the ADOM {{adom}}, at the time of the reading. The policies and the objects of each package are in their own tabs.",
+    "devices": "Managed devices",
+    "packages": "Policy packages",
+    "templates": "Templates",
+    "interfaces": "Normalized interfaces",
+    "values": "Values per device",
+    "templatesHelp": "Choose a CLI template to read its commands.",
+    "interfacesHelp": "The name used in the policies and the interface, or the zone, it stands for on each device.",
+    "valuesHelp": "The objects that on these devices have a value other than the common one.",
+    "up": "connected",
+    "down": "not connected",
+    "centralNat": "Central NAT",
+    "policyBased": "Policy-based NGFW",
+    "config": {
+      "insync": "in sync",
+      "outofsync": "out of sync",
+      "unknown": "unknown"
+    },
+    "template": {
+      "cli": "CLI",
+      "cli-group": "CLI template group",
+      "system": "System",
+      "sdwan": "SD-WAN"
+    },
+    "col": {
+      "name": "Name",
+      "model": "Model",
+      "version": "Version",
+      "serial": "Serial number",
+      "address": "Address",
+      "package": "Package",
+      "connection": "Connection",
+      "config": "Configuration",
+      "installedOn": "Installed on",
+      "options": "Options",
+      "kind": "Type",
+      "members": "Contains",
+      "description": "Description",
+      "default": "Default interface",
+      "perDevice": "Per device",
+      "object": "Object",
+      "device": "Device",
+      "value": "Value"
+    }
   },
   "interfaces": {
     "col": {
@@ -3582,12 +3637,13 @@
   "live": {
     "menu": "Read from devices…",
     "title": "Read from devices",
-    "text": "The app logs in to the devices over SSH, reads their configuration and state, and saves them in the client as a new file. It only uses commands that show things: nothing is changed.",
-    "empty": "No devices in the list. Add one, with the address where it answers over SSH.",
+    "text": "The app logs in to the devices over SSH, or with their API, reads their configuration and state, and saves them in the client as new files. It only reads: nothing is changed.",
+    "empty": "No devices in the list. Add one, with the address where it answers.",
     "user": "User",
     "password": "Password",
     "enable": "Enable password, if needed",
     "missing": "Type the user and the password: they are needed for the devices without a saved one.",
+    "missingToken": "The API token of {{name}} is missing: type it when you edit the device.",
     "save": "Save the password, encrypted, for the next readings",
     "saveHint": "Only for the devices read successfully. It never goes in backups or exports.",
     "saveError": "The list of devices is not saved. Try again shortly.",
@@ -3597,11 +3653,19 @@
     "name": "Name",
     "port": "Port",
     "system": "System",
-    "noSystem": "This system cannot be read over SSH.",
+    "token": "API token",
+    "tokenHint": "The one of a REST API administrator of the FortiGate. It stays in this page, unless you choose to save it encrypted.",
+    "tokenOptional": "API token, if you use one",
+    "tokenManagerHint": "Without a token, the user and the password of an administrator with JSON API access are needed.",
+    "adomHint": "Empty when the FortiManager does not use ADOMs",
+    "adomWrong": "Only letters, digits, dots, hyphens and underscores.",
+    "managedConfigs": "Also read the configurations of the managed FortiGates",
+    "managedConfigsHint": "The last revision the FortiManager has: it can be older than the one on the device.",
+    "noSystem": "This system cannot be read from the network.",
     "nameNeeded": "Type a name.",
     "addressHint": "IP or name, without the port",
     "addressWrong": "Type an IP address or a name, without spaces.",
-    "portHint": "Usually 22",
+    "portHint": "Usually {{port}}",
     "old": "Allow old algorithms",
     "oldHint": "Only for devices that have no others: the connection is less protected. If you can, upgrade the device.",
     "forgetKey": "Forget the confirmed fingerprint",
@@ -3618,12 +3682,15 @@
     "waiting": "Waiting…",
     "connecting": "Connecting…",
     "done": "Read",
-    "refused": "Commands not available: {{commands}}",
+    "refused": "Not available: {{commands}}",
+    "noBackup": "Only the state was read: this token cannot download the configuration. Read it over SSH or upload it by hand.",
     "lastRead": "Read on {{date}}",
     "neverRead": "Never read",
     "savedFor": "Password saved ({{user}})",
+    "savedToken": "Token saved",
     "forget": "Forget",
     "confirm": "That's it, go on",
+    "certificate": "Certificate",
     "confirmAll_one": "Confirm {{count}} fingerprint",
     "confirmAll_other": "Confirm all {{count}} fingerprints",
     "kind": {
@@ -3644,17 +3711,19 @@
       "edgeos": "Ubiquiti EdgeRouter",
       "edgeswitch": "Ubiquiti EdgeSwitch",
       "unifi": "UniFi gateway (state only)",
-      "jetstream": "TP-Link JetStream"
+      "jetstream": "TP-Link JetStream",
+      "fortigate-api": "FortiGate (API)",
+      "fortimanager": "FortiManager (API)"
     },
     "error": {
       "generic": "The reading failed. Try again.",
       "unreachable": "No answer. Check the address, the port, and that this computer or server can reach the device (VPN, firewall, ACL).",
       "no-address": "The name has no address.",
       "address-not-allowed": "This address cannot be a network device.",
-      "host-key-new": "First time: check that the fingerprint is the one of the device. The password has not been sent yet.",
-      "host-key-changed": "The fingerprint is not the confirmed one: it could be another device. The password was not sent. If you replaced it, edit it and forget the fingerprint.",
+      "host-key-new": "First time: check that the fingerprint is the one of the device. The password and the token have not been sent yet.",
+      "host-key-changed": "The fingerprint is not the confirmed one: it could be another device, or have a new certificate. The password and the token were not sent. If you changed it, edit it and forget the fingerprint.",
       "old-algorithms": "It only uses old algorithms. If you cannot upgrade it, allow them when editing the device.",
-      "login-refused": "User or password refused. The app does not try again, so that the account is not locked.",
+      "login-refused": "User, password or token refused. The app does not try again, so that the account is not locked.",
       "login-method": "It does not accept a login with a password.",
       "enable-needed": "The enable password is needed.",
       "enable-refused": "Enable password refused. The app does not try again.",
@@ -3671,7 +3740,10 @@
       "invalid-credentials": "User or password with characters that are not allowed.",
       "not-found": "The device is no longer in the saved list. Try again.",
       "not-allowed": "Your role does not allow this.",
-      "too-many-files": "The client already has the maximum number of files."
+      "too-many-files": "The client already has the maximum number of files.",
+      "no-api": "It answers, but not as the API of this system. Check the port and the chosen system.",
+      "api-refused": "Logged in, but the user or the token cannot read anything: more permissions are needed.",
+      "adom-not-found": "This ADOM does not exist, or the user cannot see it."
     }
   }
 }

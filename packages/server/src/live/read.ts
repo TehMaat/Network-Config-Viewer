@@ -1,0 +1,35 @@
+// Reads a device, over SSH or with its API, and gives the files to keep in the client one at a
+// time: a FortiManager has the configurations of all its FortiGates.
+
+import { isApi } from './commands.js';
+import type { Device } from './devices.js';
+import { readFortigate, readFortimanager } from './fortinet.js';
+import { readDevice, type Credentials, type LiveOptions } from './ssh.js';
+
+export interface LiveFile {
+  /** The name of the device, for the name of the file. */
+  name: string;
+  extension: 'txt' | 'conf';
+  data: Buffer;
+}
+
+export type Keep = (file: LiveFile) => Promise<void>;
+
+/** Gives back what this device does not have, or does not allow: it is not in the files. */
+
+export async function read(
+  device: Device,
+  credentials: Credentials,
+  options: LiveOptions,
+  keep: Keep,
+): Promise<string[]> {
+  const { kind } = device;
+  if (isApi(kind)) {
+    return kind === 'fortimanager'
+      ? readFortimanager(device, credentials, options, keep)
+      : readFortigate(device, credentials, options, keep);
+  }
+  const { name, log, refused } = await readDevice({ ...device, kind }, credentials, options);
+  await keep({ name, extension: 'txt', data: log });
+  return refused;
+}

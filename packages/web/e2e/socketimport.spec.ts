@@ -9,7 +9,7 @@ async function openImport(page: Page) {
   await openApp(page);
   await page.getByTestId('btn-start-import').click();
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(77);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(79);
   await page.getByTestId('nav-rack').click();
   await expect(page.getByTestId('rack-view')).toBeVisible();
   await page.getByTestId('btn-sockets-import').click();

@@ -333,17 +333,25 @@ export const RECIPES = {
   },
 } as const satisfies Record<string, Recipe>;
 
-export type DeviceKind = keyof typeof RECIPES;
-export const DEVICE_KINDS = Object.keys(RECIPES) as DeviceKind[];
+export type SshKind = keyof typeof RECIPES;
+export const SSH_KINDS = Object.keys(RECIPES) as SshKind[];
+/** Read with their API and not over SSH (#112): their calls are in fortinet.ts. */
+export const API_KINDS = ['fortigate-api', 'fortimanager'] as const;
+export type ApiKind = (typeof API_KINDS)[number];
 
-export const recipeOf = (kind: DeviceKind): Recipe => RECIPES[kind];
+export type DeviceKind = SshKind | ApiKind;
+export const DEVICE_KINDS: readonly DeviceKind[] = [...SSH_KINDS, ...API_KINDS];
+export const isApi = (kind: DeviceKind): kind is ApiKind =>
+  (API_KINDS as readonly string[]).includes(kind);
+
+export const recipeOf = (kind: SshKind): Recipe => RECIPES[kind];
 
 /** The commands of a kind, one after the other. */
-export const stepsOf = (kind: DeviceKind): Step[] => {
+export const stepsOf = (kind: SshKind): Step[] => {
   const { before, config, after } = recipeOf(kind);
   return [...before, config, ...after];
 };
 export const namesOf = (step: Step): readonly string[] =>
   typeof step === 'string' ? [step] : step;
 /** Every command that may be typed to read, with all its names. */
-export const commandsOf = (kind: DeviceKind): string[] => stepsOf(kind).flatMap(namesOf);
+export const commandsOf = (kind: SshKind): string[] => stepsOf(kind).flatMap(namesOf);

@@ -5,10 +5,12 @@ import { clientFiles, loadFiles, openApp, samplePath } from './helpers';
 // and back, on the client of the samples, with the way lit on the map.
 
 const FILES = clientFiles().map(samplePath);
+/** The state of the second branch: without it, its dynamic routes are not known (#112). */
+const BR2_STATE = samplePath('show/fgt-br2_api.txt');
 
-async function openClient(page: Page, nav: 'nav-map' | 'nav-vpn') {
+async function openClient(page: Page, nav: 'nav-map' | 'nav-vpn', files = FILES) {
   await openApp(page);
-  await loadFiles(page, FILES, FILES.length);
+  await loadFiles(page, files, files.length);
   await page.getByTestId(nav).click();
 }
 
@@ -122,7 +124,11 @@ test('says why a flow cannot be followed to the end', async ({ page }) => {
 });
 
 test('opens the map on a way from the VPN of the client', async ({ page }) => {
-  await openClient(page, 'nav-vpn');
+  await openClient(
+    page,
+    'nav-vpn',
+    FILES.filter((f) => f !== BR2_STATE),
+  );
   await expect(page.getByTestId('vpn-view')).toBeVisible();
   // From a branch to the other: the ADVPN shortcut or through the hub.
   await tryFlow(page, { source: '10.21.10.5', destination: '10.22.10.9', port: '443' });
@@ -135,4 +141,10 @@ test('opens the map on a way from the VPN of the client', async ({ page }) => {
   await route(page, 1).getByTestId('path-route-show').click();
   await expect(page.getByTestId('map-view')).toBeVisible();
   await expect(activeDevices(page)).toHaveCount(3);
+  // With the state of the second branch its routes are known, and the answer is certain.
+  await loadFiles(page, [BR2_STATE], FILES.length);
+  await page.getByTestId('nav-vpn').click();
+  await tryFlow(page, { source: '10.21.10.5', destination: '10.22.10.9', port: '443' });
+  await expect(page.getByTestId('path-group')).toHaveAttribute('data-certain', 'true');
+  await expect(page.locator('[data-testid="path-note"][data-code="rpf-maybe"]')).toHaveCount(0);
 });

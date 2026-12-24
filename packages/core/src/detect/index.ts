@@ -3,6 +3,7 @@ import { detectAsa, detectCiscoSb, detectCiscoSyntax, detectIos, detectNxos } fr
 import { detectEdgeos } from './edgeos';
 import { detectEdgeswitch } from './edgeswitch';
 import { detectFortiosHeader, detectFortiosSyntax } from './fortios';
+import { detectFortimanager } from './fortimanager';
 import { detectArubaInstant, detectArubaOsSwitch, detectAosCx, detectComware } from './hpe';
 import { detectJunos } from './junos';
 import { detectPfsense } from './pfsense';
@@ -82,7 +83,11 @@ export function detect(lines: string[]): Detection {
     };
   }
   if (prompts.length > 0)
-    return detectSession(lines, prompts) ?? detectShowWithPrompts(lines, prompts);
+    return (
+      detectFortimanager(lines, prompts) ??
+      detectSession(lines, prompts) ??
+      detectShowWithPrompts(lines, prompts)
+    );
 
   return (
     detectConfig(lines) ??

@@ -2,15 +2,15 @@
 
 [English](../en/devices.md)
 
-Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
+Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, o con la loro API per FortiGate e FortiManager, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
 
 > [!IMPORTANT]
-> L'app usa **solo comandi di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le altre righe che scrive servono solo a entrare (`enable`, la voce 8 del menu di pfSense e OPNsense, `cli` o `clish` dalla shell), a non dividere la risposta in pagine, solo per quella sessione (`terminal length 0`, `no page` e simili), a girare tra le VDOM di un FortiGate (`config global`, `end`) e a uscire (`exit`).
+> L'app usa **solo comandi e chiamate di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le altre righe che scrive servono solo a entrare (`enable`, la voce 8 del menu di pfSense e OPNsense, `cli` o `clish` dalla shell), a non dividere la risposta in pagine, solo per quella sessione (`terminal length 0`, `no page` e simili), a girare tra le VDOM di un FortiGate (`config global`, `end`) e a uscire (`exit`). Con l'API valgono le stesse regole: [quali chiamate fa](#fortigate-e-fortimanager-con-lapi).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/devices-dark.png">
-    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare e un firewall con la password salvata">
+    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare, un firewall con la password salvata e un FortiManager con il token salvato">
   </picture>
 </p>
 
@@ -40,16 +40,35 @@ Sophos Firewall non si legge così, perché da terminale non dà la sua configur
 
 Su un **FortiGate con più VDOM** la config arriva intera e lo stato si chiede a ogni VDOM, con `sudo <vdom> …`. Serve un amministratore che le veda tutte: uno di una sola VDOM legge solo la sua.
 
+## FortiGate e FortiManager con l'API
+
+Un FortiGate si legge via SSH **oppure** con l'API: scegli *FortiGate* o *FortiGate (API)*. Conviene partire da SSH, con un utente di sola lettura; l'API serve quando SSH è chiuso, e aggiunge i contatori di utilizzo delle policy. Il FortiManager si legge solo con l'API.
+
+| Sistema | Cosa chiede |
+|---|---|
+| FortiGate (API) | Il backup della configurazione (`monitor/system/config/backup`) e, con `GET /api/v2/monitor/…`: `system/status`, `system/interface`, `network/lldp/neighbors`; per ogni VDOM `firewall/policy` (i contatori), `router/ipv4`, `router/bgp/neighbors`, `vpn/ipsec`, `virtual-wan/health-check`, `network/arp` e i FortiSwitch gestiti (`switch-controller`). Se il backup è rifiutato, i nomi delle VDOM (`cmdb/system/vdom`) |
+| FortiManager | Con `get`: stato, ADOM, apparati gestiti, pacchetti di policy con regole, NAT centrale e local-in, oggetti, interfacce normalizzate, template CLI, di sistema e SD-WAN. Poi l'ultima revisione della configurazione di ogni FortiGate gestito |
+
+Sono tutte letture. Non sono `GET` o `get` solo il login e il logout del FortiManager, la richiesta di una revisione che ha già (`checkout/revision`) e il backup da FortiOS 7.6, che Fortinet ha reso una `POST`. L'app non blocca mai un ADOM e non installa niente.
+
+**FortiGate: il token.** Crea un amministratore *REST API* con un profilo di sola lettura e, tra gli host fidati, l'indirizzo di chi legge. Scrivi il token nella scheda dell'apparato: resta nella pagina finché il cliente è aperto. Per scaricare la configurazione alcune versioni chiedono di più della sola lettura: dalla 7.6.5 serve il profilo `super_admin`. Se il token non basta, l'app legge **solo lo stato** e lo dice: la config si prende via SSH o si carica a mano, e i due file si uniscono da soli.
+
+**FortiManager: l'utente.** Serve un amministratore con accesso **JSON API** in lettura (*JSON API Access: Read*), con la password o con un token. Se usi gli ADOM scrivi quale leggere: ogni ADOM è una voce dell'elenco. Se non ti servono le config dei FortiGate gestiti, togli la spunta. Quelle che arrivano sono l'ultima revisione che ha il FortiManager: se qualcuno ha cambiato un apparato a mano, possono essere più vecchie.
+
+**Certificato.** Al posto della chiave SSH si conferma l'impronta SHA-256 del certificato HTTPS, la stessa che mostra il browser. Se l'apparato cambia certificato, va confermata di nuovo.
+
+La lettura di un FortiManager è un file per l'ADOM (`<nome>_<data>_<ora>.txt`), con le risposte come sono arrivate, e un `.conf` per ogni FortiGate. Cosa si vede è in [Usare l'app](usage.md).
+
 > [!NOTE]
-> I comandi seguono la documentazione delle marche e gli output già letti dall'app, ma non tutti sono stati provati su apparati veri. Se una lettura non riesce, apri una issue con il messaggio, senza dati del cliente.
+> I comandi e le chiamate seguono la documentazione delle marche e gli output già letti dall'app, ma non tutti sono stati provati su apparati veri. Se una lettura non riesce, apri una issue con il messaggio, senza dati del cliente.
 
 ## Come si fa
 
 1. Apri il cliente e scegli *Leggi dagli apparati…* dal suo menu.
 2. Aggiungi gli apparati. Quelli già caricati si aggiungono tutti insieme, con l'indirizzo scritto nella config: controllalo.
-3. Scrivi utente e password, e quella di `enable` se il tuo utente non entra già con tutti i permessi. Restano nella pagina finché il cliente è aperto.
+3. Scrivi utente e password, e quella di `enable` se il tuo utente non entra già con tutti i permessi. Il token di un'API si scrive invece nella scheda del suo apparato. Restano nella pagina finché il cliente è aperto.
 4. Leggi un apparato solo, o tutti.
-5. La prima volta l'app mostra l'**impronta** della chiave SSH di ogni apparato. Confrontala con quella vera e conferma: la password parte solo dopo.
+5. La prima volta l'app mostra l'**impronta** della chiave SSH, o del certificato, di ogni apparato. Confrontala con quella vera e conferma: la password o il token partono solo dopo.
 
 Ogni lettura è un nuovo file del cliente, `<apparato>_<data>_<ora>.txt`: un normale log di sessione, con la config e gli `show`. Diventa la versione attuale dell'apparato; le precedenti restano, per confrontarle. Lo stato mostrato nelle viste è quello dell'ultima lettura.
 
@@ -57,6 +76,7 @@ Ogni lettura è un nuovo file del cliente, `<apparato>_<data>_<ora>.txt`: un nor
 
 - Una password rifiutata **non si riprova**: né sullo stesso apparato né sugli altri della stessa lettura, così l'account non si blocca. Per questo il primo apparato si legge da solo e gli altri quattro alla volta.
 - Se l'impronta di un apparato cambia, l'app si ferma prima di mandare la password. Se lo hai davvero sostituito, modificalo e scegli *Dimentica l'impronta confermata*.
+- I token seguono le stesse regole, ma ognuno è di un solo apparato: se uno è rifiutato, gli altri si leggono lo stesso.
 - Usa un utente di sola lettura che possa vedere la configurazione, se il tuo sistema lo permette.
 
 ### Salvarle cifrate
@@ -98,5 +118,9 @@ Sul server la può usare, senza vederla, chiunque possa modificare quel cliente.
 | Serve la password di enable | L'utente entra senza privilegi: scrivila nel suo campo |
 | L'utente non può vedere la configurazione | Serve un livello di privilegio più alto: di solito 15 su Cisco, un amministratore sulle altre marche. Su pfSense e OPNsense l'utente deve poter usare la shell |
 | È entrata, ma l'apparato non mostra il prompt | Controlla di aver scelto il sistema giusto nella modifica dell'apparato |
+| Risponde, ma non come l'API di questo sistema | Porta e sistema scelto, e che sull'interfaccia sia permesso HTTPS |
+| Utente, password o token rifiutati (API) | Token o password, host fidati dell'amministratore, e *JSON API Access* sul FortiManager |
+| Letto solo lo stato | Il token non può scaricare la configurazione: vedi [il token](#fortigate-e-fortimanager-con-lapi) |
+| Questo ADOM non c'è | Il nome dell'ADOM, maiuscole comprese, e che l'amministratore possa vederlo |
 
 Con Docker Desktop, se il PC raggiunge un apparato con la VPN e l'app no, prova a riavviare Docker Desktop con la VPN già accesa.
