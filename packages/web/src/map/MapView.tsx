@@ -133,7 +133,14 @@ export interface MapViewProps {
 /** Where the changes made by hand are: in the client, being written, or only in this tab. */
 function SaveState({ state }: { state: MapSaveState }) {
   const { t } = useTranslation();
-  const color = { tab: 'orange', loading: 'dimmed', saving: 'dimmed', saved: 'teal', error: 'red' };
+  const color = {
+    tab: 'orange',
+    loading: 'dimmed',
+    saving: 'dimmed',
+    saved: 'teal',
+    error: 'red',
+    readonly: 'orange',
+  };
   return (
     <Text size="xs" c={color[state]} data-testid="map-save-state" data-state={state}>
       {t(`mapEdit.save.${state}`)}

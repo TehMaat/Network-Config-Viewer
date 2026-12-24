@@ -29,6 +29,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ClientSummary } from './archive/api';
 import { useArchive } from './archive/useArchive';
 import { useMapEdits } from './archive/useMapEdits';
 import { useMigrations } from './archive/useMigrations';
@@ -42,6 +43,8 @@ import { ManagedSwitchView } from './components/ManagedSwitchView';
 import { normalizeDroppedPath } from './format';
 import { contentStore } from './state/content';
 import { deviceState, linkShows } from './state/devices';
+import { AccessDialog } from './session/AccessDialog';
+import { useSession } from './session/session';
 import { effectiveDetection, effectiveFamily } from './state/effective';
 import {
   filesReducer,
@@ -123,6 +126,10 @@ export function App() {
   const racks = useRacks(archive.state.current?.id ?? null, tabRacks);
   const migrations = useMigrations(archive.state.current?.id ?? null, tabMigrations);
   const { take, save } = archive;
+  // Who may only look (#104) tries the views as they like: nothing goes to the client open.
+  const { canEdit } = useSession();
+  const canAdd = canEdit || archive.state.current === null;
+  const [reserving, setReserving] = useState<ClientSummary | null>(null);
   const [dialog, setDialog] = useState<ClientDialog>(null);
   const [confirmDelete, setConfirmDelete] = useState<TextEntry | null>(null);
 
@@ -257,36 +264,39 @@ export function App() {
     };
   }, [handleMessage]);
 
-  const addFiles = useCallback(async (picked: File[]) => {
-    if (picked.length === 0 || !client.current) return;
-    const readable: { name: string; buffer: ArrayBuffer; lastModified?: number }[] = [];
-    for (const file of picked) {
-      const relative =
-        (file as File & { path?: string }).path || file.webkitRelativePath || file.name;
-      const name = normalizeDroppedPath(relative) || file.name;
-      if (file.size > DEFAULT_LIMITS.maxFileBytes) {
-        dispatch({
-          type: 'added',
-          entry: {
-            type: 'issue',
-            id: `local-${++localIssueCounter}`,
-            path: [name],
-            size: file.size,
-            code: 'too-large',
-          },
+  const addFiles = useCallback(
+    async (picked: File[]) => {
+      if (picked.length === 0 || !client.current || !canAdd) return;
+      const readable: { name: string; buffer: ArrayBuffer; lastModified?: number }[] = [];
+      for (const file of picked) {
+        const relative =
+          (file as File & { path?: string }).path || file.webkitRelativePath || file.name;
+        const name = normalizeDroppedPath(relative) || file.name;
+        if (file.size > DEFAULT_LIMITS.maxFileBytes) {
+          dispatch({
+            type: 'added',
+            entry: {
+              type: 'issue',
+              id: `local-${++localIssueCounter}`,
+              path: [name],
+              size: file.size,
+              code: 'too-large',
+            },
+          });
+          continue;
+        }
+        readable.push({
+          name,
+          buffer: await file.arrayBuffer(),
+          ...(file.lastModified ? { lastModified: file.lastModified } : {}),
         });
-        continue;
       }
-      readable.push({
-        name,
-        buffer: await file.arrayBuffer(),
-        ...(file.lastModified ? { lastModified: file.lastModified } : {}),
-      });
-    }
-    if (readable.length === 0) return;
-    const batch = client.current.load(readable);
-    dispatch({ type: 'batch-started', batch });
-  }, []);
+      if (readable.length === 0) return;
+      const batch = client.current.load(readable);
+      dispatch({ type: 'batch-started', batch });
+    },
+    [canAdd],
+  );
 
   /**
    * A configuration made by the app (#69), read like a loaded file and saved in the open client
@@ -306,9 +316,9 @@ export function App() {
       onChange: (plan: Parameters<typeof withPlan>[2]) =>
         migrations.update((file) => withPlan(file, key, plan)),
       saveState: migrations.state,
-      ...(clientOpenId ? { onPropose: addProposal } : {}),
+      ...(clientOpenId && canEdit ? { onPropose: addProposal } : {}),
     }),
-    [migrations, clientOpenId, addProposal],
+    [migrations, clientOpenId, canEdit, addProposal],
   );
 
   // A device opened from a rack (#31), on a port when one was clicked.
@@ -544,9 +554,18 @@ export function App() {
       onRacks: racks.update,
       shows: showFiles,
       stateWithout,
-      ...(clientOpenId ? { onPropose: addProposal } : {}),
+      ...(clientOpenId && canEdit ? { onPropose: addProposal } : {}),
     }),
-    [migrations, racks.racks, racks.update, showFiles, stateWithout, clientOpenId, addProposal],
+    [
+      migrations,
+      racks.racks,
+      racks.update,
+      showFiles,
+      stateWithout,
+      clientOpenId,
+      canEdit,
+      addProposal,
+    ],
   );
   const { linkedShows, selectedState } = useMemo(() => {
     const shows = state.selectedId ? links.showsOf.get(state.selectedId) : undefined;
@@ -631,6 +650,8 @@ export function App() {
             onToggleNav={toggleNav}
             onAddFiles={openPicker}
             hasFiles={showNav}
+            canAdd={canAdd}
+            unsavedCount={unsavedCount}
           />
         </AppShell.Header>
         {showNav && (
@@ -641,6 +662,7 @@ export function App() {
                 unsavedCount={unsavedCount}
                 onDialog={setDialog}
                 onImport={openImport}
+                onAccess={setReserving}
               />
               <FileList
                 files={state.files}
@@ -659,6 +681,7 @@ export function App() {
                 selectedId={state.selectedId}
                 processing={state.pendingBatches.length > 0}
                 clientOpen={clientOpen}
+                canRemove={canAdd}
                 onSelect={select}
                 onRemove={remove}
                 onClear={closeFiles}
@@ -815,6 +838,11 @@ export function App() {
           )}
         </AppShell.Main>
       </AppShell>
+      <AccessDialog
+        client={reserving}
+        onClose={() => setReserving(null)}
+        onSaved={() => void archive.refresh()}
+      />
       <ClientDialogs
         archive={archive}
         dialog={dialog}
@@ -855,7 +883,7 @@ export function App() {
         </Stack>
       </Modal>
       <Dropzone.FullScreen
-        active
+        active={canAdd}
         multiple
         onDrop={(dropped) => void addFiles(dropped)}
         data-testid="dropzone"

@@ -1,7 +1,10 @@
-// Protections of a server that runs on the user's computer and holds their clients' files.
+// Protections of a server that holds the files of the clients, on the user's computer or for a
+// team (#104).
 //
-// - Only names of this computer are accepted: a page of another site cannot reach the
-//   server by pointing one of its own names to 127.0.0.1 (DNS rebinding).
+// - Only its own names are accepted (those of this computer, or the name of the server): a page
+//   of another site cannot reach the server by pointing one of its own names to it (DNS
+//   rebinding).
+// - Behind a reverse proxy, only what reached the proxy over HTTPS.
 // - Every change needs a header that a page of another site cannot send without the
 //   permission of the server (a CORS preflight), and the server never gives it.
 // - A request that says it comes from another site is refused.
@@ -37,12 +40,29 @@ export function isLocalHost(host: string | undefined): boolean {
   return name !== null && LOCAL_HOSTS.has(name);
 }
 
-export type Refusal = 'host' | 'header' | 'origin' | 'site';
+export type Refusal = 'host' | 'name' | 'https' | 'header' | 'origin' | 'site';
+
+export interface Protections {
+  /** The only name the server answers to; without it, the names of this computer. */
+  name?: string;
+  /** HTTPS is done by a reverse proxy, which says so in X-Forwarded-Proto. */
+  forwardedHttps?: boolean;
+}
 
 /** Why a request is refused, or null when it may go on. */
-export function refusal(method: string, headers: Headers): Refusal | null {
+export function refusal(
+  method: string,
+  headers: Headers,
+  { name, forwardedHttps }: Protections = {},
+): Refusal | null {
   const host = single(headers.host);
-  if (!isLocalHost(host)) return 'host';
+  if (name === undefined && !isLocalHost(host)) return 'host';
+  if (name !== undefined && hostName(host) !== name) return 'name';
+  if (forwardedHttps) {
+    // The last value is the one of the proxy next to the server.
+    const proto = single(headers['x-forwarded-proto'])?.split(',').at(-1)?.trim().toLowerCase();
+    if (proto !== 'https') return 'https';
+  }
   if (SAFE_METHODS.has(method.toUpperCase())) return null;
   if (single(headers[REQUEST_HEADER]) !== '1') return 'header';
   const origin = single(headers.origin);
@@ -62,6 +82,8 @@ export function refusal(method: string, headers: Headers): Refusal | null {
 
 export const REFUSAL_MESSAGES: Record<Refusal, string> = {
   host: 'This server answers only to localhost, 127.0.0.1 and [::1].',
+  name: 'This server does not answer to this name.',
+  https: 'This server works only over HTTPS.',
   header: 'Changes are accepted only from the app.',
   origin: 'Requests from other sites are not accepted.',
   site: 'Requests from other sites are not accepted.',

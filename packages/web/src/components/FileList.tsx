@@ -63,6 +63,8 @@ interface Props {
   processing: boolean;
   /** A client is open: the files are saved in its archive. */
   clientOpen: boolean;
+  /** Not for a user who may only look (#104). */
+  canRemove: boolean;
   onSelect(id: string): void;
   onRemove(id: string): void;
   onClear(): void;
@@ -92,6 +94,7 @@ export function FileList({
   selectedId,
   processing,
   clientOpen,
+  canRemove,
   onSelect,
   onRemove,
   onClear,
@@ -148,7 +151,7 @@ export function FileList({
       clientOpen={clientOpen}
       active={file.id === selectedId}
       onSelect={() => onSelect(file.id)}
-      onRemove={() => onRemove(file.id)}
+      {...(canRemove ? { onRemove: () => onRemove(file.id) } : {})}
       {...(file.type === 'text' && extra?.pinnable
         ? { onPin: () => onPin(file, true) }
         : file.type === 'text' && extra?.pinned
@@ -397,7 +400,7 @@ function FileItem({
   clientOpen: boolean;
   active: boolean;
   onSelect(): void;
-  onRemove(): void;
+  onRemove?(): void;
   onPin?(): void;
   onUnpin?(): void;
 }) {
@@ -476,19 +479,21 @@ function FileItem({
           <IconPinnedOff size={14} />
         </IconAction>
       )}
-      <Tooltip label={clientOpen ? t('files.delete') : t('files.remove')} openDelay={400}>
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          size="sm"
-          mx={6}
-          aria-label={clientOpen ? t('files.delete') : t('files.remove')}
-          onClick={onRemove}
-          data-testid="btn-remove"
-        >
-          <IconX size={14} />
-        </ActionIcon>
-      </Tooltip>
+      {onRemove && (
+        <Tooltip label={clientOpen ? t('files.delete') : t('files.remove')} openDelay={400}>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            mx={6}
+            aria-label={clientOpen ? t('files.delete') : t('files.remove')}
+            onClick={onRemove}
+            data-testid="btn-remove"
+          >
+            <IconX size={14} />
+          </ActionIcon>
+        </Tooltip>
+      )}
     </Group>
   );
 }

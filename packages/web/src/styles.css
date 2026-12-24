@@ -1168,3 +1168,16 @@ body {
 .ncv-cable-dim {
   stroke-opacity: 0.25;
 }
+
+/* The QR code of the first access (#104): dark on white with every theme, for the phones. */
+.ncv-qr {
+  background: #fff;
+  fill: #000;
+  border-radius: 8px;
+}
+
+/* A small icon in a line of text. */
+.ncv-inline-icon {
+  margin: 0 4px;
+  vertical-align: -1px;
+}

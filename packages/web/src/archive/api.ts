@@ -1,8 +1,9 @@
 // The archive of the clients, kept by the server of the app on the user's computer (#10).
-// Only this computer: the server answers only to localhost and refuses changes without the
-// header below, which pages of other sites cannot send.
+// The server answers only to its own names, and refuses changes without the header below, which
+// pages of other sites cannot send. On a server for a team (#104) every call needs an access.
 
 import type { MapEdits, MigrationFile, RackFile } from '@ncv/core';
+import { loginAgain, type Role, type SessionInfo, type UserSummary } from '../session/session';
 
 export interface ClientSummary {
   id: string;
@@ -11,6 +12,8 @@ export interface ClientSummary {
   updatedAt: string;
   files: number;
   size: number;
+  /** Only some users see it (#104). */
+  restricted?: true;
 }
 
 export interface FileRecord {
@@ -32,6 +35,8 @@ export interface ClientIndex {
   createdAt: string;
   updatedAt: string;
   files: FileRecord[];
+  /** Who sees it besides the administrators, for them only (#104); without it, everyone. */
+  access?: string[];
 }
 
 export class ArchiveRequestError extends Error {
@@ -48,22 +53,27 @@ const CHANGE = { 'x-ncv-request': '1' };
 /** Relative URLs: the app works also behind a path of a reverse proxy. */
 const url = (path: string) => `api/${path}`;
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(url(path), { ...init, cache: 'no-store' });
   } catch {
     throw new ArchiveRequestError(0, 'unreachable');
   }
-  if (!response.ok) {
-    let code = 'error';
-    try {
-      code = ((await response.json()) as { error?: string }).error ?? code;
-    } catch {
-      // Not JSON: a refusal of the protections, or a server that is not ours.
-    }
-    throw new ArchiveRequestError(response.status, code);
+  if (response.ok) return response;
+  let code = 'error';
+  try {
+    code = ((await response.json()) as { error?: string }).error ?? code;
+  } catch {
+    // Not JSON: a refusal of the protections, or a server that is not ours.
   }
+  // The session has ended: the call is made again after a new access.
+  if (code === 'login-needed' && (await loginAgain())) return request(path, init);
+  throw new ArchiveRequestError(response.status, code);
+}
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await request(path, init);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
@@ -97,16 +107,8 @@ export const archiveApi = {
 
   index: (id: string) => call<ClientIndex>(`clients/${id}`),
 
-  async fileBytes(id: string, fileId: string): Promise<ArrayBuffer> {
-    let response: Response;
-    try {
-      response = await fetch(url(`clients/${id}/files/${fileId}`), { cache: 'no-store' });
-    } catch {
-      throw new ArchiveRequestError(0, 'unreachable');
-    }
-    if (!response.ok) throw new ArchiveRequestError(response.status, 'download');
-    return response.arrayBuffer();
-  },
+  fileBytes: async (id: string, fileId: string): Promise<ArrayBuffer> =>
+    (await request(`clients/${id}/files/${fileId}`)).arrayBuffer(),
 
   /** Saves the original bytes of a file; the same bytes already in the client are not saved twice. */
   upload: (id: string, bytes: Uint8Array, path: string[], modifiedAt?: string) =>
@@ -151,6 +153,10 @@ export const archiveApi = {
   putMigrations: (id: string, file: MigrationFile) =>
     call<MigrationFile>(`clients/${id}/migrations`, json('PUT', file)),
 
+  /** Who sees the client besides the administrators, or everyone with null (#104). */
+  setAccess: (id: string, users: string[] | null) =>
+    call<ClientSummary>(`clients/${id}/access`, json('PUT', { users })),
+
   exportUrl: (id: string) => url(`clients/${id}/export`),
 
   importZip: (zip: Blob) =>
@@ -159,4 +165,41 @@ export const archiveApi = {
       headers: { ...CHANGE, 'content-type': 'application/zip' },
       body: zip,
     }),
+};
+
+/** The access of the user and, for the administrators, the users (#104). */
+export const sessionApi = {
+  /** Without the server of the app (for example "vite dev") there are no users. */
+  async info(): Promise<SessionInfo> {
+    try {
+      return await call<SessionInfo>('session');
+    } catch {
+      return { mode: 'local' };
+    }
+  },
+
+  login: (name: string, password: string, code?: string) =>
+    call<SessionInfo>('session', json('POST', { name, password, ...(code ? { code } : {}) })),
+
+  logout: () => call<void>('session', { method: 'DELETE', headers: CHANGE }),
+
+  changePassword: (current: string, password: string) =>
+    call<SessionInfo>('session/password', json('POST', { current, password })),
+
+  newCode: () => call<{ secret: string; uri: string }>('session/code', json('POST', {})),
+
+  confirmCode: (code: string) => call<SessionInfo>('session/code', json('PUT', { code })),
+
+  users: async () => (await call<{ users: UserSummary[] }>('users')).users,
+
+  addUser: (name: string, role: Role) =>
+    call<{ user: UserSummary; password: string }>('users', json('POST', { name, role })),
+
+  editUser: (id: string, changes: { role?: Role; disabled?: boolean }) =>
+    call<UserSummary>(`users/${id}`, json('PATCH', changes)),
+
+  resetUser: (id: string) =>
+    call<{ user: UserSummary; password: string }>(`users/${id}/reset`, json('POST', {})),
+
+  removeUser: (id: string) => call<void>(`users/${id}`, { method: 'DELETE', headers: CHANGE }),
 };

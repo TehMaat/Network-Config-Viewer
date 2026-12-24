@@ -33,6 +33,7 @@ It shows a customer's network infrastructure from the configuration backups of i
 - **Switch conversion**: a switch of any supported vendor, or several of them on one stack, rewritten for a Catalyst 9200/9300 or an Aruba CX, with the ports moved by dragging them on the fronts, vPC to VSX, and the new configuration read again and compared port by port.
 - **Cabling plan**: the new switch in the place of the old one in the rack, with every socket of the patch panels on the port in front of it, or grouped by VLAN; crossings and cable lengths before and after, and sockets moved by dragging them.
 - **Patch list and check after the change**: the list of the cables to move, rack by rack, as a PDF, in Excel and as a page for the phone with its ticks; then the `show` output of the new switch says, cable by cable, whether it is on the planned port.
+- **For a team**, if you need it: the same app on a server in the company network, over HTTPS, with users, a code from the phone, roles and reserved customers.
 - **Never changes the configs**: they are copied or downloaded exactly as the file; a conversion is a new file.
 - Interface in English and Italian, light or dark theme.
 
@@ -46,13 +47,14 @@ You need Docker (Docker Desktop on Windows and macOS).
 2. In the folder run `docker compose up -d`.
 3. Open http://localhost:8080 and, to try it, import the example customer [`samples/cliente-esempio.zip`](samples/cliente-esempio.zip).
 
-Updating, the port and the customer archive are in [Installation](docs/en/installation.md).
+Updating, the port and the customer archive are in [Installation](docs/en/installation.md); to use it with colleagues, [Server for a team](docs/en/server.md).
 
 ## Documentation
 
 | Looking for | Page |
 |---|---|
 | Docker, start, update, customer archive | [Installation](docs/en/installation.md) |
+| The app on a company server, with users and roles | [Server for a team](docs/en/server.md) |
 | Every feature, with screenshots | [Usage](docs/en/usage.md) |
 | Where the configs go | [Privacy](docs/en/privacy.md) |
 | Commands, code structure, tests | [Development](docs/en/development.md) |

@@ -18,14 +18,17 @@ import {
   IconDoorExit,
   IconFileExport,
   IconFileImport,
+  IconLock,
   IconPencil,
   IconPlus,
   IconTrash,
+  IconUsers,
 } from '@tabler/icons-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { archiveApi, type ClientSummary } from '../archive/api';
 import type { Archive } from '../archive/useArchive';
+import { useSession } from '../session/session';
 
 export type ClientDialog =
   | { type: 'create' }
@@ -40,11 +43,14 @@ interface BarProps {
   unsavedCount: number;
   onDialog(dialog: ClientDialog): void;
   onImport(): void;
+  /** Who sees a client, on a server for a team (#104). */
+  onAccess(client: ClientSummary): void;
 }
 
 /** The client open in the app, with the actions on the clients of the archive (#10). */
-export function ClientBar({ archive, unsavedCount, onDialog, onImport }: BarProps) {
+export function ClientBar({ archive, unsavedCount, onDialog, onImport, onAccess }: BarProps) {
   const { t } = useTranslation();
+  const { team, canEdit, isAdmin } = useSession();
   const { state } = archive;
   if (state.available === null) return null;
   if (!state.available) {
@@ -82,13 +88,15 @@ export function ClientBar({ archive, unsavedCount, onDialog, onImport }: BarProp
           {state.current && (
             <>
               <Menu.Label>{state.current.name}</Menu.Label>
-              <Menu.Item
-                leftSection={<IconPencil size={14} />}
-                onClick={() => onDialog({ type: 'rename' })}
-                data-testid="btn-client-rename"
-              >
-                {t('clients.rename')}
-              </Menu.Item>
+              {canEdit && (
+                <Menu.Item
+                  leftSection={<IconPencil size={14} />}
+                  onClick={() => onDialog({ type: 'rename' })}
+                  data-testid="btn-client-rename"
+                >
+                  {t('clients.rename')}
+                </Menu.Item>
+              )}
               <Menu.Item
                 component="a"
                 href={archiveApi.exportUrl(state.current.id)}
@@ -105,32 +113,47 @@ export function ClientBar({ archive, unsavedCount, onDialog, onImport }: BarProp
               >
                 {t('clients.close')}
               </Menu.Item>
+              {team && isAdmin && (
+                <Menu.Item
+                  leftSection={<IconUsers size={14} />}
+                  onClick={() => state.current && onAccess(state.current)}
+                  data-testid="btn-client-access"
+                >
+                  {t('access.menu')}
+                </Menu.Item>
+              )}
+              {isAdmin && (
+                <Menu.Item
+                  color="red"
+                  leftSection={<IconTrash size={14} />}
+                  onClick={() => onDialog({ type: 'delete' })}
+                  data-testid="btn-client-delete"
+                >
+                  {t('clients.delete')}
+                </Menu.Item>
+              )}
+              <Menu.Divider />
+            </>
+          )}
+          {canEdit && (
+            <>
               <Menu.Item
-                color="red"
-                leftSection={<IconTrash size={14} />}
-                onClick={() => onDialog({ type: 'delete' })}
-                data-testid="btn-client-delete"
+                leftSection={<IconPlus size={14} />}
+                onClick={() => onDialog({ type: 'create' })}
+                data-testid="btn-client-new"
               >
-                {t('clients.delete')}
+                {t('clients.new')}
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<IconFileImport size={14} />}
+                onClick={onImport}
+                data-testid="btn-client-import"
+              >
+                {t('clients.import')}
               </Menu.Item>
               <Menu.Divider />
             </>
           )}
-          <Menu.Item
-            leftSection={<IconPlus size={14} />}
-            onClick={() => onDialog({ type: 'create' })}
-            data-testid="btn-client-new"
-          >
-            {t('clients.new')}
-          </Menu.Item>
-          <Menu.Item
-            leftSection={<IconFileImport size={14} />}
-            onClick={onImport}
-            data-testid="btn-client-import"
-          >
-            {t('clients.import')}
-          </Menu.Item>
-          <Menu.Divider />
           <Menu.Label>{t('clients.title')}</Menu.Label>
           {state.clients.length === 0 && <Menu.Item disabled>{t('clients.empty')}</Menu.Item>}
           <ScrollArea.Autosize mah={260} type="auto" data-testid="client-options">
@@ -147,6 +170,13 @@ export function ClientBar({ archive, unsavedCount, onDialog, onImport }: BarProp
                 }
                 rightSection={
                   <Text span size="xs" c="dimmed">
+                    {client.restricted && (
+                      <IconLock
+                        size={12}
+                        aria-label={t('access.restricted')}
+                        className="ncv-inline-icon"
+                      />
+                    )}
                     {t('clients.fileCount', { count: client.files })}
                   </Text>
                 }
@@ -159,7 +189,12 @@ export function ClientBar({ archive, unsavedCount, onDialog, onImport }: BarProp
           </ScrollArea.Autosize>
         </Menu.Dropdown>
       </Menu>
-      {!state.current && unsavedCount > 0 && (
+      {state.current && !canEdit && (
+        <Text size="xs" c="orange" data-testid="read-only">
+          {t('session.readOnly')}
+        </Text>
+      )}
+      {!state.current && unsavedCount > 0 && canEdit && (
         <Group justify="space-between" gap="xs" wrap="nowrap" data-testid="unsaved-notice">
           <Text size="xs" c="orange">
             {t('clients.unsaved', { count: unsavedCount })}
@@ -220,6 +255,7 @@ interface DialogProps {
 /** Creation, renaming and deletion of clients, and the files on the page when opening one. */
 export function ClientDialogs({ archive, dialog, unsavedCount, onClose }: DialogProps) {
   const { t } = useTranslation();
+  const { canEdit } = useSession();
   const current = archive.state.current;
   return (
     <>
@@ -262,7 +298,9 @@ export function ClientDialogs({ archive, dialog, unsavedCount, onClose }: Dialog
         {dialog?.type === 'switch' && (
           <Stack>
             <Text size="sm">
-              {t('clients.switchText', { count: unsavedCount, name: dialog.client.name })}
+              {canEdit
+                ? t('clients.switchText', { count: unsavedCount, name: dialog.client.name })
+                : t('session.leaveText', { count: unsavedCount })}
             </Text>
             <Group justify="flex-end">
               <Button variant="default" onClick={onClose}>
@@ -279,15 +317,17 @@ export function ClientDialogs({ archive, dialog, unsavedCount, onClose }: Dialog
               >
                 {t('clients.switchDiscard')}
               </Button>
-              <Button
-                onClick={() => {
-                  onClose();
-                  void archive.saveAllTo(dialog.client.id);
-                }}
-                data-testid="btn-switch-add"
-              >
-                {t('clients.switchAdd', { name: dialog.client.name })}
-              </Button>
+              {canEdit && (
+                <Button
+                  onClick={() => {
+                    onClose();
+                    void archive.saveAllTo(dialog.client.id);
+                  }}
+                  data-testid="btn-switch-add"
+                >
+                  {t('clients.switchAdd', { name: dialog.client.name })}
+                </Button>
+              )}
             </Group>
           </Stack>
         )}

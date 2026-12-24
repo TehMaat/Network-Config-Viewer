@@ -4,6 +4,15 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-24
+
+### New
+
+- **Server for a team** (#104): the same app can run on a server in the company network, over HTTPS, with its own certificate or behind a reverse proxy. Everyone logs in with a password and a code from the phone. On a PC nothing changes: no users, and only this computer can open it.
+- **Roles** (#104): administrators manage the users, editors work on the clients, viewers see everything and change nothing. What a viewer tries on the map or in a conversion stays in their page, and the app says so.
+- **Reserved clients** (#104): an administrator chooses who sees a client; for the others it does not exist.
+- **Session that ends while you work** (#104): the app asks for the access over the page and goes on from there, with nothing lost.
+
 ## [0.37.0] - 2026-12-23
 
 ### New

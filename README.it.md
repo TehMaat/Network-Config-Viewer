@@ -33,6 +33,7 @@ Mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazi
 - **Conversione degli switch**: uno switch di qualsiasi marca supportata, o più switch su uno stack solo, riscritto per un Catalyst 9200/9300 o un Aruba CX, con le porte spostate trascinandole sui frontali, da vPC a VSX, e la nuova configurazione riletta e confrontata porta per porta.
 - **Piano del cablaggio**: il nuovo switch al posto del vecchio nel rack, con ogni presa dei patch panel sulla porta che le sta davanti, o raggruppate per VLAN; incroci e lunghezze dei cavi prima e dopo, e prese spostate trascinandole.
 - **Patch list e verifica dopo il cambio**: la lista dei cavi da spostare, rack per rack, in PDF, in Excel e in una pagina per il telefono con le spunte; poi gli `show` del nuovo switch dicono, cavo per cavo, se è arrivato sulla porta prevista.
+- **Per il team**, se serve: la stessa app su un server della rete aziendale, in HTTPS, con utenti, codice dal telefono, ruoli e clienti riservati.
 - **Non modifica mai le config**: si copiano o si scaricano identiche al file; una conversione è un file nuovo.
 - Interfaccia in italiano e in inglese, tema chiaro o scuro.
 
@@ -46,13 +47,14 @@ Serve Docker (Docker Desktop su Windows e macOS).
 2. Nella cartella lancia `docker compose up -d`.
 3. Apri http://localhost:8080 e, per provare, importa il cliente di esempio [`samples/cliente-esempio.zip`](samples/cliente-esempio.zip).
 
-Aggiornamento, porta e archivio dei clienti sono in [Installazione](docs/it/installation.md).
+Aggiornamento, porta e archivio dei clienti sono in [Installazione](docs/it/installation.md); per usarla in più persone, [Server per il team](docs/it/server.md).
 
 ## Documentazione
 
 | Cerchi | Pagina |
 |---|---|
 | Docker, avvio, aggiornamento, archivio dei clienti | [Installazione](docs/it/installation.md) |
+| L'app su un server aziendale, con utenti e ruoli | [Server per il team](docs/it/server.md) |
 | Tutte le funzioni, con le schermate | [Uso](docs/it/usage.md) |
 | Dove finiscono le config | [Riservatezza](docs/it/privacy.md) |
 | Comandi, struttura del codice, test | [Sviluppo](docs/it/development.md) |

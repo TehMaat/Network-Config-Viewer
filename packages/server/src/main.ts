@@ -1,9 +1,12 @@
 // Starts the server. In Docker: HOST=0.0.0.0 inside the container, while compose.yaml opens
 // the port only on 127.0.0.1 of the computer. Outside Docker it listens on 127.0.0.1.
+// With NCV_SERVER_NAME it is the server of a team (#104): see settings.ts and compose.server.yaml.
 
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.js';
+import { serverSettings, SettingsError, type ServerSettings } from './settings.js';
+import { Users } from './users.js';
 
 const host = process.env.HOST ?? '127.0.0.1';
 const port = Number(process.env.PORT ?? 8080);
@@ -12,8 +15,18 @@ const webDir = resolve(
   process.env.NCV_WEB_DIR ?? fileURLToPath(new URL('../../web/dist', import.meta.url)),
 );
 
+let server: ServerSettings | null;
+try {
+  server = serverSettings(process.env);
+} catch (error) {
+  if (!(error instanceof SettingsError)) throw error;
+  console.error(`Network Config Viewer: ${error.message}`);
+  process.exit(1);
+}
+
 const app = await buildApp({
   dataDir,
+  ...(server ? { server } : {}),
   webDir,
   logger: { level: process.env.NCV_LOG_LEVEL ?? 'warn' },
 });
@@ -26,4 +39,11 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 }
 
 await app.listen({ host, port });
-console.log(`Network Config Viewer: http://localhost:${port} (archivio: ${dataDir})`);
+if (server) {
+  console.log(`Network Config Viewer: https://${server.name} (archivio: ${dataDir})`);
+  if ((await new Users(dataDir).list()).length === 0) {
+    console.log('No users yet. The first administrator: node server/users-cli.js add <name> admin');
+  }
+} else {
+  console.log(`Network Config Viewer: http://localhost:${port} (archivio: ${dataDir})`);
+}

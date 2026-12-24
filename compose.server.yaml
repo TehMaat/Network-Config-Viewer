@@ -1,0 +1,43 @@
+# Network Config Viewer on a server for a team: HTTPS, users and roles (#104).
+# On your own computer use compose.yaml instead, which needs none of this.
+#
+#   1. In a file named .env next to this one:
+#        NCV_SERVER_NAME=ncv.example.org
+#   2. The certificate and its key in certs/cert.pem and certs/key.pem, readable by the user
+#      1000 of the container. Behind a reverse proxy that does HTTPS, in .env instead:
+#        NCV_PROXY=1
+#        NCV_TLS_CERT=
+#        NCV_TLS_KEY=
+#        NCV_LISTEN=127.0.0.1:8080
+#   3. Start:   docker compose -f compose.server.yaml up -d --build
+#   4. The first administrator:
+#        docker compose -f compose.server.yaml exec app node server/users-cli.js add <name>
+#
+# Keep it in the network of the company or behind its VPN, never open to the Internet.
+# Never "down -v": -v deletes the volume with the archive of the clients and the users.
+services:
+  app:
+    build: .
+    image: network-config-viewer:local
+    environment:
+      NCV_SERVER_NAME: ${NCV_SERVER_NAME:?in .env, the name of the server}
+      NCV_TLS_CERT: ${NCV_TLS_CERT-/certs/cert.pem}
+      NCV_TLS_KEY: ${NCV_TLS_KEY-/certs/key.pem}
+      NCV_PROXY: ${NCV_PROXY:-0}
+    ports:
+      - '${NCV_LISTEN:-443}:8080'
+    volumes:
+      # The archive of the clients and the users, kept across updates.
+      - ncv-data:/data
+      - ${NCV_CERTS:-./certs}:/certs:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  ncv-data:

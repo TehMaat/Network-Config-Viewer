@@ -14,6 +14,7 @@ import { baseName } from '../format';
 import { contentStore } from '../state/content';
 import type { FileEntry, FilesAction, Overrides, TextEntry } from '../state/files';
 import { mapFile, mergeEdits } from '../state/mapEdits';
+import { useSession } from '../session/session';
 import type { AnalyzerClient } from '../worker/client';
 import { archiveApi, ArchiveRequestError, type ClientSummary, type FileRecord } from './api';
 
@@ -111,6 +112,7 @@ export function useArchive({
   tabRacks,
   tabMigrations,
 }: Deps) {
+  const { canEdit } = useSession();
   const [state, setState] = useState<ArchiveState>({
     available: null,
     clients: [],
@@ -231,7 +233,7 @@ export function useArchive({
   const save = useCallback(
     async (entry: TextEntry) => {
       const client = current.current;
-      if (!client) return;
+      if (!client || !canEdit) return;
       try {
         const { record, duplicate } = await upload(client.id, entry);
         if (current.current?.id !== client.id) return;
@@ -255,20 +257,20 @@ export function useArchive({
         dispatch({ type: 'save-failed', id: entry.id, code: code(error) });
       }
     },
-    [analyzer, dispatch, files, upload],
+    [analyzer, canEdit, dispatch, files, upload],
   );
 
   const saveOverrides = useCallback(
     (entry: TextEntry, overrides: Overrides) => {
       const client = current.current;
-      if (!client || !entry.archived) return;
+      if (!client || !entry.archived || !canEdit) return;
       archiveApi
         .updateFile(client.id, entry.archived.fileId, {
           overrides: overrides as Record<string, string>,
         })
         .catch(fail);
     },
-    [fail],
+    [canEdit, fail],
   );
 
   /** Chooses a version as the current configuration of its device, or goes back to the most recent. */
@@ -277,13 +279,13 @@ export function useArchive({
       const pinnedAt = pinned ? new Date().toISOString() : undefined;
       dispatch({ type: 'pin', id: entry.id, pinnedAt });
       const client = current.current;
-      if (client && entry.archived) {
+      if (client && entry.archived && canEdit) {
         archiveApi
           .updateFile(client.id, entry.archived.fileId, { pinnedAt: pinnedAt ?? null })
           .catch(fail);
       }
     },
-    [dispatch, fail],
+    [canEdit, dispatch, fail],
   );
 
   /** Deletes a file from the archive of the open client; false when it could not. */

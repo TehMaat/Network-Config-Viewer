@@ -1,0 +1,294 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+import { codeAt, stepAt } from '../../server/src/totp';
+import { gotoApp, loadFiles, samplePath } from './helpers';
+
+// The server for a team (#104): HTTPS, first access, roles and a session that ends while someone
+// works. It needs a server of its own, just started and with only the administrator "anna":
+//   NCV_TEAM_URL=https://localhost:8443 NCV_TEAM_PASSWORD=<of anna> npx playwright test team
+const URL_TEAM = process.env.NCV_TEAM_URL;
+const DOCS_IMG = fileURLToPath(new URL('../../../docs/img/', import.meta.url));
+
+test.skip(!URL_TEAM, 'only with a server for a team');
+// One story, on a server that remembers it: it cannot start again from the beginning.
+test.describe.configure({ mode: 'serial', retries: 0 });
+// The certificate of the tests is made on the spot.
+test.use({ baseURL: URL_TEAM, ignoreHTTPSErrors: true });
+
+interface Person {
+  name: string;
+  password: string;
+  secret: string;
+  /** The last code used: the next one must come after it. */
+  step: number;
+}
+const people = new Map<string, Person>();
+const own = (name: string) => `parola segreta di prova ${name.length}`;
+const CLIENT = 'Cliente del team';
+
+/** A code not used yet: the server accepts also the one that is about to come. */
+async function nextCode(person: Person): Promise<string> {
+  await expect.poll(() => stepAt(Date.now()) + 1, { timeout: 60_000 }).toBeGreaterThan(person.step);
+  person.step = Math.max(stepAt(Date.now()), person.step + 1);
+  return codeAt(person.secret, person.step);
+}
+
+async function typeLogin(page: Page, name: string, password: string) {
+  await page.getByTestId('input-login-name').fill(name);
+  await page.getByTestId('input-login-password').fill(password);
+  await page.getByTestId('btn-login').click();
+}
+
+async function login(page: Page, name: string) {
+  const person = people.get(name)!;
+  await gotoApp(page);
+  await typeLogin(page, name, person.password);
+  await page.getByTestId('input-login-code').fill(await nextCode(person));
+  await page.getByTestId('btn-login').click();
+  await expect(page.getByTestId('user-menu')).toBeVisible();
+}
+
+/** The first access: a password of their own, then the phone. */
+async function firstAccess(page: Page, name: string, given: string) {
+  await gotoApp(page);
+  await typeLogin(page, name, given);
+  const password = own(name);
+  await expect(page.getByTestId('first-access')).toHaveAttribute('data-step', 'password');
+  await page.getByTestId('input-new-password').fill(password);
+  await page.getByTestId('input-repeat-password').fill(password);
+  await page.getByTestId('btn-password').click();
+  await expect(page.getByTestId('first-access')).toHaveAttribute('data-step', 'code');
+  await expect(page.getByTestId('totp-qr')).toBeVisible();
+  const secret = (await page.getByTestId('totp-secret').innerText()).replace(/\s/g, '');
+  const person = { name, password, secret, step: 0 };
+  people.set(name, person);
+  await page.getByTestId('input-login-code').fill(await nextCode(person));
+  await page.getByTestId('btn-code').click();
+  await expect(page.getByTestId('user-menu')).toBeVisible();
+}
+
+/** Someone else, with a browser of their own. */
+async function other(browser: Browser) {
+  const context = await browser.newContext({ baseURL: URL_TEAM, ignoreHTTPSErrors: true });
+  return { context, page: await context.newPage() };
+}
+
+const openClient = async (page: Page) => {
+  await page.locator(`[data-testid="client-card"][data-client="${CLIENT}"]`).click();
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(1);
+};
+
+test('the administrator makes the first access and prepares the server', async ({ page }) => {
+  await gotoApp(page);
+  // Nothing of the archive without an access.
+  await expect(page.getByTestId('login')).toBeVisible();
+  await expect(page.getByTestId('empty-state')).toHaveCount(0);
+  expect((await page.request.get('/api/clients')).status()).toBe(401);
+  await typeLogin(page, 'anna', 'sbagliata');
+  await expect(page.getByTestId('session-error')).toHaveAttribute('data-error', 'wrong-login');
+
+  await firstAccess(page, 'anna', process.env.NCV_TEAM_PASSWORD!);
+  await expect(page.getByTestId('user-menu')).toHaveAttribute('data-role', 'admin');
+
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(CLIENT);
+  await page.getByTestId('btn-client-confirm').click();
+  await expect(page.getByTestId('client-menu')).toHaveAttribute('data-client', CLIENT);
+  await loadFiles(page, [samplePath('cisco-ios/sw-hq-core-c9300-iosxe-17.12-stack.txt')], 1);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(1);
+
+  await page.getByTestId('user-menu').click();
+  await page.getByTestId('btn-users').click();
+  for (const [name, role] of [
+    ['elio', 'editor'],
+    ['vera', 'viewer'],
+  ] as const) {
+    await page.getByTestId('input-user-name').fill(name);
+    await page.getByTestId('select-new-role').selectOption(role);
+    await page.getByTestId('btn-user-add').click();
+    await expect(page.locator(`[data-testid="user-row"][data-user="${name}"]`)).toHaveAttribute(
+      'data-role',
+      role,
+    );
+    const given = await page.getByTestId('given-password').locator('code').innerText();
+    people.set(name, { name, password: given, secret: '', step: 0 });
+  }
+  // The same name twice.
+  await page.getByTestId('input-user-name').fill('Elio');
+  await page.getByTestId('btn-user-add').click();
+  await expect(page.getByTestId('session-error')).toHaveAttribute('data-error', 'user-exists');
+});
+
+test('an editor works, also after the session has ended', async ({ page, context }) => {
+  await firstAccess(page, 'elio', people.get('elio')!.password);
+  await openClient(page);
+  await page.getByTestId('client-menu').click();
+  await expect(page.getByTestId('btn-client-rename')).toBeVisible();
+  await expect(page.getByTestId('btn-client-delete')).toHaveCount(0);
+  await expect(page.getByTestId('btn-client-access')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // The session ends while a node is being added: the page asks for the access and goes on.
+  await page.getByTestId('nav-map').click();
+  await page.getByTestId('btn-map-add-node').click();
+  await page.getByTestId('input-external-label').fill('NAS del team');
+  await context.clearCookies();
+  await page.getByTestId('btn-external-save').click();
+  await expect(page.getByTestId('session-expired')).toBeVisible();
+  const elio = people.get('elio')!;
+  await expect(page.getByTestId('input-login-name')).toHaveValue('elio');
+  await page.getByTestId('input-login-password').fill(elio.password);
+  await page.getByTestId('btn-login').click();
+  await page.getByTestId('input-login-code').fill(await nextCode(elio));
+  await page.getByTestId('btn-login').click();
+  await expect(page.getByTestId('session-expired')).toBeHidden();
+  await expect(page.getByTestId('map-save-state')).toHaveAttribute('data-state', 'saved');
+  await expect(
+    page.locator('[data-testid="map-external"]').filter({ hasText: 'NAS del team' }),
+  ).toBeVisible();
+
+  await page.getByTestId('user-menu').click();
+  await page.getByTestId('btn-logout').click();
+  await expect(page.getByTestId('login')).toBeVisible();
+  expect((await page.request.get('/api/clients')).status()).toBe(401);
+});
+
+test('a viewer sees everything and changes nothing', async ({ page }) => {
+  await firstAccess(page, 'vera', people.get('vera')!.password);
+  await expect(page.getByTestId('btn-start-new')).toHaveCount(0);
+  await expect(page.getByTestId('btn-start-import')).toHaveCount(0);
+  await openClient(page);
+  await expect(page.getByTestId('read-only')).toBeVisible();
+  for (const id of ['btn-add', 'btn-add-compact', 'btn-remove']) {
+    await expect(page.getByTestId(id)).toHaveCount(0);
+  }
+  await page.getByTestId('client-menu').click();
+  await expect(page.getByTestId('btn-client-export')).toBeVisible();
+  for (const id of ['btn-client-rename', 'btn-client-new', 'btn-client-delete']) {
+    await expect(page.getByTestId(id)).toHaveCount(0);
+  }
+  await page.keyboard.press('Escape');
+
+  // What they try stays in the page, and says so.
+  const changes: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() !== 'GET') changes.push(`${r.method()} ${r.url()}`);
+  });
+  await page.getByTestId('nav-map').click();
+  await expect(
+    page.locator('[data-testid="map-external"]').filter({ hasText: 'NAS del team' }),
+  ).toBeVisible();
+  await page.getByTestId('btn-map-add-node').click();
+  await page.getByTestId('input-external-label').fill('Prova di Vera');
+  await page.getByTestId('btn-external-save').click();
+  await expect(
+    page.locator('[data-testid="map-external"]').filter({ hasText: 'Prova di Vera' }),
+  ).toBeVisible();
+  await expect(page.getByTestId('map-save-state')).toHaveAttribute('data-state', 'readonly');
+  await page.reload();
+  await page.getByTestId('nav-map').click();
+  await expect(page.locator('[data-testid="map-external"]')).toHaveCount(1);
+  expect(changes).toEqual([]);
+});
+
+test('the administrator reserves a client and closes a user out', async ({ page, browser }) => {
+  await login(page, 'anna');
+  const vera = await other(browser);
+  await login(vera.page, 'vera');
+  await expect(vera.page.getByTestId('client-card')).toHaveCount(1);
+
+  await openClient(page);
+  await page.getByTestId('client-menu').click();
+  await page.getByTestId('btn-client-access').click();
+  await page.getByTestId('access-some').click();
+  await page.locator('[data-testid="access-user"][data-user="elio"]').click();
+  await page.getByTestId('btn-access-save').click();
+  await expect(page.getByTestId('access-dialog')).toHaveCount(0);
+  await vera.page.reload();
+  await expect(vera.page.getByTestId('user-menu')).toBeVisible();
+  await expect(vera.page.getByTestId('empty-state')).toHaveAttribute('data-archive', 'yes');
+  await expect(vera.page.getByTestId('client-card')).toHaveCount(0);
+
+  await page.getByTestId('user-menu').click();
+  await page.getByTestId('btn-users').click();
+  const row = page.locator('[data-testid="user-row"][data-user="vera"]');
+  await row.getByTestId('btn-user-remove').click();
+  await page.getByTestId('btn-user-confirm').click();
+  await expect(row).toHaveCount(0);
+  // Out at once, not at the next access.
+  expect((await vera.page.request.get('/api/clients')).status()).toBe(401);
+  await vera.context.close();
+});
+
+test.describe('screenshots', () => {
+  test.skip(!process.env.NCV_SCREENSHOTS, 'only when updating the documentation');
+  const style = '[data-testid="app-version"] { display: none !important; }';
+  for (const [lang, locale] of [
+    ['it', 'it-IT'],
+    ['en', 'en-US'],
+  ] as const) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`first access and users, ${lang} ${theme}`, async ({ browser }) => {
+        const context = await browser.newContext({
+          baseURL: URL_TEAM,
+          ignoreHTTPSErrors: true,
+          deviceScaleFactor: 2,
+          viewport: { width: 1200, height: 760 },
+          colorScheme: theme,
+          locale,
+        });
+        const page = await context.newPage();
+        // The same synthetic secret every time, and users with fixed dates.
+        const info = (pending: string[], name = 'mario') => ({
+          mode: 'server',
+          user: { id: '1', name, role: 'admin' },
+          pending,
+        });
+        const secret = 'ESEMPIOESEMPIOESEMPIOESEMPIO2345';
+        let pending = ['code'];
+        await page.route('**/api/session', (r) => r.fulfill({ json: info(pending) }));
+        await page.route('**/api/session/code', (r) =>
+          r.fulfill({
+            json: {
+              secret,
+              uri: `otpauth://totp/Network%20Config%20Viewer:mario?secret=${secret}`,
+            },
+          }),
+        );
+        await gotoApp(page);
+        await expect(page.getByTestId('totp-qr')).toBeVisible();
+        const path = (name: string) => `${DOCS_IMG}screenshot/${lang}/${name}-${theme}.png`;
+        await page.screenshot({ path: path('team-access'), style });
+
+        pending = [];
+        const user = (id: string, name: string, role: string, extra: object) => ({
+          id,
+          name,
+          role,
+          createdAt: '2026-12-01T08:00:00Z',
+          ...extra,
+        });
+        await page.route('**/api/clients', (r) => r.fulfill({ json: { clients: [] } }));
+        await page.route('**/api/users', (r) =>
+          r.fulfill({
+            json: {
+              users: [
+                user('1', 'mario', 'admin', { lastLoginAt: '2026-12-24T08:12:00Z' }),
+                user('2', 'lucia', 'editor', { lastLoginAt: '2026-12-23T14:40:00Z' }),
+                user('3', 'paolo', 'editor', { pending: true }),
+                user('4', 'giulia', 'viewer', { lastLoginAt: '2026-12-18T10:05:00Z' }),
+              ],
+            },
+          }),
+        );
+        await page.reload();
+        await page.getByTestId('user-menu').click();
+        await page.getByTestId('btn-users').click();
+        await expect(page.getByTestId('user-row')).toHaveCount(4);
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: path('team-users'), style });
+        await context.close();
+      });
+    }
+  }
+});

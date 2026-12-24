@@ -26,7 +26,8 @@
     "titleClient": "Carica i file di {{name}}",
     "hintClient": "Config, output dei comandi show e versioni precedenti, anche dentro archivi zip, tar e tar.gz: l'app li salva nell'archivio del cliente e li raggruppa per apparato.",
     "privacyArchive": "I file restano sul tuo computer: vengono letti nel browser e salvati nell'archivio dell'app, sul PC. Non vengono inviati da nessuna parte.",
-    "overlayClient": "Rilascia per aggiungere i file a {{name}}"
+    "overlayClient": "Rilascia per aggiungere i file a {{name}}",
+    "privacyTeam": "I file vengono letti nel browser e salvati sul server, nell'archivio dell'app. Non vengono inviati da nessun'altra parte."
   },
   "files": {
     "title": "File",
@@ -1003,7 +1004,9 @@
       "too-large": "Il file è troppo grande per l'archivio.",
       "too-many-files": "Il cliente ha già il numero massimo di file.",
       "invalid-zip": "Il file non è un cliente esportato da questa app.",
-      "corrupt-file": "Nel file zip c'è un file diverso dall'originale: il cliente non è stato importato."
+      "corrupt-file": "Nel file zip c'è un file diverso dall'originale: il cliente non è stato importato.",
+      "not-allowed": "Il tuo ruolo non permette questa operazione.",
+      "invalid-access": "L'elenco delle persone non è valido. Riapri la finestra e riprova."
     }
   },
   "export": {
@@ -1729,7 +1732,8 @@
       "loading": "Lettura della mappa del cliente…",
       "saving": "Salvataggio della mappa…",
       "saved": "Modifiche salvate nel cliente",
-      "error": "Le modifiche alla mappa non sono state salvate: riprova."
+      "error": "Le modifiche alla mappa non sono state salvate: riprova.",
+      "readonly": "Sola lettura: le modifiche alla mappa restano in questa scheda"
     },
     "link": {
       "edit": "Modifica",
@@ -2547,7 +2551,8 @@
       "loading": "Lettura dei rack del cliente…",
       "saving": "Salvataggio dei rack…",
       "saved": "Rack salvati nel cliente",
-      "error": "I rack non sono stati salvati: riprova."
+      "error": "I rack non sono stati salvati: riprova.",
+      "readonly": "Sola lettura: le modifiche ai rack restano in questa scheda"
     },
     "socket": {
       "linked": "Collegata",
@@ -2815,7 +2820,8 @@
       "loading": "Lettura…",
       "saving": "Salvataggio…",
       "saved": "Scelte salvate nel cliente",
-      "error": "Scelte non salvate"
+      "error": "Scelte non salvate",
+      "readonly": "Sola lettura: scelte solo in questa scheda"
     },
     "section": {
       "interfaces": "Interfacce",
@@ -3393,5 +3399,95 @@
       "id": "vPC",
       "id_vsx": "LAG"
     }
+  },
+  "session": {
+    "login": "Accedi",
+    "name": "Nome utente",
+    "password": "Password",
+    "enter": "Entra",
+    "code": "Codice a tempo",
+    "codeHelp": "Le 6 cifre dell'app di autenticazione sul telefono",
+    "noUsers": "Non c'è ancora nessun utente. Il primo amministratore si crea sul server, da questo comando con il nome al posto dei puntini:",
+    "firstAccess": "Primo accesso di {{name}}",
+    "passwordStep": "Scegli una password tua al posto di quella che ti hanno dato.",
+    "currentPassword": "Password attuale",
+    "newPassword": "Nuova password",
+    "repeatPassword": "Ripeti la nuova password",
+    "passwordHelp": "Almeno 12 caratteri, senza il tuo nome utente: vanno bene anche più parole.",
+    "different": "Le due password sono diverse",
+    "savePassword": "Salva la password",
+    "codeStep": "Inquadra il codice con un'app di autenticazione sul telefono, poi scrivi le 6 cifre che ti mostra. Da qui in poi serviranno a ogni accesso.",
+    "qr": "Codice QR per l'app di autenticazione",
+    "secret": "Oppure scrivi a mano questa chiave nell'app:",
+    "confirmCode": "Conferma il codice",
+    "logout": "Esci",
+    "changePassword": "Cambia password",
+    "expired": "Sessione scaduta",
+    "expiredText": "Entra di nuovo per continuare. La pagina resta com'è e quello che stavi salvando si salva dopo l'accesso.",
+    "leaveText_one": "{{count}} file caricato non è in nessun cliente: se continui si perde da questa pagina.",
+    "leaveText_other": "{{count}} file caricati non sono in nessun cliente: se continui si perdono da questa pagina.",
+    "readOnly": "Sola lettura: quello che cambi resta in questa pagina e non si salva.",
+    "emptyClient": "{{name}} non ha ancora file",
+    "startEmpty": "Nell'archivio non c'è ancora nessun cliente. Crea un cliente e caricaci config e show: li vede tutto il team.",
+    "nothing": "Non c'è ancora nessun cliente che puoi vedere.",
+    "role": {
+      "admin": "Amministratore",
+      "editor": "Modifica",
+      "viewer": "Sola lettura"
+    },
+    "error": {
+      "generic": "L'operazione non è riuscita. Riprova.",
+      "unreachable": "Il server non risponde: controlla la rete o la VPN.",
+      "wrong-login": "Nome utente o password sbagliati.",
+      "wrong-code": "Codice sbagliato o già usato: aspetta il prossimo e riprova.",
+      "too-many-tries": "Troppi tentativi: riprova tra 15 minuti.",
+      "wrong-password": "La password attuale è sbagliata.",
+      "weak-password": "Password troppo debole: almeno 12 caratteri, non tutti uguali e senza il tuo nome utente.",
+      "same-password": "La nuova password è uguale a quella attuale.",
+      "not-allowed": "Il tuo ruolo non permette questa operazione.",
+      "invalid-user-name": "Il nome può avere lettere senza accento, cifre e . _ - @, al massimo 64 caratteri.",
+      "user-exists": "C'è già un utente con questo nome.",
+      "last-admin": "Deve restare almeno un amministratore attivo.",
+      "own-user": "Non puoi farlo sul tuo utente: chiedi a un altro amministratore.",
+      "not-found": "L'utente o il cliente non esiste più.",
+      "too-many-users": "Il server ha già il numero massimo di utenti."
+    }
+  },
+  "users": {
+    "title": "Utenti",
+    "name": "Nome utente",
+    "role": "Ruolo",
+    "roleOf": "Ruolo di {{name}}",
+    "add": "Aggiungi",
+    "lastLogin": "Ultimo accesso",
+    "never": "mai",
+    "you": "tu",
+    "disabled": "disattivato",
+    "pending": "primo accesso da fare",
+    "reset": "Nuovo accesso",
+    "disable": "Disattiva",
+    "enable": "Riattiva",
+    "remove": "Elimina",
+    "resetText": "{{name}} riceve una nuova password e collega di nuovo il telefono. Le sue sessioni si chiudono subito.",
+    "removeText": "{{name}} non potrà più entrare. I clienti e i file restano.",
+    "givenTitle": "Password di {{name}}",
+    "givenText": "Si vede solo ora e dura 7 giorni. Dalla a chi la deve usare: la cambierà al primo accesso.",
+    "copy": "Copia",
+    "copied": "Copiata",
+    "roleHelp": {
+      "admin": "Fa tutto: gestisce gli utenti, elimina i clienti e sceglie chi li vede.",
+      "editor": "Crea clienti, carica file e cambia mappa, rack e migrazioni.",
+      "viewer": "Vede i clienti e li esporta, ma non cambia niente."
+    }
+  },
+  "access": {
+    "menu": "Chi lo vede…",
+    "title": "Chi vede {{name}}",
+    "all": "Tutti gli utenti",
+    "some": "Solo le persone scelte",
+    "nobody": "Non ci sono altri utenti da scegliere.",
+    "admins": "Gli amministratori vedono sempre tutti i clienti.",
+    "save": "Salva",
+    "restricted": "Riservato ad alcune persone"
   }
 }

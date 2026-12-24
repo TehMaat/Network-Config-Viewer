@@ -69,6 +69,11 @@ export interface ClientIndex {
   name: string;
   createdAt: string;
   updatedAt: string;
+  /**
+   * On a server for a team (#104), the only users who see the client besides the administrators;
+   * without it, everyone does. It belongs to this archive: it is not exported.
+   */
+  access?: string[];
   files: FileRecord[];
 }
 
@@ -79,6 +84,8 @@ export interface ClientSummary {
   updatedAt: string;
   files: number;
   size: number;
+  /** Only some users see it. */
+  restricted?: true;
 }
 
 export interface ArchiveLimits {
@@ -164,6 +171,17 @@ function cleanDate(value: unknown, code: string): string {
   return new Date(value).toISOString();
 }
 
+function cleanAccess(value: unknown): string[] {
+  if (
+    !Array.isArray(value) ||
+    value.length > 500 ||
+    !value.every((id): id is string => typeof id === 'string' && ID.test(id))
+  ) {
+    throw new ArchiveError(400, 'invalid-access');
+  }
+  return [...new Set(value)];
+}
+
 const summary = (index: ClientIndex): ClientSummary => ({
   id: index.id,
   name: index.name,
@@ -171,6 +189,7 @@ const summary = (index: ClientIndex): ClientSummary => ({
   updatedAt: index.updatedAt,
   files: index.files.length,
   size: index.files.reduce((total, f) => total + f.size, 0),
+  ...(index.access ? { restricted: true as const } : {}),
 });
 
 /** A short, safe name for a file inside the exported zip. */
@@ -201,13 +220,14 @@ export class Archive {
     await mkdir(this.clientsDir, { recursive: true });
   }
 
-  /** All the clients, by name. A folder without a valid index is not a client. */
-  async list(): Promise<ClientSummary[]> {
+  /** All the clients that can be seen, by name. A folder without a valid index is not a client. */
+  async list(visible: (index: ClientIndex) => boolean = () => true): Promise<ClientSummary[]> {
     const out: ClientSummary[] = [];
     for (const entry of await readdir(this.clientsDir, { withFileTypes: true })) {
       if (!entry.isDirectory() || !ID.test(entry.name)) continue;
       try {
-        out.push(summary(await this.readIndex(entry.name)));
+        const index = await this.readIndex(entry.name);
+        if (visible(index)) out.push(summary(index));
       } catch {
         // Half-written or damaged: left alone, not shown.
       }
@@ -240,6 +260,16 @@ export class Archive {
     const clean = cleanName(name);
     return this.change(id, (index) => {
       index.name = clean;
+      return summary(index);
+    });
+  }
+
+  /** Who sees the client: some users, or everyone with null (#104). */
+  setAccess(id: string, value: unknown): Promise<ClientSummary> {
+    const users = value === null ? null : cleanAccess(value);
+    return this.change(id, (index) => {
+      if (users) index.access = users;
+      else delete index.access;
       return summary(index);
     });
   }
