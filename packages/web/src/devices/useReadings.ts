@@ -1,7 +1,7 @@
 // The readings of the devices of the client open (#108): started from here, done by the server,
 // asked about every second. They go on with the window closed.
 
-import type { LiveDevice } from '@ncv/core';
+import { isKnownHost, isTokenOnly, type LiveDevice } from '@ncv/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   archiveApi,
@@ -20,7 +20,7 @@ export type Progress =
   | { state: 'waiting' }
   | { state: 'reading'; id?: string; command?: string; done: number; total: number }
   | { state: 'done'; refused: string[] }
-  | { state: 'failed'; error: string; hostKey?: { type: string; fingerprint: string } };
+  | ({ state: 'failed'; error: string } & Pick<ReadingState, 'hostKey' | 'choices'>);
 
 const code = (error: unknown) => (error instanceof ArchiveRequestError ? error.code : 'error');
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -59,8 +59,13 @@ export function useReadings(
       credentials: DeviceCredentials | null,
       save: boolean,
     ): Promise<string | null> => {
-      const fail = (error: string, hostKey?: ReadingState['hostKey']) => {
-        show(device, { state: 'failed', error, ...(hostKey ? { hostKey } : {}) });
+      const fail = (error: string, { hostKey, choices }: Partial<ReadingState> = {}) => {
+        show(device, {
+          state: 'failed',
+          error,
+          ...(hostKey ? { hostKey } : {}),
+          ...(choices ? { choices } : {}),
+        });
         return error;
       };
       if (stopped.current.has(device)) return fail('stopped');
@@ -85,7 +90,7 @@ export function useReadings(
         }
       }
       for (const file of now.files ?? []) await onRead(client, file);
-      if (now.state === 'failed') return fail(now.error ?? 'error', now.hostKey);
+      if (now.state === 'failed') return fail(now.error ?? 'error', now);
       show(device, { state: 'done', refused: now.refused ?? [] });
       return null;
     },
@@ -107,8 +112,8 @@ export function useReadings(
       await readInOrder(
         devices.map((d) => ({
           id: d.id,
-          known: d.hostKey !== undefined,
-          own: d.id in tokens || d.kind === 'fortigate-api',
+          known: isKnownHost(d),
+          own: d.id in tokens || isTokenOnly(d.kind),
         })),
         // The host shows its key before anything is sent: without a confirmed one, no password.
         (id) => {

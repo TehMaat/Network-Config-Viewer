@@ -2,15 +2,15 @@
 
 [English](../en/devices.md)
 
-Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, o con la loro API per FortiGate e FortiManager, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
+Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, o con la loro API per FortiGate, FortiManager e UniFi, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
 
 > [!IMPORTANT]
-> L'app usa **solo comandi e chiamate di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le altre righe che scrive servono solo a entrare (`enable`, la voce 8 del menu di pfSense e OPNsense, `cli` o `clish` dalla shell), a non dividere la risposta in pagine, solo per quella sessione (`terminal length 0`, `no page` e simili), a girare tra le VDOM di un FortiGate (`config global`, `end`) e a uscire (`exit`). Con l'API valgono le stesse regole: [quali chiamate fa](#fortigate-e-fortimanager-con-lapi).
+> L'app usa **solo comandi e chiamate di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le altre righe che scrive servono solo a entrare (`enable`, la voce 8 del menu di pfSense e OPNsense, `cli` o `clish` dalla shell), a non dividere la risposta in pagine, solo per quella sessione (`terminal length 0`, `no page` e simili), a girare tra le VDOM di un FortiGate (`config global`, `end`) e a uscire (`exit`). Con l'API valgono le stesse regole: quali chiamate fa a [FortiGate e FortiManager](#fortigate-e-fortimanager-con-lapi) e a [UniFi](#unifi-con-lapi).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/devices-dark.png">
-    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare, un firewall con la password salvata e un FortiManager con il token salvato">
+    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare, un firewall con la password salvata, un FortiManager con il token salvato e una console UniFi letta dal cloud">
   </picture>
 </p>
 
@@ -33,7 +33,7 @@ Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparat
 | pfSense, OPNsense | `cat /conf/config.xml`, `/etc/version` o `opnsense-version`, `ifconfig`, `netstat -rn -f inet`, `swanctl --list-sas`, `arp -an` |
 | Ubiquiti EdgeRouter | `show configuration commands`, `version`, `interfaces`, `ip route`, `vpn ipsec sa`, `arp` |
 | Ubiquiti EdgeSwitch | `show running-config`, `version`, `sysinfo`, `interfaces status all`, `vlan`, `mac-addr-table`, `arp`, `lldp remote-device all`, `port-channel all`, `poe status all`, `ip route` |
-| Gateway UniFi | `cat …/ubios-udapi-server.state`: solo lo stato. La configurazione è nel backup `.unf`, da caricare a parte |
+| Gateway UniFi (SSH) | `cat …/ubios-udapi-server.state`: solo lo stato, con le rotte che il gateway usa davvero. La configurazione arriva [con l'API](#unifi-con-lapi) o con il backup `.unf`, da caricare a parte |
 | TP-Link JetStream | `show running-config`, `system-info`, `interface status`, `vlan`, `etherchannel summary`, `mac address-table`, `arp`, `lldp neighbor-information interface`, `power inline information interface`, `ip route` |
 
 Sophos Firewall non si legge così, perché da terminale non dà la sua configurazione: serve l'esportazione. Un comando che l'apparato non ha, o che l'utente non può usare, viene saltato e segnalato; senza la configurazione, invece, non si salva niente.
@@ -59,6 +59,29 @@ Sono tutte letture. Non sono `GET` o `get` solo il login e il logout del FortiMa
 
 La lettura di un FortiManager è un file per l'ADOM (`<nome>_<data>_<ora>.txt`), con le risposte come sono arrivate, e un `.conf` per ogni FortiGate. Cosa si vede è in [Usare l'app](usage.md).
 
+## UniFi con l'API
+
+La Network application ha la configurazione di tutto: gateway, switch, access point e reti Wi-Fi. L'app la legge con gli stessi dati del backup `.unf`, e in più prende lo **stato di adesso**. Ci sono due modi:
+
+| Sistema | Quando |
+|---|---|
+| UniFi (API del controller) | Il controller si raggiunge in rete o con la VPN: un Cloud Gateway, una Dream Machine, una Cloud Key, o l'applicazione installata su un server (di solito porta 8443; per una console 443) |
+| UniFi (dal cloud) | Il controller non si raggiunge, ma la console è collegata a `unifi.ui.com`. Serve UniFi OS 5.0.3 o successivo |
+
+Legge, sito per sito: gli apparati adottati, le reti, i profili delle porte, gli SSID, i server RADIUS, le rotte statiche, i gruppi, le regole o le policy tra zone, i port forward e i client collegati. Sono tutte `GET`: `stat/sysinfo`, `stat/device`, `stat/sta`, `rest/networkconf`, `portconf`, `wlanconf`, `radiusprofile`, `routing`, `firewallgroup`, `firewallrule`, `portforward`, `firewall/zone` e `firewall-policies`. Oltre a queste ci sono solo il login e il logout, l'elenco dei siti e, dal cloud, quello delle console.
+
+**Dal controller: l'utente.** Crea un amministratore **locale** (*Restrict to local access only*) con il ruolo di sola visualizzazione sulla Network application, e scrivi il suo utente e la sua password. Un account `ui.com`, o uno con il secondo fattore, non va bene: l'app non può chiedere il codice. Al posto dell'utente puoi scrivere una **chiave API** del controller nella scheda dell'apparato; ma non tutte le versioni la accettano per queste chiamate, e una chiave può scrivere quanto chi l'ha creata.
+
+**Dal cloud: la chiave.** Si crea su `unifi.ui.com`, nella pagina *API*, con l'account che vede la console. L'indirizzo è sempre `api.ui.com`, quindi non si scrive e non c'è un'impronta da confermare: il certificato si controlla come fa il browser. Il container deve poter uscire verso `api.ui.com` in HTTPS. Se la chiave vede più console, scrivi quale leggere; se ti sbagli, l'app dice quali ci sono.
+
+**Siti.** Senza un sito l'app li legge tutti: il primo è quello principale e gli altri diventano contesti, come le VDOM di un FortiGate. Se il controller ospita anche **altri clienti**, scrivi il sito di questo: gli altri non vengono letti.
+
+Il risultato è un file solo, con le risposte come sono arrivate. Nell'app lo vedi in ordine, nella forma del backup. Come il backup, **contiene i segreti** della rete, per esempio le password del Wi-Fi, a meno che il controller non li nasconda a chi legge. I tunnel aperti e le rotte in uso non ci sono: per quelle c'è la lettura via SSH del gateway, che si unisce a questa.
+
+### Rete aziendale che ispeziona HTTPS
+
+Se il firewall dell'azienda apre il traffico HTTPS verso Internet, la lettura dal cloud si ferma con «Il certificato del cloud non è valido». La soluzione migliore è escludere `api.ui.com` dall'ispezione. In alternativa metti il certificato della CA aziendale nella cartella `certs`, visibile nel container come [la chiave delle password](#salvarle-cifrate), e aggiungi la variabile `NODE_EXTRA_CA_CERTS: /certs/ca-aziendale.pem` in `environment`.
+
 > [!NOTE]
 > I comandi e le chiamate seguono la documentazione delle marche e gli output già letti dall'app, ma non tutti sono stati provati su apparati veri. Se una lettura non riesce, apri una issue con il messaggio, senza dati del cliente.
 
@@ -66,9 +89,9 @@ La lettura di un FortiManager è un file per l'ADOM (`<nome>_<data>_<ora>.txt`),
 
 1. Apri il cliente e scegli *Leggi dagli apparati…* dal suo menu.
 2. Aggiungi gli apparati. Quelli già caricati si aggiungono tutti insieme, con l'indirizzo scritto nella config: controllalo.
-3. Scrivi utente e password, e quella di `enable` se il tuo utente non entra già con tutti i permessi. Il token di un'API si scrive invece nella scheda del suo apparato. Restano nella pagina finché il cliente è aperto.
+3. Scrivi utente e password, e quella di `enable` se il tuo utente non entra già con tutti i permessi. Il token o la chiave di un'API si scrivono invece nella scheda del loro apparato. Restano nella pagina finché il cliente è aperto.
 4. Leggi un apparato solo, o tutti.
-5. La prima volta l'app mostra l'**impronta** della chiave SSH, o del certificato, di ogni apparato. Confrontala con quella vera e conferma: la password o il token partono solo dopo.
+5. La prima volta l'app mostra l'**impronta** della chiave SSH, o del certificato, di ogni apparato. Confrontala con quella vera e conferma: la password o il token partono solo dopo. Per il cloud di UniFi non c'è niente da confermare.
 
 Ogni lettura è un nuovo file del cliente, `<apparato>_<data>_<ora>.txt`: un normale log di sessione, con la config e gli `show`. Diventa la versione attuale dell'apparato; le precedenti restano, per confrontarle. Lo stato mostrato nelle viste è quello dell'ultima lettura.
 
@@ -76,7 +99,7 @@ Ogni lettura è un nuovo file del cliente, `<apparato>_<data>_<ora>.txt`: un nor
 
 - Una password rifiutata **non si riprova**: né sullo stesso apparato né sugli altri della stessa lettura, così l'account non si blocca. Per questo il primo apparato si legge da solo e gli altri quattro alla volta.
 - Se l'impronta di un apparato cambia, l'app si ferma prima di mandare la password. Se lo hai davvero sostituito, modificalo e scegli *Dimentica l'impronta confermata*.
-- I token seguono le stesse regole, ma ognuno è di un solo apparato: se uno è rifiutato, gli altri si leggono lo stesso.
+- I token e le chiavi seguono le stesse regole, ma ognuno è di un solo apparato: se uno è rifiutato, gli altri si leggono lo stesso.
 - Usa un utente di sola lettura che possa vedere la configurazione, se il tuo sistema lo permette.
 
 ### Salvarle cifrate
@@ -102,7 +125,7 @@ sudo chown 1000 certs/credentials.key && sudo chmod 400 certs/credentials.key
 
 Nella finestra compare la casella *Salva la password*. Ogni password salvata:
 
-- è cifrata (AES-256-GCM) e vale solo per quell'apparato, a quell'indirizzo e con quell'impronta: se qualcuno cambia l'indirizzo non parte;
+- è cifrata (AES-256-GCM) e vale solo per quell'apparato, a quell'indirizzo e con quell'impronta (e per quell'ADOM, console o sito): se qualcuno li cambia non parte;
 - non si può rivedere: l'app mostra solo che c'è, e con quale utente;
 - non finisce nello zip del cliente né nella copia dell'archivio. Dopo un ripristino si scrive di nuovo.
 
@@ -121,6 +144,11 @@ Sul server la può usare, senza vederla, chiunque possa modificare quel cliente.
 | Risponde, ma non come l'API di questo sistema | Porta e sistema scelto, e che sull'interfaccia sia permesso HTTPS |
 | Utente, password o token rifiutati (API) | Token o password, host fidati dell'amministratore, e *JSON API Access* sul FortiManager |
 | Letto solo lo stato | Il token non può scaricare la configurazione: vedi [il token](#fortigate-e-fortimanager-con-lapi) |
+| Questo utente chiede il codice a tempo (UniFi) | Serve un amministratore locale, senza secondo fattore |
+| La chiave API è stata rifiutata (UniFi) | Che la chiave sia giusta e non scaduta. Sul controller prova con un amministratore locale in sola lettura |
+| Non c'è un sito, o una console, con questo nome | Sotto il messaggio ci sono i nomi che l'app ha trovato |
+| La console non risponde al cloud | Che sia accesa e collegata a `unifi.ui.com`, e la versione di UniFi OS |
+| Il certificato del cloud non è valido | [La rete ispeziona HTTPS](#rete-aziendale-che-ispeziona-https) |
 | Questo ADOM non c'è | Il nome dell'ADOM, maiuscole comprese, e che l'amministratore possa vederlo |
 
 Con Docker Desktop, se il PC raggiunge un apparato con la VPN e l'app no, prova a riavviare Docker Desktop con la VPN già accesa.

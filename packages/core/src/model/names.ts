@@ -204,6 +204,18 @@ export function edgeswitchInterfaceName(raw: string): string {
   return lag ? `lag${lag[1]}` : name;
 }
 
+/**
+ * Interface names of UniFi (#61): the application writes "Port 5", which LLDP can say as "0/5" for
+ * a switch and as "eth4" for a gateway (#114).
+ */
+export function unifiInterfaceName(raw: string): string {
+  const name = raw.trim();
+  const port = /^(?:0\/|port\s*)(\d+)$/i.exec(name);
+  if (port) return `Port ${port[1]}`;
+  const eth = /^eth(\d+)$/.exec(name);
+  return eth ? `Port ${Number(eth[1]) + 1}` : name;
+}
+
 export function edgeswitchInterfaceKind(name: string): InterfaceKind {
   // "4/1" is the interface of a VLAN, given by "vlan routing 10 1".
   if (/^vlan\d+$|^4\/\d+$/.test(name)) return 'svi';

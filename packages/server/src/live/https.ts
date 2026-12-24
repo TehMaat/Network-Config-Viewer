@@ -1,8 +1,9 @@
 // The API of a device over HTTPS (#112). These devices nearly always sign their own certificate:
 // as with the key of an SSH host, the user confirms its fingerprint the first time, and nothing
-// is sent to a host that shows another one. A redirect is never followed.
+// is sent to a host that shows another one. The services on the Internet have a certificate that can
+// be checked, and it is (#114). A redirect is never followed.
 
-import { request as httpRequest } from 'node:http';
+import { request as httpRequest, type IncomingHttpHeaders } from 'node:http';
 import { isIP } from 'node:net';
 import { connect, type TLSSocket } from 'node:tls';
 import {
@@ -20,11 +21,14 @@ export interface ApiTarget {
   port: number;
   /** The fingerprint of the certificate the user has confirmed. */
   hostKey?: string;
+  /** A service on the Internet (#114): its certificate is checked as a browser does. */
+  cloud?: true;
   oldAlgorithms?: true;
 }
 
 export interface ApiAnswer {
   status: number;
+  headers: IncomingHttpHeaders;
   body: Buffer;
 }
 
@@ -40,6 +44,9 @@ const NOT_TLS = /WRONG_VERSION_NUMBER|PACKET_LENGTH_TOO_LONG|HTTP_REQUEST|ERR_SS
 /** Only protocols or keys that are no longer safe. */
 const OLD_TLS =
   /UNSUPPORTED_PROTOCOL|PROTOCOL_VERSION|HANDSHAKE_FAILURE|NO_CIPHERS|KEY_TOO_SMALL|MD_TOO_WEAK/;
+
+/** Not a certificate of that name, or signed by nobody known. */
+const NOT_TRUSTED = /CERT|UNABLE_TO_|ISSUER|SIGNATURE/;
 
 const CLOSING = 5000;
 
@@ -59,7 +66,9 @@ export class Api {
 
   /** Reaches the host and checks its certificate: nothing is sent yet. */
   static async open(target: ApiTarget, options: LiveOptions): Promise<Api> {
-    const address = await resolveHost(target.host, options.allowLoopback ?? false);
+    const address =
+      (target.cloud && options.cloud?.address) ||
+      (await resolveHost(target.host, options.allowLoopback ?? false));
     const api = new Api(target, address, options);
     (await api.connect()).destroy();
     return api;
@@ -103,7 +112,11 @@ export class Api {
             });
             answer.on('end', () => {
               if (!answer.complete) return reject(new LiveError('closed'));
-              resolve({ status: answer.statusCode ?? 0, body: Buffer.concat(parts) });
+              resolve({
+                status: answer.statusCode ?? 0,
+                headers: answer.headers,
+                body: Buffer.concat(parts),
+              });
             });
             answer.on('error', () => reject(new LiveError('closed')));
           },
@@ -120,14 +133,15 @@ export class Api {
   }
 
   private async connect(): Promise<TLSSocket> {
-    const { host, port, oldAlgorithms } = this.target;
+    const { host, port, cloud, oldAlgorithms } = this.target;
     this.options.signal?.throwIfAborted();
     const socket = connect({
       host: this.address,
-      port,
+      port: (cloud && this.options.cloud?.port) || port,
       ...(isIP(host) ? {} : { servername: host }),
       // Checked below, by its fingerprint.
-      rejectUnauthorized: false,
+      rejectUnauthorized: cloud === true,
+      ...(cloud && this.options.cloud ? { ca: this.options.cloud.ca } : {}),
       ...(oldAlgorithms
         ? { minVersion: 'TLSv1' as const, ciphers: 'DEFAULT@SECLEVEL=0' }
         : { minVersion: 'TLSv1.2' as const }),
@@ -140,6 +154,9 @@ export class Api {
           socket.on('error', (error: Error & { code?: string }) => {
             const what = `${error.code ?? ''} ${error.message}`;
             if (NOT_TLS.test(what)) return reject(new LiveError('no-api'));
+            if (cloud && NOT_TRUSTED.test(error.code ?? '')) {
+              return reject(new LiveError('not-trusted'));
+            }
             reject(new LiveError(OLD_TLS.test(what) ? 'old-algorithms' : 'unreachable'));
           });
           socket.on('close', () => reject(new LiveError('unreachable')));
@@ -147,6 +164,7 @@ export class Api {
         },
         'unreachable',
       );
+      if (cloud) return socket;
       const shown = certificateKey(socket);
       if (!this.target.hostKey) throw new LiveError('host-key-new', shown);
       if (this.target.hostKey !== shown.fingerprint) {

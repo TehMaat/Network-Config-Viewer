@@ -29,6 +29,7 @@ import {
   STATE,
   TOKEN,
 } from './fake-fortinet.js';
+import { reader, unifiConsole } from './fake-unifi.js';
 import { error, folder } from './people.js';
 
 const QUICK = { connect: 3000, silence: 1000, total: 20_000, settle: 40 };
@@ -357,6 +358,25 @@ describe('the readings with an API of a client', () => {
       .map((name) => join(dataDir, name))
       .filter((path) => statSync(path).isFile());
     for (const path of all) expect(readFileSync(path, 'latin1'), path).not.toContain(TOKEN);
+  });
+
+  it('use a saved password only for what it was saved for', async () => {
+    const fake = await api(unifiConsole());
+    const { save, start, finish } = await client();
+    const controller = (site?: string) =>
+      save(device(fake, { kind: 'unifi-api', ...(site ? { site } : {}) }));
+    await controller();
+    expect((await finish({ ...reader, save: true })).state).toMatchObject({ state: 'done' });
+    // Another site is another customer: it is typed again, and says which ones there are.
+    await controller('Altro cliente');
+    expect(error(await start({}))).toBe('credentials-needed');
+    expect((await finish(reader)).state).toMatchObject({
+      state: 'failed',
+      error: 'site-not-found',
+      choices: ['Filiale 11'],
+    });
+    await controller();
+    expect((await finish({})).state).toMatchObject({ state: 'done' });
   });
 
   it('have their own settings in the list', async () => {

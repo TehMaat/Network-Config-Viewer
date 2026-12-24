@@ -59,6 +59,9 @@ const SWITCH_COMMANDS = new Set<ShowCommandId>([
   'diagnose switch-controller switch-info lldp',
   'diagnose switch-controller switch-info poe',
   'execute switch-controller get-conn-status',
+  // UniFi (#114).
+  'GET stat/device',
+  'GET stat/sta',
 ]);
 
 /**
@@ -73,15 +76,23 @@ export function managedSwitchState(
   const macs = state?.switchMacs.filter((m) => m.switch === sw.serial) ?? [];
   const neighbors = state?.switchNeighbors.filter((n) => n.switch === sw.serial) ?? [];
   const poe = state?.switchPoe.filter((p) => p.switch === sw.serial) ?? [];
+  const ports = state?.switchPorts.filter((p) => p.switch === sw.serial) ?? [];
   const status = state?.managedSwitches.find((s) => s.serial === sw.serial);
   let out: DeviceState | null = null;
-  if (state && (macs.length > 0 || neighbors.length > 0 || poe.length > 0 || status)) {
+  const some = [macs, neighbors, poe, ports].some((list) => list.length > 0);
+  if (state && (some || status)) {
     out = emptyState();
     out.serials = [sw.serial];
     if (status?.version) out.version = status.version;
     out.macs = macs.map(({ switch: _switch, ...m }) => m);
     out.neighbors = neighbors.map(({ switch: _switch, ...n }) => n);
     out.poe = poe.map(({ switch: _switch, ...p }) => p);
+    out.ports = ports.map(({ switch: _switch, ...p }) => p);
+    // The addresses of its clients: the application knows them, the switch does not (#114).
+    if (sw.platform === 'unifi') {
+      const own = new Set(macs.map((m) => m.mac));
+      out.arp = state.arp.filter((a) => a.mac !== undefined && own.has(a.mac));
+    }
     if (status) out.managedSwitches = [status];
     out.commands = state.commands.filter((c) => SWITCH_COMMANDS.has(c.id));
   }

@@ -7,6 +7,7 @@ import {
   renderUnifiBackup,
   UnifiBackupError,
 } from './unifi';
+import { looksLikeUnifiApi, renderUnifiApi } from './unifi-api';
 
 /** A file as received from the user: a name (possibly with folders) and its exact bytes. */
 export interface InputFile {
@@ -25,9 +26,9 @@ export interface LoadedText {
   decoded: DecodedText;
   /**
    * The text is not the content of the file but made from it (#61): the JSON of the database of
-   * a UniFi backup. The bytes stay the original ones.
+   * a UniFi backup, or the answers of its API put in order (#114). The bytes stay the original ones.
    */
-  rendered?: 'unifi-backup';
+  rendered?: 'unifi-backup' | 'unifi-api';
 }
 
 export type LoadIssueCode =
@@ -153,6 +154,18 @@ function expand(
       path,
       code: isFortiGateHeader(bytes) ? 'fortigate-encrypted' : 'binary',
       size: bytes.length,
+    });
+    return;
+  }
+  // The answers of a UniFi application (#114): shown in order, in the form of its backup.
+  const answers = looksLikeUnifiApi(decoded.value.text) ? renderUnifiApi(decoded.value.text) : null;
+  if (answers !== null) {
+    ctx.sink.text({
+      path,
+      name: baseName(name),
+      bytes,
+      decoded: { text: answers, encoding: 'utf-8', bom: false, eol: 'lf' },
+      rendered: 'unifi-api',
     });
     return;
   }

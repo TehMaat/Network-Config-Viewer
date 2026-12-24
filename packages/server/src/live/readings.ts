@@ -28,6 +28,8 @@ export interface ReadingState {
   error?: LiveErrorCode | string;
   /** The key the host has shown, when it is not the confirmed one. */
   hostKey?: HostKey;
+  /** The consoles or the sites there are, when the one to read is not among them (#114). */
+  choices?: readonly string[];
   /** The files saved in the client, also of a reading that then failed. */
   files?: FileRecord[];
   refused?: string[];
@@ -44,7 +46,9 @@ interface Reading {
 export class Readings {
   private readonly all = new Map<string, Reading>();
 
-  constructor(private readonly options: Pick<LiveOptions, 'times' | 'allowLoopback'> = {}) {}
+  constructor(
+    private readonly options: Pick<LiveOptions, 'times' | 'allowLoopback' | 'cloud'> = {},
+  ) {}
 
   start(
     client: string,
@@ -53,8 +57,9 @@ export class Readings {
     keep: (file: LiveFile) => Promise<FileRecord>,
     finished: () => Promise<void>,
   ): ReadingState {
-    // Two ADOMs of a FortiManager are two readings.
-    const place = `${device.host}:${device.port}/${device.adom ?? ''}`;
+    // Two ADOMs of a FortiManager are two readings, and so are two consoles of UniFi.
+    const { host, port, adom = '', console = '', site = '' } = device;
+    const place = JSON.stringify([host, port, adom, console, site]);
     const running = [...this.all.values()].filter((r) => r.view.state === 'running');
     if (running.some((r) => r.place === place)) throw new ArchiveError(409, 'device-busy');
     if (running.length >= MAX_RUNNING) throw new ArchiveError(429, 'too-many-readings');
@@ -101,7 +106,10 @@ export class Readings {
       const stopped = signal.aborted ? 'stopped' : 'internal';
       view.error =
         error instanceof LiveError || error instanceof ArchiveError ? error.code : stopped;
-      if (error instanceof LiveError && error.hostKey) view.hostKey = error.hostKey;
+      if (error instanceof LiveError) {
+        if (error.hostKey) view.hostKey = error.hostKey;
+        if (error.choices) view.choices = error.choices;
+      }
       view.state = 'failed';
     }
     setTimeout(() => this.all.delete(view.id), KEPT).unref();

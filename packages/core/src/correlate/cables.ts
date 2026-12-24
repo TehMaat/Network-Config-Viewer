@@ -152,6 +152,14 @@ function clusterPoints(devices: readonly DeviceInfo[]): Map<string, ClusterPoint
   return points;
 }
 
+/** The names of the access points the UniFi applications have adopted. */
+const unifiPoints = (devices: readonly DeviceInfo[]) =>
+  new Set(
+    devices.flatMap(({ model: { wireless } }) =>
+      wireless?.platform === 'unifi' ? wireless.accessPoints.map((ap) => hostKey(ap.name)) : [],
+    ),
+  );
+
 export function findCables(
   devices: readonly DeviceInfo[],
   byKey: ReadonlyMap<string, DeviceInfo>,
@@ -163,6 +171,7 @@ export function findCables(
   /** What LLDP and CDP see on every port: a description cannot say otherwise. */
   const seen = new Map<string, { node: string; label: string; source: LinkSource }[]>();
   const points = clusterPoints(devices);
+  const own = unifiPoints(devices);
   const portKey = (device: string, port: string) => `${device}|${port}`.toLowerCase();
 
   // Neighbours seen by LLDP and CDP: verified cables.
@@ -181,6 +190,8 @@ export function findCables(
         : (points.get(hostKey(name)) ??
           points.get(normalizeMac(name) ?? '') ??
           points.get(n.ip ?? ''));
+      // An access point of a UniFi application: its cable is the one of its uplink (#114).
+      if (!target && !point && own.has(hostKey(name))) continue;
       const source: LinkSource = {
         kind: n.protocol,
         device: d.key,

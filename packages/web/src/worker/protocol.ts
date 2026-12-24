@@ -3,6 +3,7 @@ import type {
   Detection,
   DeviceModel,
   Eol,
+  LoadedText,
   LoadIssueCode,
   ModelHints,
   OsId,
@@ -79,7 +80,7 @@ export interface TextFileMessage {
   bom: boolean;
   eol: Eol;
   /** The text is made from the file, which is not text (#61): the bytes are the original. */
-  rendered?: 'unifi-backup';
+  rendered?: LoadedText['rendered'];
   lineCount: number;
   detection: Detection;
   structure: StructureData;

@@ -98,8 +98,12 @@ export function FortiSwitchView({
       },
       {
         id: 'status',
-        header: t('managed.col.status'),
-        accessorFn: (s) => status(s.serial)?.statusText ?? '',
+        header: t(unifi ? 'managed.col.statusNow' : 'managed.col.status'),
+        accessorFn: (s) => {
+          const live = status(s.serial);
+          // UniFi says it with a number.
+          return live && unifi ? t(`managed.status.${live.status}`) : (live?.statusText ?? '');
+        },
         cell: (c) => {
           const live = status(c.row.original.serial);
           return live ? (
@@ -111,7 +115,7 @@ export function FortiSwitchView({
                 color={live.status === 'up' ? 'teal' : 'red'}
                 data-testid="managed-status"
               >
-                {live.statusText}
+                {c.getValue<string>()}
               </Badge>
               <ShowSourceButton item={live} />
             </Group>
@@ -298,6 +302,8 @@ export function WifiView({ model }: { model: DeviceModel }) {
     ],
     [t, instant],
   );
+  // Aruba Instant, and UniFi read with its API (#114): how the access points are now.
+  const seen = (unifi || instant) && !!state && state.accessPoints.length > 0;
   const apColumns = useMemo<ColumnDef<AccessPointLive, unknown>[]>(
     () => [
       { id: 'name', header: t('wifi.col.ap'), accessorFn: (a) => a.name },
@@ -340,43 +346,6 @@ export function WifiView({ model }: { model: DeviceModel }) {
               header: t('wifi.col.zone'),
               accessorFn: (a: AccessPointLive) => a.zone ?? '',
             },
-            ...(state && state.accessPoints.length > 0
-              ? [
-                  {
-                    id: 'status',
-                    header: t('managed.col.status'),
-                    accessorFn: (a: AccessPointLive) => apStatusText(a, t),
-                    cell: (c: CellContext<AccessPointLive, unknown>) => {
-                      const { live } = c.row.original;
-                      return (
-                        <Group gap={4} wrap="nowrap">
-                          <Badge
-                            size="sm"
-                            variant="light"
-                            tt="none"
-                            color={live ? 'teal' : 'gray'}
-                            miw="max-content"
-                            data-testid="ap-status"
-                          >
-                            {c.getValue<string>()}
-                          </Badge>
-                          {live && <ShowSourceButton item={live} />}
-                        </Group>
-                      );
-                    },
-                  },
-                  {
-                    id: 'clients',
-                    header: t('wifi.col.clients'),
-                    accessorFn: (a: AccessPointLive) => a.live?.clients ?? '',
-                  },
-                  {
-                    id: 'channels',
-                    header: t('wifi.col.channels'),
-                    accessorFn: (a: AccessPointLive) => a.live?.channels.join(', ') ?? '',
-                  },
-                ]
-              : []),
           ]
         : [
             {
@@ -386,6 +355,44 @@ export function WifiView({ model }: { model: DeviceModel }) {
                 a.enabled ? t('map.value.yes') : t('map.value.no'),
             },
           ]),
+      ...(seen
+        ? [
+            {
+              id: 'status',
+              header: t(unifi ? 'managed.col.statusNow' : 'managed.col.status'),
+              accessorFn: (a: AccessPointLive) =>
+                !a.live && unifi ? t('wifi.status.absentUnifi') : apStatusText(a, t),
+              cell: (c: CellContext<AccessPointLive, unknown>) => {
+                const { live } = c.row.original;
+                return (
+                  <Group gap={4} wrap="nowrap">
+                    <Badge
+                      size="sm"
+                      variant="light"
+                      tt="none"
+                      color={live ? 'teal' : 'gray'}
+                      miw="max-content"
+                      data-testid="ap-status"
+                    >
+                      {c.getValue<string>()}
+                    </Badge>
+                    {live && <ShowSourceButton item={live} />}
+                  </Group>
+                );
+              },
+            },
+            {
+              id: 'clients',
+              header: t('wifi.col.clients'),
+              accessorFn: (a: AccessPointLive) => a.live?.clients ?? '',
+            },
+            {
+              id: 'channels',
+              header: t('wifi.col.channels'),
+              accessorFn: (a: AccessPointLive) => a.live?.channels.join(', ') ?? '',
+            },
+          ]
+        : []),
       {
         id: 'src',
         header: '',

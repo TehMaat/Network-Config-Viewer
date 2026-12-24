@@ -200,7 +200,8 @@
     },
     "unifi": {
       "backup": "backup .unf della Network application: mostrato come JSON, inizia con unifiBackup",
-      "version": "versione della Network application in unifiBackup",
+      "api": "risposte dell'API della Network application: mostrate come JSON, iniziano con unifiApi",
+      "version": "versione della Network application, all'inizio del JSON",
       "gateway": "nome del gateway nella collezione device",
       "udapi": "file di stato di ubios-udapi-server preso sul gateway: JSON con interfaces e identification",
       "udapi-hostname": "hostname in system, nel file di stato"
@@ -1877,10 +1878,15 @@
       "down": "Porte spente",
       "role": "Ruolo",
       "status": "Stato (dagli show)",
+      "statusNow": "Stato attuale",
       "version": "Versione",
       "address": "Indirizzo di gestione",
       "uplink": "Uplink",
       "mac": "MAC"
+    },
+    "status": {
+      "up": "collegato",
+      "down": "non collegato"
     },
     "mclag": {
       "title": "Coppia MCLAG",
@@ -1897,8 +1903,8 @@
       "missing": "Solo la config del FortiGate. Puoi caricare anche la config presa sullo switch (show full-configuration): l'app la unisce a questo switch e segnala le porte impostate in modo diverso.",
       "open": "Apri la config dello switch"
     },
-    "introUnifi": "Gli switch adottati dalla Network application, letti dal suo backup. Clicca uno switch per vedere le sue porte e le sue VLAN, con gli stessi colori del gateway. L'uplink è quello che l'applicazione ha visto l'ultima volta.",
-    "byUnifi": "Adottato dalla Network application di {{gateway}}: le righe sono nel backup del gateway.",
+    "introUnifi": "Gli switch adottati dalla Network application, letti dal suo backup o dalla sua API. Clicca uno switch per vedere le sue porte e le sue VLAN, con gli stessi colori del gateway. L'uplink è quello che l'applicazione ha visto l'ultima volta.",
+    "byUnifi": "Adottato dalla Network application di {{gateway}}: le righe sono nel file del gateway.",
     "navDescriptionUnifi": "{{model}} · adottato dalla Network application"
   },
   "wifi": {
@@ -1947,7 +1953,8 @@
     "status": {
       "leader": "acceso, virtual controller",
       "up": "acceso",
-      "absent": "non è in show aps"
+      "absent": "non è in show aps",
+      "absentUnifi": "non collegato"
     }
   },
   "lookup": {
@@ -2859,7 +2866,8 @@
     }
   },
   "rendered": {
-    "unifi-backup": "Backup UniFi: il file è cifrato e in formato binario, qui si vede il suo database come JSON, una collezione dopo l'altra. Il file resta com'è: «scarica» dà il .unf originale."
+    "unifi-backup": "Backup UniFi: il file è cifrato e in formato binario, qui si vede il suo database come JSON, una collezione dopo l'altra. Il file resta com'è: «scarica» dà il .unf originale.",
+    "unifi-api": "Risposte dell'API di UniFi: qui sono in ordine, nella forma del backup .unf, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali."
   },
   "migration": {
     "intro": "La configurazione di questo firewall riscritta per un FortiGate: interfacce, zone, oggetti, regole, NAT, rotte, VPN IPsec, routing dinamico, SD-WAN e accessi di gestione. Ogni elemento dice se è tradotto, da rivedere o non supportato e perché. La configurazione caricata non cambia: il risultato è un file nuovo, che si scarica o si salva nel cliente come versione proposta.",
@@ -3643,7 +3651,7 @@
     "password": "Password",
     "enable": "Password di enable, se serve",
     "missing": "Scrivi l'utente e la password: servono per gli apparati senza una password salvata.",
-    "missingToken": "Manca il token API di {{name}}: scrivilo nella modifica dell'apparato.",
+    "missingToken": "Manca il token o la chiave API di {{name}}: scrivilo nella modifica dell'apparato.",
     "save": "Salva la password, cifrata, per le prossime letture",
     "saveHint": "Solo per gli apparati letti con successo. Non finisce mai nelle copie e nelle esportazioni.",
     "saveError": "L'elenco degli apparati non è salvato. Riprova tra poco.",
@@ -3661,6 +3669,15 @@
     "adomWrong": "Solo lettere, numeri, punti, trattini e trattini bassi.",
     "managedConfigs": "Leggi anche le configurazioni dei FortiGate gestiti",
     "managedConfigsHint": "L'ultima revisione che ha il FortiManager: può essere più vecchia di quella sull'apparato.",
+    "key": "Chiave API",
+    "keyOptional": "Chiave API, se la usi",
+    "keyHint": "Senza chiave servono l'utente e la password di un amministratore locale in sola lettura, senza codice a tempo.",
+    "keyCloudHint": "Si crea su unifi.ui.com, nella pagina API. Resta in questa pagina, finché non scegli di salvarla cifrata.",
+    "console": "Console",
+    "consoleHint": "Il nome che ha su unifi.ui.com. Vuoto se la chiave ne vede una sola",
+    "site": "Sito",
+    "siteHint": "Vuoto per leggerli tutti. Se ci sono siti di altri clienti, scrivi quello di questo",
+    "choices": "Ci sono: {{names}}",
     "noSystem": "Questo sistema non si legge dalla rete.",
     "nameNeeded": "Scrivi un nome.",
     "addressHint": "IP o nome, senza la porta",
@@ -3687,7 +3704,7 @@
     "lastRead": "Letto il {{date}}",
     "neverRead": "Mai letto",
     "savedFor": "Password salvata ({{user}})",
-    "savedToken": "Token salvato",
+    "savedToken": "Token o chiave salvati",
     "forget": "Dimentica",
     "confirm": "È lui, continua",
     "certificate": "Certificato",
@@ -3710,10 +3727,12 @@
       "opnsense": "OPNsense",
       "edgeos": "Ubiquiti EdgeRouter",
       "edgeswitch": "Ubiquiti EdgeSwitch",
-      "unifi": "Gateway UniFi (solo lo stato)",
+      "unifi": "Gateway UniFi (SSH, solo lo stato)",
       "jetstream": "TP-Link JetStream",
       "fortigate-api": "FortiGate (API)",
-      "fortimanager": "FortiManager (API)"
+      "fortimanager": "FortiManager (API)",
+      "unifi-api": "UniFi (API del controller)",
+      "unifi-cloud": "UniFi (dal cloud)"
     },
     "error": {
       "generic": "La lettura non è riuscita. Riprova.",
@@ -3743,7 +3762,15 @@
       "too-many-files": "Il cliente ha già il numero massimo di file.",
       "no-api": "Risponde, ma non come l'API di questo sistema. Controlla la porta e il sistema scelto.",
       "api-refused": "È entrata, ma l'utente o il token non può leggere niente: servono più permessi.",
-      "adom-not-found": "Questo ADOM non c'è, o l'utente non può vederlo."
+      "adom-not-found": "Questo ADOM non c'è, o l'utente non può vederlo.",
+      "not-trusted": "Il certificato del cloud non è valido. Se la rete ispeziona il traffico HTTPS, il server deve conoscere la sua autorità: vedi la documentazione. La chiave non è stata inviata.",
+      "key-refused": "La chiave API è stata rifiutata. Alcune versioni non la accettano per queste letture: usa un amministratore locale in sola lettura.",
+      "second-factor": "Questo utente chiede il codice a tempo. Serve un amministratore locale in sola lettura, senza secondo fattore.",
+      "too-many-requests": "Ha ricevuto troppe richieste. Riprova tra qualche minuto.",
+      "console-needed": "Più console corrispondono: scrivi quale leggere nella modifica dell'apparato.",
+      "console-not-found": "Questa chiave non vede una console con questo nome.",
+      "console-offline": "La console non risponde al cloud. Controlla che sia accesa e collegata, e che UniFi OS sia almeno alla 5.0.3.",
+      "site-not-found": "Non c'è un sito con questo nome."
     }
   }
 }

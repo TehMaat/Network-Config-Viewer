@@ -273,7 +273,7 @@ export function ManagedSwitchView({
                     color={live.status === 'up' ? 'teal' : 'red'}
                     data-testid="managed-status"
                   >
-                    {live.statusText}
+                    {unifi ? t(`managed.status.${live.status}`) : live.statusText}
                   </Badge>
                   <ShowSourceButton item={live} />
                 </Group>

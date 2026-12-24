@@ -102,6 +102,7 @@ export type EvidenceRule =
   | 'edgeos.hostname'
   | 'edgeos.usg'
   | 'unifi.backup'
+  | 'unifi.api'
   | 'unifi.version'
   | 'unifi.gateway'
   | 'unifi.udapi'

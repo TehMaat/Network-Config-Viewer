@@ -10,6 +10,7 @@ import {
   combineCheckpoint,
   readCheckpointPart,
   readUnifiBackup,
+  renderUnifiApi,
   renderUnifiBackup,
   type CheckpointPart,
   managedSwitchId,
@@ -58,7 +59,8 @@ export function readSample(rel: string): Uint8Array {
 /** The text of a sample as the app shows it: a UniFi backup becomes its JSON (#61). */
 export function readSampleText(rel: string): string {
   if (rel.endsWith('.unf')) return renderUnifiBackup(readUnifiBackup(readSample(rel)));
-  return readFileSync(join(SAMPLES_DIR, rel), 'utf8');
+  const text = readFileSync(join(SAMPLES_DIR, rel), 'utf8');
+  return rel.startsWith('unifi-api/') ? renderUnifiApi(text)! : text;
 }
 
 export interface Expected {
@@ -146,7 +148,8 @@ export function sampleClient(): CorrelationInput[] {
   }[] = [];
   const policy: CheckpointPart[] = [];
   for (const rel of sampleFiles()) {
-    if (rel.startsWith('versioni/')) continue;
+    // Other readings of devices that are already there.
+    if (/^(versioni|unifi-api)\//.test(rel)) continue;
     const text = readSampleText(rel);
     const analysis = analyzeText(text);
     const lines = splitLines(text);

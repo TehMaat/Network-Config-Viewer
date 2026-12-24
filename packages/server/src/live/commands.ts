@@ -335,14 +335,17 @@ export const RECIPES = {
 
 export type SshKind = keyof typeof RECIPES;
 export const SSH_KINDS = Object.keys(RECIPES) as SshKind[];
-/** Read with their API and not over SSH (#112): their calls are in fortinet.ts. */
-export const API_KINDS = ['fortigate-api', 'fortimanager'] as const;
+/** Read with their API and not over SSH (#112): their calls are in fortinet.ts and unifi.ts. */
+export const API_KINDS = ['fortigate-api', 'fortimanager', 'unifi-api', 'unifi-cloud'] as const;
 export type ApiKind = (typeof API_KINDS)[number];
 
 export type DeviceKind = SshKind | ApiKind;
 export const DEVICE_KINDS: readonly DeviceKind[] = [...SSH_KINDS, ...API_KINDS];
 export const isApi = (kind: DeviceKind): kind is ApiKind =>
   (API_KINDS as readonly string[]).includes(kind);
+/** Only a token or a key gets in: a password would be sent as one. */
+export const tokenOnly = (kind: DeviceKind): boolean =>
+  kind === 'fortigate-api' || kind === 'unifi-cloud';
 
 export const recipeOf = (kind: SshKind): Recipe => RECIPES[kind];
 

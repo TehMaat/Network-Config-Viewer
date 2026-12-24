@@ -26,7 +26,7 @@ import {
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react';
-import { deviceFile, livePort, type LiveDevice } from '@ncv/core';
+import { deviceFile, isTokenOnly, livePort, type LiveDevice } from '@ncv/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FileRecord } from '../archive/api';
@@ -100,8 +100,8 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
   const start = async (list: readonly LiveDevice[]) => {
     const typed = user.trim() && password ? { user: user.trim(), password } : null;
     const without = list.filter((d) => !(d.id in saved) && !(d.id in tokens));
-    // A FortiGate gets in with its token only, a FortiManager also with user and password.
-    const needsToken = without.find((d) => d.kind === 'fortigate-api');
+    // Some get in with a token or a key only, the others also with user and password.
+    const needsToken = without.find((d) => isTokenOnly(d.kind));
     if (needsToken) {
       setMissing(t('live.missingToken', { name: needsToken.name }));
       return;
@@ -188,7 +188,7 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
           )}
           {devices.length > 0 && (
             <>
-              {devices.some((d) => d.kind !== 'fortigate-api') && (
+              {devices.some((d) => !isTokenOnly(d.kind)) && (
                 <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
                   <TextInput
                     size="xs"
@@ -261,6 +261,7 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
                           <Text size="xs" c="dimmed">
                             {t(`live.kind.${d.kind}`)}
                             {d.adom ? `, ADOM ${d.adom}` : ''}
+                            {[d.console, d.site].flatMap((part) => (part ? `, ${part}` : []))}
                           </Text>
                         </Table.Td>
                         <Table.Td>
@@ -453,6 +454,11 @@ function Status({
       <Text size="xs" c={p.error === 'host-key-new' ? 'orange' : 'red'}>
         {t(`live.error.${p.error}`, { defaultValue: t('live.error.generic') })}
       </Text>
+      {p.choices && p.choices.length > 0 && (
+        <Text size="xs" style={{ overflowWrap: 'anywhere' }} data-testid="live-choices">
+          {t('live.choices', { names: p.choices.join(', ') })}
+        </Text>
+      )}
       {p.hostKey && (
         <Text size="xs" ff="monospace" style={{ overflowWrap: 'anywhere' }}>
           {p.hostKey.type === 'certificate' ? t('live.certificate') : p.hostKey.type}{' '}

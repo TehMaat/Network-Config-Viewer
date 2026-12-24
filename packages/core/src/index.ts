@@ -13,6 +13,7 @@ export {
   UnifiBackupError,
   type UnifiBackup,
 } from './input/unifi';
+export { looksLikeUnifiApi, renderUnifiApi } from './input/unifi-api';
 export { readBsonStream, type BsonDocument, type BsonValue } from './input/bson';
 export * from './syntax';
 export * from './text';

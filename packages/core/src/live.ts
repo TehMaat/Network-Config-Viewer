@@ -1,4 +1,4 @@
-// The devices of a client that the server reads over SSH (#108, #110) or with their API (#112):
+// The devices of a client that the server reads over SSH (#108, #110) or with their API (#112, #114):
 // where they are, never how to get in. The server checks the same shape in packages/server/src/live/devices.ts.
 
 import type { OsId } from './detect';
@@ -25,6 +25,8 @@ export const LIVE_KINDS = [
   'jetstream',
   'fortigate-api',
   'fortimanager',
+  'unifi-api',
+  'unifi-cloud',
 ] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 
@@ -46,6 +48,10 @@ export interface LiveDevice {
   adom?: string;
   /** FortiManager: not the configurations of the FortiGates it manages. */
   withoutDevices?: true;
+  /** The cloud of UniFi (#114): the console to read, by its name or its ID. */
+  console?: string;
+  /** UniFi: the site to read, all of them when it is not written. */
+  site?: string;
 }
 
 export interface DeviceFile {
@@ -60,9 +66,18 @@ export const EMPTY_DEVICES: DeviceFile = { format: 'ncv-devices', version: 1 };
 export const deviceFile = (devices: readonly LiveDevice[]): DeviceFile =>
   devices.length > 0 ? { ...EMPTY_DEVICES, devices: [...devices] } : EMPTY_DEVICES;
 
+const API_KINDS = ['fortigate-api', 'fortimanager', 'unifi-api', 'unifi-cloud'] as const;
 /** Read with their API over HTTPS (#112), with a token. */
-export const isApiKind = (kind: LiveKind): kind is 'fortigate-api' | 'fortimanager' =>
-  kind === 'fortigate-api' || kind === 'fortimanager';
+export const isApiKind = (kind: LiveKind): kind is (typeof API_KINDS)[number] =>
+  (API_KINDS as readonly LiveKind[]).includes(kind);
+/** Only a token or a key gets in, never a user with a password. */
+export const isTokenOnly = (kind: LiveKind): boolean =>
+  kind === 'fortigate-api' || kind === 'unifi-cloud';
+/** Where the consoles of UniFi are reached from everywhere (#114): always the same place. */
+export const UNIFI_CLOUD_HOST = 'api.ui.com';
+/** The host has nothing to confirm: its certificate is checked as a browser does. */
+export const isKnownHost = (device: Pick<LiveDevice, 'kind' | 'hostKey'>): boolean =>
+  device.kind === 'unifi-cloud' || device.hostKey !== undefined;
 /** The port a device of this kind answers on, when nobody changed it. */
 export const livePort = (kind: LiveKind): number => (isApiKind(kind) ? 443 : 22);
 
@@ -84,6 +99,9 @@ export function liveKindOf(os: OsId | undefined): LiveKind | null {
     case 'sfos':
     case 'unifi-switch':
       return null;
+    // The API has the configuration and the state, SSH only the state of the gateway (#114).
+    case 'unifi':
+      return 'unifi-api';
     default:
       return os;
   }
