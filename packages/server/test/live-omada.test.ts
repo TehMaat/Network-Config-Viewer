@@ -224,7 +224,9 @@ describe('a controller of Omada', () => {
       path.startsWith(`${BASE}/sites`) ? no(-1005) : undefined,
     );
     expect(await code(await local(nothing))).toBe('api-refused');
-    const empty = omadaController((path) => (path.includes(`/sites/${SITE}/`) ? ok([]) : undefined));
+    const empty = omadaController((path) =>
+      path.includes(`/sites/${SITE}/`) ? ok([]) : undefined,
+    );
     expect(await code(await local(empty))).toBe('api-refused');
   });
 });

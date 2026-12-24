@@ -83,6 +83,7 @@ export const CONVERTIBLE_OS: readonly OsId[] = [
   'pfsense',
   'opnsense',
   'unifi',
+  'omada',
 ];
 
 export const isConvertible = (model: DeviceModel | null | undefined): model is DeviceModel =>
@@ -1229,32 +1230,38 @@ class Converter {
     }
     const range = ([lo, hi]: readonly [number, number]) =>
       lo === hi ? intToIp(lo) : `${intToIp(lo)}-${intToIp(hi)}`;
-    let portforward: FgtVip['portforward'];
+    // One for each protocol and range of ports: a VIP has only one.
+    const forwards: NonNullable<FgtVip['portforward']>[] = [];
     if (r.originalService) {
       const services = resolveService(r.originalService, this.ctx);
       const set = services.length ? this.svcSet([r.originalService]) : null;
-      const tuple = set && set.tuples.length === 1 && !set.unknown.length ? set.tuples[0]! : null;
-      const proto = tuple
-        ? ({ 6: 'tcp', 17: 'udp', 132: 'sctp' } as const)[tuple.protocol as 6 | 17 | 132]
-        : undefined;
-      if (!tuple || !proto || tuple.dst.length !== 1) {
-        if (services.length > 0 || !/^(any|all)$/i.test(r.originalService)) {
-          item.status = 'unsupported';
-          item.reasons.push({ code: 'nat-unresolved', names: [r.originalService] });
-          return null;
+      const to = r.translatedService ? this.svcSet([r.translatedService]).tuples : [];
+      const text = ([lo, hi]: readonly [number, number]) => (lo === hi ? `${lo}` : `${lo}-${hi}`);
+      const tuples = set && !set.unknown.length ? set.tuples : [];
+      for (const tuple of tuples) {
+        const protocol = ({ 6: 'tcp', 17: 'udp', 132: 'sctp' } as const)[
+          tuple.protocol as 6 | 17 | 132
+        ];
+        const inside = to.find((x) => x.protocol === tuple.protocol)?.dst;
+        if (!protocol || tuple.dst.length === 0 || (inside && inside.length !== tuple.dst.length)) {
+          forwards.length = 0;
+          break;
         }
-      } else {
-        const [lo, hi] = tuple.dst[0]!;
-        const extport = lo === hi ? `${lo}` : `${lo}-${hi}`;
-        let mappedport = extport;
-        if (r.translatedService) {
-          const t = this.svcSet([r.translatedService]).tuples.find(
-            (x) => x.protocol === tuple.protocol,
-          );
-          const tr = t?.dst[0];
-          if (tr) mappedport = tr[0] === tr[1] ? `${tr[0]}` : `${tr[0]}-${tr[1]}`;
-        }
-        portforward = { protocol: proto, extport, mappedport };
+        tuple.dst.forEach((range, n) =>
+          forwards.push({
+            protocol,
+            extport: text(range),
+            mappedport: text(inside?.[n] ?? range),
+          }),
+        );
+      }
+      if (
+        forwards.length === 0 &&
+        (services.length > 0 || !/^(any|all)$/i.test(r.originalService))
+      ) {
+        item.status = 'unsupported';
+        item.reasons.push({ code: 'nat-unresolved', names: [r.originalService] });
+        return null;
       }
     }
     const ext1 = extRoots && extRoots.size === 1 ? this.targetsOf(extRoots) : null;
@@ -1269,20 +1276,26 @@ class Converter {
             'any')
           : 'any';
     const base = r.name ?? `${range(m)}`;
-    const name = this.objects.addressLikeName(`VIP-${base}`);
-    this.vips.push({
-      name,
-      extip: range(e),
-      mappedip: range(m),
-      extintf,
-      ...(portforward ? { portforward } : {}),
-      comment: `${this.host}: ${this.natLabel(r)}`,
+    const plans = (forwards.length > 0 ? forwards : [undefined]).map((portforward): VipPlan => {
+      const name = this.objects.addressLikeName(
+        portforward && forwards.length > 1
+          ? `VIP-${base}-${portforward.protocol}-${portforward.extport}`
+          : `VIP-${base}`,
+      );
+      this.vips.push({
+        name,
+        extip: range(e),
+        mappedip: range(m),
+        extintf,
+        ...(portforward ? { portforward } : {}),
+        comment: `${this.host}: ${this.natLabel(r)}`,
+      });
+      item.target.push(name);
+      return { rule: r, name, ext, mapped, extRoots, item };
     });
-    const plan: VipPlan = { rule: r, name, ext, mapped, extRoots, item };
-    this.vipPlans.push(plan);
-    item.target.push(name);
-    item.reasons.push({ code: 'nat-vip', names: [name] });
-    return plan;
+    this.vipPlans.push(...plans);
+    item.reasons.push({ code: 'nat-vip', names: plans.map((p) => p.name) });
+    return plans[0]!;
   }
 
   // ---- policies -----------------------------------------------------------------------
@@ -1487,6 +1500,10 @@ class Converter {
     }
     if (p.internetService.length) {
       review({ code: 'internet-service', names: p.internetService });
+      disabled = true;
+    }
+    if (p.appliedTo?.length) {
+      review({ code: 'applied-to', names: p.appliedTo });
       disabled = true;
     }
     if (p.schedule && !/^(always|any)$/i.test(p.schedule)) {
@@ -1714,11 +1731,11 @@ class Converter {
         return this.objects.rangeAddress(r[0], r[1], `${this.host}: ${this.natLabel(v.rule)}`);
       };
       if (p?.natRule) {
-        const v = this.vipPlans.find((x) => x.rule.name === p.natRule);
-        if (v) {
-          d.dstaddr = [real(v)];
+        const own = this.vipPlans.filter((x) => x.rule.name === p.natRule);
+        if (own.length > 0) {
+          d.dstaddr = [...new Set(own.map(real))];
           d.dstaddrNegate = false;
-          reasons.push({ code: 'vip-only', names: [v.name] });
+          reasons.push({ code: 'vip-only', names: own.map((v) => v.name) });
         }
         return extra;
       }
@@ -1731,11 +1748,11 @@ class Converter {
       return extra;
     }
     if (p?.natRule) {
-      const v = this.vipPlans.find((x) => x.rule.name === p.natRule);
-      if (v) {
-        d.dstaddr = [v.name];
+      const own = this.vipPlans.filter((x) => x.rule.name === p.natRule);
+      if (own.length > 0) {
+        d.dstaddr = own.map((v) => v.name);
         d.dstaddrNegate = false;
-        reasons.push({ code: 'vip-only', names: [v.name] });
+        reasons.push({ code: 'vip-only', names: d.dstaddr });
       }
       return extra;
     }
@@ -1759,13 +1776,22 @@ class Converter {
     return extra;
   }
 
+  /**
+   * The ordered layer that becomes the rules: the first (Check Point), or for Omada (#116) the one
+   * of the gateway, which is the last: the others are of the switches and the access points.
+   */
+  private mainLayer() {
+    const ordered = (this.ctx.layers ?? []).filter((l) => !l.inline);
+    return this.model.os === 'omada' ? ordered.at(-1) : ordered[0];
+  }
+
   private convertPolicies(): Draft[] {
     const ctx = this.ctx;
     const sorted = [...ctx.policies].sort((a, b) => a.order - b.order);
     const layers = ctx.layers ?? [];
     const ordered = layers.filter((l) => !l.inline);
     const inlineNames = new Set(layers.filter((l) => l.inline).map((l) => l.name));
-    const first = ordered[0]?.name;
+    const first = this.mainLayer()?.name;
     const head: Draft[] = [];
     const body: Draft[] = [];
     const tail: Draft[] = [];
@@ -1792,6 +1818,12 @@ class Converter {
       }
       if (p.stage === 'local') {
         this.localRules.push({ p, item });
+        continue;
+      }
+      if (p.natRule && !this.vipPlans.some((v) => v.rule.name === p.natRule)) {
+        // Without its VIP the rule would let in everything: it goes with its NAT.
+        item.status = p.enabled ? 'unsupported' : 'review';
+        reasons.push({ code: p.enabled ? 'nat-unresolved' : 'nat-disabled', names: [p.natRule] });
         continue;
       }
       if (p.stage === 'out') {
@@ -2140,7 +2172,7 @@ class Converter {
         }
       }
     }
-    const cleanupAccept = (ctx.layers ?? []).find((l) => !l.inline)?.cleanup === 'accept';
+    const cleanupAccept = this.mainLayer()?.cleanup === 'accept';
     if (ctx.implicit === 'accept' || cleanupAccept) {
       add(
         'implicit:accept',

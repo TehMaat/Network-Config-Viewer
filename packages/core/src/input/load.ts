@@ -7,6 +7,7 @@ import {
   renderUnifiBackup,
   UnifiBackupError,
 } from './unifi';
+import { looksLikeOmadaApi, renderOmadaApi } from './omada-api';
 import { looksLikeUnifiApi, renderUnifiApi } from './unifi-api';
 
 /** A file as received from the user: a name (possibly with folders) and its exact bytes. */
@@ -26,9 +27,9 @@ export interface LoadedText {
   decoded: DecodedText;
   /**
    * The text is not the content of the file but made from it (#61): the JSON of the database of
-   * a UniFi backup, or the answers of its API put in order (#114). The bytes stay the original ones.
+   * a UniFi backup, or the answers of the API of a controller put in order (#114, #116). The bytes stay the original ones.
    */
-  rendered?: 'unifi-backup' | 'unifi-api';
+  rendered?: 'unifi-backup' | 'unifi-api' | 'omada-api';
 }
 
 export type LoadIssueCode =
@@ -157,15 +158,21 @@ function expand(
     });
     return;
   }
-  // The answers of a UniFi application (#114): shown in order, in the form of its backup.
-  const answers = looksLikeUnifiApi(decoded.value.text) ? renderUnifiApi(decoded.value.text) : null;
+  // The answers of a UniFi application (#114) or of an Omada controller (#116): shown in order.
+  const { text } = decoded.value;
+  const omada = looksLikeOmadaApi(text);
+  const answers = omada
+    ? renderOmadaApi(text)
+    : looksLikeUnifiApi(text)
+      ? renderUnifiApi(text)
+      : null;
   if (answers !== null) {
     ctx.sink.text({
       path,
       name: baseName(name),
       bytes,
       decoded: { text: answers, encoding: 'utf-8', bom: false, eol: 'lf' },
-      rendered: 'unifi-api',
+      rendered: omada ? 'omada-api' : 'unifi-api',
     });
     return;
   }

@@ -335,8 +335,8 @@ function policyShape(policy: FirewallPolicy, ctx: LogicalContext, model: DeviceM
     service,
     users: [...policy.users, ...policy.groups],
     schedule: policy.schedule ?? 'always',
-    // A rule only for the flows a NAT rule translated (EdgeOS port forward).
-    partial: policy.natRule !== undefined,
+    // A rule only for the flows a NAT rule translated (EdgeOS port forward), or only in some places.
+    partial: policy.natRule !== undefined || policy.appliedTo !== undefined,
     ...(policy.state ? { state: policy.state } : {}),
   };
 }

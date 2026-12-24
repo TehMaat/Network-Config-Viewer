@@ -2,7 +2,7 @@
 // inferred from the descriptions of the ports that name another device. Cables between the
 // members of two port-channels become one LAG with its cables.
 
-import type { Interface } from '../model/types';
+import { isAdopting, type Interface } from '../model/types';
 import { normalizeMac } from '../model/names';
 import { portLive } from '../query/state';
 import { hostKey } from '../show/assign';
@@ -10,7 +10,7 @@ import type { Neighbor } from '../show/types';
 import type { AddressIndex, DeviceInfo } from './devices';
 import { combineStates, configEvidence, showEvidence, type NewLink } from './links';
 import { accessPointsOf } from '../query/wireless';
-import { apGroupId, unifiDevice } from './managed';
+import { apGroupId, adoptedDevice } from './managed';
 import type { EndState, ExternalNode, LinkSource } from './types';
 
 interface ClaimEnd {
@@ -152,11 +152,13 @@ function clusterPoints(devices: readonly DeviceInfo[]): Map<string, ClusterPoint
   return points;
 }
 
-/** The names of the access points the UniFi applications have adopted. */
-const unifiPoints = (devices: readonly DeviceInfo[]) =>
+/** The names of the access points the UniFi applications and the Omada controllers have adopted. */
+const adoptedPoints = (devices: readonly DeviceInfo[]) =>
   new Set(
     devices.flatMap(({ model: { wireless } }) =>
-      wireless?.platform === 'unifi' ? wireless.accessPoints.map((ap) => hostKey(ap.name)) : [],
+      wireless && isAdopting(wireless.platform)
+        ? wireless.accessPoints.map((ap) => hostKey(ap.name))
+        : [],
     ),
   );
 
@@ -171,7 +173,7 @@ export function findCables(
   /** What LLDP and CDP see on every port: a description cannot say otherwise. */
   const seen = new Map<string, { node: string; label: string; source: LinkSource }[]>();
   const points = clusterPoints(devices);
-  const own = unifiPoints(devices);
+  const own = adoptedPoints(devices);
   const portKey = (device: string, port: string) => `${device}|${port}`.toLowerCase();
 
   // Neighbours seen by LLDP and CDP: verified cables.
@@ -190,7 +192,7 @@ export function findCables(
         : (points.get(hostKey(name)) ??
           points.get(normalizeMac(name) ?? '') ??
           points.get(n.ip ?? ''));
-      // An access point of a UniFi application: its cable is the one of its uplink (#114).
+      // An adopted access point: its cable is the one of its uplink (#114).
       if (!target && !point && own.has(hostKey(name))) continue;
       const source: LinkSource = {
         kind: n.protocol,
@@ -235,14 +237,14 @@ export function findCables(
     }
   }
 
-  // The uplinks a UniFi application saw last (#61): cables, even without LLDP.
+  // The uplinks a controller saw last (#61, #116): cables, even without LLDP.
   for (const d of devices) {
     const gw = d.input.managedBy ? byKey.get(hostKey(d.input.managedBy)) : undefined;
     const sw = gw?.model.managedSwitches?.find(
-      (s) => s.serial === d.input.serial && s.platform === 'unifi',
+      (s) => s.serial === d.input.serial && isAdopting(s.platform),
     );
     if (!gw || !sw?.uplink) continue;
-    const above = unifiDevice(gw, devices, sw.uplink.mac);
+    const above = adoptedDevice(gw, devices, sw.uplink.mac);
     if (!above) continue;
     const up = sw.uplink.port ? above.resolvePort(sw.uplink.port) : undefined;
     const local = sw.uplink.localPort ? d.resolvePort(sw.uplink.localPort) : undefined;
@@ -374,7 +376,12 @@ export function findCables(
       if (memberA) {
         const key = `${memberA}|${memberB ?? ''}`.toLowerCase();
         const verified = claim.source.kind === 'lldp' || claim.source.kind === 'cdp';
-        const existing = best.cables.get(key);
+        // A description that only names the device is of the cable already found on that port.
+        const existing =
+          best.cables.get(key) ??
+          (memberB
+            ? undefined
+            : [...best.cables.values()].find((c) => c.a.toLowerCase() === memberA.toLowerCase()));
         if (existing) existing.verified ||= verified;
         else best.cables.set(key, { a: memberA, ...(memberB ? { b: memberB } : {}), verified });
       }

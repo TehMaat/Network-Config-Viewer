@@ -56,6 +56,7 @@ const SWITCH_OS: readonly DeviceModel['os'][] = [
   'edgeswitch',
   'fortiswitchos',
   'unifi-switch',
+  'omada-switch',
 ];
 
 /** A switch: a system of switches, with ports that carry VLANs. */

@@ -1,7 +1,7 @@
 // The devices managed by a FortiGate in the infrastructure (#15, part 4): every FortiSwitch is a
 // device of the client, linked to its FortiGate through FortiLink; the two switches of an MCLAG
 // pair are linked by their inter-chassis trunk; the FortiAPs are a group under the FortiGate.
-// The switches and the access points of a UniFi application (#61) are linked by the uplink the
+// The switches and the access points of a UniFi application (#61) or an Omada controller (#116) are linked by the uplink the
 // application saw last: a cable from the port of the device above, even without LLDP. The access
 // points of an Aruba Instant cluster (#85) are a group under their virtual controller, and the
 // switches that see them are cabled to the group.
@@ -10,7 +10,7 @@ import { managedSwitchModel, managedSwitchState, withOwnConfig } from '../model/
 import { mergeStates } from '../show';
 import { accessPointsOf } from '../query/wireless';
 import { hostKey } from '../show/assign';
-import type { Uplink } from '../model/types';
+import { isAdopting, type Uplink } from '../model/types';
 import type { DeviceState } from '../show/types';
 import type { DeviceInfo } from './devices';
 import { configEvidence, type NewLink } from './links';
@@ -88,8 +88,8 @@ export function findManaged(
     const fgt = byKey.get(hostKey(d.input.managedBy!));
     const sw = fgt?.model.managedSwitches?.find((s) => s.serial === d.input.serial);
     if (!fgt || !sw) continue;
-    // The uplinks of the UniFi switches are cables, with the others (cables.ts).
-    if (sw.platform === 'unifi') continue;
+    // The uplinks of the adopted switches are cables, with the others (cables.ts).
+    if (isAdopting(sw.platform)) continue;
     const uplink = sw.ports.find((p) => p.trunkRole === 'fortilink');
     const status = fgt.state?.managedSwitches.find((s) => s.serial === sw.serial);
     links.push({
@@ -166,9 +166,11 @@ export function findManaged(
     });
   }
 
-  // UniFi access points: each on the port of its switch, or else under its gateway.
+  // Adopted access points: each on the port of its switch, or else under its gateway.
   for (const gw of devices) {
-    if (gw.model.wireless?.platform !== 'unifi') continue;
+    const platform = gw.model.wireless?.platform;
+    if (!gw.model.wireless || !isAdopting(platform)) continue;
+    const kind = `${platform}-ap` as const;
     for (const ap of gw.model.wireless.accessPoints) {
       const id = accessPointId(gw.key, ap.mac ?? ap.serial);
       externals.push({
@@ -177,16 +179,16 @@ export function findManaged(
         label: ap.name,
         ...(ap.model ? { detail: ap.model } : {}),
       });
-      const link = unifiUplink(gw, devices, ap.uplink, { node: id, name: ap.name });
+      const link = adoptedUplink(gw, devices, ap.uplink, { node: id, name: ap.name });
       if (link) links.push(link);
       else
         links.push({
-          kind: 'unifi-ap',
+          kind,
           a: { node: gw.key },
           b: { node: id },
           sources: [
             {
-              kind: 'unifi-ap',
+              kind,
               device: gw.key,
               text: ap.name,
               evidence: configEvidence(gw.key, ap.src),
@@ -199,7 +201,7 @@ export function findManaged(
 
   // FortiAPs: one group under their FortiGate; the same for the access points of a cluster.
   for (const fgt of devices) {
-    if (fgt.model.wireless?.platform === 'unifi') continue;
+    if (isAdopting(fgt.model.wireless?.platform)) continue;
     const instant = fgt.model.wireless?.platform === 'instant';
     const aps = accessPointsOf(fgt.model, fgt.state);
     if (aps.length === 0) continue;
@@ -232,11 +234,11 @@ export function findManaged(
   return { links, externals, pairs };
 }
 
-/** Id of the node of a UniFi access point. */
+/** Id of the node of an adopted access point. */
 export const accessPointId = (gateway: string, mac: string) => `ap:${gateway}:${mac}`;
 
-/** The device of a UniFi application with a MAC address: its gateway or one of its switches. */
-export function unifiDevice(
+/** The device of a controller with a MAC address: its gateway or one of its switches. */
+export function adoptedDevice(
   gw: DeviceInfo,
   devices: readonly DeviceInfo[],
   mac: string,
@@ -252,17 +254,17 @@ export function unifiDevice(
 }
 
 /**
- * The cable of a UniFi access point to the device above it, from the uplink its application
- * saw last: the gateway or a switch of the same application, found by MAC address.
+ * The cable of an adopted access point to the device above it, from the uplink its controller
+ * saw last: the gateway or a switch of the same controller, found by MAC address.
  */
-function unifiUplink(
+function adoptedUplink(
   gw: DeviceInfo,
   devices: readonly DeviceInfo[],
   uplink: Uplink | undefined,
   below: { node: string; name: string },
 ): NewLink | null {
   if (!uplink) return null;
-  const above = unifiDevice(gw, devices, uplink.mac);
+  const above = adoptedDevice(gw, devices, uplink.mac);
   if (!above) return null;
   return {
     kind: 'cable',

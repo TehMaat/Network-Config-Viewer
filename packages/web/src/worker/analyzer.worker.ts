@@ -12,6 +12,7 @@ import {
   loadFile,
   maskLines,
   modelHints,
+  isOmadaApi,
   isUnifiApi,
   readShowFile,
   splitLines,
@@ -80,8 +81,10 @@ function structureData(
   });
   const model = base && parts.length > 0 ? combineCheckpoint(base, parts) : base;
   // A session log with the configuration and other commands is both (#66), and so is
-  // a UniFi network read with its API (#114).
-  const session = hints.kind === 'config' && (hints.configLines !== undefined || isUnifiApi(lines));
+  // a UniFi (#114) or Omada (#116) network read with its API.
+  const session =
+    hints.kind === 'config' &&
+    (hints.configLines !== undefined || isUnifiApi(lines) || isOmadaApi(lines));
   return {
     family: structure.tree.family,
     folds: structure.folds,

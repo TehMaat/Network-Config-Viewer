@@ -30,6 +30,10 @@ export type OsId =
   | 'unifi'
   /** A UniFi switch adopted by the application, from its backup (#61). */
   | 'unifi-switch'
+  /** A TP-Link Omada controller, from the answers of its API: the gateway of a site (#116). */
+  | 'omada'
+  /** A switch adopted by an Omada controller (#116). */
+  | 'omada-switch'
   // HPE and HPE Aruba Networking switches (#64).
   | 'aos-cx'
   | 'arubaos-switch'
@@ -103,6 +107,8 @@ export type EvidenceRule =
   | 'edgeos.usg'
   | 'unifi.backup'
   | 'unifi.api'
+  | 'omada.api'
+  | 'omada.gateway'
   | 'unifi.version'
   | 'unifi.gateway'
   | 'unifi.udapi'
@@ -200,7 +206,7 @@ export function vendorOf(os: OsId): Vendor {
     return 'ubiquiti';
   if (os === 'aos-cx' || os === 'arubaos-switch' || os === 'comware' || os === 'aruba-instant')
     return 'hpe';
-  if (os === 'jetstream') return 'tplink';
+  if (os === 'jetstream' || os === 'omada' || os === 'omada-switch') return 'tplink';
   return os === 'fortios' || os === 'fortiswitchos' || os === 'fortimanager' ? 'fortinet' : 'cisco';
 }
 
@@ -214,6 +220,7 @@ export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFam
   if (os === 'junos' || os === 'edgeos') return 'set';
   // The JSON made from a UniFi backup (#61): shown as it is, without blocks.
   if (os === 'unifi' || os === 'unifi-switch') return 'plain';
+  if (os === 'omada' || os === 'omada-switch') return 'plain';
   if (os) return 'indent';
   if (vendor === 'fortinet') return 'fortios';
   if (vendor === 'cisco' || vendor === 'checkpoint') return 'indent';

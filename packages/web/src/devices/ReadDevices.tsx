@@ -26,10 +26,10 @@ import {
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react';
-import { deviceFile, isTokenOnly, livePort, type LiveDevice } from '@ncv/core';
+import { deviceFile, hasOwnLogin, isOmadaKind, livePort, type LiveDevice } from '@ncv/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FileRecord } from '../archive/api';
+import type { DeviceCredentials, FileRecord } from '../archive/api';
 import type { DevicesDocument } from '../archive/useDevices';
 import type { FileEntry } from '../state/files';
 import type { DeviceGroup } from '../state/groups';
@@ -58,8 +58,8 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
   const [enable, setEnable] = useState('');
-  /** The tokens of the APIs, by device. */
-  const [tokens, setTokens] = useState<Record<string, string>>({});
+  /** The tokens and the applications of the APIs, by device. */
+  const [logins, setLogins] = useState<Record<string, DeviceCredentials>>({});
   const [save, setSave] = useState(false);
   const [missing, setMissing] = useState<string | null>(null);
   const [editing, setEditing] = useState<LiveDevice | 'new' | null>(null);
@@ -99,11 +99,12 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
 
   const start = async (list: readonly LiveDevice[]) => {
     const typed = user.trim() && password ? { user: user.trim(), password } : null;
-    const without = list.filter((d) => !(d.id in saved) && !(d.id in tokens));
-    // Some get in with a token or a key only, the others also with user and password.
-    const needsToken = without.find((d) => isTokenOnly(d.kind));
-    if (needsToken) {
-      setMissing(t('live.missingToken', { name: needsToken.name }));
+    const without = list.filter((d) => !(d.id in saved) && !(d.id in logins));
+    // Some get in only with what is their own, the others also with user and password.
+    const needsOwn = without.find((d) => hasOwnLogin(d.kind));
+    if (needsOwn) {
+      const what = isOmadaKind(needsOwn.kind) ? 'live.missingApplication' : 'live.missingToken';
+      setMissing(t(what, { name: needsOwn.name }));
       return;
     }
     if (!typed && without.length > 0) {
@@ -113,7 +114,7 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
     setMissing(null);
     // The server reads the list as it is saved.
     await flush();
-    await readings.read(list, typed && { ...typed, ...(enable ? { enable } : {}) }, tokens, save);
+    await readings.read(list, typed && { ...typed, ...(enable ? { enable } : {}) }, logins, save);
   };
 
   // The keys shown by the hosts and not confirmed yet.
@@ -165,10 +166,10 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
         <DeviceForm
           device={editing === 'new' ? null : editing}
           onCancel={() => setEditing(null)}
-          token={editing === 'new' ? '' : (tokens[editing.id] ?? '')}
-          onSave={(device, token) => {
-            setTokens(({ [device.id]: _, ...others }) =>
-              token ? { ...others, [device.id]: token } : others,
+          login={editing === 'new' ? null : (logins[editing.id] ?? null)}
+          onSave={(device, login) => {
+            setLogins(({ [device.id]: _, ...others }) =>
+              login ? { ...others, [device.id]: login } : others,
             );
             change((all) =>
               all.some((d) => d.id === device.id)
@@ -188,7 +189,7 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
           )}
           {devices.length > 0 && (
             <>
-              {devices.some((d) => !isTokenOnly(d.kind)) && (
+              {devices.some((d) => !hasOwnLogin(d.kind)) && (
                 <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
                   <TextInput
                     size="xs"

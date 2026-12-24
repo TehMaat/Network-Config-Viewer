@@ -19,6 +19,8 @@ export function suggestedDevices(
     const host = model && managementAddress(model);
     // These have the application on another server: their address is not the one to ask (#114).
     if (kind === 'unifi-api' && /Security Gateway|Next-Gen/.test(model?.model ?? '')) return [];
+    // The gateway is not its controller, which can be anywhere (#116).
+    if (kind === 'omada-api') return [];
     if (!kind || !host || names.has(hostKey(hostname)) || hosts.has(host)) return [];
     return [{ id: crypto.randomUUID(), name: hostname, host, port: livePort(kind), kind }];
   });

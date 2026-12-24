@@ -3,9 +3,9 @@
 // the clients. It is in "state" of the text the app makes from the answers (input/unifi-api.ts).
 // The names of the fields come from the public libraries and are to be checked on real controllers.
 
-import { JsonError, parseJson, type JsonDocument, type JsonValue } from '../drivers/json';
+import { JsonError, parseJson, type JsonDocument } from '../drivers/json';
 import { isIpv4 } from '../model/ip';
-import { normalizeMac } from '../model/names';
+import { array, known, mac, number, object, text, type Obj } from './json';
 import type {
   DeviceState,
   MacEntry,
@@ -18,29 +18,6 @@ import type {
 
 export const UNIFI_API = ['GET stat/device', 'GET stat/sta'] as const;
 export type UnifiApiCall = (typeof UNIFI_API)[number];
-
-type Obj = { [key: string]: JsonValue };
-
-const object = (v: JsonValue | undefined): Obj | null =>
-  v !== null && typeof v === 'object' && !Array.isArray(v) ? v : null;
-const array = (v: JsonValue | undefined): Obj[] =>
-  Array.isArray(v) ? v.flatMap((x) => (object(x) ? [x as Obj] : [])) : [];
-const text = (o: Obj | null | undefined, key: string): string | undefined => {
-  const v = o?.[key];
-  return typeof v === 'string' && v !== '' ? v : typeof v === 'number' ? String(v) : undefined;
-};
-const number = (o: Obj | null | undefined, key: string): number | undefined => {
-  const v = o?.[key];
-  const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
-  return typeof n === 'number' && Number.isFinite(n) ? n : undefined;
-};
-const mac = (o: Obj | null | undefined, key: string): string | undefined => {
-  const v = text(o, key);
-  return v ? (normalizeMac(v) ?? undefined) : undefined;
-};
-/** Leaves out what the answer does not say. */
-const known = <T extends object>(fields: T): { [K in keyof T]?: Exclude<T[K], undefined> } =>
-  Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)) as never;
 
 export const isUnifiApi = (lines: readonly string[]): boolean =>
   lines[0] === '{' && lines[1] === '  "unifiApi": {';

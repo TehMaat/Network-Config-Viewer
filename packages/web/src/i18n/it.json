@@ -93,6 +93,8 @@
     "edgeos": "Ubiquiti EdgeOS",
     "unifi": "Ubiquiti UniFi Network",
     "unifi-switch": "Switch UniFi",
+    "omada": "TP-Link Omada",
+    "omada-switch": "Switch Omada",
     "aos-cx": "Aruba AOS-CX",
     "arubaos-switch": "ArubaOS-Switch",
     "comware": "HPE Comware",
@@ -205,6 +207,10 @@
       "gateway": "nome del gateway nella collezione device",
       "udapi": "file di stato di ubios-udapi-server preso sul gateway: JSON con interfaces e identification",
       "udapi-hostname": "hostname in system, nel file di stato"
+    },
+    "omada": {
+      "api": "risposte dell'API del controller Omada: mostrate come JSON, iniziano con omadaApi",
+      "gateway": "gateway del sito nella collezione devices"
     },
     "aoscx": {
       "version": "riga !Version AOS-CX (o ArubaOS-CX) in cima alla config",
@@ -334,6 +340,7 @@
     "compare": "Confronto",
     "nat": "NAT",
     "unifiSwitch": "Switch UniFi",
+    "omadaSwitch": "Switch Omada",
     "migration": "Migrazione"
   },
   "table": {
@@ -413,6 +420,8 @@
     "vip": "VIP",
     "unifi-switch": "Switch UniFi",
     "unifi-ap": "Access point UniFi",
+    "omada-switch": "Switch Omada",
+    "omada-ap": "Access point Omada",
     "vpc": "vPC",
     "vsx": "VSX",
     "fhrp": "Gateway virtuale (HSRP, VRRP, active gateway)",
@@ -864,9 +873,11 @@
     "orderHelpInterfaces": "Le regole valgono sull'interfaccia da cui il traffico entra, dall'alto in basso: prima quelle automatiche, poi le floating con quick, quelle dei gruppi di interfacce e quelle dell'interfaccia; la prima che corrisponde decide. Le floating senza quick vengono dopo e decide l'ultima che corrisponde. Il port forward e il NAT 1:1 vengono prima, e le regole vedono la destinazione e la porta tradotte. Il traffico che non corrisponde a nessuna è bloccato; ciò che entra può uscire, perché le regole in uscita non ci sono.",
     "state": "Stato della connessione",
     "natRule": "Solo per il NAT",
+    "appliedTo": "Solo qui",
     "orderHelpRulesets": "Ogni interfaccia applica i suoi ruleset: in a ciò che entra, out a ciò che esce, local a ciò che è diretto al router. In un ruleset le regole valgono in ordine di numero, la prima che corrisponde decide e, se nessuna corrisponde, decide la default-action (drop se non è scritta). Un'interfaccia senza ruleset lascia passare tutto. Le regole vedono anche le risposte: per farle passare serve una regola con state established. Il port forward e il NAT di destinazione vengono prima, e le regole vedono la destinazione e la porta tradotte; le regole automatiche del port forward valgono solo per le connessioni che ha tradotto.",
     "orderHelpUnifiZones": "Il gateway UniFi valuta le policy della coppia di zone da cui il traffico entra e in cui esce, nell'ordine della tabella: la prima che corrisponde decide. Quelle predefinite (risposte, tra zone, verso il gateway) vengono dopo quelle scritte a mano e sono da verificare. Il port forward viene prima, e le policy vedono la destinazione e la porta tradotte.",
-    "orderHelpUnifiRules": "Nelle versioni senza zone il gateway UniFi applica i ruleset della rete da cui il traffico entra (LAN_IN, GUEST_IN, WAN_IN; LOCAL per il traffico verso il gateway): le regole valgono in ordine di numero, prima quelle sotto la 3000, poi le automatiche, poi le altre; la prima che corrisponde decide, poi l'azione di default. Il port forward viene prima, e le regole vedono la destinazione e la porta tradotte."
+    "orderHelpUnifiRules": "Nelle versioni senza zone il gateway UniFi applica i ruleset della rete da cui il traffico entra (LAN_IN, GUEST_IN, WAN_IN; LOCAL per il traffico verso il gateway): le regole valgono in ordine di numero, prima quelle sotto la 3000, poi le automatiche, poi le altre; la prima che corrisponde decide, poi l'azione di default. Il port forward viene prima, e le regole vedono la destinazione e la porta tradotte.",
+    "orderHelpOmada": "Omada ha tre elenchi di regole, e il traffico deve passarli tutti: quello degli access point (EAP ACL), quello degli switch (Switch ACL) e quello del gateway (Gateway ACL). In ognuno la prima regola che corrisponde decide, e ciò che non corrisponde a nessuna passa. Le regole che valgono solo su alcune porte, su una VLAN o su un SSID danno un esito da verificare. Quelle predefinite del gateway (risposte, traffico da Internet, reti isolate) vengono dopo quelle scritte a mano e sono da verificare. Il port forward viene prima, e le regole vedono la destinazione e la porta tradotte."
   },
   "objects": {
     "kind": {
@@ -1178,6 +1189,7 @@
       "fortilink": "FortiLink",
       "capwap": "FortiAP (CAPWAP)",
       "unifi-ap": "Access point UniFi",
+      "omada-ap": "Access point Omada",
       "instant-ap": "Access point Aruba Instant"
     },
     "type": {
@@ -1200,7 +1212,7 @@
       "missing": "non più nel cliente",
       "ap-group": "access point gestiti",
       "site": "sito chiuso",
-      "access-point": "access point UniFi"
+      "access-point": "access point"
     },
     "state": {
       "up": "su",
@@ -1241,8 +1253,9 @@
       "fortilink-state": "Switch «{{text}}» negli show di {{device}}",
       "mclag": "Coppia MCLAG nella config di {{device}} (trunk {{text}})",
       "capwap": "{{text}} FortiAP nella config di {{device}}",
-      "controller": "Uplink visto dalla Network application di {{device}} ({{text}})",
+      "controller": "Uplink visto dal controller di {{device}} ({{text}})",
       "unifi-ap": "Access point {{text}} adottato dalla Network application di {{device}}",
+      "omada-ap": "Access point {{text}} adottato dal controller Omada di {{device}}",
       "vpc": "Peer-link del dominio vPC {{text}} nella config dei due switch",
       "vsx": "Inter-switch link della coppia VSX nella config dei due switch",
       "instant-ap": "{{text}} access point del cluster di {{device}}"
@@ -1264,8 +1277,9 @@
       "fortilink-state": "FortiLink negli show",
       "mclag": "MCLAG",
       "capwap": "CAPWAP",
-      "controller": "controller UniFi",
+      "controller": "controller",
       "unifi-ap": "UniFi",
+      "omada-ap": "Omada",
       "vpc": "vPC",
       "vsx": "VSX",
       "instant-ap": "Aruba Instant"
@@ -1905,7 +1919,10 @@
     },
     "introUnifi": "Gli switch adottati dalla Network application, letti dal suo backup o dalla sua API. Clicca uno switch per vedere le sue porte e le sue VLAN, con gli stessi colori del gateway. L'uplink è quello che l'applicazione ha visto l'ultima volta.",
     "byUnifi": "Adottato dalla Network application di {{gateway}}: le righe sono nel file del gateway.",
-    "navDescriptionUnifi": "{{model}} · adottato dalla Network application"
+    "navDescriptionUnifi": "{{model}} · adottato dalla Network application",
+    "introOmada": "Gli switch adottati dal controller Omada, letti dalla sua API. Clicca uno switch per vedere le sue porte e le sue VLAN, con gli stessi colori del gateway. L'uplink è quello che il controller ha visto l'ultima volta.",
+    "byOmada": "Adottato dal controller Omada di {{gateway}}: le righe sono nel file del gateway.",
+    "navDescriptionOmada": "{{model}} · adottato dal controller Omada"
   },
   "wifi": {
     "ssids": "SSID",
@@ -2094,7 +2111,8 @@
       "option": "opzione",
       "vpn": "VPN",
       "state": "stato della connessione",
-      "translated": "NAT"
+      "translated": "NAT",
+      "appliedTo": "dove vale"
     },
     "no": {
       "status": "disattivata",
@@ -2128,6 +2146,7 @@
       "empty": "campo vuoto o non letto",
       "vip-mapped": "contiene l'IP dietro il VIP ma non il VIP: dipende dalla versione e da match-vip",
       "internet-service": "Internet Service",
+      "applied-to": "vale solo in quei punti della rete",
       "several": "vale solo per alcune delle interfacce possibili",
       "unknown-interface": "interfaccia non nota",
       "port-missing": "manca la porta",
@@ -2867,7 +2886,8 @@
   },
   "rendered": {
     "unifi-backup": "Backup UniFi: il file è cifrato e in formato binario, qui si vede il suo database come JSON, una collezione dopo l'altra. Il file resta com'è: «scarica» dà il .unf originale.",
-    "unifi-api": "Risposte dell'API di UniFi: qui sono in ordine, nella forma del backup .unf, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali."
+    "unifi-api": "Risposte dell'API di UniFi: qui sono in ordine, nella forma del backup .unf, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali.",
+    "omada-api": "Risposte dell'API di Omada: qui sono in ordine, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali."
   },
   "migration": {
     "intro": "La configurazione di questo firewall riscritta per un FortiGate: interfacce, zone, oggetti, regole, NAT, rotte, VPN IPsec, routing dinamico, SD-WAN e accessi di gestione. Ogni elemento dice se è tradotto, da rivedere o non supportato e perché. La configurazione caricata non cambia: il risultato è un file nuovo, che si scarica o si salva nel cliente come versione proposta.",
@@ -2980,6 +3000,7 @@
       "users": "Utenti e gruppi da rifare a mano: scritta disattivata",
       "schedule": "Orario da rifare a mano: scritta disattivata",
       "internet-service": "Servizi Internet da rifare a mano: scritta disattivata",
+      "applied-to": "Vale solo su alcune porte o SSID: scritta disattivata",
       "vpn-column": "Vale solo dentro una VPN: controlla",
       "outbound-rule": "Regola in uscita: va rifatta a mano",
       "outbound-accept": "Accettazione in uscita: sul FortiGate non serve",
@@ -3652,6 +3673,7 @@
     "enable": "Password di enable, se serve",
     "missing": "Scrivi l'utente e la password: servono per gli apparati senza una password salvata.",
     "missingToken": "Manca il token o la chiave API di {{name}}: scrivilo nella modifica dell'apparato.",
+    "missingApplication": "Mancano Client ID e Client secret di {{name}}: scrivili nella modifica dell'apparato.",
     "save": "Salva la password, cifrata, per le prossime letture",
     "saveHint": "Solo per gli apparati letti con successo. Non finisce mai nelle copie e nelle esportazioni.",
     "saveError": "L'elenco degli apparati non è salvato. Riprova tra poco.",
@@ -3675,6 +3697,20 @@
     "keyCloudHint": "Si crea su unifi.ui.com, nella pagina API. Resta in questa pagina, finché non scegli di salvarla cifrata.",
     "console": "Console",
     "consoleHint": "Il nome che ha su unifi.ui.com. Vuoto se la chiave ne vede una sola",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "applicationHint": "Si crea nel controller, in vista globale: Impostazioni › Integrazione della piattaforma › Open API, in modalità Client. Basta il ruolo di sola lettura.",
+    "applicationBoth": "Servono tutti e due.",
+    "secretHint": "Resta in questa pagina, finché non scegli di salvarlo cifrato.",
+    "region": "Regione del cloud",
+    "regions": {
+      "euw1": "Europa",
+      "use1": "America",
+      "aps1": "Asia e Pacifico"
+    },
+    "omadaId": "Omada ID",
+    "omadaIdHint": "È accanto al Client ID, nella pagina Open API",
+    "omadaIdWrong": "Scrivi l'Omada ID: lettere, numeri e trattini.",
     "site": "Sito",
     "siteHint": "Vuoto per leggerli tutti. Se ci sono siti di altri clienti, scrivi quello di questo",
     "choices": "Ci sono: {{names}}",
@@ -3732,7 +3768,9 @@
       "fortigate-api": "FortiGate (API)",
       "fortimanager": "FortiManager (API)",
       "unifi-api": "UniFi (API del controller)",
-      "unifi-cloud": "UniFi (dal cloud)"
+      "unifi-cloud": "UniFi (dal cloud)",
+      "omada-api": "TP-Link Omada (API del controller)",
+      "omada-cloud": "TP-Link Omada (dal cloud)"
     },
     "error": {
       "generic": "La lettura non è riuscita. Riprova.",
@@ -3770,7 +3808,9 @@
       "console-needed": "Più console corrispondono: scrivi quale leggere nella modifica dell'apparato.",
       "console-not-found": "Questa chiave non vede una console con questo nome.",
       "console-offline": "La console non risponde al cloud. Controlla che sia accesa e collegata, e che UniFi OS sia almeno alla 5.0.3.",
-      "site-not-found": "Non c'è un sito con questo nome."
+      "site-not-found": "Non c'è un sito con questo nome.",
+      "no-open-api": "Questo controller non ha la Open API: serve la versione 5.12 o successiva. Un gateway che fa da controller da solo non ce l'ha.",
+      "application-refused": "Client ID o Client secret rifiutati. Controlla che l'applicazione sia in modalità Client e di questo controller."
     }
   }
 }

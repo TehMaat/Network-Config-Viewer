@@ -2,12 +2,14 @@ import { findPrompts, isBarePrompt, isConfigDump, signatureStarts } from '../det
 import { commandId } from './commands';
 import { readOutput } from './readers';
 import { looksLikeUdapiState } from './udapi';
+import { isOmadaApi, omadaApiOutputs } from './omadaapi';
 import { isUnifiApi, unifiApiOutputs } from './unifiapi';
 import { emptyState, type DeviceState, type ShowOutput } from './types';
 
 export * from './assign';
 export * from './commands';
 export * from './types';
+export { isOmadaApi } from './omadaapi';
 export { isUnifiApi } from './unifiapi';
 
 /**
@@ -41,6 +43,8 @@ export function splitShowOutputs(lines: string[]): ShowOutput[] {
   }
   // The network of a UniFi application read with its API (#114).
   if (isUnifiApi(lines)) return unifiApiOutputs(lines);
+  // The network of an Omada controller read with its API (#116).
+  if (isOmadaApi(lines)) return omadaApiOutputs(lines);
   // The state of a UniFi gateway, alone in its file (#61).
   if (looksLikeUdapiState(lines)) {
     return [

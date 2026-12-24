@@ -9,6 +9,7 @@ import {
   edgeswitchInterfaceName,
   jetstreamInterfaceName,
   normalizeInterfaceName,
+  omadaInterfaceName,
   unifiInterfaceName,
 } from '../model/names';
 import type { OsId } from '../detect/types';
@@ -25,6 +26,8 @@ const OWN_NAMES: Partial<Record<OsId, (raw: string) => string>> = {
   edgeswitch: edgeswitchInterfaceName,
   unifi: unifiInterfaceName,
   'unifi-switch': unifiInterfaceName,
+  omada: omadaInterfaceName,
+  'omada-switch': omadaInterfaceName,
 };
 
 export class DeviceInfo {

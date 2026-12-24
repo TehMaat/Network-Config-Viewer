@@ -541,6 +541,8 @@ export function policyReasons(
         return (policy.state ?? []).join(', ');
       case 'translated':
         return policy.natRule ?? '';
+      case 'appliedTo':
+        return (policy.appliedTo ?? []).join(', ');
       default:
         return '';
     }

@@ -45,7 +45,8 @@ export type CheckWhy =
   | 'icmp-type-missing'
   | 'schedule'
   | 'users'
-  | 'vpn';
+  | 'vpn'
+  | 'applied-to';
 
 export type PolicyField =
   | 'status'
@@ -60,7 +61,9 @@ export type PolicyField =
   /** The states of the connection the rule matches (EdgeOS "state", #63). */
   | 'state'
   /** The NAT rule that must have translated the flow (EdgeOS port forward, #63). */
-  | 'translated';
+  | 'translated'
+  /** Only on some ports, or on an SSID (Omada, #116). */
+  | 'appliedTo';
 
 export interface PolicyCheck {
   field: PolicyField;
@@ -466,6 +469,14 @@ function evaluatePolicy(
   if (users.length > 0)
     checks.push({ field: 'users', result: 'maybe', why: ['users'], names: users });
   if (policy.vpn && policy.vpn.length > 0) checks.push(vpnCheck(policy.vpn, ctx, flow));
+  if (policy.appliedTo) {
+    checks.push({
+      field: 'appliedTo',
+      result: 'maybe',
+      why: ['applied-to'],
+      names: [...policy.appliedTo],
+    });
+  }
   if (policy.natRule) {
     checks.push({
       field: 'translated',

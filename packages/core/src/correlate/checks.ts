@@ -483,6 +483,18 @@ function lagCables(
   return here + (sameLag(peer, lag)?.members?.length ?? 0);
 }
 
+/**
+ * The VLANs of a port of an Omada gateway with those it knows only by number (#116): the switches
+ * carry them, and it is right that they stop there.
+ */
+function withUnrouted(d: DeviceInfo, allowed: VlanSet | undefined): VlanSet | undefined {
+  if (d.model.os !== 'omada' || !allowed) return allowed;
+  const own = d.model.interfaces.flatMap((i) =>
+    i.vlanId !== undefined && i.ipv4.length === 0 ? [{ from: i.vlanId, to: i.vlanId }] : [],
+  );
+  return { ...allowed, ranges: [...allowed.ranges, ...own].sort((a, b) => a.from - b.from) };
+}
+
 function checkCable(
   link: Link,
   byKey: ReadonlyMap<string, DeviceInfo>,
@@ -532,8 +544,8 @@ function checkCable(
       // A port with tagged VLANs only has no native one (ArubaOS-Switch, #81).
       if (na !== undefined && nb !== undefined && na !== nb)
         add('trunk-native', 'warning', { valueA: String(na), valueB: String(nb) });
-      const onlyA = missing(sa.allowed, sb.allowed);
-      const onlyB = missing(sb.allowed, sa.allowed);
+      const onlyA = missing(sa.allowed, withUnrouted(db, sb.allowed));
+      const onlyB = missing(sb.allowed, withUnrouted(da, sa.allowed));
       if (onlyA || onlyB)
         add('trunk-allowed', 'warning', { onlyA: onlyA || '—', onlyB: onlyB || '—' });
     }

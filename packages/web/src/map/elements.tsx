@@ -302,6 +302,7 @@ const STYLE: Record<LinkKind, { color: string; dash?: string; width: number }> =
   fortilink: { color: 'var(--ncv-map-cable)', dash: '10 2 2 2', width: 3 },
   capwap: { color: 'var(--ncv-map-wan)', dash: '3 3', width: 1.6 },
   'unifi-ap': { color: 'var(--ncv-map-wan)', dash: '3 3', width: 1.6 },
+  'omada-ap': { color: 'var(--ncv-map-wan)', dash: '3 3', width: 1.6 },
   'instant-ap': { color: 'var(--ncv-map-wan)', dash: '3 3', width: 1.6 },
   internet: { color: 'var(--ncv-map-wan)', width: 1.4 },
   subnet: { color: 'var(--ncv-map-subnet)', dash: '2 3', width: 1.2 },

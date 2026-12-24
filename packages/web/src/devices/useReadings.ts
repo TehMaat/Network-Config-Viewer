@@ -1,7 +1,7 @@
 // The readings of the devices of the client open (#108): started from here, done by the server,
 // asked about every second. They go on with the window closed.
 
-import { isKnownHost, isTokenOnly, type LiveDevice } from '@ncv/core';
+import { hasOwnLogin, isKnownHost, type LiveDevice } from '@ncv/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   archiveApi,
@@ -97,12 +97,12 @@ export function useReadings(
     [client, onRead, show],
   );
 
-  /** Reads some devices: with their token, with what is saved for them, or with what was typed. */
+  /** Reads some devices: with their own token or application, with what is saved for them, or with what was typed. */
   const read = useCallback(
     async (
       devices: readonly LiveDevice[],
       typed: DeviceCredentials | null,
-      tokens: Readonly<Record<string, string>>,
+      logins: Readonly<Record<string, DeviceCredentials>>,
       save: boolean,
     ) => {
       for (const { id } of devices) {
@@ -113,14 +113,10 @@ export function useReadings(
         devices.map((d) => ({
           id: d.id,
           known: isKnownHost(d),
-          own: d.id in tokens || isTokenOnly(d.kind),
+          own: d.id in logins || hasOwnLogin(d.kind),
         })),
         // The host shows its key before anything is sent: without a confirmed one, no password.
-        (id) => {
-          const token = tokens[id];
-          const own = token ? { user: '', password: token } : null;
-          return readOne(id, own ?? (id in saved ? null : typed), save);
-        },
+        (id) => readOne(id, logins[id] ?? (id in saved ? null : typed), save),
         (id) => show(id, { state: 'failed', error: 'not-tried' }),
       );
       await refreshSaved();

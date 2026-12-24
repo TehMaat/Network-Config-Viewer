@@ -109,7 +109,7 @@ export function correlate(
     const site = siteOf.get(e.id);
     if (site && usedIds.has(site)) e.site = site;
   }
-  // The FortiAPs are a group in the site of their FortiGate; a UniFi access point is in the
+  // The FortiAPs are a group in the site of their FortiGate; an adopted access point is in the
   // site of the device it is cabled to.
   for (const link of managed.links) {
     const group = externals.get(link.b.node);

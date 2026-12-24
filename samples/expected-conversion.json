@@ -1,4 +1,68 @@
 {
+  "ER-BR13": {
+    "os": "omada",
+    "interfaces": {
+      "Default": "Default",
+      "Voce": "Voce",
+      "Ospiti": "Ospiti",
+      "Server": "Server",
+      "Telecamere": "Telecamere",
+      "WAN2": "wan2",
+      "WAN/LAN3": "wan1",
+      "VPN-FORNITORE": "VPN-FORNITORE"
+    },
+    "items": {
+      "interface": {
+        "translated": 8,
+        "skipped": 4
+      },
+      "zone": {
+        "translated": 3
+      },
+      "address": {
+        "translated": 11
+      },
+      "address-group": {
+        "translated": 7
+      },
+      "service": {
+        "translated": 4
+      },
+      "policy": {
+        "unsupported": 5,
+        "translated": 11,
+        "review": 1
+      },
+      "nat": {
+        "translated": 4,
+        "review": 1
+      },
+      "route": {
+        "translated": 6
+      },
+      "vpn": {
+        "review": 1
+      }
+    },
+    "policies": 20,
+    "vips": [
+      "VIP-Portale: 192.0.2.194 → 10.34.40.10",
+      "VIP-NVR-per-il-fornitore-tcp-9000-9001: 192.0.2.194 → 10.34.50.10",
+      "VIP-NVR-per-il-fornitore-udp-9000-9001: 192.0.2.194 → 10.34.50.10"
+    ],
+    "pools": [],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 18,
+      "same": 12,
+      "different": 0,
+      "expected": 5,
+      "unknown": 1
+    }
+  },
   "FGT-BR1": {
     "os": "fortios",
     "interfaces": {
