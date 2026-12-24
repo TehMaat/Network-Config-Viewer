@@ -713,8 +713,11 @@ function vpnSheet(
         x.name,
         t(`vpn.type.${x.type}`, { defaultValue: x.type }),
         x.interface,
-        x.remoteGw ?? x.remoteGwDdns ?? (x.type === 'dynamic' ? t('vpn.dialup') : ''),
-        `v${x.ikeVersion}`,
+        x.autoVpn?.peerName ??
+          x.remoteGw ??
+          x.remoteGwDdns ??
+          (x.type === 'dynamic' ? t('vpn.dialup') : ''),
+        x.autoVpn ? '' : `v${x.ikeVersion}`,
         x.proposals.join(' '),
         x.dhgrp.join(' '),
         x.advpn ? t(`vpn.advpn.${x.advpn}`) : '',

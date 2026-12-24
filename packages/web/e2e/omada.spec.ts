@@ -68,4 +68,5 @@ test('the switches and the access points, with how they are now', async ({ page 
   await page.getByTestId('tab-ports').click();
   await page.locator('[data-testid="port"][data-name="Port 3"]').click();
   await expect(page.getByText('telefono-br13-01').first()).toBeVisible();
+  await expect(page.getByTestId('port-macs')).toBeVisible();
 });

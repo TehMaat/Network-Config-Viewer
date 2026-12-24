@@ -6,6 +6,7 @@ import {
   correlate,
   deviceType,
   emptyPlan,
+  hasMacTable,
   type MigrationPlan,
   loadFiles,
   lookupFirewall,
@@ -278,6 +279,9 @@ describe('the switches and the access points of a Meraki network', () => {
       poe: { oper: 'on' },
       macs: [{ mac: '02:00:5e:14:01:01', vlan: 10 }, { vlan: 20 }],
     });
+    expect(hasMacTable(own)).toBe(true);
+    // The ports of the firewall do not have theirs.
+    expect(hasMacTable(state)).toBe(false);
     expect(portLive(port('SW-BR14-CORE', 'Port 2/23'), own).neighbors[0]).toMatchObject({
       device: 'SW-BR14-MAG',
       port: 'Port 24',
@@ -401,6 +405,61 @@ describe('a network without a firewall', () => {
       },
     ]);
     expect(alone.model.wireless!.ssids).toMatchObject([{ inside: true, localBridging: false }]);
+  });
+
+  it('has switches that route: OSPF, and a spare with the same addresses', () => {
+    const pair = (n: number) => `Q2ES-0000-000${n}`;
+    const svi = (area: string, vlanId: number, isPassiveEnabled: boolean) => ({
+      name: `Rete ${vlanId}`,
+      subnet: `10.99.${vlanId}.0/24`,
+      interfaceIp: `10.99.${vlanId}.1`,
+      vlanId,
+      ospfSettings: { area, cost: 5, isPassiveEnabled },
+    });
+    const { model: site } = read(
+      renderMerakiApi(
+        [
+          answer(
+            'organizations/9/devices?networkIds%5B%5D=N_1',
+            [1, 2].map((n) => ({
+              ...base,
+              name: `SW-${n}`,
+              serial: pair(n),
+              productType: 'switch',
+              model: 'MS425-16',
+            })),
+          ),
+          answer('networks/N_1', { id: 'N_1', name: 'Sede', productTypes: ['switch'] }),
+          ...[1, 2].flatMap((n) => [
+            answer(`devices/${pair(n)}/switch/routing/interfaces`, [
+              svi('0', 10, true),
+              svi('0', 20, false),
+              svi('ospfDisabled', 30, false),
+            ]),
+            answer(`devices/${pair(n)}/switch/warmSpare`, {
+              enabled: true,
+              primarySerial: pair(1),
+              spareSerial: pair(2),
+            }),
+          ]),
+        ].join(''),
+      )!,
+    );
+    const [first, second] = site.managedSwitches!.map((s) => managedSwitchModel(site, s));
+    expect(first!.contexts[0]!.routing.ospf).toMatchObject([
+      {
+        areas: [{ id: '0' }],
+        interfaces: [
+          { name: 'Vlan10', area: '0', cost: 5, passive: true },
+          { name: 'Vlan20', passive: false },
+        ],
+      },
+    ]);
+    const vlan10 = { name: 'Vlan10', virtualIps: [{ protocol: 'vrrp', ip: '10.99.10.1' }] };
+    expect(first!.interfaces[0]).toMatchObject({ ...vlan10, ipv4: [{ ip: '10.99.10.1' }] });
+    expect(second!.interfaces[0]).toMatchObject({ ...vlan10, ipv4: [] });
+    // The same address on the two is not a mistake.
+    expect(correlate([{ hostname: 'Sede', file: '1', model: site }]).problems).toEqual([]);
   });
 
   it('has the rules of its switches, on the VLAN they are for', () => {

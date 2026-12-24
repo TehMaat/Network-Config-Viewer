@@ -965,7 +965,7 @@ export interface ManagedSwitch extends Element {
   /** The switches of a stack, when it is one (#116). */
   members?: { serial: string; model?: string; src: Src }[];
   /** What a switch that routes has beside its ports (#116). */
-  layer3?: { interfaces: Interface[]; statics: StaticRoute[] };
+  layer3?: { interfaces: Interface[]; statics: StaticRoute[]; ospf?: Ospf };
 }
 
 /** An SSID of the FortiAPs: a virtual access point of the wireless controller. */

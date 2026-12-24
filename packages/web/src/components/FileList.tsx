@@ -342,9 +342,11 @@ export function FileList({
                         description={t(
                           d.os === 'omada-switch'
                             ? 'managed.navDescriptionOmada'
-                            : d.vendor === 'ubiquiti'
-                              ? 'managed.navDescriptionUnifi'
-                              : 'managed.navDescription',
+                            : d.os === 'meraki-switch'
+                              ? 'managed.navDescriptionMeraki'
+                              : d.vendor === 'ubiquiti'
+                                ? 'managed.navDescriptionUnifi'
+                                : 'managed.navDescription',
                           { model: d.model ?? '' },
                         )}
                         leftSection={<IconSitemap size={18} />}

@@ -2,15 +2,15 @@
 
 [English](../en/devices.md)
 
-Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, o con la loro API per FortiGate, FortiManager, UniFi e TP-Link Omada, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
+Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, o con la loro API per FortiGate, FortiManager, UniFi, TP-Link Omada e Cisco Meraki, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
 
 > [!IMPORTANT]
-> L'app usa **solo comandi e chiamate di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le altre righe che scrive servono solo a entrare (`enable`, la voce 8 del menu di pfSense e OPNsense, `cli` o `clish` dalla shell), a non dividere la risposta in pagine, solo per quella sessione (`terminal length 0`, `no page` e simili), a girare tra le VDOM di un FortiGate (`config global`, `end`) e a uscire (`exit`). Con l'API valgono le stesse regole: quali chiamate fa a [FortiGate e FortiManager](#fortigate-e-fortimanager-con-lapi), a [UniFi](#unifi-con-lapi) e a [Omada](#omada-con-lapi).
+> L'app usa **solo comandi e chiamate di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le altre righe che scrive servono solo a entrare (`enable`, la voce 8 del menu di pfSense e OPNsense, `cli` o `clish` dalla shell), a non dividere la risposta in pagine, solo per quella sessione (`terminal length 0`, `no page` e simili), a girare tra le VDOM di un FortiGate (`config global`, `end`) e a uscire (`exit`). Con l'API valgono le stesse regole: quali chiamate fa a [FortiGate e FortiManager](#fortigate-e-fortimanager-con-lapi), a [UniFi](#unifi-con-lapi), a [Omada](#omada-con-lapi) e a [Meraki](#meraki-con-lapi).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/devices-dark.png">
-    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare, un firewall con la password salvata, un FortiManager con il token salvato, un controller Omada e una console UniFi letta dal cloud">
+    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare, un firewall con la password salvata, un FortiManager con il token salvato, un controller Omada, una console UniFi e la Dashboard di Meraki, lette dal cloud">
   </picture>
 </p>
 
@@ -99,9 +99,23 @@ Legge, sito per sito: gli apparati, le reti e i profili delle porte, le porte de
 
 Il risultato è un file solo, con le risposte come sono arrivate. Le password del Wi-Fi non ci sono, perché l'app non le chiede; possono esserci invece le **chiavi delle VPN** e le password delle connessioni PPPoE, quindi trattalo come un backup.
 
+## Meraki con l'API
+
+La configurazione di una rete Cisco Meraki sta solo nella Dashboard, nel cloud. L'app la legge con la **Dashboard API**, quella ufficiale, insieme allo **stato di adesso**: firewall MX e Z, switch MS e access point MR e CW.
+
+**La chiave.** Nella Dashboard apri il tuo profilo e in *API access* genera una chiave. Ha gli stessi permessi del tuo utente: la scelta migliore è un amministratore dell'organizzazione in **sola lettura**. Con un amministratore di una sola rete la lettura riesce, ma mancano gli oggetti e le regole della VPN, che sono dell'organizzazione. Scrivi la chiave nella scheda dell'apparato, con il sistema *Cisco Meraki (Dashboard API)*.
+
+**Regione.** Per quasi tutti è *Globale (meraki.com)*; le organizzazioni in Canada, India e Cina e quelle del governo degli Stati Uniti hanno un indirizzo loro. L'indirizzo lo sa l'app e non c'è un'impronta da confermare. Il container deve poter uscire in HTTPS verso `api.meraki.com` e gli altri nomi di `meraki.com`, perché la Dashboard può rimandare al server che ospita l'organizzazione.
+
+**Organizzazione e rete.** Se la chiave vede più organizzazioni, scrivi quale. Senza una rete l'app le legge tutte; se nell'organizzazione ci sono reti di **altri clienti** scrivi quella di questo. Due organizzazioni con lo stesso nome si distinguono con il loro ID, che l'app mostra.
+
+Legge, rete per rete: gli apparati, le VLAN e le porte del firewall, le regole di livello 3 e 7, quelle da Internet e quelle della VPN, le group policy, i port forward e i NAT, le rotte, l'AutoVPN e le VPN verso altri, le porte, gli stack, i LAG e le ACL degli switch, le interfacce di quelli che instradano, gli SSID con le loro regole, i vicini e i client dell'ultimo giorno. Sono tutte `GET`. La Dashboard accetta poche richieste al secondo da tutta l'organizzazione: l'app resta sotto il limite, quindi con molte reti ci vuole qualche minuto. Una chiamata che la rete non ha viene saltata.
+
+Il risultato è **un file per ogni rete**, con le risposte come sono arrivate. Dentro possono esserci le **chiavi del Wi-Fi e delle VPN**, quindi trattalo come un backup. Telecamere, sensori e telefoni non si leggono.
+
 ### Rete aziendale che ispeziona HTTPS
 
-Se il firewall dell'azienda apre il traffico HTTPS verso Internet, la lettura dal cloud si ferma con «Il certificato del cloud non è valido». La soluzione migliore è escludere dall'ispezione `api.ui.com`, o l'indirizzo della regione di Omada. In alternativa metti il certificato della CA aziendale nella cartella `certs`, visibile nel container come [la chiave delle password](#salvarle-cifrate), e aggiungi la variabile `NODE_EXTRA_CA_CERTS: /certs/ca-aziendale.pem` in `environment`.
+Se il firewall dell'azienda apre il traffico HTTPS verso Internet, la lettura dal cloud si ferma con «Il certificato del cloud non è valido». La soluzione migliore è escludere dall'ispezione `api.ui.com`, l'indirizzo della regione di Omada o `*.meraki.com`. In alternativa metti il certificato della CA aziendale nella cartella `certs`, visibile nel container come [la chiave delle password](#salvarle-cifrate), e aggiungi la variabile `NODE_EXTRA_CA_CERTS: /certs/ca-aziendale.pem` in `environment`.
 
 > [!NOTE]
 > I comandi e le chiamate seguono la documentazione delle marche e gli output già letti dall'app, ma non tutti sono stati provati su apparati veri. Se una lettura non riesce, apri una issue con il messaggio, senza dati del cliente.
@@ -112,7 +126,7 @@ Se il firewall dell'azienda apre il traffico HTTPS verso Internet, la lettura da
 2. Aggiungi gli apparati. Quelli già caricati si aggiungono tutti insieme, con l'indirizzo scritto nella config: controllalo.
 3. Scrivi utente e password, e quella di `enable` se il tuo utente non entra già con tutti i permessi. Il token, la chiave o l'applicazione di un'API si scrivono invece nella scheda del loro apparato. Restano nella pagina finché il cliente è aperto.
 4. Leggi un apparato solo, o tutti.
-5. La prima volta l'app mostra l'**impronta** della chiave SSH, o del certificato, di ogni apparato. Confrontala con quella vera e conferma: la password o il token partono solo dopo. Per i cloud di UniFi e di Omada non c'è niente da confermare.
+5. La prima volta l'app mostra l'**impronta** della chiave SSH, o del certificato, di ogni apparato. Confrontala con quella vera e conferma: la password o il token partono solo dopo. Per i cloud di UniFi, di Omada e di Meraki non c'è niente da confermare.
 
 Ogni lettura è un nuovo file del cliente, `<apparato>_<data>_<ora>.txt`: un normale log di sessione, con la config e gli `show`. Diventa la versione attuale dell'apparato; le precedenti restano, per confrontarle. Lo stato mostrato nelle viste è quello dell'ultima lettura.
 
@@ -169,7 +183,8 @@ Sul server la può usare, senza vederla, chiunque possa modificare quel cliente.
 | La chiave API è stata rifiutata (UniFi) | Che la chiave sia giusta e non scaduta. Sul controller prova con un amministratore locale in sola lettura |
 | Questo controller non ha la Open API (Omada) | La versione del controller: serve la 5.12 o successiva |
 | Client ID o Client secret rifiutati (Omada) | Che l'applicazione sia in modalità *Client* e di questo controller; dal cloud, anche la regione e l'Omada ID |
-| Non c'è un sito, o una console, con questo nome | Sotto il messaggio ci sono i nomi che l'app ha trovato |
+| Questa chiave vede più organizzazioni (Meraki) | Sotto il messaggio ci sono i nomi: scrivi quale leggere |
+| Non c'è un sito, una console, una rete o un'organizzazione con questo nome | Sotto il messaggio ci sono i nomi che l'app ha trovato |
 | La console non risponde al cloud | Che sia accesa e collegata a `unifi.ui.com`, e la versione di UniFi OS |
 | Il certificato del cloud non è valido | [La rete ispeziona HTTPS](#rete-aziendale-che-ispeziona-https) |
 | Questo ADOM non c'è | Il nome dell'ADOM, maiuscole comprese, e che l'amministratore possa vederlo |

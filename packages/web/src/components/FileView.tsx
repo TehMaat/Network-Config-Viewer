@@ -694,9 +694,11 @@ function TextView({
                 {t(
                   name === 'fortiswitch' && model.os === 'omada'
                     ? 'tabs.omadaSwitch'
-                    : name === 'fortiswitch' && model.vendor === 'ubiquiti'
-                      ? 'tabs.unifiSwitch'
-                      : `tabs.${name}`,
+                    : name === 'fortiswitch' && model.os === 'meraki'
+                      ? 'tabs.merakiSwitch'
+                      : name === 'fortiswitch' && model.vendor === 'ubiquiti'
+                        ? 'tabs.unifiSwitch'
+                        : `tabs.${name}`,
                 )}
               </Tabs.Tab>
             ))}

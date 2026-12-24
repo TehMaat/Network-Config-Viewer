@@ -43,6 +43,11 @@ import { VlansView } from '../views/VlansView';
 
 type Tab = 'summary' | 'ports' | 'vlans' | 'migration';
 const TABS: Tab[] = ['summary', 'ports', 'vlans', 'migration'];
+const ADOPTED_BY = {
+  unifi: 'managed.byUnifi',
+  omada: 'managed.byOmada',
+  meraki: 'managed.byMeraki',
+} as const;
 
 export interface ManagedSwitchViewProps {
   /** The configuration of the FortiGate that manages the switch. */
@@ -112,8 +117,8 @@ export function ManagedSwitchView({
     [fortigate.id, state, onOpenFile, fileName, sw.name, infra, key, modelOf, onOpenMap],
   );
   const live = state?.managedSwitches[0];
-  // A switch of a UniFi application (#61) or of an Omada controller (#116): no FortiLink, no
-  // configuration of its own.
+  // A switch of a UniFi application (#61), of an Omada controller (#116) or of a Meraki network
+  // (#118): no FortiLink, no configuration of its own.
   const adopted = isAdopting(sw.platform);
   const above = sw.uplink ? uplinkName(fortigateModel, sw.uplink.mac) : undefined;
   const problems = problemsOf(infra, key);
@@ -253,8 +258,8 @@ export function ManagedSwitchView({
                 {sw.name}
               </Title>
               <Text size="sm" c="dimmed">
-                {adopted
-                  ? t(sw.platform === 'omada' ? 'managed.byOmada' : 'managed.byUnifi', {
+                {isAdopting(sw.platform)
+                  ? t(ADOPTED_BY[sw.platform], {
                       gateway: fortigateName,
                     })
                   : t('managed.by', { fortigate: fortigateName, fortilink: sw.fortilink ?? '—' })}

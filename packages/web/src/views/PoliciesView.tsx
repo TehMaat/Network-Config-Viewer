@@ -446,23 +446,25 @@ export function PoliciesView({
         {t(
           model.os === 'omada'
             ? 'policies.orderHelpOmada'
-            : layered
-              ? 'policies.orderHelpLayers'
-              : model.os === 'unifi'
-                ? context.policies.some((p) => p.ruleset?.includes('→'))
-                  ? 'policies.orderHelpUnifiZones'
-                  : 'policies.orderHelpUnifiRules'
-                : context.replyRules
-                  ? 'policies.orderHelpRulesets'
-                  : lineRules
-                    ? 'policies.orderHelpAcl'
-                    : context.ruleDestination === 'original'
-                      ? 'policies.orderHelpOriginal'
-                      : byName
-                        ? 'policies.orderHelpZones'
-                        : perInterface
-                          ? 'policies.orderHelpInterfaces'
-                          : 'policies.orderHelp',
+            : model.os === 'meraki'
+              ? 'policies.orderHelpMeraki'
+              : layered
+                ? 'policies.orderHelpLayers'
+                : model.os === 'unifi'
+                  ? context.policies.some((p) => p.ruleset?.includes('→'))
+                    ? 'policies.orderHelpUnifiZones'
+                    : 'policies.orderHelpUnifiRules'
+                  : context.replyRules
+                    ? 'policies.orderHelpRulesets'
+                    : lineRules
+                      ? 'policies.orderHelpAcl'
+                      : context.ruleDestination === 'original'
+                        ? 'policies.orderHelpOriginal'
+                        : byName
+                          ? 'policies.orderHelpZones'
+                          : perInterface
+                            ? 'policies.orderHelpInterfaces'
+                            : 'policies.orderHelp',
         )}
       </Text>
       <DataTable

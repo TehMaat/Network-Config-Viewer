@@ -225,7 +225,9 @@ function ipsecRows(link: Link, a: Side, b: Side, t: TFunction): Rows {
         ? t('map.value.staticTo', { peer: x.remoteGw ?? '' })
         : x.type === 'ddns'
           ? t('map.value.ddnsTo', { peer: x.remoteGwDdns ?? '' })
-          : t('vpn.type.dynamic');
+          : x.autoVpn
+            ? `${t('vpn.type.autovpn')} · ${x.autoVpn.peerName}`
+            : t('vpn.type.dynamic');
   const where = (s: Side) => [s.end.interface, s.end.ip].filter(Boolean).join(' · ');
   const tunnelIp = (s: Side, x: IpsecTunnel | undefined) => {
     const ti = x ? iface(s, x.name) : undefined;
@@ -266,7 +268,7 @@ function ipsecRows(link: Link, a: Side, b: Side, t: TFunction): Rows {
     ['tunnel', a.end.tunnel ?? '', b.end.tunnel ?? ''],
     ['type', kind(ta), kind(tb)],
     ['interface', where(a), where(b)],
-    ['ike', ...both((x) => withDefault(x, 'ikeVersion', `v${x.ikeVersion}`, t))],
+    ['ike', ...both((x) => (x.autoVpn ? '' : withDefault(x, 'ikeVersion', `v${x.ikeVersion}`, t)))],
     ...(ike1
       ? [['mode', ...both((x) => withDefault(x, 'mode', x.mode ?? '', t))] as Rows[number]]
       : []),
@@ -408,6 +410,7 @@ export function linkRows(
     case 'capwap':
     case 'unifi-ap':
     case 'omada-ap':
+    case 'meraki-ap':
     case 'instant-ap':
       rows = capwapRows(a, b);
       break;

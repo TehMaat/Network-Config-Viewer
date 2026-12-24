@@ -28,6 +28,7 @@ import {
   type ManagedSwitch,
   type ModelWarning,
   type NatRule,
+  type Ospf,
   type StaticRoute,
   type Switchport,
   type Uplink,
@@ -1470,7 +1471,12 @@ class MerakiReader extends JsonReader {
           ? this.str(d, 'stackId') === this.str(stack, 'id')
           : serials.includes(this.str(d, 'serial') ?? ''),
       );
+    // Two switches with the same addresses, answered by the first while it is there.
+    const [spare] = own('devices/switch/warmSpare').filter((d) => this.bool(d, 'enabled'));
+    this.used(spare, 'enabled', 'primarySerial', 'spareSerial');
+    const second = serials.includes(this.str(spare, 'spareSerial') ?? '');
     const statics: StaticRoute[] = [];
+    const neighbours: Ospf['interfaces'] = [];
     const interfaces = own('switch/routing/interfaces').flatMap((d): Interface[] => {
       const vlan = this.num(d, 'vlanId');
       this.used(d, 'serial', 'stackId', 'interfaceId', 'name', 'subnet', 'interfaceIp', 'vlanId');
@@ -1482,6 +1488,16 @@ class MerakiReader extends JsonReader {
       const cost = this.num(ospf, 'cost');
       this.frame(d, 'ospfSettings');
       this.used(ospf, 'area', 'cost', 'isPassiveEnabled');
+      const inOspf = !!area && !/disabled/i.test(area);
+      if (inOspf)
+        neighbours.push({
+          name: `Vlan${vlan}`,
+          area,
+          ...(cost !== undefined ? { cost } : {}),
+          passive: this.bool(ospf, 'isPassiveEnabled') ?? false,
+          src: this.fieldSrc(d, 'ospfSettings'),
+        });
+      const ipv4 = this.address(this.str(d, 'interfaceIp'), this.str(d, 'subnet'));
       const gateway = this.str(d, 'defaultGateway');
       if (gateway && isIpv4(gateway))
         statics.push({
@@ -1497,11 +1513,12 @@ class MerakiReader extends JsonReader {
           kind: 'svi',
           ...(name ? { description: name } : {}),
           shutdown: false,
-          ipv4: this.address(this.str(d, 'interfaceIp'), this.str(d, 'subnet')),
-          vlanId: vlan,
-          ...(area && !/disabled/i.test(area)
-            ? { ospf: { area, ...(cost !== undefined ? { cost } : {}) } }
+          ipv4: second ? [] : ipv4,
+          ...(spare
+            ? { virtualIps: ipv4.map((a) => ({ protocol: 'vrrp', ip: a.ip, src: this.docSrc(d) })) }
             : {}),
+          vlanId: vlan,
+          ...(inOspf ? { ospf: { area, ...(cost !== undefined ? { cost } : {}) } } : {}),
           src: this.docSrc(d),
         },
       ];
@@ -1516,7 +1533,20 @@ class MerakiReader extends JsonReader {
       const key = `${r.dst.ip}/${r.dst.prefix} ${r.gateway ?? ''}`;
       return !defaults.has(key) && defaults.add(key);
     });
-    return interfaces.length + once.length > 0 ? { interfaces, statics: once } : undefined;
+    if (interfaces.length + once.length === 0) return undefined;
+    const ospf: Ospf | undefined = neighbours.length
+      ? {
+          networks: [],
+          areas: [...new Set(neighbours.map((n) => n.area!))].map((id) => ({ id, src: [] })),
+          interfaces: neighbours,
+          passiveDefault: false,
+          passive: neighbours.filter((n) => n.passive).map((n) => n.name),
+          notPassive: [],
+          redistribute: [],
+          src: neighbours.flatMap((n) => n.src),
+        }
+      : undefined;
+    return { interfaces, statics: once, ...(ospf ? { ospf } : {}) };
   }
 
   // ---- Wi-Fi ----

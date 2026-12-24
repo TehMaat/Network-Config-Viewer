@@ -43,6 +43,7 @@ export function managedSwitchModel(fortigate: DeviceModel, sw: ManagedSwitch): D
   const context = emptyContext('default');
   if (sw.layer3) {
     context.routing.statics = sw.layer3.statics;
+    if (sw.layer3.ospf) context.routing.ospf = [sw.layer3.ospf];
     for (const i of sw.layer3.interfaces) {
       // A VLAN only the switch routes.
       if (i.vlanId !== undefined && !vlans.has(i.vlanId))
@@ -55,6 +56,8 @@ export function managedSwitchModel(fortigate: DeviceModel, sw: ManagedSwitch): D
   if (sw.ports.some((p) => p.trunkRole === 'icl')) features.add('mclag');
   if (sw.layer3?.interfaces.length) features.add('svi');
   if (sw.layer3?.statics.length) features.add('static-routes');
+  if (sw.layer3?.ospf) features.add('ospf');
+  if (sw.layer3?.interfaces.some((i) => i.virtualIps)) features.add('fhrp');
   return {
     vendor: vendorOf(os),
     os,

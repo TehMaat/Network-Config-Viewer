@@ -95,6 +95,8 @@
     "unifi-switch": "Switch UniFi",
     "omada": "TP-Link Omada",
     "omada-switch": "Switch Omada",
+    "meraki": "Cisco Meraki",
+    "meraki-switch": "Switch Meraki",
     "aos-cx": "Aruba AOS-CX",
     "arubaos-switch": "ArubaOS-Switch",
     "comware": "HPE Comware",
@@ -211,6 +213,10 @@
     "omada": {
       "api": "risposte dell'API del controller Omada: mostrate come JSON, iniziano con omadaApi",
       "gateway": "gateway del sito nella collezione devices"
+    },
+    "meraki": {
+      "api": "risposte della Dashboard API di Meraki: mostrate come JSON, iniziano con merakiApi",
+      "appliance": "firewall MX della rete, nella collezione devices"
     },
     "aoscx": {
       "version": "riga !Version AOS-CX (o ArubaOS-CX) in cima alla config",
@@ -341,6 +347,7 @@
     "nat": "NAT",
     "unifiSwitch": "Switch UniFi",
     "omadaSwitch": "Switch Omada",
+    "merakiSwitch": "Switch Meraki",
     "migration": "Migrazione"
   },
   "table": {
@@ -422,6 +429,9 @@
     "unifi-ap": "Access point UniFi",
     "omada-switch": "Switch Omada",
     "omada-ap": "Access point Omada",
+    "meraki-switch": "Switch Meraki",
+    "meraki-ap": "Access point Meraki",
+    "autovpn": "AutoVPN",
     "vpc": "vPC",
     "vsx": "VSX",
     "fhrp": "Gateway virtuale (HSRP, VRRP, active gateway)",
@@ -877,7 +887,8 @@
     "orderHelpRulesets": "Ogni interfaccia applica i suoi ruleset: in a ciò che entra, out a ciò che esce, local a ciò che è diretto al router. In un ruleset le regole valgono in ordine di numero, la prima che corrisponde decide e, se nessuna corrisponde, decide la default-action (drop se non è scritta). Un'interfaccia senza ruleset lascia passare tutto. Le regole vedono anche le risposte: per farle passare serve una regola con state established. Il port forward e il NAT di destinazione vengono prima, e le regole vedono la destinazione e la porta tradotte; le regole automatiche del port forward valgono solo per le connessioni che ha tradotto.",
     "orderHelpUnifiZones": "Il gateway UniFi valuta le policy della coppia di zone da cui il traffico entra e in cui esce, nell'ordine della tabella: la prima che corrisponde decide. Quelle predefinite (risposte, tra zone, verso il gateway) vengono dopo quelle scritte a mano e sono da verificare. Il port forward viene prima, e le policy vedono la destinazione e la porta tradotte.",
     "orderHelpUnifiRules": "Nelle versioni senza zone il gateway UniFi applica i ruleset della rete da cui il traffico entra (LAN_IN, GUEST_IN, WAN_IN; LOCAL per il traffico verso il gateway): le regole valgono in ordine di numero, prima quelle sotto la 3000, poi le automatiche, poi le altre; la prima che corrisponde decide, poi l'azione di default. Il port forward viene prima, e le regole vedono la destinazione e la porta tradotte.",
-    "orderHelpOmada": "Omada ha tre elenchi di regole, e il traffico deve passarli tutti: quello degli access point (EAP ACL), quello degli switch (Switch ACL) e quello del gateway (Gateway ACL). In ognuno la prima regola che corrisponde decide, e ciò che non corrisponde a nessuna passa. Le regole che valgono solo su alcune porte, su una VLAN o su un SSID danno un esito da verificare. Quelle predefinite del gateway (risposte, traffico da Internet, reti isolate) vengono dopo quelle scritte a mano e sono da verificare. Il port forward viene prima, e le regole vedono la destinazione e la porta tradotte."
+    "orderHelpOmada": "Omada ha tre elenchi di regole, e il traffico deve passarli tutti: quello degli access point (EAP ACL), quello degli switch (Switch ACL) e quello del gateway (Gateway ACL). In ognuno la prima regola che corrisponde decide, e ciò che non corrisponde a nessuna passa. Le regole che valgono solo su alcune porte, su una VLAN o su un SSID danno un esito da verificare. Quelle predefinite del gateway (risposte, traffico da Internet, reti isolate) vengono dopo quelle scritte a mano e sono da verificare. Il port forward viene prima, e le regole vedono la destinazione e la porta tradotte.",
+    "orderHelpMeraki": "Meraki ha tre elenchi di regole, e il traffico deve passarli tutti: quello del suo SSID (negli access point), quello degli switch (Switch ACL) e quello del firewall (MX). In ognuno la prima regola che corrisponde decide, e ciò che non corrisponde a nessuna passa. Nel firewall ogni regola vale per una parte del traffico: da Internet entra solo ciò che i forward e il NAT lasciano entrare, verso la VPN valgono le regole della VPN, che sono di tutta l'organizzazione, e per il resto vengono prima le regole di livello 7 su indirizzi e porte, poi la group policy della VLAN, se ne ha una sua, poi le regole di livello 3. Le applicazioni bloccate si vedono, ma un indirizzo non basta per riconoscerle."
   },
   "objects": {
     "kind": {
@@ -939,7 +950,8 @@
     "type": {
       "static": "statico",
       "dynamic": "dial-up",
-      "ddns": "DDNS"
+      "ddns": "DDNS",
+      "autovpn": "AutoVPN"
     },
     "advpn": {
       "sender": "hub (sender)",
@@ -953,6 +965,7 @@
     "phase2Title_one": "{{count}} fase 2",
     "phase2Title_other": "{{count}} fasi 2",
     "noPhase2": "Nessuna fase 2 per questo tunnel.",
+    "autoHelp": "La cifratura e le chiavi le sceglie la Dashboard. Le reti dell'altro lato sono tra le rotte.",
     "selectors": "Selettori",
     "autoNegotiate": "Negoziazione automatica",
     "keylife": "Durata chiave (s)",
@@ -1190,6 +1203,7 @@
       "capwap": "FortiAP (CAPWAP)",
       "unifi-ap": "Access point UniFi",
       "omada-ap": "Access point Omada",
+      "meraki-ap": "Access point Meraki",
       "instant-ap": "Access point Aruba Instant"
     },
     "type": {
@@ -1256,6 +1270,8 @@
       "controller": "Uplink visto dal controller di {{device}} ({{text}})",
       "unifi-ap": "Access point {{text}} adottato dalla Network application di {{device}}",
       "omada-ap": "Access point {{text}} adottato dal controller Omada di {{device}}",
+      "meraki-ap": "Access point {{text}} della stessa rete Meraki di {{device}}",
+      "autovpn": "AutoVPN di Meraki: {{device}} ha come altro lato la rete «{{text}}»",
       "vpc": "Peer-link del dominio vPC {{text}} nella config dei due switch",
       "vsx": "Inter-switch link della coppia VSX nella config dei due switch",
       "instant-ap": "{{text}} access point del cluster di {{device}}"
@@ -1280,6 +1296,8 @@
       "controller": "controller",
       "unifi-ap": "UniFi",
       "omada-ap": "Omada",
+      "meraki-ap": "Meraki",
+      "autovpn": "AutoVPN",
       "vpc": "vPC",
       "vsx": "VSX",
       "instant-ap": "Aruba Instant"
@@ -1750,6 +1768,7 @@
       "static": "Statico",
       "dialup": "Dial-up",
       "ddns": "DDNS",
+      "autovpn": "AutoVPN di Meraki",
       "shortcut": "Scorciatoia ADVPN"
     },
     "col": {
@@ -1922,7 +1941,10 @@
     "navDescriptionUnifi": "{{model}} · adottato dalla Network application",
     "introOmada": "Gli switch adottati dal controller Omada, letti dalla sua API. Clicca uno switch per vedere le sue porte e le sue VLAN, con gli stessi colori del gateway. L'uplink è quello che il controller ha visto l'ultima volta.",
     "byOmada": "Adottato dal controller Omada di {{gateway}}: le righe sono nel file del gateway.",
-    "navDescriptionOmada": "{{model}} · adottato dal controller Omada"
+    "navDescriptionOmada": "{{model}} · adottato dal controller Omada",
+    "introMeraki": "Gli switch della stessa rete Meraki, letti dalla Dashboard API. Clicca uno switch per vedere le sue porte e le sue VLAN, con gli stessi colori del firewall. Uno stack è uno switch solo, e l'uplink è quello che la Dashboard ha visto l'ultima volta.",
+    "byMeraki": "Della stessa rete Meraki di {{gateway}}: le righe sono nel file di quella rete.",
+    "navDescriptionMeraki": "{{model}} · rete Meraki"
   },
   "wifi": {
     "ssids": "SSID",
@@ -2887,7 +2909,8 @@
   "rendered": {
     "unifi-backup": "Backup UniFi: il file è cifrato e in formato binario, qui si vede il suo database come JSON, una collezione dopo l'altra. Il file resta com'è: «scarica» dà il .unf originale.",
     "unifi-api": "Risposte dell'API di UniFi: qui sono in ordine, nella forma del backup .unf, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali.",
-    "omada-api": "Risposte dell'API di Omada: qui sono in ordine, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali."
+    "omada-api": "Risposte dell'API di Omada: qui sono in ordine, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali.",
+    "meraki-api": "Risposte della Dashboard API di Meraki: qui sono in ordine, con la configurazione in collections e lo stato in state. Il file resta com'è: «scarica» dà le risposte originali."
   },
   "migration": {
     "intro": "La configurazione di questo firewall riscritta per un FortiGate: interfacce, zone, oggetti, regole, NAT, rotte, VPN IPsec, routing dinamico, SD-WAN e accessi di gestione. Ogni elemento dice se è tradotto, da rivedere o non supportato e perché. La configurazione caricata non cambia: il risultato è un file nuovo, che si scarica o si salva nel cliente come versione proposta.",
@@ -3713,6 +3736,18 @@
     "omadaIdWrong": "Scrivi l'Omada ID: lettere, numeri e trattini.",
     "site": "Sito",
     "siteHint": "Vuoto per leggerli tutti. Se ci sono siti di altri clienti, scrivi quello di questo",
+    "merakiRegions": {
+      "com": "Globale (meraki.com)",
+      "ca": "Canada",
+      "in": "India",
+      "cn": "Cina",
+      "gov": "Governo degli Stati Uniti"
+    },
+    "keyMerakiHint": "Si crea nella Dashboard, nel proprio profilo. Basta un amministratore in sola lettura. I file letti possono contenere le chiavi del Wi-Fi e delle VPN. La chiave resta in questa pagina, finché non scegli di salvarla cifrata.",
+    "organization": "Organizzazione",
+    "organizationHint": "Il nome che ha nella Dashboard. Vuoto se la chiave ne vede una sola",
+    "network": "Rete",
+    "networkHint": "Vuoto per leggerle tutte. Se ci sono reti di altri clienti, scrivi quella di questo",
     "choices": "Ci sono: {{names}}",
     "noSystem": "Questo sistema non si legge dalla rete.",
     "nameNeeded": "Scrivi un nome.",
@@ -3771,7 +3806,8 @@
       "unifi-api": "UniFi (API del controller)",
       "unifi-cloud": "UniFi (dal cloud)",
       "omada-api": "TP-Link Omada (API del controller)",
-      "omada-cloud": "TP-Link Omada (dal cloud)"
+      "omada-cloud": "TP-Link Omada (dal cloud)",
+      "meraki": "Cisco Meraki (Dashboard API)"
     },
     "error": {
       "generic": "La lettura non è riuscita. Riprova.",
@@ -3810,6 +3846,9 @@
       "console-not-found": "Questa chiave non vede una console con questo nome.",
       "console-offline": "La console non risponde al cloud. Controlla che sia accesa e collegata, e che UniFi OS sia almeno alla 5.0.3.",
       "site-not-found": "Non c'è un sito con questo nome.",
+      "organization-needed": "Questa chiave vede più organizzazioni: scrivi quale leggere nella modifica dell'apparato.",
+      "organization-not-found": "Questa chiave non vede un'organizzazione con questo nome.",
+      "network-not-found": "Nell'organizzazione non c'è una rete con questo nome.",
       "no-open-api": "Questo controller non ha la Open API: serve la versione 5.12 o successiva. Un gateway che fa da controller da solo non ce l'ha.",
       "application-refused": "Client ID o Client secret rifiutati. Controlla che l'applicazione sia in modalità Client e di questo controller."
     }
