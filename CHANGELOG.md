@@ -4,6 +4,12 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.46.1] - 2026-12-24
+
+### Fixed
+
+- **The map is always shown whole** (#121): after closing the sites and opening one again, part of the drawing could stay out of the map, on the left. It now fits every time.
+
 ## [0.46.0] - 2026-12-24
 
 ### New
