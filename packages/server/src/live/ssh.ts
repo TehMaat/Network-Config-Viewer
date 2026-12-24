@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { BlockList, isIP } from 'node:net';
 import ssh2, { type AuthHandlerMiddleware, type ClientChannel, type ConnectConfig } from 'ssh2';
-import { commandsOf, RECIPES, type DeviceKind } from './commands.js';
+import { namesOf, recipeOf, stepsOf, type DeviceKind, type Recipe, type Step } from './commands.js';
 import { Terminal } from './terminal.js';
 
 export const LIVE_ERRORS = [
@@ -154,10 +154,22 @@ const OLD: ConnectConfig['algorithms'] = {
   hmac: { append: ['hmac-md5', 'hmac-sha1-96', 'hmac-md5-96'], prepend: [], remove: [] },
 };
 
-/** "SW-01#", "FW-01/pri/act>", "SW-01(config)#": the name first. */
-const PROMPT = /^([\w][\w.\-/:+]*)(?:\([^()\s]*\))?[>#] ?$/;
-const REFUSED =
-  /^\s*(?:%\s*(?:Invalid|Incomplete|Ambiguous|Unrecognized|Unknown|bad |Wrong|missing|Permission denied|Authorization)|ERROR: %|Command authorization failed|Cmd exec error|Syntax error)/im;
+/** What a device answers to a command it does not have, or does not allow. */
+const REFUSED = new RegExp(
+  [
+    String.raw`%\s*(?:Invalid|Incomplete|Ambiguous|Unrecognized|Unknown|bad |Wrong|Too many|Parse error|missing|Permission denied|Authorization)`,
+    'ERROR: %|Command authorization failed|Cmd exec error|Syntax error',
+    // FortiOS.
+    String.raw`Command fail\. Return code|command parse error|Unknown action`,
+    // ArubaOS-Switch, JetStream, Junos, Gaia.
+    String.raw`Invalid input:|Error:|Bad command|unknown command|CLINFR0?329`,
+    // The shells: "cat: /conf/config.xml: Permission denied", "swanctl: Command not found.".
+    String.raw`Permission denied|(?:-?\w+: )?[\w./-]+: (?:[^\r\n:]+: )?(?:Permission denied|No such file|command not found|not found)`,
+  ]
+    .map((part) => String.raw`^\s*(?:${part})`)
+    .join('|'),
+  'im',
+);
 
 export async function readDevice(
   target: LiveTarget,
@@ -247,8 +259,14 @@ export async function readDevice(
       ended,
     ]);
     channel.on('close', () => end(new LiveError('closed')));
-    const session = new Session(channel, ended, times, options.maxBytes ?? 64 * 1024 * 1024);
-    return await session.read(target.kind, credentials, passwordSent, options.progress);
+    const session = new Session(
+      channel,
+      recipeOf(target.kind),
+      ended,
+      times,
+      options.maxBytes ?? 64 * 1024 * 1024,
+    );
+    return await session.read(stepsOf(target.kind), credentials, passwordSent, options.progress);
   } finally {
     clearTimeout(total);
     options.signal?.removeEventListener('abort', stop);
@@ -267,6 +285,7 @@ class Session {
 
   constructor(
     private readonly channel: ClientChannel,
+    private readonly recipe: Recipe,
     private readonly ended: Promise<never>,
     private readonly times: LiveTimes,
     private readonly maxBytes: number,
@@ -277,6 +296,16 @@ class Session {
       this.arrived();
     });
     channel.stderr.on('data', () => undefined);
+  }
+
+  /** Types a line and the key a person would press after it. */
+  private type(line: string): void {
+    this.channel.write(`${line}\r`);
+  }
+
+  /** The name in the prompt, when the line is one. */
+  private nameIn(line: string): string | undefined {
+    return line.length > 300 ? undefined : this.recipe.prompt.exec(line)?.[1];
   }
 
   /** Waits until something is true of what the device has written. */
@@ -305,61 +334,78 @@ class Session {
     }
   }
 
-  /** The first prompt; some switches ask who it is here, after the connection. */
+  /** The first prompt, after whatever the device asks before it. */
   private async login(credentials: Credentials, passwordSent: boolean): Promise<string> {
     let userSent = false;
+    const opening = [...(this.recipe.opening ?? [])];
     for (;;) {
       const line = await this.until(() => {
         const { line } = this.terminal;
-        return PROMPT.test(line) || /(?:user ?name|login|password): ?$/i.test(line)
+        return this.nameIn(line) !== undefined ||
+          opening.some(({ when }) => when.test(line)) ||
+          /(?:user ?name|login|password): ?$/i.test(line)
           ? line
           : undefined;
       }, this.times.connect);
       if (line === undefined) throw new LiveError('no-prompt');
       // A line of the welcome message may look like a prompt: a prompt stays the last one.
       if (await this.more(this.times.settle)) continue;
-      if (PROMPT.test(line)) return line;
+      const step = opening.findIndex(({ when }) => when.test(line));
+      if (step < 0 && this.nameIn(line) !== undefined) return line;
       this.terminal.take();
-      if (/password: ?$/i.test(line)) {
+      if (step >= 0) {
+        // Once each: a menu that comes back is not the way in.
+        this.type(opening.splice(step, 1)[0]!.type);
+      } else if (/password: ?$/i.test(line)) {
         if (passwordSent) throw new LiveError('login-refused');
         passwordSent = true;
-        this.channel.write(`${credentials.password}\n`);
+        this.type(credentials.password);
       } else {
         if (userSent) throw new LiveError('login-refused');
         userSent = true;
-        this.channel.write(`${credentials.user}\n`);
+        this.type(credentials.user);
       }
     }
   }
 
   private async enable(name: string, credentials: Credentials): Promise<string> {
     this.terminal.take();
-    this.channel.write('enable\n');
+    this.type('enable');
+    let userSent = false;
     let sent = false;
     for (;;) {
       const line = await this.until(() => {
         const { line } = this.terminal;
-        return this.atPrompt(name) || /password: ?$/i.test(line) ? line : undefined;
+        return this.atPrompt(name) || /(?:user ?name|login|password): ?$/i.test(line)
+          ? line
+          : undefined;
       }, this.times.connect);
       if (line === undefined) throw new LiveError('timeout');
       if (line.trimEnd().endsWith('#')) return line;
-      if (sent || PROMPT.test(line)) throw new LiveError('enable-refused');
+      if (this.nameIn(line) !== undefined) throw new LiveError('enable-refused');
+      this.terminal.take();
+      // ArubaOS-Switch asks who it is, too.
+      if (!/password: ?$/i.test(line)) {
+        if (userSent) throw new LiveError('enable-refused');
+        userSent = true;
+        this.type(credentials.user);
+        continue;
+      }
+      if (sent) throw new LiveError('enable-refused');
       if (credentials.enable === undefined) throw new LiveError('enable-needed');
       sent = true;
-      this.terminal.take();
-      this.channel.write(`${credentials.enable}\n`);
+      this.type(credentials.enable);
     }
   }
 
   private atPrompt(name: string): boolean {
-    const line = this.terminal.line.trimEnd();
-    return line === `${name}#` || line === `${name}>`;
+    return this.nameIn(this.terminal.line) === name;
   }
 
   /** Types a command and waits for the next prompt: what is between the two. */
   private async run(name: string, command: string): Promise<{ text: string; line: string }> {
     this.terminal.take();
-    this.channel.write(`${command}\n`);
+    this.type(command);
     let echoed = false;
     const done = await this.until(() => {
       // The prompt of before is written again by some devices, with the command after it.
@@ -371,34 +417,66 @@ class Session {
   }
 
   async read(
-    kind: DeviceKind,
+    steps: readonly Step[],
     credentials: Credentials,
     passwordSent: boolean,
     progress: LiveOptions['progress'],
   ): Promise<LiveResult> {
+    const { recipe } = this;
     let prompt = await this.login(credentials, passwordSent);
-    const name = prompt.replace(/[>#] ?$/, '');
-    if (prompt.trimEnd().endsWith('>')) prompt = await this.enable(name, credentials);
-    const recipe = RECIPES[kind];
+    const name = this.nameIn(prompt)!;
+    if (recipe.enable && prompt.trimEnd().endsWith('>')) {
+      prompt = await this.enable(name, credentials);
+    }
     for (const command of recipe.terminal) prompt = (await this.run(name, command)).line;
 
-    const commands = commandsOf(kind);
     const refused: string[] = [];
     let log = '';
-    for (const [i, command] of commands.entries()) {
-      progress?.(command, i, commands.length);
-      const { text, line } = await this.run(name, command);
-      const output = text.slice(text.search(/[\r\n]/)).trimStart();
-      if (REFUSED.test(output.slice(0, 400))) {
-        if (command === recipe.config) throw new LiveError('config-refused');
-        refused.push(command);
-      } else log += prompt + text;
-      prompt = line;
+    /** Runs a command, with the first of its names that works; its output, or null. */
+    const run = async (step: Step, typed = (command: string) => command) => {
+      const names = namesOf(step);
+      for (const command of names) {
+        const { text, line } = await this.run(name, typed(command));
+        const output = text.slice(text.search(/[\r\n]/)).trimStart();
+        const before = prompt;
+        prompt = line;
+        if (REFUSED.test(output.slice(0, 400))) continue;
+        // Nothing to show, like the tunnels of a VDOM without any: nothing to keep.
+        if (output.trim() !== '') log += before + text;
+        return output;
+      }
+      if (step === recipe.config) throw new LiveError('config-refused');
+      return null;
+    };
+
+    let done = 0;
+    let inside: string[] = [];
+    const { domains } = recipe;
+    for (const step of steps) {
+      progress?.(namesOf(step)[0]!, done++, steps.length);
+      const command = namesOf(step)[0]!;
+      if (inside.length > 0 && !domains!.whole.includes(command)) {
+        const without: string[] = [];
+        for (const domain of inside) {
+          const typed = (c: string) => domains!.inside(domain, c);
+          if ((await run(step, typed)) === null) without.push(typed(command));
+        }
+        refused.push(...(without.length === inside.length ? [command] : without));
+        continue;
+      }
+      const output = await run(step);
+      if (output === null) refused.push(command);
+      if (domains && step === recipe.config) {
+        inside = domains.names(output!);
+        // An administrator of a single VDOM is already inside it, and sees no list.
+        if (inside.length > 0) prompt = (await this.run(name, domains.enter)).line;
+      }
     }
-    progress?.(commands.at(-1)!, commands.length, commands.length);
-    this.channel.end('exit\n');
-    // Some devices write "\r\r\n" at the end of a line: in a terminal it is one end of line.
-    log = `${log}${prompt}`.replace(/\r{2,}\n/g, '\r\n');
+    if (inside.length > 0) await this.run(name, domains!.leave);
+    progress?.(namesOf(steps.at(-1)!)[0]!, steps.length, steps.length);
+    this.channel.end('exit\r');
+    // Some devices write "\r\r\n" or "\n\r" at the end of a line: in a terminal it is one end.
+    log = `${log}${prompt}`.replace(/\n\r(?![\r\n])/g, '\r\n').replace(/\r{2,}\n/g, '\r\n');
     // "FW-01/pri/act": the name without the state of the pair.
     return { name: name.replace(/[(/].*$/, ''), log: Buffer.from(log, 'latin1'), refused };
   }

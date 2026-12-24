@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { loadFiles, openApp, samplePath } from './helpers';
-import { addDevice, row, switchBr1 } from './live';
+import { fakeDevice } from '../../server/test/fake-device';
+import { BRANDS } from '../../server/test/brands';
+import { addDevice, address, row, switchBr1 } from './live';
 
 // The devices read over SSH (#108), from a switch that answers on this machine.
 
@@ -108,5 +110,30 @@ test('a reading can be stopped', async ({ page }) => {
     'data-error',
     'stopped',
   );
+  await device.close();
+});
+
+test('reads a FortiGate with more VDOMs, and the state of each one', async ({ page }) => {
+  const { options } = BRANDS.find((b) => b.name === 'FGT-HQ')!;
+  const device = await fakeDevice({ ...options, host: '0.0.0.0' });
+  await openApp(page);
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(`VDOM ${Date.now()}`);
+  await page.getByTestId('btn-client-confirm').click();
+  await addDevice(page, 'Firewall', { address: address(), port: device.port }, [
+    'forti',
+    'FortiGate',
+  ]);
+  const fw = row(page, 'Firewall');
+  await page.getByTestId('input-live-user').fill(device.user);
+  await page.getByTestId('input-live-password').fill(device.password);
+  await fw.getByTestId('btn-live-read').click();
+  await fw.getByTestId('btn-live-confirm').click();
+  await expect(fw).toHaveAttribute('data-progress', 'done');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('read-devices')).toHaveCount(0);
+  await page.locator('[data-testid="file-item"][data-file-name^="FGT-HQ_"]').click();
+  await page.getByTestId('tab-policies').click();
+  await expect(page.getByTestId('vdom-select')).toBeVisible();
   await device.close();
 });

@@ -1,5 +1,5 @@
-// A device that answers over SSH as a Cisco one does (#108): made-up names and outputs, those of
-// samples/. It writes a prompt, echoes what is typed, stops at every page until it is told not
+// A device that answers over SSH as a real one does (#108, #110): made-up names and outputs, those
+// of samples/. It writes a prompt, echoes what is typed, stops at every page until it is told not
 // to, and remembers what it was sent.
 
 import { generateKeyPairSync } from 'node:crypto';
@@ -16,6 +16,8 @@ const newKey = () =>
 
 export interface FakeOptions {
   prompt: string;
+  /** The whole prompt, when it is not "name#" and "name>". */
+  shape?(name: string, enabled: boolean, context: string): string;
   /** The output of every command it knows; the others are refused. */
   outputs: Record<string, string>;
   user?: string;
@@ -29,6 +31,16 @@ export interface FakeOptions {
   /** The command that ends the pages. */
   noPages?: string;
   welcome?: string;
+  /** What is asked before the prompt, and the answer that goes on. */
+  opening?: { asks: string; answer: string }[];
+  /** What is answered to a command it does not know. */
+  refusal?: string;
+  /** How a line ends. */
+  newline?: string;
+  /** Asks the name before the password of "enable". */
+  enableUser?: boolean;
+  /** A FortiGate with VDOMs: "config global" and "sudo". */
+  vdoms?: string[];
   space?: boolean;
   /** Stops answering at this command. */
   hangAt?: string;
@@ -90,15 +102,18 @@ export async function fakeDevice(options: FakeOptions) {
     let waiting: ((key: string) => void) | null = null;
     let secret: ((value: string) => void) | null = null;
     let name: ((value: string) => void) | null = null;
+    let context = '';
+    const newline = options.newline ?? '\r\n';
     const write = (text: string): void => void channel.write(Buffer.from(text, 'latin1'));
-    const prompt = () => write(`${options.prompt}${enabled ? '#' : '>'}${end}`);
+    const shape = options.shape ?? ((who, all) => `${who}${all ? '#' : '>'}${end}`);
+    const prompt = () => write(shape(options.prompt, enabled, context));
     const show = (text: string) => {
       const lines = text.split('\n');
       const next = (): void => {
         const now = pages ? lines.splice(0, pages.lines) : lines.splice(0);
-        write(now.join('\r\n'));
+        write(now.join(newline));
         if (lines.length === 0) return prompt();
-        write(`\r\n${pages!.mark}`);
+        write(`${newline}${pages!.mark}`);
         waiting = () => {
           waiting = null;
           write(pages!.erase);
@@ -113,7 +128,13 @@ export async function fakeDevice(options: FakeOptions) {
       if (command === '') return prompt();
       if (command === 'exit') return void channel.end();
       if (command === 'enable') {
-        write('Password: ');
+        if (options.enableUser) {
+          write('Username: ');
+          name = (who) => {
+            typed.push(who);
+            write('Password: ');
+          };
+        } else write('Password: ');
         secret = (value) => {
           passwords.push(value);
           enabled = value === options.enable;
@@ -126,9 +147,20 @@ export async function fakeDevice(options: FakeOptions) {
         pages = undefined;
         return prompt();
       }
-      if (/^terminal /.test(command)) return prompt();
-      const output = options.outputs[command];
-      const answer = output ?? `            ^\n% Invalid input detected at '^' marker.\n\n`;
+      if (/^(terminal|no page|screen-length|set cli|set clienv)\b/.test(command)) return prompt();
+      let known = command;
+      if (options.vdoms) {
+        if (command === 'config global' || command === 'end') {
+          context = command === 'end' ? '' : 'global';
+          return prompt();
+        }
+        const inside = /^sudo (\S+) (.*)$/.exec(command);
+        if (inside && context && options.vdoms.includes(inside[1]!)) known = inside[2]!;
+        else if (context === '' && !/^(show|get system status)$/.test(command)) known = '';
+      }
+      const output = options.outputs[command] ?? options.outputs[known];
+      const answer =
+        output ?? options.refusal ?? `            ^\n% Invalid input detected at '^' marker.\n\n`;
       setTimeout(() => show(answer.endsWith('\n') ? answer : `${answer}\n`), options.delay ?? 0);
     };
     channel.on('data', (data: Buffer) => {
@@ -144,23 +176,36 @@ export async function fakeDevice(options: FakeOptions) {
         }
         const value = line;
         line = '';
-        if (secret) {
+        if (name) {
+          const take = name;
+          name = null;
+          write(newline);
+          take(value);
+        } else if (secret) {
           const take = secret;
           secret = null;
           take(value);
-        } else if (name) {
-          const take = name;
-          name = null;
-          write('\r\n');
-          take(value);
         } else {
-          write('\r\n');
+          write(newline);
           run(value);
         }
       }
     });
     write(options.welcome ?? '\r\n');
-    if (login !== 'terminal') return prompt();
+    if (login !== 'terminal') {
+      const steps = [...(options.opening ?? [])];
+      const next = (): void => {
+        const step = steps.shift();
+        if (!step) return prompt();
+        write(step.asks);
+        name = (answer) => {
+          typed.push(answer);
+          if (answer === step.answer) next();
+          else channel.end();
+        };
+      };
+      return next();
+    }
     write('\r\nUser Name:');
     name = (who) => {
       write('Password:');

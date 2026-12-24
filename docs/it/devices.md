@@ -5,7 +5,7 @@
 Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
 
 > [!IMPORTANT]
-> L'app usa **solo comandi di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le uniche altre righe che scrive sono `terminal …`, che vale solo per quella sessione, `enable`, se serve, ed `exit`.
+> L'app usa **solo comandi di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le altre righe che scrive servono solo a entrare (`enable`, la voce 8 del menu di pfSense e OPNsense, `cli` o `clish` dalla shell), a non dividere la risposta in pagine, solo per quella sessione (`terminal length 0`, `no page` e simili), a girare tra le VDOM di un FortiGate (`config global`, `end`) e a uscire (`exit`).
 
 <p align="center">
   <picture>
@@ -22,13 +22,31 @@ Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparat
 | Cisco Nexus (NX-OS) | `show running-config`, `version`, `inventory`, `vpc`, `interface status`, `vlan brief`, `port-channel summary`, `cdp neighbors detail`, `lldp neighbors detail`, `mac address-table`, `ip arp vrf all` |
 | Cisco Small Business | `show running-config`, `version`, `inventory`, `interfaces status`, `vlan`, `lldp neighbors`, `mac address-table`, `power inline` |
 | Cisco ASA | `show running-config`, `version`, `interface ip brief`, `route`, `crypto ipsec sa`, `arp` |
+| FortiGate | `show`, `get system status`, `system interface physical`, `vpn ipsec tunnel summary`, `router info routing-table all`, `router info bgp summary`, `diagnose vpn ike gateway list`, `sys sdwan health-check`, `sys sdwan service4`, e lo stato dei FortiSwitch gestiti (`switch-controller`) |
+| FortiSwitch | `show`, `get system status`, `switch lldp neighbors-detail`, `switch poe inline-status`, `diagnose switch physical-ports summary`, `switch mac-address list` |
+| Aruba CX | `show running-config`, `version`, `system`, `vsf`, `vsx brief`, `vsx status`, `interface brief`, `lacp interfaces`, `mac-address-table`, `arp all-vrfs`, `power-over-ethernet brief`, `lldp neighbor-info` |
+| ArubaOS-Switch | `show running-config`, `version`, `system`, `vsf`, `stacking`, `interfaces brief`, `trunks`, `lacp`, `vlans`, `mac-address`, `arp`, `lldp info remote-device`, `power-over-ethernet brief`, `ip route` |
+| Aruba Instant | `show running-config`, `version`, `aps`, `clients`, `clients wired`, `port status`, `arp`, `ip route` |
+| HPE Comware | `display current-configuration`, `version`, `device manuinfo`, `irf`, `interface brief`, `link-aggregation verbose`, `vlan brief`, `mac-address`, `arp`, `lldp neighbor-information`, `poe interface`, `ip routing-table`, `bgp peer` |
+| Juniper (Junos) | `show configuration \| display set`, `version`, `chassis hardware`, `interfaces terse`, `route`, `security ipsec security-associations detail`, `bgp summary`, `lldp neighbors`, `arp no-resolve` |
+| Check Point (Gaia) | `show configuration`: solo il gateway. Le regole stanno sul management: si caricano a parte |
+| pfSense, OPNsense | `cat /conf/config.xml`, `/etc/version` o `opnsense-version`, `ifconfig`, `netstat -rn -f inet`, `swanctl --list-sas`, `arp -an` |
+| Ubiquiti EdgeRouter | `show configuration commands`, `version`, `interfaces`, `ip route`, `vpn ipsec sa`, `arp` |
+| Ubiquiti EdgeSwitch | `show running-config`, `version`, `sysinfo`, `interfaces status all`, `vlan`, `mac-addr-table`, `arp`, `lldp remote-device all`, `port-channel all`, `poe status all`, `ip route` |
+| Gateway UniFi | `cat …/ubios-udapi-server.state`: solo lo stato. La configurazione è nel backup `.unf`, da caricare a parte |
+| TP-Link JetStream | `show running-config`, `system-info`, `interface status`, `vlan`, `etherchannel summary`, `mac address-table`, `arp`, `lldp neighbor-information interface`, `power inline information interface`, `ip route` |
 
-Le altre marche arrivano con le prossime versioni. Un comando che l'apparato non ha, o che l'utente non può usare, viene saltato e segnalato; senza la configurazione, invece, non si salva niente.
+Sophos Firewall non si legge così, perché da terminale non dà la sua configurazione: serve l'esportazione. Un comando che l'apparato non ha, o che l'utente non può usare, viene saltato e segnalato; senza la configurazione, invece, non si salva niente.
+
+Su un **FortiGate con più VDOM** la config arriva intera e lo stato si chiede a ogni VDOM, con `sudo <vdom> …`. Serve un amministratore che le veda tutte: uno di una sola VDOM legge solo la sua.
+
+> [!NOTE]
+> I comandi seguono la documentazione delle marche e gli output già letti dall'app, ma non tutti sono stati provati su apparati veri. Se una lettura non riesce, apri una issue con il messaggio, senza dati del cliente.
 
 ## Come si fa
 
 1. Apri il cliente e scegli *Leggi dagli apparati…* dal suo menu.
-2. Aggiungi gli apparati. Quelli Cisco già caricati si aggiungono tutti insieme, con l'indirizzo scritto nella config: controllalo.
+2. Aggiungi gli apparati. Quelli già caricati si aggiungono tutti insieme, con l'indirizzo scritto nella config: controllalo.
 3. Scrivi utente e password, e quella di `enable` se il tuo utente non entra già con tutti i permessi. Restano nella pagina finché il cliente è aperto.
 4. Leggi un apparato solo, o tutti.
 5. La prima volta l'app mostra l'**impronta** della chiave SSH di ogni apparato. Confrontala con quella vera e conferma: la password parte solo dopo.
@@ -78,6 +96,7 @@ Sul server la può usare, senza vederla, chiunque possa modificare quel cliente.
 | Usa solo algoritmi vecchi | L'apparato conosce solo cifrature superate. Aggiornalo; se non puoi, nella modifica dell'apparato c'è *Permetti gli algoritmi vecchi* |
 | Password rifiutata | Utente e password, e che l'account non sia bloccato |
 | Serve la password di enable | L'utente entra senza privilegi: scrivila nel suo campo |
-| L'utente non può vedere la configurazione | Serve un livello di privilegio più alto, di solito 15 |
+| L'utente non può vedere la configurazione | Serve un livello di privilegio più alto: di solito 15 su Cisco, un amministratore sulle altre marche. Su pfSense e OPNsense l'utente deve poter usare la shell |
+| È entrata, ma l'apparato non mostra il prompt | Controlla di aver scelto il sistema giusto nella modifica dell'apparato |
 
 Con Docker Desktop, se il PC raggiunge un apparato con la VPN e l'app no, prova a riavviare Docker Desktop con la VPN già accesa.

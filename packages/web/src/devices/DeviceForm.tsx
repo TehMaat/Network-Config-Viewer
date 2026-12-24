@@ -95,6 +95,8 @@ export function DeviceForm({
           data={LIVE_KINDS.map((k) => ({ value: k, label: t(`live.kind.${k}`) }))}
           value={kind}
           allowDeselect={false}
+          searchable
+          nothingFoundMessage={t('live.noSystem')}
           onChange={(value) => value && setKind(value as LiveKind)}
           data-testid="select-device-kind"
         />

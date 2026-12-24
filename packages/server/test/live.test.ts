@@ -9,12 +9,22 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import type { ClientIndex, ClientSummary } from '../src/archive.js';
-import { commandsOf, DEVICE_KINDS, RECIPES, type DeviceKind } from '../src/live/commands.js';
+import {
+  commandsOf,
+  DEVICE_KINDS,
+  RECIPES,
+  namesOf,
+  recipeOf,
+  stepsOf,
+  vdomNames,
+  type DeviceKind,
+} from '../src/live/commands.js';
 import type { Device } from '../src/live/devices.js';
 import type { ReadingState } from '../src/live/readings.js';
 import { logName } from '../src/live/routes.js';
 import { LiveError, readDevice, type LiveOptions, type LiveTarget } from '../src/live/ssh.js';
 import { Terminal } from '../src/live/terminal.js';
+import { BRANDS } from './brands.js';
 import { fakeDevice, outputsOf, type FakeOptions } from './fake-device.js';
 import { enter, error, folder, start, type Headers } from './people.js';
 
@@ -65,12 +75,111 @@ const refusal = async (reading: Promise<unknown>): Promise<LiveError> => {
 };
 
 describe('the commands', () => {
+  /** What only shows, on every system; and what only changes how the session writes. */
+  const SHOWS =
+    /^(show|display|get|diagnose (vpn ike gateway list|sys sdwan (health-check|service4?)|switch-controller switch-info (mac-table|lldp neighbors-summary|poe summary)|switch (physical-ports summary|mac-address list))|execute switch-controller get-conn-status)( [a-z\d -]+)?$/;
+  const SHELL = [
+    'show configuration | display set',
+    'cat /etc/version',
+    'cat /conf/config.xml',
+    'cat /data/udapi-config/ubios-udapi-server/ubios-udapi-server.state',
+    'opnsense-version',
+    'ifconfig',
+    'netstat -rn -f inet',
+    'swanctl --list-sas',
+    'arp -an',
+  ];
+  const SESSION =
+    /^(terminal (length|width|pager|datadump)( \d+)?|no page|screen-length disable|set clienv rows 0|set cli (screen-length 0|screen-width 0|complete-on-space off))$/;
+
   it('only show things, and only change how the session writes', () => {
     for (const kind of DEVICE_KINDS) {
-      for (const command of commandsOf(kind)) expect(command).toMatch(/^show [a-z -]+$/);
-      for (const command of RECIPES[kind].terminal) {
-        expect(command).toMatch(/^terminal (length|width|pager|datadump)( \d+)?$/);
+      for (const command of commandsOf(kind)) {
+        if (!SHELL.includes(command)) expect(command).toMatch(SHOWS);
       }
+      const { terminal, opening, domains } = recipeOf(kind);
+      for (const command of terminal) expect(command).toMatch(SESSION);
+      for (const { type } of opening ?? []) expect(['', 'a', '8', 'cli', 'clish']).toContain(type);
+      if (domains) {
+        expect([domains.enter, domains.leave]).toEqual(['config global', 'end']);
+        expect(domains.inside('OFFICE', 'get system status')).toBe('sudo OFFICE get system status');
+      }
+    }
+  });
+
+  it('take from the configuration only names of VDOMs that can be typed', () => {
+    const list = 'config vdom\nedit root\nnext\nedit "DMZ_1"\nnext\nedit a;b\nnext\nend\n';
+    const inside = 'config vdom\nedit root\nconfig system x\nedit no\nend\nend\n';
+    expect(vdomNames(list + inside)).toEqual(['root', 'DMZ_1']);
+    expect(vdomNames('config system global\nend\n')).toEqual([]);
+  });
+});
+
+describe('every brand', () => {
+  it.each(BRANDS.map((b) => [b.kind, b.name, b] as const))('%s: %s', async (kind, name, b) => {
+    const fake = await device(b.options);
+    const result = await readDevice(
+      target(fake, { kind }),
+      who(fake, b.options.enable ? { enable: b.options.enable } : {}),
+      OPTIONS,
+    );
+    expect(result.name).toBe(name);
+    const log = result.log.toString('latin1').replace(/\r\n/g, '\n');
+    const { config, terminal } = recipeOf(kind);
+    expect(log).not.toContain('\r');
+    expect(log).toContain(`${config}\n${b.options.outputs[config]!.trimEnd()}\n`);
+    for (const mark of ['More', 'MORE', 'Press any key', 'altra-segreta']) {
+      if (!b.options.outputs[config]!.includes(mark)) expect(log).not.toContain(mark);
+    }
+    // Nothing else was typed: the way in, the settings of the session and the commands.
+    const known = new Set([
+      ...(b.opening ?? []),
+      ...terminal,
+      ...commandsOf(kind),
+      ...['enable', 'exit', fake.user],
+    ]);
+    const typed = fake.typed.map((c) => c.replace(/^sudo (root|OFFICE|DMZ) /, ''));
+    const extra = typed.filter((c) => !known.has(c));
+    expect(extra).toEqual(b.options.vdoms ? ['config global', 'end'] : []);
+    expect(fake.passwords).toEqual([
+      fake.password,
+      ...(b.options.enable ? [b.options.enable] : []),
+    ]);
+    // What the device does not know is told, by the first of its names.
+    const answers = Object.keys(b.options.outputs).map((c) => c.replace(/^sudo \S+ /, ''));
+    const missing = stepsOf(kind)
+      .map(namesOf)
+      .filter((names) => !names.some((n) => answers.includes(n)));
+    expect(result.refused.filter((c) => !c.startsWith('sudo '))).toEqual(missing.map((n) => n[0]));
+  });
+
+  it('asks each VDOM for its state', async () => {
+    const { kind, options } = BRANDS.find((b) => b.name === 'FGT-HQ')!;
+    const fake = await device(options);
+    const { log } = await readDevice(target(fake, { kind }), who(fake), OPTIONS);
+    const text = log.toString('latin1');
+    expect(fake.typed).toContain('sudo root get vpn ipsec tunnel summary');
+    expect(text).toContain('FGT-HQ (global) # sudo OFFICE get vpn ipsec tunnel summary\r\n');
+    expect(text).toContain('FGT-HQ (global) # get system interface physical\r\n');
+    expect(text).not.toContain('# config global');
+  });
+});
+
+describe('the mark of a page', () => {
+  it.each([
+    '-- MORE --, next page: Space, next line: Enter, quit: Control-C',
+    '--More-- or (q)uit',
+    '--More-- (q) quit (u) pageup (/) search (n) repeat',
+    'Press any key to continue (Q to quit)',
+    '  ---- More ----',
+  ])('goes away wherever it is cut: %s', (mark) => {
+    for (let cut = 1; cut < mark.length; cut++) {
+      const terminal = new Terminal();
+      const first = terminal.add(`one\r\n${mark.slice(0, cut)}`);
+      expect(terminal.add(mark.slice(cut)) || first).toBe(true);
+      terminal.add(`\r${' '.repeat(mark.length)}\r`);
+      terminal.add('two\r\n');
+      expect(terminal.text).toBe('one\r\ntwo\r\n');
     }
   });
 });
