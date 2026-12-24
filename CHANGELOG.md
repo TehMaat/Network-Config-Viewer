@@ -4,6 +4,23 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-24
+
+### New
+
+- **TP-Link Omada with its API** (#116): the app reads a software or hardware controller, from version 5.12, with a read-only application of its Open API: gateway, switches (stacks too) and access points, for every site or only for one.
+- **Omada from the cloud** (#116): a controller hosted by TP-Link (Standard plan) is read at the address of its region, with its Omada ID.
+- **Views of an Omada network** (#116): networks and VLANs, ports with profiles, LAGs and PoE, routes, port forwards and 1:1 NAT, site-to-site VPNs, SSIDs, with the state of ports, MAC addresses, LLDP neighbours, WANs, access points and clients; switches and access points are on the map, and the switches can be migrated.
+- **The three lists of ACLs of Omada** (#116): the flow lookup passes the rules of the access points, of the switches and of the gateway, one list after the other. A rule that applies only to some ports, a VLAN or an SSID is marked as to check. The rules of the gateway can be converted to FortiGate.
+
+### Fixed
+
+- **Conversion to FortiGate** (#116): a port forward for both TCP and UDP was not converted, and its automatic rule became one that let in everything from the Internet; UniFi gateways were affected too. It now becomes two VIPs, and the rule of a port forward that cannot be converted is not written.
+
+### Upgrade notes
+
+- If you converted a UniFi gateway that has a port forward for both TCP and UDP, convert it again, and check that the FortiGate has no policy from the WAN to `all` (#116).
+
 ## [0.43.0] - 2026-12-24
 
 ### New

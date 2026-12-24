@@ -2025,8 +2025,8 @@
       "security-level-same-pass": "Nessuna access list per l'interfaccia d'ingresso: le due interfacce hanno lo stesso security level ({{level}}) e same-security-traffic lo permette.",
       "security-level-same-deny": "Nessuna access list per l'interfaccia d'ingresso: le due interfacce hanno lo stesso security level ({{level}}) e senza same-security-traffic il traffico è bloccato.",
       "security-level-unknown": "Nessuna access list per l'interfaccia d'ingresso: decidono i security level, ma non si conoscono quelli di entrambe le interfacce.",
-      "layer-cleanup-deny": "Nessuna regola del layer {{layer}} corrisponde: lo blocca la sua regola di pulizia implicita.",
-      "layer-cleanup-accept": "Nessuna regola del layer {{layer}} corrisponde: lo lascia passare la sua regola di pulizia implicita.",
+      "layer-cleanup-deny": "Nessuna regola di «{{layer}}» corrisponde: lo blocca la sua regola finale implicita.",
+      "layer-cleanup-accept": "Nessuna regola di «{{layer}}» corrisponde: lo lascia passare la sua regola finale implicita.",
       "implicit-accept": "Nessuna policy corrisponde, ma la default-policy è permit-all: il traffico passa.",
       "implicit-accept-no-ruleset": "L'interfaccia d'ingresso non ha un ruleset in: il traffico passa senza regole.",
       "local-in-no-ruleset": "La destinazione è un indirizzo del router ({{interface}}) e l'interfaccia d'ingresso non ha un ruleset local: passa senza regole."
@@ -3740,6 +3740,7 @@
     "lastRead": "Letto il {{date}}",
     "neverRead": "Mai letto",
     "savedFor": "Password salvata ({{user}})",
+    "savedApplication": "Applicazione salvata ({{user}})",
     "savedToken": "Token o chiave salvati",
     "forget": "Dimentica",
     "confirm": "È lui, continua",

@@ -2,15 +2,15 @@
 
 [Italiano](../it/devices.md)
 
-Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, or with their API for FortiGate, FortiManager and UniFi, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
+Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, or with their API for FortiGate, FortiManager, UniFi and TP-Link Omada, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
 
 > [!IMPORTANT]
-> The app uses **only commands and calls that read**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The other lines it types are only to get in (`enable`, entry 8 of the pfSense and OPNsense menu, `cli` or `clish` from the shell), to have the answer without pages, only for that session (`terminal length 0`, `no page` and the like), to move between the VDOMs of a FortiGate (`config global`, `end`) and to leave (`exit`). The same rules hold with the API: which calls it makes to [FortiGate and FortiManager](#fortigate-and-fortimanager-with-the-api) and to [UniFi](#unifi-with-the-api).
+> The app uses **only commands and calls that read**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The other lines it types are only to get in (`enable`, entry 8 of the pfSense and OPNsense menu, `cli` or `clish` from the shell), to have the answer without pages, only for that session (`terminal length 0`, `no page` and the like), to move between the VDOMs of a FortiGate (`config global`, `end`) and to leave (`exit`). The same rules hold with the API: which calls it makes to [FortiGate and FortiManager](#fortigate-and-fortimanager-with-the-api), to [UniFi](#unifi-with-the-api) and to [Omada](#omada-with-the-api).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/devices-dark.png">
-    <img src="../img/screenshot/en/devices-light.png" width="720" alt="The list of devices to read: a core already read, a switch with its fingerprint to confirm, a firewall with a saved password, a FortiManager with a saved token and a UniFi console read from the cloud">
+    <img src="../img/screenshot/en/devices-light.png" width="720" alt="The list of devices to read: a core already read, a switch with its fingerprint to confirm, a firewall with a saved password, a FortiManager with a saved token, an Omada controller and a UniFi console read from the cloud">
   </picture>
 </p>
 
@@ -78,9 +78,30 @@ It reads, site by site: the adopted devices, the networks, the port profiles, th
 
 The result is a single file, with the answers as they arrived. In the app you see it in order, in the form of the backup. Like the backup, it **contains the secrets** of the network, for example the Wi-Fi passwords, unless the controller hides them from who reads. The open tunnels and the routes in use are not there: for those there is the reading of the gateway over SSH, which joins this one.
 
+## Omada with the API
+
+The TP-Link Omada controller has the configuration of gateways, switches and access points. The app reads it with its **Open API**, the official one, together with the **current state**. There are two ways:
+
+| System | When |
+|---|---|
+| TP-Link Omada (controller API) | The controller can be reached on the network or with the VPN: the software on a server or a hardware controller (OC200, OC300, OC400). It needs version **5.12** or later; the port is usually 8043, 443 for hardware controllers |
+| TP-Link Omada (from the cloud) | The controller is hosted by TP-Link (Omada Central, Standard plan). The free plan, Essentials, has no Open API |
+
+A local controller cannot be read from the cloud, even if it is connected to your account: its API answers only at its own address. Gateways that are their own controller cannot be read either, nor can versions before 5.12.
+
+**The application.** Instead of a user and a password you use an application of the controller. In the global view open *Settings › Platform Integration › Open API* and create one in **Client** mode, with the **read-only** role and the sites to read. Type the **Client ID** and the **Client secret** in the form of the device: they are only for that controller.
+
+**From the cloud** also choose the region and type the **Omada ID**, which is in the same page as the Client ID. The app knows the address, and there is no fingerprint to confirm. The container must be able to reach the address of the region over HTTPS: `euw1-omada-northbound.tplinkcloud.com` (Europe), `use1-…` (America) or `aps1-…` (Asia Pacific).
+
+**Sites.** As with UniFi: without a site the app reads them all, and if the controller hosts **other customers** type the one of this customer.
+
+It reads, site by site: the devices, the networks and the port profiles, the ports of the switches and the stacks, the three lists of ACLs, the groups, the SSIDs, the WANs, routes, NAT and VPNs of the gateway, the LLDP neighbours, the Wi-Fi channels and the clients. They are all `GET`; the only `POST` asks for the temporary permission, which lasts two hours. A call that your version does not have is skipped and reported.
+
+The result is a single file, with the answers as they arrived. The Wi-Fi passwords are not there, because the app does not ask for them; the **keys of the VPNs** and the passwords of PPPoE connections can be, so treat it as a backup.
+
 ### A company network that inspects HTTPS
 
-If the company firewall opens HTTPS traffic to the Internet, the reading from the cloud stops with "The certificate of the cloud is not valid". The best way is to leave `api.ui.com` out of the inspection. Otherwise put the certificate of the company CA in the `certs` folder, which the container sees as [the key of the passwords](#saving-them-encrypted), and add the variable `NODE_EXTRA_CA_CERTS: /certs/company-ca.pem` under `environment`.
+If the company firewall opens HTTPS traffic to the Internet, the reading from the cloud stops with "The certificate of the cloud is not valid". The best way is to leave `api.ui.com`, or the address of the Omada region, out of the inspection. Otherwise put the certificate of the company CA in the `certs` folder, which the container sees as [the key of the passwords](#saving-them-encrypted), and add the variable `NODE_EXTRA_CA_CERTS: /certs/company-ca.pem` under `environment`.
 
 > [!NOTE]
 > The commands and the calls follow the documentation of the brands and the outputs the app already reads, but not all of them have been tried on real devices. If a reading fails, open an issue with the message, without any data of the customer.
@@ -89,9 +110,9 @@ If the company firewall opens HTTPS traffic to the Internet, the reading from th
 
 1. Open the customer and choose *Read from devices…* from its menu.
 2. Add the devices. The ones already loaded can be added all together, with the address written in their config: check it.
-3. Type the user and the password, and the one of `enable` if your user does not already log in with every permission. The token or the key of an API goes instead in the form of its device. They stay in the page while the customer is open.
+3. Type the user and the password, and the one of `enable` if your user does not already log in with every permission. The token, the key or the application of an API goes instead in the form of its device. They stay in the page while the customer is open.
 4. Read a single device, or all of them.
-5. The first time, the app shows the **fingerprint** of the SSH key, or of the certificate, of each device. Compare it with the real one and confirm: only then is the password or the token sent. For the UniFi cloud there is nothing to confirm.
+5. The first time, the app shows the **fingerprint** of the SSH key, or of the certificate, of each device. Compare it with the real one and confirm: only then is the password or the token sent. For the UniFi and Omada clouds there is nothing to confirm.
 
 Every reading is a new file of the customer, `<device>_<date>_<time>.txt`: a normal session log, with the config and the `show` outputs. It becomes the current version of the device; the previous ones stay, to compare them. The state shown in the views is the one of the last reading.
 
@@ -99,7 +120,7 @@ Every reading is a new file of the customer, `<device>_<date>_<time>.txt`: a nor
 
 - A refused password is **not tried again**: neither on the same device nor on the others of the same reading, so that the account is not locked. This is why the first device is read alone and the others four at a time.
 - If the fingerprint of a device changes, the app stops before sending the password. If you really replaced it, edit it and choose *Forget the confirmed fingerprint*.
-- Tokens and keys follow the same rules, but each one belongs to a single device: if one is refused, the others are read all the same.
+- Tokens, keys and Omada applications follow the same rules, but each one belongs to a single device: if one is refused, the others are read all the same.
 - Use a read-only user that can see the configuration, if your system allows it.
 
 ### Saving them encrypted
@@ -146,6 +167,8 @@ On the server, anyone who can edit that customer can use it, without seeing it. 
 | Only the state was read | The token cannot download the configuration: see [the token](#fortigate-and-fortimanager-with-the-api) |
 | This user needs a one-time code (UniFi) | A local administrator is needed, without a second factor |
 | The API key was refused (UniFi) | That the key is right and has not expired. On the controller, try a local read-only administrator |
+| This controller has no Open API (Omada) | The version of the controller: 5.12 or later is needed |
+| Client ID or Client secret refused (Omada) | That the application is in *Client* mode and of this controller; from the cloud, also the region and the Omada ID |
 | There is no site, or console, with this name | Under the message there are the names the app found |
 | The console does not answer the cloud | That it is on and connected to `unifi.ui.com`, and the version of UniFi OS |
 | The certificate of the cloud is not valid | [The network inspects HTTPS](#a-company-network-that-inspects-https) |

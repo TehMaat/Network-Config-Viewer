@@ -274,7 +274,12 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
                               <IconKey size={12} aria-hidden />
                               <Text size="xs" c="dimmed">
                                 {saved[d.id]
-                                  ? t('live.savedFor', { user: saved[d.id] })
+                                  ? t(
+                                      isOmadaKind(d.kind)
+                                        ? 'live.savedApplication'
+                                        : 'live.savedFor',
+                                      { user: saved[d.id] },
+                                    )
                                   : t('live.savedToken')}
                               </Text>
                               <Button

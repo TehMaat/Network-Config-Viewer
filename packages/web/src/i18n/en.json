@@ -2025,8 +2025,8 @@
       "security-level-same-pass": "No access list for the ingress interface: both interfaces have the same security level ({{level}}) and same-security-traffic permits it.",
       "security-level-same-deny": "No access list for the ingress interface: both interfaces have the same security level ({{level}}) and without same-security-traffic the traffic is blocked.",
       "security-level-unknown": "No access list for the ingress interface: the security levels decide, but those of both interfaces are not known.",
-      "layer-cleanup-deny": "No rule of layer {{layer}} matches: its implicit cleanup rule blocks it.",
-      "layer-cleanup-accept": "No rule of layer {{layer}} matches: its implicit cleanup rule lets it through.",
+      "layer-cleanup-deny": "No rule of \"{{layer}}\" matches: its implicit final rule blocks it.",
+      "layer-cleanup-accept": "No rule of \"{{layer}}\" matches: its implicit final rule lets it through.",
       "implicit-accept": "No policy matches, but the default-policy is permit-all: the traffic passes.",
       "implicit-accept-no-ruleset": "The ingress interface has no in ruleset: the traffic passes without rules.",
       "local-in-no-ruleset": "The destination is an address of the router ({{interface}}) and the ingress interface has no local ruleset: it passes without rules."
@@ -3740,6 +3740,7 @@
     "lastRead": "Read on {{date}}",
     "neverRead": "Never read",
     "savedFor": "Password saved ({{user}})",
+    "savedApplication": "Application saved ({{user}})",
     "savedToken": "Token or key saved",
     "forget": "Forget",
     "confirm": "That's it, go on",
