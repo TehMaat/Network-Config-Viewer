@@ -12,15 +12,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # A new push to a pull request replaces the run in progress; on main every run goes to the
-  # end, so that every merged version is released.
+  # A new push to a pull request replaces the run in progress. On main every commit has its own
+  # group: in a shared one GitHub keeps a single run waiting and cancels the others, and their
+  # versions would not be released (#93).
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
     name: Lint, tipi, test e build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -37,6 +39,8 @@ jobs:
   docker-e2e:
     name: Immagine Docker e test nel browser
     runs-on: ubuntu-latest
+    # Usually 12 to 22 minutes, plus the second attempt of the system packages.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -56,7 +60,24 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{"name":"x"}' http://127.0.0.1:8080/api/clients)" = 403
           # No root, and a read-only filesystem except the volume of the data.
           docker compose exec -T app sh -c 'test "$(id -u)" != 0 && ! touch /app/x 2>/dev/null && touch /data/.w && rm /data/.w'
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: System packages of the browsers, from another mirror when the first is too slow
+        # Usually less than a minute, but the Azure mirror of the runners has taken more than an
+        # hour (#93). Run as root, so that the time limit also stops apt; what is already
+        # downloaded is kept for the second attempt.
+        run: |
+          deps() {
+            sudo timeout -k 10 "$1" "$(command -v node)" node_modules/.bin/playwright install-deps chromium firefox webkit
+          }
+          if ! deps 4m; then
+            echo '::warning::System packages not installed in time: trying again without the Azure mirror.'
+            if [ -f /etc/apt/apt-mirrors.txt ]; then
+              sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
+            fi
+            sudo dpkg --configure -a
+            deps 10m
+          fi
+      - run: npx playwright install chromium firefox webkit
+        timeout-minutes: 5
       - name: Browser tests against the container, on Chromium, Firefox and WebKit
         run: npm run test:e2e
         env:
@@ -88,6 +109,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [checks, docker-e2e]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       # The only job that writes: the tag and the release of the version.
       contents: write
@@ -108,5 +130,10 @@ jobs:
             exit 0
           fi
           node scripts/release-notes.mjs "$version" > "$RUNNER_TEMP/notes.md"
+          # The runs of two merges can end in the opposite order: "Latest" is the highest version.
+          tags="$(git ls-remote --tags --refs origin 'v*')"
+          highest="$(printf '%s\nv%s\n' "$tags" "$version" | sed 's|.*/||' | sort -V | tail -n 1)"
+          latest=false
+          if [ "$highest" = "v$version" ]; then latest=true; fi
           gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" \
-            --notes-file "$RUNNER_TEMP/notes.md"
+            --latest="$latest" --notes-file "$RUNNER_TEMP/notes.md"
