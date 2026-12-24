@@ -57,6 +57,7 @@ export interface PortLive {
  * Whether the shows have the MAC table of the device: "show mac address-table", the one of a
  * FortiSwitch read on the switch (#41), or for a FortiSwitch managed by a FortiGate the table of
  * the switches in the shows of the FortiGate. For the FortiGate itself, that table is not its own.
+ * For Omada (#116) and Meraki (#118) the clients on the ports of the switches are that table.
  */
 export const hasMacTable = (state: DeviceState | null | undefined): boolean =>
   !!state?.commands.some(
@@ -66,7 +67,10 @@ export const hasMacTable = (state: DeviceState | null | undefined): boolean =>
       c.id === 'show mac-addr-table' ||
       c.id === 'diagnose switch mac-address list' ||
       c.id === 'GET stat/device' ||
-      (!!state.managed && c.id === 'diagnose switch-controller switch-info mac-table'),
+      (!!state.managed &&
+        (c.id === 'diagnose switch-controller switch-info mac-table' ||
+          c.id === 'GET clients' ||
+          c.id === 'GET networks/clients')),
   );
 
 /** Everything the shows say about one port of a switch or one interface of a firewall. */

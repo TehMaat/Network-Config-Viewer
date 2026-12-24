@@ -50,6 +50,8 @@ SERIES = {
         r"FPR31",
         r"FPR41",
         r"FPR42",
+        # Meraki (#118): the switches and the firewalls.
+        r"Meraki-M[SX]\d",
     ],
     "HPE": [
         r"Aruba-4100i",
@@ -161,6 +163,27 @@ def jetstream_ports(interfaces: list[dict]) -> list[dict]:
     return out
 
 
+def meraki_ports(interfaces: list[dict]) -> list[dict]:
+    """The ports of a Meraki with the numbers of its Dashboard (#118): the SFP go on after the others.
+
+    The library calls them "Port 1", "1", "Port 9 (mGig)", "SFP1", "SFP+ 33", "Internet 1"."""
+    out = []
+    last = 0
+    for i in interfaces or []:
+        name = str(i["name"])
+        if "Stack Port" in name or not medium(str(i.get("type", ""))):
+            continue
+        if i.get("mgmt_only"):
+            out.append({**i, "name": "Management"})
+        elif wan := re.match(r"(?:Internet|WAN) (\d)$", name):
+            out.append({**i, "name": f"WAN {wan[1]}"})
+        else:
+            number = re.match(r"(?:Port )?(\d+)\b", name)
+            last = int(number[1]) if number else last + 1
+            out.append({**i, "name": f"Port {last}"})
+    return out
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -178,6 +201,8 @@ def main() -> None:
             interfaces = data.get("interfaces")
             if vendor == "TP-Link":
                 interfaces = jetstream_ports(interfaces)
+            if path.stem.startswith("Meraki-"):
+                interfaces = meraki_ports(interfaces)
             ports = port_entries(interfaces)
             if not ports:
                 continue
@@ -192,6 +217,9 @@ def main() -> None:
             # "T1500G-10PS (TL-SG2210P)", "SG3218XP-M2 V1": the first name, without the revision.
             if vendor == "TP-Link":
                 key = str(data["model"]).split(" ")[0].upper()
+            # "MS250-24P-HW" is the part number: the Dashboard says the model.
+            if path.stem.startswith("Meraki-"):
+                key = path.stem.removeprefix("Meraki-").upper()
             entry = {
                 "name": f"{data['manufacturer']} {data['model']}",
                 "u": data.get("u_height", 1),

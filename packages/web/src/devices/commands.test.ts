@@ -5,6 +5,7 @@ import {
   isTokenOnly,
   LIVE_KINDS,
   liveKindOf,
+  MERAKI_HOSTS,
   OMADA_CLOUD_HOSTS,
   UNIFI_CLOUD_HOST,
 } from '@ncv/core';
@@ -19,7 +20,7 @@ import {
   tokenOnly,
 } from '../../../server/src/live/commands';
 import { FORTIGATE_CALLS } from '../../../server/src/live/fortinet';
-import { OMADA_CLOUD, UNIFI_CLOUD } from '../../../server/src/live/devices';
+import { MERAKI_CLOUD, OMADA_CLOUD, UNIFI_CLOUD } from '../../../server/src/live/devices';
 
 describe('the commands of the readings', () => {
   it('are for the same systems in the app and on the server', () => {
@@ -28,6 +29,9 @@ describe('the commands of the readings', () => {
     expect(DEVICE_KINDS.filter(tokenOnly)).toEqual(LIVE_KINDS.filter(isTokenOnly));
     expect(UNIFI_CLOUD.host).toBe(UNIFI_CLOUD_HOST);
     expect(OMADA_CLOUD.hosts).toEqual(OMADA_CLOUD_HOSTS);
+    expect(MERAKI_CLOUD.hosts).toEqual(MERAKI_HOSTS);
+    expect(liveKindOf('meraki')).toBe('meraki');
+    expect(liveKindOf('meraki-switch')).toBeNull();
     expect(liveKindOf('omada')).toBe('omada-api');
     expect(liveKindOf('omada-switch')).toBeNull();
     expect(liveKindOf('unifi')).toBe('unifi-api');

@@ -199,6 +199,8 @@ function checkIpsec(link: Link, byKey: ReadonlyMap<string, DeviceInfo>, out: Pro
   const ta = da ? tunnelOf(da, link.a) : undefined;
   // A peer outside the client has only one side: nothing to compare.
   if (!da || !ta || !db) return;
+  // The Dashboard makes both sides of an AutoVPN (#118).
+  if (ta.autoVpn) return;
   const names = { a: da.input.hostname, b: db.input.hostname, tunnelA: ta.name };
   const evidence = configEvidence(da.key, ta.src);
   const tb = tunnelOf(db, link.b);

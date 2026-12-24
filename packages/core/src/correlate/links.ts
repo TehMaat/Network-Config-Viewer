@@ -58,7 +58,9 @@ export function addSource(link: Link, source: LinkSource): void {
   const key = sourceKey(source);
   const same = link.sources.find((s) => sourceKey(s) === key);
   if (same) {
-    for (const e of source.evidence) if (!same.evidence.includes(e)) same.evidence.push(e);
+    const key = (e: LinkEvidence) => JSON.stringify([e.device, e.file, e.src]);
+    const known = new Set(same.evidence.map(key));
+    for (const e of source.evidence) if (!known.has(key(e))) same.evidence.push(e);
   } else {
     link.sources.push({ ...source, evidence: [...source.evidence] });
   }

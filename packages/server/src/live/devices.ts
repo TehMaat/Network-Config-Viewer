@@ -30,10 +30,10 @@ export interface Device {
   withoutDevices?: true;
   /**
    * The cloud of UniFi (#114): the console to read, by its name or its ID. The cloud of Omada
-   * (#116): the ID of the controller.
+   * (#116): the ID of the controller. Meraki (#118): the organization, by its name or its ID.
    */
   console?: string;
-  /** UniFi and Omada: the site to read, all of them when it is not written. */
+  /** UniFi and Omada: the site to read; Meraki: the network. All of them when it is not written. */
   site?: string;
 }
 
@@ -63,13 +63,34 @@ export const OMADA_CLOUD = {
 /** The ID of a controller of Omada: it becomes a piece of the paths. */
 const OMADA_ID = /^[\w-]{8,64}$/;
 
+/** Where the Dashboard API of Meraki answers (#118): one address for each of its clouds. */
+export const MERAKI_CLOUD = {
+  hosts: [
+    'api.meraki.com',
+    'api.meraki.ca',
+    'api.meraki.in',
+    'api.meraki.cn',
+    'api.gov-meraki.com',
+  ] as readonly string[],
+  port: 443,
+  /** It can send to another of its addresses: only inside this domain. */
+  domainOf: (host: string) => host.split('.').slice(-2).join('.'),
+} as const;
+
 /** The kinds that are read from the Internet, and the addresses they can have. */
 const CLOUDS: Partial<Record<DeviceKind, { hosts: readonly string[]; port: number }>> = {
   'unifi-cloud': { hosts: [UNIFI_CLOUD.host], port: UNIFI_CLOUD.port },
   'omada-cloud': OMADA_CLOUD,
+  meraki: MERAKI_CLOUD,
 };
 export const isCloud = (kind: DeviceKind): boolean => kind in CLOUDS;
-const WITH_SITES: readonly DeviceKind[] = ['unifi-api', 'unifi-cloud', 'omada-api', 'omada-cloud'];
+const WITH_SITES: readonly DeviceKind[] = [
+  'unifi-api',
+  'unifi-cloud',
+  'omada-api',
+  'omada-cloud',
+  'meraki',
+];
 
 const { fail, object, text, optional, id, integer, list, unique } = checker('invalid-devices');
 

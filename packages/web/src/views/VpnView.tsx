@@ -43,12 +43,15 @@ export function VpnView({ context }: { context: LogicalContext }) {
         id: 'remote',
         header: t('vpn.col.remote'),
         accessorFn: (x) =>
-          x.remoteGw ?? x.remoteGwDdns ?? (x.type === 'dynamic' ? t('vpn.dialup') : ''),
+          x.autoVpn?.peerName ??
+          x.remoteGw ??
+          x.remoteGwDdns ??
+          (x.type === 'dynamic' ? t('vpn.dialup') : ''),
       },
       {
         id: 'ike',
         header: 'IKE',
-        accessorFn: (x) => `v${x.ikeVersion}`,
+        accessorFn: (x) => (x.autoVpn ? '' : `v${x.ikeVersion}`),
         cell: (c) => (
           <Value element={c.row.original} field="ikeVersion">
             {c.getValue<string>()}
@@ -133,54 +136,61 @@ function TunnelDetail({ tunnel, contextName }: { tunnel: IpsecTunnel; contextNam
   const { state, peers } = useDeviceView();
   const live = tunnelLive(tunnel, state, contextName);
   const flag = (value: boolean) => (value ? t('routing.yes') : t('routing.no'));
-  const rows: [string, React.ReactNode][] = [
-    [
-      t('vpn.col.type'),
-      <Value key="type" element={tunnel} field="type">
-        {t(`vpn.type.${tunnel.type}`, { defaultValue: tunnel.type })}
-      </Value>,
-    ],
-    [t('vpn.col.interface'), tunnel.interface ?? '—'],
-    [t('vpn.col.remote'), tunnel.remoteGw ?? tunnel.remoteGwDdns ?? t('vpn.dialup')],
-    ['IKE', <Value key="ike" element={tunnel} field="ikeVersion">{`v${tunnel.ikeVersion}`}</Value>],
-    [
-      t('vpn.col.proposals'),
-      <Value key="p" element={tunnel} field="proposals">
-        {tunnel.proposals.join(' ')}
-      </Value>,
-    ],
-    [
-      t('vpn.dhgrp'),
-      <Value key="dh" element={tunnel} field="dhgrp">
-        {tunnel.dhgrp.join(' ')}
-      </Value>,
-    ],
-    [
-      t('vpn.peertype'),
-      <Value key="pt" element={tunnel} field="peertype">
-        {tunnel.peertype ?? ''}
-      </Value>,
-    ],
-    [
-      t('vpn.netDevice'),
-      <Value key="nd" element={tunnel} field="netDevice">
-        {flag(tunnel.netDevice)}
-      </Value>,
-    ],
-    [
-      t('vpn.addRoute'),
-      <Value key="ar" element={tunnel} field="addRoute">
-        {flag(tunnel.addRoute)}
-      </Value>,
-    ],
-    [
-      'DPD',
-      <Value key="dpd" element={tunnel} field="dpd">
-        {tunnel.dpd ?? ''}
-      </Value>,
-    ],
-    ['ADVPN', tunnel.advpn ? t(`vpn.advpn.${tunnel.advpn}`) : '—'],
+  const type: [string, React.ReactNode] = [
+    t('vpn.col.type'),
+    <Value key="type" element={tunnel} field="type">
+      {t(`vpn.type.${tunnel.type}`, { defaultValue: tunnel.type })}
+    </Value>,
   ];
+  // Meraki (#118): the Dashboard sets up everything else.
+  const rows: [string, React.ReactNode][] = tunnel.autoVpn
+    ? [type, [t('vpn.col.remote'), tunnel.autoVpn.peerName]]
+    : [
+        type,
+        [t('vpn.col.interface'), tunnel.interface ?? '—'],
+        [t('vpn.col.remote'), tunnel.remoteGw ?? tunnel.remoteGwDdns ?? t('vpn.dialup')],
+        [
+          'IKE',
+          <Value key="ike" element={tunnel} field="ikeVersion">{`v${tunnel.ikeVersion}`}</Value>,
+        ],
+        [
+          t('vpn.col.proposals'),
+          <Value key="p" element={tunnel} field="proposals">
+            {tunnel.proposals.join(' ')}
+          </Value>,
+        ],
+        [
+          t('vpn.dhgrp'),
+          <Value key="dh" element={tunnel} field="dhgrp">
+            {tunnel.dhgrp.join(' ')}
+          </Value>,
+        ],
+        [
+          t('vpn.peertype'),
+          <Value key="pt" element={tunnel} field="peertype">
+            {tunnel.peertype ?? ''}
+          </Value>,
+        ],
+        [
+          t('vpn.netDevice'),
+          <Value key="nd" element={tunnel} field="netDevice">
+            {flag(tunnel.netDevice)}
+          </Value>,
+        ],
+        [
+          t('vpn.addRoute'),
+          <Value key="ar" element={tunnel} field="addRoute">
+            {flag(tunnel.addRoute)}
+          </Value>,
+        ],
+        [
+          'DPD',
+          <Value key="dpd" element={tunnel} field="dpd">
+            {tunnel.dpd ?? ''}
+          </Value>,
+        ],
+        ['ADVPN', tunnel.advpn ? t(`vpn.advpn.${tunnel.advpn}`) : '—'],
+      ];
   // The other side of the tunnel and its ADVPN shortcuts, from the map of the client (#15).
   const tunnelled = (p: Peer) =>
     (p.link.kind === 'ipsec' || p.link.kind === 'shortcut') &&
@@ -207,10 +217,16 @@ function TunnelDetail({ tunnel, contextName }: { tunnel: IpsecTunnel; contextNam
           ))}
         </Table.Tbody>
       </Table>
-      <Text size="sm" fw={600} mb={4}>
-        {t('vpn.phase2Title', { count: tunnel.phase2.length })}
-      </Text>
-      {tunnel.phase2.length === 0 ? (
+      {!tunnel.autoVpn && (
+        <Text size="sm" fw={600} mb={4}>
+          {t('vpn.phase2Title', { count: tunnel.phase2.length })}
+        </Text>
+      )}
+      {tunnel.autoVpn ? (
+        <Text size="sm" c="dimmed">
+          {t('vpn.autoHelp')}
+        </Text>
+      ) : tunnel.phase2.length === 0 ? (
         <Text size="sm" c="orange">
           {t('vpn.noPhase2')}
         </Text>

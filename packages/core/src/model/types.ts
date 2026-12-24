@@ -312,6 +312,8 @@ export interface PolicyRoute extends Element {
   group?: { name: string; members: { gateway: string; device?: string; tier: number }[] };
   interface?: string;
   enabled?: boolean;
+  /** Meraki (#118): only for what the default route takes; what is inside goes as the others. */
+  defaultOnly?: true;
   comment?: string;
 }
 
@@ -686,6 +688,11 @@ export interface IpsecTunnel extends Element {
    * #71): the tunnel cannot come up until the real key is written (#72).
    */
   pskPlaceholder?: true;
+  /**
+   * The AutoVPN of Meraki (#118), type "autovpn": the two networks it is between, by their IDs. The
+   * Dashboard makes it by itself: there are no gateways, proposals or keys to see.
+   */
+  autoVpn?: { network: string; peer: string; peerName: string };
   phase2: IpsecPhase2[];
 }
 
@@ -889,6 +896,10 @@ export type FeatureCode =
   /** Those adopted by an Omada controller (#116). */
   | 'omada-switch'
   | 'omada-ap'
+  /** Those of a Meraki network, and the AutoVPN between the networks (#118). */
+  | 'meraki-switch'
+  | 'meraki-ap'
+  | 'autovpn'
   /** The access points of an Aruba Instant cluster (#85). */
   | 'instant-ap';
 
@@ -919,7 +930,7 @@ export interface ModelWarning {
 
 /**
  * The port of another device a managed device is connected to, as its controller saw it last
- * (UniFi "last_uplink", #61; Omada, #116): the MAC of that device, its port and the port of this device.
+ * (UniFi "last_uplink", #61; Omada, #116; Meraki, #118): the MAC of that device, its port and the port of this device.
  */
 export interface Uplink extends Element {
   mac: string;
@@ -929,7 +940,8 @@ export interface Uplink extends Element {
 
 /**
  * A FortiSwitch managed by a FortiGate through FortiLink, from the configuration of the FortiGate;
- * or a switch adopted by a UniFi Network application (#61) or by an Omada controller (#116).
+ * or a switch adopted by a UniFi Network application (#61) or by an Omada controller (#116),
+ * or of a Meraki network (#118).
  */
 export interface ManagedSwitch extends Element {
   /** Serial number: the name of its entry in the configuration of the FortiGate. */
@@ -941,8 +953,8 @@ export interface ManagedSwitch extends Element {
   fortilink?: string;
   /** Ports and trunks, with the VLANs as numbers. */
   ports: Interface[];
-  /** A UniFi (#61) or an Omada (#116) switch; absent: a FortiSwitch. */
-  platform?: 'unifi' | 'omada';
+  /** A UniFi (#61), an Omada (#116) or a Meraki (#118) switch; absent: a FortiSwitch. */
+  platform?: AdoptingPlatform;
   mac?: string;
   version?: string;
   /** Management address. */
@@ -953,7 +965,7 @@ export interface ManagedSwitch extends Element {
   /** The switches of a stack, when it is one (#116). */
   members?: { serial: string; model?: string; src: Src }[];
   /** What a switch that routes has beside its ports (#116). */
-  layer3?: { interfaces: Interface[]; statics: StaticRoute[] };
+  layer3?: { interfaces: Interface[]; statics: StaticRoute[]; ospf?: Ospf };
 }
 
 /** An SSID of the FortiAPs: a virtual access point of the wireless controller. */
@@ -1024,8 +1036,8 @@ export interface AccessPoint extends Element {
 }
 
 export interface WirelessController {
-  /** UniFi (#61), Omada (#116) or Aruba Instant (#85); absent: FortiAPs. */
-  platform?: 'unifi' | 'omada' | 'instant';
+  /** UniFi (#61), Omada (#116), Meraki (#118) or Aruba Instant (#85); absent: FortiAPs. */
+  platform?: AdoptingPlatform | 'instant';
   ssids: WifiSsid[];
   profiles: ApProfile[];
   accessPoints: AccessPoint[];
@@ -1151,14 +1163,17 @@ export const FIREWALL_OS: readonly OsId[] = [
   'edgeos',
   'unifi',
   'omada',
+  'meraki',
 ];
 
 /**
  * A controller that adopts its switches and access points and knows the device above each of them:
- * a UniFi application (#61) or an Omada controller (#116).
+ * a UniFi application (#61), an Omada controller (#116) or the Dashboard of Meraki (#118).
  */
-export const isAdopting = (platform: string | undefined): platform is 'unifi' | 'omada' =>
-  platform === 'unifi' || platform === 'omada';
+export const ADOPTING = ['unifi', 'omada', 'meraki'] as const;
+export type AdoptingPlatform = (typeof ADOPTING)[number];
+export const isAdopting = (platform: string | undefined): platform is AdoptingPlatform =>
+  (ADOPTING as readonly (string | undefined)[]).includes(platform);
 
 /** A firewall, not a switch: a FortiSwitch is a Fortinet switch (#41). */
 export function isFirewall(model: Pick<DeviceModel, 'vendor' | 'os'>): boolean {

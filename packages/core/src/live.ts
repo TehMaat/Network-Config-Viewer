@@ -1,4 +1,4 @@
-// The devices of a client that the server reads over SSH (#108, #110) or with their API (#112, #114, #116):
+// The devices of a client that the server reads over SSH (#108, #110) or with their API (#112, #114, #116, #118):
 // where they are, never how to get in. The server checks the same shape in packages/server/src/live/devices.ts.
 
 import type { OsId } from './detect';
@@ -29,6 +29,7 @@ export const LIVE_KINDS = [
   'unifi-cloud',
   'omada-api',
   'omada-cloud',
+  'meraki',
 ] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 
@@ -52,10 +53,10 @@ export interface LiveDevice {
   withoutDevices?: true;
   /**
    * The cloud of UniFi (#114): the console to read, by its name or its ID; the one of Omada (#116):
-   * the ID of the controller.
+   * the ID of the controller; Meraki (#118): the organization, by its name or its ID.
    */
   console?: string;
-  /** UniFi and Omada: the site to read, all of them when it is not written. */
+  /** UniFi and Omada: the site to read; Meraki: the network. All of them when it is not written. */
   site?: string;
 }
 
@@ -78,13 +79,14 @@ const API_KINDS = [
   'unifi-cloud',
   'omada-api',
   'omada-cloud',
+  'meraki',
 ] as const;
 /** Read with their API over HTTPS (#112), with a token. */
 export const isApiKind = (kind: LiveKind): kind is (typeof API_KINDS)[number] =>
   (API_KINDS as readonly LiveKind[]).includes(kind);
 /** Only a token or a key gets in, never a user with a password. */
 export const isTokenOnly = (kind: LiveKind): boolean =>
-  kind === 'fortigate-api' || kind === 'unifi-cloud';
+  kind === 'fortigate-api' || kind === 'unifi-cloud' || kind === 'meraki';
 /** Omada (#116): an application of the controller, with an ID and a secret of its own. */
 export const isOmadaKind = (kind: LiveKind): boolean =>
   kind === 'omada-api' || kind === 'omada-cloud';
@@ -100,9 +102,17 @@ export const OMADA_CLOUD_HOSTS = [
   'use1-omada-northbound.tplinkcloud.com',
   'aps1-omada-northbound.tplinkcloud.com',
 ] as const;
+/** The Dashboard API of Meraki (#118): one address for each of its clouds. */
+export const MERAKI_HOSTS = [
+  'api.meraki.com',
+  'api.meraki.ca',
+  'api.meraki.in',
+  'api.meraki.cn',
+  'api.gov-meraki.com',
+] as const;
 /** Read through the cloud of its maker. */
 export const isCloudKind = (kind: LiveKind): boolean =>
-  kind === 'unifi-cloud' || kind === 'omada-cloud';
+  kind === 'unifi-cloud' || kind === 'omada-cloud' || kind === 'meraki';
 /** The host has nothing to confirm: its certificate is checked as a browser does. */
 export const isKnownHost = (device: Pick<LiveDevice, 'kind' | 'hostKey'>): boolean =>
   isCloudKind(device.kind) || device.hostKey !== undefined;
@@ -122,12 +132,13 @@ export function liveKindOf(os: OsId | undefined): LiveKind | null {
       return 'cisco-sb';
     case 'asa':
       return 'cisco-asa';
-    // A Sophos Firewall does not write its configuration in a terminal; a UniFi or an Omada switch is read
-    // with its gateway.
+    // A Sophos Firewall does not write its configuration in a terminal; a UniFi, an Omada or a Meraki
+    // switch is read with its gateway.
     case undefined:
     case 'sfos':
     case 'unifi-switch':
     case 'omada-switch':
+    case 'meraki-switch':
       return null;
     // The API has the configuration and the state, SSH only the state of the gateway (#114).
     case 'unifi':

@@ -99,6 +99,7 @@ export default function ClientVpnView({
       const own = modelOf(l.a.node)
         ?.contexts.find((c) => c.name === l.a.context)
         ?.ipsec.find((x) => x.name === l.a.tunnel);
+      if (own?.autoVpn) return t('vpnClient.type.autovpn');
       return own?.type === 'ddns' ? t('vpnClient.type.ddns') : t('vpnClient.type.static');
     };
     return [

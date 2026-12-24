@@ -1,5 +1,135 @@
 {
   "lookups": {
+    "Uffici della filiale 14 verso le condivisioni della 15: le regole della VPN (Meraki)": {
+      "device": "MX-BR14",
+      "flow": {
+        "source": "10.35.10.21",
+        "destination": "10.36.10.21",
+        "protocol": 6,
+        "port": 445
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "policy VPN 1",
+        "ingress": "Uffici (route)",
+        "egress": "AutoVPN Filiale 15 (route)",
+        "steps": [
+          "Ospiti 1 no",
+          "Ospiti LAN no",
+          "Ospiti 2 no",
+          "ACL 1 no",
+          "ACL 2 no",
+          "ACL 3 yes",
+          "11 no",
+          "12 no",
+          "13 no",
+          "14 no",
+          "15 no",
+          "16 no",
+          "IN 1 no",
+          "18 no",
+          "VPN 1 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 14 verso i server: dipende dall’SSID, poi la ACL degli switch (Meraki)": {
+      "device": "MX-BR14",
+      "flow": {
+        "source": "10.35.30.15",
+        "destination": "10.35.40.10",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": false,
+        "decision": "policy ACL 1",
+        "ingress": "Ospiti (route)",
+        "egress": "Gestione (route)",
+        "steps": [
+          "Ospiti 1 no",
+          "Ospiti LAN maybe",
+          "Ospiti 2 maybe",
+          "ACL 1 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Telefoni della filiale 14 verso Internet: un nome che non si sa, poi il divieto (Meraki)": {
+      "device": "MX-BR14",
+      "flow": {
+        "source": "10.35.20.21",
+        "destination": "198.51.100.99",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": false,
+        "decision": "policy L3 4",
+        "ingress": "Voce (route)",
+        "egress": "WAN 1 (route)",
+        "steps": [
+          "Ospiti 1 no",
+          "Ospiti LAN no",
+          "Ospiti 2 no",
+          "ACL 1 no",
+          "ACL 2 no",
+          "ACL 3 yes",
+          "11 no",
+          "12 no",
+          "13 no",
+          "14 no",
+          "15 no",
+          "16 no",
+          "IN 1 no",
+          "18 no",
+          "VPN 1 no",
+          "VPN 2 no",
+          "L7 2 no",
+          "Ospiti L7 1 no",
+          "Ospiti 1 no",
+          "Ospiti 2 no",
+          "Ospiti no",
+          "L3 1 no",
+          "L3 2 no",
+          "L3 3 maybe",
+          "L3 4 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Da Internet al portale della filiale 14, sull’indirizzo comune dei due firewall (Meraki)": {
+      "device": "MX-BR14",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.210",
+        "protocol": 6,
+        "port": 443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 11",
+        "ingress": "WAN 1 (route)",
+        "unNat": "1 → 10.35.40.10",
+        "egress": "Gestione (route)",
+        "steps": [
+          "Ospiti 1 no",
+          "Ospiti LAN no",
+          "Ospiti 2 no",
+          "ACL 1 no",
+          "ACL 2 no",
+          "ACL 3 yes",
+          "11 yes"
+        ],
+        "notes": [
+          "nat-port"
+        ]
+      }
+    },
     "Uffici della filiale 13 verso i server in SSH: la Switch ACL (Omada)": {
       "device": "ER-BR13",
       "flow": {
@@ -2160,6 +2290,37 @@
         "info policy-disabled (root) policy 6",
         "info policy-partly-covered (root) policy 11 ← 10",
         "info object-unused (root) service TCP-ALTE-BR7"
+      ]
+    },
+    "meraki/filiale-14_api.txt": {
+      "notJudged": 10,
+      "findings": [
+        "error policy-shadowed (default) policy L3 5 ← L3 2",
+        "warning policy-redundant (default) policy L3 1 ← L3 6",
+        "warning policy-no-log (default) policy L3 1",
+        "warning policy-no-log (default) policy L3 3",
+        "warning policy-no-log (default) policy L3 5",
+        "info policy-partly-covered (default) policy Ospiti ← VPN 1, L7 2",
+        "info policy-partly-covered (default) policy Ospiti 1 ← VPN 2",
+        "info policy-partly-covered (default) policy Ospiti 2 ← VPN 2",
+        "info policy-partly-covered (default) policy Ospiti L7 1 ← VPN 2",
+        "info policy-partly-covered (default) policy L3 2 ← VPN 2, Ospiti",
+        "info policy-partly-covered (default) policy L3 4 ← VPN 2, Ospiti",
+        "info policy-partly-covered (default) policy L3 6 ← VPN 1, L7 2",
+        "info policy-partly-covered (default) policy L7 2 ← 18, VPN 2",
+        "info object-unused (default) address VECCHIO-NAS",
+        "info policy-partly-covered (default) policy VPN 1 ← 18",
+        "info policy-partly-covered (default) policy VPN 2 ← IN 1"
+      ]
+    },
+    "meraki/filiale-15_api.txt": {
+      "notJudged": 0,
+      "findings": [
+        "info policy-partly-covered (default) policy L3 1 ← VPN 2",
+        "info policy-partly-covered (default) policy L3 2 ← VPN 1",
+        "info object-unused (default) address VECCHIO-NAS",
+        "info policy-partly-covered (default) policy VPN 1 ← 6",
+        "info policy-partly-covered (default) policy VPN 2 ← IN 1"
       ]
     },
     "omada/er-br13_api.txt": {

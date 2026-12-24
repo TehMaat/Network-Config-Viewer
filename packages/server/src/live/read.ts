@@ -4,6 +4,7 @@
 import { isApi } from './commands.js';
 import type { Device } from './devices.js';
 import { readFortigate, readFortimanager } from './fortinet.js';
+import { readMeraki } from './meraki.js';
 import { readOmada } from './omada.js';
 import { readUnifi } from './unifi.js';
 import { readDevice, type Credentials, type LiveOptions } from './ssh.js';
@@ -33,6 +34,7 @@ export async function read(
       'unifi-cloud': readUnifi,
       'omada-api': readOmada,
       'omada-cloud': readOmada,
+      meraki: readMeraki,
     }[kind];
     return how(device, credentials, options, keep);
   }

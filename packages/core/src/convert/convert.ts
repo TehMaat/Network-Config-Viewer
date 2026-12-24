@@ -84,6 +84,7 @@ export const CONVERTIBLE_OS: readonly OsId[] = [
   'opnsense',
   'unifi',
   'omada',
+  'meraki',
 ];
 
 export const isConvertible = (model: DeviceModel | null | undefined): model is DeviceModel =>
@@ -285,7 +286,9 @@ class Converter {
     readonly plan: MigrationPlan,
     readonly sourceText?: string,
   ) {
-    this.ctx = model.contexts.find((c) => c.name === plan.context) ?? model.contexts[0]!;
+    const ctx = model.contexts.find((c) => c.name === plan.context) ?? model.contexts[0]!;
+    // The AutoVPN of Meraki (#118) is only between its own firewalls: there is nothing to translate.
+    this.ctx = { ...ctx, ipsec: ctx.ipsec.filter((t) => !t.autoVpn) };
     this.host = model.hostname ?? 'source';
     this.target = targetInfo(plan.target, this.host);
     this.interfaces = sourceInterfaces(model, this.ctx);
@@ -1777,12 +1780,12 @@ class Converter {
   }
 
   /**
-   * The ordered layer that becomes the rules: the first (Check Point), or for Omada (#116) the one
-   * of the gateway, which is the last: the others are of the switches and the access points.
+   * The ordered layer that becomes the rules: the first (Check Point), or for Omada (#116) and Meraki (#118)
+   * the one of the gateway, which is the last: the others are of the switches and the access points.
    */
   private mainLayer() {
     const ordered = (this.ctx.layers ?? []).filter((l) => !l.inline);
-    return this.model.os === 'omada' ? ordered.at(-1) : ordered[0];
+    return ['omada', 'meraki'].includes(this.model.os) ? ordered.at(-1) : ordered[0];
   }
 
   private convertPolicies(): Draft[] {
@@ -2085,7 +2088,7 @@ class Converter {
         [{ code: 'not-carried' }],
       );
     });
-    const others = this.model.contexts.filter((c) => c !== this.ctx).map((c) => c.name);
+    const others = this.model.contexts.filter((c) => c.name !== this.ctx.name).map((c) => c.name);
     if (others.length)
       this.item('other', 'vdom', this.ctx.name, [], [], 'unsupported', [
         { code: 'vdom', names: others },

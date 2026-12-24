@@ -10,7 +10,9 @@ import {
   combineCheckpoint,
   readCheckpointPart,
   readUnifiBackup,
+  isMerakiApi,
   isOmadaApi,
+  renderMerakiApi,
   renderOmadaApi,
   renderUnifiApi,
   renderUnifiBackup,
@@ -63,6 +65,7 @@ export function readSampleText(rel: string): string {
   if (rel.endsWith('.unf')) return renderUnifiBackup(readUnifiBackup(readSample(rel)));
   const text = readFileSync(join(SAMPLES_DIR, rel), 'utf8');
   if (rel.startsWith('omada/')) return renderOmadaApi(text)!;
+  if (rel.startsWith('meraki/')) return renderMerakiApi(text)!;
   return rel.startsWith('unifi-api/') ? renderUnifiApi(text)! : text;
 }
 
@@ -168,11 +171,12 @@ export function sampleClient(): CorrelationInput[] {
       }
     }
     // A session log with the configuration is also a file of shows (#66), and so are the answers
-    // of the API of a controller (#116).
+    // of the API of a controller (#116, #118).
     if (
       analysis.detection.kind.value === 'show' ||
       analysis.detection.configLines ||
-      isOmadaApi(lines)
+      isOmadaApi(lines) ||
+      isMerakiApi(lines)
     ) {
       const show = readShowFile(lines);
       shows.push({

@@ -18,11 +18,13 @@ const SWITCH_OS = {
   fortinet: 'fortiswitchos',
   unifi: 'unifi-switch',
   omada: 'omada-switch',
+  meraki: 'meraki-switch',
 } as const;
 
 /**
  * The model of a managed FortiSwitch, with the VLANs of its FortiGate; or of a switch adopted by
- * a UniFi application (#61) or an Omada controller (#116), with the networks of the controller.
+ * a UniFi application (#61) or an Omada controller (#116), or of a Meraki network (#118), with the
+ * networks of the controller.
  */
 export function managedSwitchModel(fortigate: DeviceModel, sw: ManagedSwitch): DeviceModel {
   const adopted = isAdopting(sw.platform);
@@ -41,6 +43,7 @@ export function managedSwitchModel(fortigate: DeviceModel, sw: ManagedSwitch): D
   const context = emptyContext('default');
   if (sw.layer3) {
     context.routing.statics = sw.layer3.statics;
+    if (sw.layer3.ospf) context.routing.ospf = [sw.layer3.ospf];
     for (const i of sw.layer3.interfaces) {
       // A VLAN only the switch routes.
       if (i.vlanId !== undefined && !vlans.has(i.vlanId))
@@ -53,6 +56,8 @@ export function managedSwitchModel(fortigate: DeviceModel, sw: ManagedSwitch): D
   if (sw.ports.some((p) => p.trunkRole === 'icl')) features.add('mclag');
   if (sw.layer3?.interfaces.length) features.add('svi');
   if (sw.layer3?.statics.length) features.add('static-routes');
+  if (sw.layer3?.ospf) features.add('ospf');
+  if (sw.layer3?.interfaces.some((i) => i.virtualIps)) features.add('fhrp');
   return {
     vendor: vendorOf(os),
     os,
@@ -91,6 +96,10 @@ const SWITCH_COMMANDS = new Set<ShowCommandId>([
   'GET switches/ports/overview',
   'GET lldp-neighbors',
   'GET clients',
+  // Meraki (#118).
+  'GET devices/availabilities',
+  'GET devices/switch/ports/statuses',
+  'GET networks/clients',
 ]);
 
 /**

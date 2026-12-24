@@ -5,6 +5,7 @@ import {
   convertToFortigate,
   correlate,
   emptyPlan,
+  hasMacTable,
   type MigrationPlan,
   loadFiles,
   lookupFirewall,
@@ -263,6 +264,7 @@ describe('the switches and the access points of an Omada site', () => {
     expect(state.serials).toEqual(['ESEMPIOER1301']);
     const core = sw('SW-BR13-CORE');
     const own = managedSwitchState(state, core)!;
+    expect(hasMacTable(own)).toBe(true);
     const live = (name: string) => portLive(port('SW-BR13-CORE', name), own);
     expect(live('Port 2')).toMatchObject({
       status: { status: 'up', speed: '1000', duplex: 'full' },

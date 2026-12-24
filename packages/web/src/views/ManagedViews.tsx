@@ -47,8 +47,8 @@ export function FortiSwitchView({
   const { t } = useTranslation();
   const { state } = useDeviceView();
   const switches = model.managedSwitches ?? [];
-  // The switches of a UniFi application (#61) or of an Omada controller (#116): the uplink instead
-  // of FortiLink.
+  // The switches of a UniFi application (#61), of an Omada controller (#116) or of a Meraki
+  // network (#118): the uplink instead of FortiLink.
   const platform = switches.map((s) => s.platform).find(isAdopting);
   const adopted = platform !== undefined;
   const nameOf = (mac: string) =>
@@ -143,9 +143,11 @@ export function FortiSwitchView({
         {t(
           platform === 'omada'
             ? 'managed.introOmada'
-            : adopted
-              ? 'managed.introUnifi'
-              : 'managed.intro',
+            : platform === 'meraki'
+              ? 'managed.introMeraki'
+              : adopted
+                ? 'managed.introUnifi'
+                : 'managed.intro',
         )}
       </Text>
       <DataTable
@@ -225,7 +227,7 @@ export function WifiView({ model }: { model: DeviceModel }) {
   const { state } = useDeviceView();
   const wireless = model.wireless ?? { ssids: [], profiles: [], accessPoints: [] };
   const profileOf = (name: string | undefined) => wireless.profiles.find((p) => p.name === name);
-  // UniFi (#61) and Omada (#116): every access point sends every SSID; no profiles.
+  // UniFi (#61), Omada (#116) and Meraki (#118): every access point sends every SSID; no profiles.
   const adopted = isAdopting(wireless.platform);
   // Aruba Instant (#85): the access points of the shows, zones instead of profiles, clients.
   const instant = wireless.platform === 'instant';

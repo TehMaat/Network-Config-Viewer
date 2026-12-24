@@ -26,7 +26,7 @@ async function exampleClient(page: Page, request: APIRequestContext) {
   }
   await openApp(page);
   await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
-  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(80);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(82);
 }
 
 // Every screenshot in Italian and in English (docs/img/screenshot/<lang>/), in the light theme
@@ -147,7 +147,7 @@ for (const [lang, locale, colorScheme] of [
       await page.getByTestId('migration-section').locator('label').nth(6).click();
       await page.getByTestId('file-input').setInputFiles(samplePath('dopo/sw-br7-core_dopo.txt'));
       await expect(page.getByTestId('arrival-count-confirmed')).toBeVisible();
-      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(81);
+      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(83);
       await page.screenshot({
         path: `${DOCS_IMG}screenshot/${lang}/switch-arrival-${theme}.png`,
         style,
@@ -247,6 +247,19 @@ for (const [lang, locale, colorScheme] of [
       await page.getByTestId('flow-run').click();
       await expect(page.getByTestId('flow-verdict')).toHaveAttribute('data-verdict', 'deny');
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/omada-${theme}.png`, style });
+    });
+
+    test('Meraki firewall, with the rules of its VPN', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await selectFile(page, 'filiale-14_api.txt');
+      await page.getByTestId('tab-policies').click();
+      await page.getByTestId('flow-open').click();
+      await page.getByTestId('flow-source').fill('10.35.10.21');
+      await page.getByTestId('flow-destination').fill('10.36.10.21');
+      await page.getByTestId('flow-port').fill('445');
+      await page.getByTestId('flow-run').click();
+      await expect(page.getByTestId('flow-verdict')).toHaveAttribute('data-verdict', 'deny');
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/meraki-${theme}.png`, style });
     });
 
     test('Cleanup report', async ({ page, request }) => {
@@ -404,7 +417,7 @@ for (const [lang, locale, colorScheme] of [
     test('map of the infrastructure', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(45);
+      await expect(page.getByTestId('map-device')).toHaveCount(50);
       // A problem of the list: the LAG between the core and an access switch, with the two
       // protocols that do not agree.
       await page.locator('[data-testid="row-problems"][data-id^="lag-mode|"]').click();
@@ -417,7 +430,7 @@ for (const [lang, locale, colorScheme] of [
     test('map changed by hand', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(45);
+      await expect(page.getByTestId('map-device')).toHaveCount(50);
       // The cable added by hand towards the switch of the old warehouse, no longer there.
       await page.locator('[data-testid="row-problems"]').filter({ hasText: 'SW-HQ-MAG' }).click();
       await expect(page.getByTestId('map-link-manual')).toBeVisible();
@@ -431,13 +444,13 @@ for (const [lang, locale, colorScheme] of [
     test('map with the sites closed', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(45);
+      await expect(page.getByTestId('map-device')).toHaveCount(50);
       // Every branch closed into one node, the head office open (#56).
       await page.getByTestId('btn-map-sites-filter').click();
       await page.getByTestId('btn-sites-close-all').click();
       await page.locator('[data-testid="map-site-close"][data-site="Sede"]').click();
       await page.keyboard.press('Escape');
-      await expect(page.getByTestId('map-site-node')).toHaveCount(16);
+      await expect(page.getByTestId('map-site-node')).toHaveCount(18);
       await page.locator('[data-testid="map-site-node"][data-site="Datacenter"]').click();
       await expect(page.getByTestId('map-site-panel')).toBeVisible();
       await page.waitForTimeout(500);
@@ -476,7 +489,7 @@ for (const [lang, locale, colorScheme] of [
     test('flow across the sites', async ({ page, request }) => {
       await exampleClient(page, request);
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(45);
+      await expect(page.getByTestId('map-device')).toHaveCount(50);
       // Branch 1 to the mail server of the head office, on the two tunnels of the overlay.
       await page.getByTestId('path-open').click();
       await page.getByTestId('flow-source').fill('10.21.10.5');
@@ -496,10 +509,10 @@ for (const [lang, locale, colorScheme] of [
       await expect(page.getByTestId('migration-save-state')).toHaveAttribute('data-state', 'saved');
       await page.getByTestId('migration-section').locator('label').nth(2).click();
       await page.getByTestId('migration-propose').click();
-      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(80);
+      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(82);
       // The lookup across the sites through the proposal (#72).
       await page.getByTestId('nav-map').click();
-      await expect(page.getByTestId('map-device')).toHaveCount(45);
+      await expect(page.getByTestId('map-device')).toHaveCount(50);
       await page.getByTestId('path-open').click();
       await page.locator('[data-testid="path-version"][data-device="fw-br4"]').click();
       await page.getByRole('option').nth(1).click();
@@ -591,7 +604,7 @@ for (const [lang, locale, colorScheme] of [
     });
 
     test('devices to read', async ({ page, request }) => {
-      await page.setViewportSize({ width: 1200, height: 980 });
+      await page.setViewportSize({ width: 1200, height: 1130 });
       await exampleClient(page, request);
       // Made-up answers: a core just read, a switch seen for the first time, a firewall with its
       // password saved.
@@ -599,7 +612,7 @@ for (const [lang, locale, colorScheme] of [
         id,
         name,
         host,
-        port: ['fortimanager', 'unifi-cloud'].includes(kind) ? 443 : 22,
+        port: ['fortimanager', 'unifi-cloud', 'meraki'].includes(kind) ? 443 : 22,
         kind,
         ...(known
           ? {
@@ -625,6 +638,10 @@ for (const [lang, locale, colorScheme] of [
           port: 8043,
           hostKey: `SHA256:${Array(32).fill('CD').join(':')}`,
         },
+        {
+          ...device('mx', 'Meraki', 'api.meraki.com', 'meraki', false),
+          console: 'Azienda Esempio',
+        },
       ];
       await page.route('**/api/clients/*/devices', (r) =>
         r.fulfill({
@@ -634,7 +651,10 @@ for (const [lang, locale, colorScheme] of [
       );
       await page.route('**/api/clients/*/credentials', (r) =>
         r.fulfill({
-          json: { available: true, saved: { fw: 'lettura', fmg: '', ucg: '', oc: '3f0a7c21e5b8' } },
+          json: {
+            available: true,
+            saved: { fw: 'lettura', fmg: '', ucg: '', oc: '3f0a7c21e5b8', mx: '' },
+          },
         }),
       );
       await page.route('**/api/clients/*/devices/*/read', (r) => {
@@ -662,7 +682,7 @@ for (const [lang, locale, colorScheme] of [
         });
       });
       await page.reload();
-      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(80);
+      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(82);
       await page.getByTestId('client-menu').click();
       await page.getByTestId('btn-client-devices').click();
       const row = (name: string) =>
@@ -674,7 +694,7 @@ for (const [lang, locale, colorScheme] of [
         await expect(row(name)).toHaveAttribute('data-progress', /done|failed/);
       }
       await expect(page.getByTestId('btn-live-confirm')).toBeVisible();
-      await expect(page.getByTestId('live-saved')).toHaveCount(4);
+      await expect(page.getByTestId('live-saved')).toHaveCount(5);
       await page.getByTestId('read-devices').getByRole('paragraph').first().click();
       await page.waitForTimeout(400);
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/devices-${theme}.png`, style });

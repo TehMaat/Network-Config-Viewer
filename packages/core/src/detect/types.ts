@@ -34,6 +34,10 @@ export type OsId =
   | 'omada'
   /** A switch adopted by an Omada controller (#116). */
   | 'omada-switch'
+  /** A Meraki network, from the answers of the Dashboard API: its firewall (#118). */
+  | 'meraki'
+  /** A switch of a Meraki network (#118). */
+  | 'meraki-switch'
   // HPE and HPE Aruba Networking switches (#64).
   | 'aos-cx'
   | 'arubaos-switch'
@@ -109,6 +113,8 @@ export type EvidenceRule =
   | 'unifi.api'
   | 'omada.api'
   | 'omada.gateway'
+  | 'meraki.api'
+  | 'meraki.appliance'
   | 'unifi.version'
   | 'unifi.gateway'
   | 'unifi.udapi'
@@ -221,6 +227,7 @@ export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFam
   // The JSON made from a UniFi backup (#61): shown as it is, without blocks.
   if (os === 'unifi' || os === 'unifi-switch') return 'plain';
   if (os === 'omada' || os === 'omada-switch') return 'plain';
+  if (os === 'meraki' || os === 'meraki-switch') return 'plain';
   if (os) return 'indent';
   if (vendor === 'fortinet') return 'fortios';
   if (vendor === 'cisco' || vendor === 'checkpoint') return 'indent';

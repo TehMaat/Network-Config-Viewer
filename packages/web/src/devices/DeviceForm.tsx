@@ -16,6 +16,7 @@ import {
   isTokenOnly,
   LIVE_KINDS,
   livePort,
+  MERAKI_HOSTS,
   OMADA_CLOUD_HOSTS,
   OMADA_ID,
   UNIFI_CLOUD_HOST,
@@ -34,11 +35,15 @@ const HINTS: Partial<Record<LiveKind, string>> = {
   fortimanager: 'live.tokenManagerHint',
   'unifi-api': 'live.keyHint',
   'unifi-cloud': 'live.keyCloudHint',
+  meraki: 'live.keyMerakiHint',
 };
 const HOST = /^(?=.{1,253}$)[a-z0-9]([a-z0-9.:-]*[a-z0-9])?$/i;
 
 /** The regions of the cloud of Omada (#116): the first piece of each host. */
 const regionOf = (host: string) => host.slice(0, host.indexOf('-'));
+/** Those of Meraki (#118): the end of the host, but for the one of the government. */
+const merakiRegionOf = (host: string) =>
+  host.includes('gov') ? 'gov' : host.slice(host.lastIndexOf('.') + 1);
 
 /**
  * Where a device is (#108). Another address is another host: its key must be confirmed again. The
@@ -64,6 +69,9 @@ export function DeviceForm({
   const [region, setRegion] = useState<string>(
     device?.kind === 'omada-cloud' ? device.host : OMADA_CLOUD_HOSTS[0],
   );
+  const [dashboard, setDashboard] = useState<string>(
+    device?.kind === 'meraki' ? device.host : MERAKI_HOSTS[0],
+  );
   const [port, setPort] = useState<number | string>(device?.port ?? 22);
   const [kind, setKind] = useState<LiveKind>(device?.kind ?? 'cisco-ios');
   const [old, setOld] = useState(device?.oldAlgorithms ?? false);
@@ -75,11 +83,13 @@ export function DeviceForm({
   const [configs, setConfigs] = useState(!device?.withoutDevices);
   const [forget, setForget] = useState(false);
   const [tried, setTried] = useState(false);
-  // The clouds of UniFi (#114) and of Omada (#116) are always in the same places.
+  // The clouds of UniFi (#114), of Omada (#116) and of Meraki (#118) are always in the same places.
   const cloud = isCloudKind(kind);
   const omada = isOmadaKind(kind);
   const unifi = kind === 'unifi-api' || kind === 'unifi-cloud';
-  const address = !cloud ? host.trim().toLowerCase() : omada ? region : UNIFI_CLOUD_HOST;
+  const meraki = kind === 'meraki';
+  const cloudHost = omada ? region : meraki ? dashboard : UNIFI_CLOUD_HOST;
+  const address = cloud ? cloudHost : host.trim().toLowerCase();
   const validHost = HOST.test(address);
   const typedPort = cloud ? livePort(kind) : port;
   const validPort = typeof typedPort === 'number' && typedPort >= 1 && typedPort <= 65535;
@@ -117,7 +127,7 @@ export function DeviceForm({
         ...(manager && adom.trim() ? { adom: adom.trim() } : {}),
         ...(manager && !configs ? { withoutDevices: true as const } : {}),
         ...(cloud && console.trim() ? { console: console.trim() } : {}),
-        ...((unifi || omada) && site.trim() ? { site: site.trim() } : {}),
+        ...((unifi || omada || meraki) && site.trim() ? { site: site.trim() } : {}),
       },
       api && token.trim() ? { user: omada ? client.trim() : '', password: token.trim() } : null,
     );
@@ -209,10 +219,23 @@ export function DeviceForm({
             />
           </>
         )}
+        {meraki && (
+          <Select
+            label={t('live.region')}
+            data={MERAKI_HOSTS.map((value) => ({
+              value,
+              label: t(`live.merakiRegions.${merakiRegionOf(value)}`),
+            }))}
+            value={dashboard}
+            allowDeselect={false}
+            onChange={(value) => value && setDashboard(value)}
+            data-testid="select-device-region"
+          />
+        )}
         {api && !omada && (
           <PasswordInput
             label={t(
-              unifi
+              unifi || meraki
                 ? cloud
                   ? 'live.key'
                   : 'live.keyOptional'
@@ -251,8 +274,10 @@ export function DeviceForm({
         )}
         {cloud && (
           <TextInput
-            label={t(omada ? 'live.omadaId' : 'live.console')}
-            description={t(omada ? 'live.omadaIdHint' : 'live.consoleHint')}
+            label={t(omada ? 'live.omadaId' : meraki ? 'live.organization' : 'live.console')}
+            description={t(
+              omada ? 'live.omadaIdHint' : meraki ? 'live.organizationHint' : 'live.consoleHint',
+            )}
             value={console}
             maxLength={200}
             onChange={(event) => setConsole(event.currentTarget.value)}
@@ -260,10 +285,10 @@ export function DeviceForm({
             data-testid="input-device-console"
           />
         )}
-        {(unifi || omada) && (
+        {(unifi || omada || meraki) && (
           <TextInput
-            label={t('live.site')}
-            description={t('live.siteHint')}
+            label={t(meraki ? 'live.network' : 'live.site')}
+            description={t(meraki ? 'live.networkHint' : 'live.siteHint')}
             value={site}
             maxLength={200}
             onChange={(event) => setSite(event.currentTarget.value)}

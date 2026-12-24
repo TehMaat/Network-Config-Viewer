@@ -124,6 +124,8 @@ export type LinkKind =
   | 'unifi-ap'
   /** Those of an Omada controller (#116). */
   | 'omada-ap'
+  /** Those of a Meraki network (#118). */
+  | 'meraki-ap'
   /** The access points of an Aruba Instant cluster and their virtual controller (#85). */
   | 'instant-ap';
 
@@ -156,6 +158,9 @@ export type SourceKind =
   | 'controller'
   | 'unifi-ap'
   | 'omada-ap'
+  | 'meraki-ap'
+  /** The AutoVPN of two Meraki networks (#118). */
+  | 'autovpn'
   | 'instant-ap';
 
 export const VERIFYING_SOURCES: readonly SourceKind[] = [

@@ -4,6 +4,18 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-24
+
+### New
+
+- **Cisco Meraki with the Dashboard API** (#118): the app reads the networks of an organization with a read-only API key: MX and Z firewalls, MS switches (stacks too), MR and CW access points. Each network is a file of its own; you can read them all or only one.
+- **Views of a Meraki network** (#118): VLANs, ports, warm spare pairs, routes, objects, port forwards and NATs, AutoVPN and VPNs with others, SSIDs, with the state of ports, PoE, MAC addresses, neighbours, WANs, VPNs and clients. Two networks of the same AutoVPN are joined on the map, and MX and MS models have their front in the racks.
+- **The rules of Meraki** (#118): the flow lookup passes the rules of the SSID, the ACLs of the switches and the rules of the firewall, with the group policy of the VLAN and the rules of the VPN in their place. The rules of the firewall can be converted to FortiGate; AutoVPN cannot, because it works only between Meraki devices.
+
+### Fixed
+
+- **Ports of Omada switches** (#118): the port said that the MAC address table was not loaded, instead of showing the clients on it.
+
 ## [0.44.0] - 2026-12-24
 
 ### New

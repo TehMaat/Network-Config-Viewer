@@ -5,7 +5,7 @@
 import { JsonError, parseJson, type JsonDocument } from '../drivers/json';
 import { isIpv4 } from '../model/ip';
 import { omadaInterfaceName } from '../model/names';
-import { array, known, mac, number, object, text, type Obj } from './json';
+import { array, known, mac, number, object, stateOutputs, text, type Obj } from './json';
 import type { DeviceState, MacEntry, ShowOutput, StateItem } from './types';
 
 export const OMADA_API = [
@@ -21,28 +21,8 @@ export type OmadaApiCall = (typeof OMADA_API)[number];
 export const isOmadaApi = (lines: readonly string[]): boolean =>
   lines[0] === '{' && lines[1] === '  "omadaApi": {';
 
-/** The answers with the state, where they are in the text; those with nothing are left out. */
-export function omadaApiOutputs(lines: readonly string[]): ShowOutput[] {
-  const state = lines.lastIndexOf('  "state": {');
-  if (state < 0) return [];
-  return OMADA_API.flatMap((command) => {
-    const start = lines.indexOf(`    ${JSON.stringify(command.slice(4))}: [`, state);
-    if (start < 0) return [];
-    let end = start + 1;
-    while (end < lines.length && !/^ {4}\]/.test(lines[end]!)) end++;
-    return [
-      {
-        command,
-        id: command,
-        typed: false,
-        line: start + 1,
-        from: start + 1,
-        to: end + 1,
-        read: false,
-      },
-    ];
-  });
-}
+export const omadaApiOutputs = (lines: readonly string[]): ShowOutput[] =>
+  stateOutputs(lines, OMADA_API);
 
 /** A device of the controller. */
 interface Place {

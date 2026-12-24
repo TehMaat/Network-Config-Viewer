@@ -57,6 +57,7 @@ const SWITCH_OS: readonly DeviceModel['os'][] = [
   'fortiswitchos',
   'unifi-switch',
   'omada-switch',
+  'meraki-switch',
 ];
 
 /** A switch: a system of switches, with ports that carry VLANs. */

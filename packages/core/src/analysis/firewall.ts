@@ -1091,6 +1091,11 @@ export function lookupFirewall(
       }
       if (r === 'no') continue;
       if (pr.action === 'deny') break;
+      if (
+        pr.defaultOnly &&
+        routeLookup(model, ctx.name, destinationText, state).routes.some((x) => x.prefix.prefix > 0)
+      )
+        continue;
       const out = pr.outputDevice
         ? [pr.outputDevice]
         : pr.gateway

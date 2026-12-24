@@ -319,3 +319,36 @@ test('reads an Omada controller, with the application of that controller alone',
   await expect(page.getByTestId('managed-status')).toHaveText(['collegato', 'collegato']);
   await device.close();
 });
+
+// The Dashboard is always at its own addresses: here only what is asked before going there.
+test('asks for the key of the Dashboard of Meraki, its organization and its network', async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(`Meraki ${Date.now()}`);
+  await page.getByTestId('btn-client-confirm').click();
+  await page.getByTestId('client-menu').click();
+  await page.getByTestId('btn-client-devices').click();
+  await page.getByTestId('btn-live-add').click();
+  await page.getByTestId('select-device-kind').fill('Meraki');
+  await page.getByRole('option', { name: 'Cisco Meraki (Dashboard API)' }).click();
+  await expect(page.getByTestId('input-device-host')).toHaveCount(0);
+  await expect(page.getByTestId('check-device-old')).toHaveCount(0);
+  await page.getByTestId('select-device-region').click();
+  await page.getByRole('option', { name: 'Canada' }).click();
+  await page.getByTestId('input-device-name').fill('Dashboard');
+  await page.getByTestId('input-device-console').fill('Azienda Esempio');
+  await page.getByTestId('input-device-site').fill('Filiale 14');
+  await page.getByTestId('btn-device-save').click();
+  const meraki = row(page, 'Dashboard');
+  await expect(meraki).toContainText('api.meraki.ca');
+  await expect(meraki).toContainText('Azienda Esempio, Filiale 14');
+  // Only a key gets in.
+  await expect(page.getByTestId('input-live-user')).toHaveCount(0);
+  await meraki.getByTestId('btn-live-read').click();
+  await expect(page.getByTestId('live-missing')).toContainText('Dashboard');
+  // What was chosen is still there.
+  await meraki.getByTestId('btn-live-edit').click();
+  await expect(page.getByTestId('select-device-region')).toHaveValue('Canada');
+});

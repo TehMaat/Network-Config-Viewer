@@ -2,15 +2,15 @@
 
 [Italiano](../it/devices.md)
 
-Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, or with their API for FortiGate, FortiManager, UniFi and TP-Link Omada, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
+Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, or with their API for FortiGate, FortiManager, UniFi, TP-Link Omada and Cisco Meraki, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
 
 > [!IMPORTANT]
-> The app uses **only commands and calls that read**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The other lines it types are only to get in (`enable`, entry 8 of the pfSense and OPNsense menu, `cli` or `clish` from the shell), to have the answer without pages, only for that session (`terminal length 0`, `no page` and the like), to move between the VDOMs of a FortiGate (`config global`, `end`) and to leave (`exit`). The same rules hold with the API: which calls it makes to [FortiGate and FortiManager](#fortigate-and-fortimanager-with-the-api), to [UniFi](#unifi-with-the-api) and to [Omada](#omada-with-the-api).
+> The app uses **only commands and calls that read**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The other lines it types are only to get in (`enable`, entry 8 of the pfSense and OPNsense menu, `cli` or `clish` from the shell), to have the answer without pages, only for that session (`terminal length 0`, `no page` and the like), to move between the VDOMs of a FortiGate (`config global`, `end`) and to leave (`exit`). The same rules hold with the API: which calls it makes to [FortiGate and FortiManager](#fortigate-and-fortimanager-with-the-api), to [UniFi](#unifi-with-the-api), to [Omada](#omada-with-the-api) and to [Meraki](#meraki-with-the-api).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/devices-dark.png">
-    <img src="../img/screenshot/en/devices-light.png" width="720" alt="The list of devices to read: a core already read, a switch with its fingerprint to confirm, a firewall with a saved password, a FortiManager with a saved token, an Omada controller and a UniFi console read from the cloud">
+    <img src="../img/screenshot/en/devices-light.png" width="720" alt="The list of devices to read: a core already read, a switch with its fingerprint to confirm, a firewall with a saved password, a FortiManager with a saved token, an Omada controller, a UniFi console and the Meraki Dashboard, read from the cloud">
   </picture>
 </p>
 
@@ -99,9 +99,23 @@ It reads, site by site: the devices, the networks and the port profiles, the por
 
 The result is a single file, with the answers as they arrived. The Wi-Fi passwords are not there, because the app does not ask for them; the **keys of the VPNs** and the passwords of PPPoE connections can be, so treat it as a backup.
 
+## Meraki with the API
+
+The configuration of a Cisco Meraki network is only in the Dashboard, in the cloud. The app reads it with the **Dashboard API**, the official one, together with the **current state**: MX and Z firewalls, MS switches, MR and CW access points.
+
+**The key.** In the Dashboard open your profile and generate a key in *API access*. It has the same permissions as your user: the best choice is a **read-only** administrator of the organization. With an administrator of one network only the reading works, but the objects and the rules of the VPN, which belong to the organization, are missing. Type the key in the form of the device, with the system *Cisco Meraki (Dashboard API)*.
+
+**Region.** For nearly everybody it is *Worldwide (meraki.com)*; organizations in Canada, India and China and those of the United States government have an address of their own. The app knows the address, and there is no fingerprint to confirm. The container must be able to reach `api.meraki.com` over HTTPS, and the other names of `meraki.com`, because the Dashboard can send it to the server that hosts the organization.
+
+**Organization and network.** If the key sees more than one organization, type which one. Without a network the app reads them all; if the organization has networks of **other customers** type the one of this customer. Two organizations with the same name are told apart by their ID, which the app shows.
+
+It reads, network by network: the devices, the VLANs and the ports of the firewall, the layer 3 and layer 7 rules, those from the Internet and those of the VPN, the group policies, the port forwards and the NATs, the routes, AutoVPN and the VPNs with others, the ports, stacks, LAGs and ACLs of the switches, the interfaces of those that route, the SSIDs with their rules, the neighbours and the clients of the last day. They are all `GET`. The Dashboard accepts a few requests per second from the whole organization: the app stays below the limit, so with many networks it takes some minutes. A call that the network does not have is skipped.
+
+The result is **a file for each network**, with the answers as they arrived. The **keys of the Wi-Fi and of the VPNs** can be there, so treat it as a backup. Cameras, sensors and phones are not read.
+
 ### A company network that inspects HTTPS
 
-If the company firewall opens HTTPS traffic to the Internet, the reading from the cloud stops with "The certificate of the cloud is not valid". The best way is to leave `api.ui.com`, or the address of the Omada region, out of the inspection. Otherwise put the certificate of the company CA in the `certs` folder, which the container sees as [the key of the passwords](#saving-them-encrypted), and add the variable `NODE_EXTRA_CA_CERTS: /certs/company-ca.pem` under `environment`.
+If the company firewall opens HTTPS traffic to the Internet, the reading from the cloud stops with "The certificate of the cloud is not valid". The best way is to leave `api.ui.com`, the address of the Omada region or `*.meraki.com` out of the inspection. Otherwise put the certificate of the company CA in the `certs` folder, which the container sees as [the key of the passwords](#saving-them-encrypted), and add the variable `NODE_EXTRA_CA_CERTS: /certs/company-ca.pem` under `environment`.
 
 > [!NOTE]
 > The commands and the calls follow the documentation of the brands and the outputs the app already reads, but not all of them have been tried on real devices. If a reading fails, open an issue with the message, without any data of the customer.
@@ -112,7 +126,7 @@ If the company firewall opens HTTPS traffic to the Internet, the reading from th
 2. Add the devices. The ones already loaded can be added all together, with the address written in their config: check it.
 3. Type the user and the password, and the one of `enable` if your user does not already log in with every permission. The token, the key or the application of an API goes instead in the form of its device. They stay in the page while the customer is open.
 4. Read a single device, or all of them.
-5. The first time, the app shows the **fingerprint** of the SSH key, or of the certificate, of each device. Compare it with the real one and confirm: only then is the password or the token sent. For the UniFi and Omada clouds there is nothing to confirm.
+5. The first time, the app shows the **fingerprint** of the SSH key, or of the certificate, of each device. Compare it with the real one and confirm: only then is the password or the token sent. For the UniFi, Omada and Meraki clouds there is nothing to confirm.
 
 Every reading is a new file of the customer, `<device>_<date>_<time>.txt`: a normal session log, with the config and the `show` outputs. It becomes the current version of the device; the previous ones stay, to compare them. The state shown in the views is the one of the last reading.
 
@@ -169,7 +183,8 @@ On the server, anyone who can edit that customer can use it, without seeing it. 
 | The API key was refused (UniFi) | That the key is right and has not expired. On the controller, try a local read-only administrator |
 | This controller has no Open API (Omada) | The version of the controller: 5.12 or later is needed |
 | Client ID or Client secret refused (Omada) | That the application is in *Client* mode and of this controller; from the cloud, also the region and the Omada ID |
-| There is no site, or console, with this name | Under the message there are the names the app found |
+| This key sees more than one organization (Meraki) | The names are under the message: type which one to read |
+| There is no site, console, network or organization with this name | Under the message there are the names the app found |
 | The console does not answer the cloud | That it is on and connected to `unifi.ui.com`, and the version of UniFi OS |
 | The certificate of the cloud is not valid | [The network inspects HTTPS](#a-company-network-that-inspects-https) |
 | This ADOM does not exist | The name of the ADOM, capital letters too, and that the administrator can see it |

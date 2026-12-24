@@ -39,6 +39,7 @@ export function sampleFilesByName() {
     'aruba-instant',
     'tplink',
     'omada',
+    'meraki',
     'checkpoint',
     'sophos',
     'juniper',
