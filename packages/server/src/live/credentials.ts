@@ -1,7 +1,8 @@
 // The passwords of the devices, saved only by who wants them saved and only where there is a key
 // outside the archive (#108): in credentials.json next to client.json, encrypted (AES-256-GCM).
 // Each one is good only for the address and the key of the host it was used with: who changes
-// where a device is cannot have its password sent there. They leave this file only to be used:
+// where a device is cannot have its password sent there. Where one way in opens the networks of more
+// clients (an ADOM, a console, a site), it is good only for the one it was used with (#114). They leave this file only to be used:
 // they are in no answer, no log, no exported client and no backup.
 
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
@@ -59,8 +60,9 @@ export class Vault {
 
   /** What a password is good for. */
   private bound(client: string, device: Device, user: string): Buffer {
-    const { id, host, port, hostKey } = device;
-    return Buffer.from(JSON.stringify([client, id, host, port, hostKey ?? null, user]));
+    const { id, host, port, hostKey, adom, console, site } = device;
+    const part = adom || console || site ? [{ adom, console, site }] : [];
+    return Buffer.from(JSON.stringify([client, id, host, port, hostKey ?? null, user, ...part]));
   }
 
   async save(dir: string, client: string, device: Device, value: Credentials): Promise<void> {

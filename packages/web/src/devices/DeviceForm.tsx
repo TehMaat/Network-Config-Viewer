@@ -9,13 +9,27 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
-import { isApiKind, LIVE_KINDS, livePort, type LiveDevice, type LiveKind } from '@ncv/core';
+import {
+  isApiKind,
+  isTokenOnly,
+  LIVE_KINDS,
+  livePort,
+  UNIFI_CLOUD_HOST,
+  type LiveDevice,
+  type LiveKind,
+} from '@ncv/core';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** The same rule of the server, which checks it again. */
 const DEFAULT_ADOM = 'root';
 const ADOM = /^[\w.-]{1,64}$/;
+const HINTS: Partial<Record<LiveKind, string>> = {
+  'fortigate-api': 'live.tokenHint',
+  fortimanager: 'live.tokenManagerHint',
+  'unifi-api': 'live.keyHint',
+  'unifi-cloud': 'live.keyCloudHint',
+};
 const HOST = /^(?=.{1,253}$)[a-z0-9]([a-z0-9.:-]*[a-z0-9])?$/i;
 
 /**
@@ -35,18 +49,25 @@ export function DeviceForm({
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(device?.name ?? '');
-  const [host, setHost] = useState(device?.host ?? '');
+  // The one of the cloud is not to be typed, nor to be left there for another system.
+  const [host, setHost] = useState(device?.kind === 'unifi-cloud' ? '' : (device?.host ?? ''));
   const [port, setPort] = useState<number | string>(device?.port ?? 22);
   const [kind, setKind] = useState<LiveKind>(device?.kind ?? 'cisco-ios');
   const [old, setOld] = useState(device?.oldAlgorithms ?? false);
   const [token, setToken] = useState(typedToken);
   const [adom, setAdom] = useState(device?.adom ?? '');
+  const [console, setConsole] = useState(device?.console ?? '');
+  const [site, setSite] = useState(device?.site ?? '');
   const [configs, setConfigs] = useState(!device?.withoutDevices);
   const [forget, setForget] = useState(false);
   const [tried, setTried] = useState(false);
-  const address = host.trim().toLowerCase();
+  // The cloud of UniFi (#114) is always in the same place.
+  const cloud = kind === 'unifi-cloud';
+  const unifi = cloud || kind === 'unifi-api';
+  const address = cloud ? UNIFI_CLOUD_HOST : host.trim().toLowerCase();
   const validHost = HOST.test(address);
-  const validPort = typeof port === 'number' && port >= 1 && port <= 65535;
+  const typedPort = cloud ? livePort(kind) : port;
+  const validPort = typeof typedPort === 'number' && typedPort >= 1 && typedPort <= 65535;
   const api = isApiKind(kind);
   const manager = kind === 'fortimanager';
   const validAdom = !manager || adom.trim() === '' || ADOM.test(adom.trim());
@@ -70,12 +91,14 @@ export function DeviceForm({
         id: device?.id ?? crypto.randomUUID(),
         name: name.trim(),
         host: address,
-        port,
+        port: typedPort,
         kind,
         ...(same && device.hostKey && !forget ? { hostKey: device.hostKey } : {}),
-        ...(old ? { oldAlgorithms: true as const } : {}),
+        ...(old && !cloud ? { oldAlgorithms: true as const } : {}),
         ...(manager && adom.trim() ? { adom: adom.trim() } : {}),
         ...(manager && !configs ? { withoutDevices: true as const } : {}),
+        ...(cloud && console.trim() ? { console: console.trim() } : {}),
+        ...(unifi && site.trim() ? { site: site.trim() } : {}),
       },
       api ? token.trim() : '',
     );
@@ -93,31 +116,33 @@ export function DeviceForm({
           data-autofocus
           data-testid="input-device-name"
         />
-        <Group align="flex-start" wrap="nowrap">
-          <TextInput
-            flex={1}
-            label={t('live.address')}
-            description={t('live.addressHint')}
-            value={host}
-            maxLength={253}
-            onChange={(event) => setHost(event.currentTarget.value)}
-            error={tried && !validHost && t('live.addressWrong')}
-            data-testid="input-device-host"
-          />
-          <NumberInput
-            w={100}
-            label={t('live.port')}
-            description={t('live.portHint', { port: livePort(kind) })}
-            value={port}
-            min={1}
-            max={65535}
-            allowDecimal={false}
-            hideControls
-            onChange={setPort}
-            error={tried && !validPort}
-            data-testid="input-device-port"
-          />
-        </Group>
+        {!cloud && (
+          <Group align="flex-start" wrap="nowrap">
+            <TextInput
+              flex={1}
+              label={t('live.address')}
+              description={t('live.addressHint')}
+              value={host}
+              maxLength={253}
+              onChange={(event) => setHost(event.currentTarget.value)}
+              error={tried && !validHost && t('live.addressWrong')}
+              data-testid="input-device-host"
+            />
+            <NumberInput
+              w={100}
+              label={t('live.port')}
+              description={t('live.portHint', { port: livePort(kind) })}
+              value={port}
+              min={1}
+              max={65535}
+              allowDecimal={false}
+              hideControls
+              onChange={setPort}
+              error={tried && !validPort}
+              data-testid="input-device-port"
+            />
+          </Group>
+        )}
         <Select
           label={t('live.system')}
           data={LIVE_KINDS.map((k) => ({ value: k, label: t(`live.kind.${k}`) }))}
@@ -130,8 +155,16 @@ export function DeviceForm({
         />
         {api && (
           <PasswordInput
-            label={t(manager ? 'live.tokenOptional' : 'live.token')}
-            description={t(manager ? 'live.tokenManagerHint' : 'live.tokenHint')}
+            label={t(
+              unifi
+                ? cloud
+                  ? 'live.key'
+                  : 'live.keyOptional'
+                : isTokenOnly(kind)
+                  ? 'live.token'
+                  : 'live.tokenOptional',
+            )}
+            description={t(HINTS[kind] ?? 'live.tokenHint')}
             value={token}
             maxLength={500}
             autoComplete="new-password"
@@ -160,13 +193,35 @@ export function DeviceForm({
             />
           </>
         )}
-        <Checkbox
-          label={t('live.old')}
-          description={t('live.oldHint')}
-          checked={old}
-          onChange={(event) => setOld(event.currentTarget.checked)}
-          data-testid="check-device-old"
-        />
+        {cloud && (
+          <TextInput
+            label={t('live.console')}
+            description={t('live.consoleHint')}
+            value={console}
+            maxLength={200}
+            onChange={(event) => setConsole(event.currentTarget.value)}
+            data-testid="input-device-console"
+          />
+        )}
+        {unifi && (
+          <TextInput
+            label={t('live.site')}
+            description={t('live.siteHint')}
+            value={site}
+            maxLength={200}
+            onChange={(event) => setSite(event.currentTarget.value)}
+            data-testid="input-device-site"
+          />
+        )}
+        {!cloud && (
+          <Checkbox
+            label={t('live.old')}
+            description={t('live.oldHint')}
+            checked={old}
+            onChange={(event) => setOld(event.currentTarget.checked)}
+            data-testid="check-device-old"
+          />
+        )}
         {device?.hostKey && same && (
           <Checkbox
             label={t('live.forgetKey')}

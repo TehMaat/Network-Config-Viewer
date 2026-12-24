@@ -9,6 +9,7 @@ import {
   edgeswitchInterfaceName,
   jetstreamInterfaceName,
   normalizeInterfaceName,
+  unifiInterfaceName,
 } from '../model/names';
 import type { OsId } from '../detect/types';
 import type { Interface, LogicalContext } from '../model/types';
@@ -22,6 +23,8 @@ const OWN_NAMES: Partial<Record<OsId, (raw: string) => string>> = {
   comware: comwareInterfaceName,
   jetstream: jetstreamInterfaceName,
   edgeswitch: edgeswitchInterfaceName,
+  unifi: unifiInterfaceName,
+  'unifi-switch': unifiInterfaceName,
 };
 
 export class DeviceInfo {

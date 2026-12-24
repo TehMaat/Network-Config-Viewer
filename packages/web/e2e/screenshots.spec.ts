@@ -578,7 +578,7 @@ for (const [lang, locale, colorScheme] of [
     });
 
     test('devices to read', async ({ page, request }) => {
-      await page.setViewportSize({ width: 1200, height: 840 });
+      await page.setViewportSize({ width: 1200, height: 920 });
       await exampleClient(page, request);
       // Made-up answers: a core just read, a switch seen for the first time, a firewall with its
       // password saved.
@@ -586,7 +586,7 @@ for (const [lang, locale, colorScheme] of [
         id,
         name,
         host,
-        port: kind === 'fortimanager' ? 443 : 22,
+        port: ['fortimanager', 'unifi-cloud'].includes(kind) ? 443 : 22,
         kind,
         ...(known
           ? {
@@ -603,6 +603,10 @@ for (const [lang, locale, colorScheme] of [
         device('acc', 'SW-BR1-ACC', '10.21.99.2', 'cisco-ios', false),
         device('cx', 'SW-ST-CORE1', '10.50.255.1', 'aos-cx'),
         device('core', 'SW-HQ-CORE', '10.10.255.2', 'cisco-ios'),
+        {
+          ...device('ucg', 'UCG-BR11', 'api.ui.com', 'unifi-cloud', false),
+          console: 'Filiale 11',
+        },
       ];
       await page.route('**/api/clients/*/devices', (r) =>
         r.fulfill({
@@ -611,7 +615,7 @@ for (const [lang, locale, colorScheme] of [
         }),
       );
       await page.route('**/api/clients/*/credentials', (r) =>
-        r.fulfill({ json: { available: true, saved: { fw: 'lettura', fmg: '' } } }),
+        r.fulfill({ json: { available: true, saved: { fw: 'lettura', fmg: '', ucg: '' } } }),
       );
       await page.route('**/api/clients/*/devices/*/read', (r) => {
         const id = new URL(r.request().url()).pathname.split('/').at(-2)!;
@@ -650,7 +654,7 @@ for (const [lang, locale, colorScheme] of [
         await expect(row(name)).toHaveAttribute('data-progress', /done|failed/);
       }
       await expect(page.getByTestId('btn-live-confirm')).toBeVisible();
-      await expect(page.getByTestId('live-saved')).toHaveCount(2);
+      await expect(page.getByTestId('live-saved')).toHaveCount(3);
       await page.getByTestId('read-devices').getByRole('paragraph').first().click();
       await page.waitForTimeout(400);
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/devices-${theme}.png`, style });

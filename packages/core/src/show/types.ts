@@ -5,6 +5,7 @@
 import type { Vendor } from '../detect/types';
 import type { Src } from '../model/types';
 import type { FortigateApiCall } from './fortiapi';
+import type { UnifiApiCall } from './unifiapi';
 
 /**
  * A value read from a show: its lines in the show file and, once the shows of a device are
@@ -125,7 +126,9 @@ export type ShowCommandId =
   // UniFi gateways (#61): the state of ubios-udapi-server, as JSON.
   | 'cat ubios-udapi-server.state'
   // FortiGate, with its REST API (#112).
-  | FortigateApiCall;
+  | FortigateApiCall
+  // The API of a UniFi Network application (#114).
+  | UnifiApiCall;
 
 /** One command of a file, with the lines of its output. */
 export interface ShowOutput {
@@ -415,6 +418,11 @@ export interface SwitchNeighbor extends Neighbor {
   switch: string;
 }
 
+/** The state of a port of a managed switch, as its controller shows it (#114). */
+export interface SwitchPortState extends PortState {
+  switch: string;
+}
+
 /** The PoE of a port of a managed FortiSwitch, as the FortiGate shows it (#41). */
 export interface SwitchPoe extends PoeState {
   switch: string;
@@ -447,6 +455,7 @@ export interface DeviceState {
   switchMacs: SwitchMacEntry[];
   switchNeighbors: SwitchNeighbor[];
   switchPoe: SwitchPoe[];
+  switchPorts: SwitchPortState[];
   /** The access points of an Aruba Instant cluster and their clients (#85). */
   accessPoints: AccessPointState[];
   wifiClients: WifiClient[];
@@ -484,6 +493,7 @@ export function emptyState(): DeviceState {
     switchMacs: [],
     switchNeighbors: [],
     switchPoe: [],
+    switchPorts: [],
     accessPoints: [],
     wifiClients: [],
     policyHits: [],

@@ -1,14 +1,26 @@
 // The commands typed on the devices are those the app knows how to read (#108).
 
-import { LIVE_KINDS, liveKindOf } from '@ncv/core';
+import { isApiKind, isTokenOnly, LIVE_KINDS, liveKindOf, UNIFI_CLOUD_HOST } from '@ncv/core';
 import { describe, expect, it } from 'vitest';
 import { commandId } from '../../../core/src/show/commands';
-import { DEVICE_KINDS, SSH_KINDS, commandsOf, recipeOf } from '../../../server/src/live/commands';
+import {
+  DEVICE_KINDS,
+  isApi,
+  SSH_KINDS,
+  commandsOf,
+  recipeOf,
+  tokenOnly,
+} from '../../../server/src/live/commands';
 import { FORTIGATE_CALLS } from '../../../server/src/live/fortinet';
+import { UNIFI_CLOUD } from '../../../server/src/live/devices';
 
 describe('the commands of the readings', () => {
   it('are for the same systems in the app and on the server', () => {
     expect([...DEVICE_KINDS].sort()).toEqual([...LIVE_KINDS].sort());
+    expect(DEVICE_KINDS.filter(isApi)).toEqual(LIVE_KINDS.filter(isApiKind));
+    expect(DEVICE_KINDS.filter(tokenOnly)).toEqual(LIVE_KINDS.filter(isTokenOnly));
+    expect(UNIFI_CLOUD.host).toBe(UNIFI_CLOUD_HOST);
+    expect(liveKindOf('unifi')).toBe('unifi-api');
     expect(liveKindOf('fortios')).toBe('fortios');
     expect(liveKindOf('sfos')).toBeNull();
   });

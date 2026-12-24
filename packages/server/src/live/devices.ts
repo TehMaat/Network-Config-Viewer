@@ -28,6 +28,10 @@ export interface Device {
   adom?: string;
   /** FortiManager: not the configurations of the FortiGates it manages. */
   withoutDevices?: true;
+  /** The cloud of UniFi (#114): the console to read, by its name or its ID. */
+  console?: string;
+  /** UniFi: the site to read, all of them when it is not written. */
+  site?: string;
 }
 
 export interface DeviceFile {
@@ -42,6 +46,8 @@ const HOST_KEY = /^SHA256:[A-Za-z0-9+/]{43}$/;
 const CERTIFICATE = /^SHA256:(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 /** What a FortiManager takes in the name of an ADOM. */
 const ADOM = /^[\w.-]{1,64}$/;
+/** Where the consoles of UniFi are reached from everywhere (#114): the key goes nowhere else. */
+export const UNIFI_CLOUD = { host: 'api.ui.com', port: 443 } as const;
 
 const { fail, object, text, optional, id, integer, list, unique } = checker('invalid-devices');
 
@@ -62,6 +68,8 @@ function device(value: unknown): Device {
     'oldAlgorithms',
     'adom',
     'withoutDevices',
+    'console',
+    'site',
   ]);
   if (!(DEVICE_KINDS as readonly unknown[]).includes(d.kind)) fail();
   const kind = d.kind as DeviceKind;
@@ -72,16 +80,26 @@ function device(value: unknown): Device {
   if (adom !== undefined && (kind !== 'fortimanager' || !ADOM.test(adom))) fail();
   if (d.withoutDevices !== undefined && d.withoutDevices !== true) fail();
   if (d.withoutDevices && kind !== 'fortimanager') fail();
+  const cloud = kind === 'unifi-cloud';
+  const console = optional(d.console, (v) => text(v, 200));
+  if (console !== undefined && !cloud) fail();
+  const site = optional(d.site, (v) => text(v, 200));
+  if (site !== undefined && !cloud && kind !== 'unifi-api') fail();
+  const host = cleanHost(d.host);
+  const port = integer(d.port, 1, 65535);
+  if (cloud && (host !== UNIFI_CLOUD.host || port !== UNIFI_CLOUD.port || hostKey)) fail();
   return {
     id: id(d.id),
     name: text(d.name, 100),
-    host: cleanHost(d.host),
-    port: integer(d.port, 1, 65535),
+    host,
+    port,
     kind,
     ...(hostKey ? { hostKey } : {}),
     ...(d.oldAlgorithms ? { oldAlgorithms: true as const } : {}),
     ...(adom ? { adom } : {}),
     ...(d.withoutDevices ? { withoutDevices: true as const } : {}),
+    ...(console ? { console } : {}),
+    ...(site ? { site } : {}),
   };
 }
 

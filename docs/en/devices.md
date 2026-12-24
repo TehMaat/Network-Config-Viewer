@@ -2,15 +2,15 @@
 
 [Italiano](../it/devices.md)
 
-Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, or with their API for FortiGate and FortiManager, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
+Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, or with their API for FortiGate, FortiManager and UniFi, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
 
 > [!IMPORTANT]
-> The app uses **only commands and calls that read**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The other lines it types are only to get in (`enable`, entry 8 of the pfSense and OPNsense menu, `cli` or `clish` from the shell), to have the answer without pages, only for that session (`terminal length 0`, `no page` and the like), to move between the VDOMs of a FortiGate (`config global`, `end`) and to leave (`exit`). The same rules hold with the API: [which calls it makes](#fortigate-and-fortimanager-with-the-api).
+> The app uses **only commands and calls that read**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The other lines it types are only to get in (`enable`, entry 8 of the pfSense and OPNsense menu, `cli` or `clish` from the shell), to have the answer without pages, only for that session (`terminal length 0`, `no page` and the like), to move between the VDOMs of a FortiGate (`config global`, `end`) and to leave (`exit`). The same rules hold with the API: which calls it makes to [FortiGate and FortiManager](#fortigate-and-fortimanager-with-the-api) and to [UniFi](#unifi-with-the-api).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/devices-dark.png">
-    <img src="../img/screenshot/en/devices-light.png" width="720" alt="The list of devices to read: a core already read, a switch with its fingerprint to confirm, a firewall with a saved password and a FortiManager with a saved token">
+    <img src="../img/screenshot/en/devices-light.png" width="720" alt="The list of devices to read: a core already read, a switch with its fingerprint to confirm, a firewall with a saved password, a FortiManager with a saved token and a UniFi console read from the cloud">
   </picture>
 </p>
 
@@ -33,7 +33,7 @@ Instead of collecting configs and `show` outputs by hand, the app can log in to 
 | pfSense, OPNsense | `cat /conf/config.xml`, `/etc/version` or `opnsense-version`, `ifconfig`, `netstat -rn -f inet`, `swanctl --list-sas`, `arp -an` |
 | Ubiquiti EdgeRouter | `show configuration commands`, `version`, `interfaces`, `ip route`, `vpn ipsec sa`, `arp` |
 | Ubiquiti EdgeSwitch | `show running-config`, `version`, `sysinfo`, `interfaces status all`, `vlan`, `mac-addr-table`, `arp`, `lldp remote-device all`, `port-channel all`, `poe status all`, `ip route` |
-| UniFi gateway | `cat …/ubios-udapi-server.state`: only the state. The configuration is in the `.unf` backup, to load separately |
+| UniFi gateway (SSH) | `cat …/ubios-udapi-server.state`: only the state, with the routes the gateway actually uses. The configuration comes [with the API](#unifi-with-the-api) or with the `.unf` backup, to load separately |
 | TP-Link JetStream | `show running-config`, `system-info`, `interface status`, `vlan`, `etherchannel summary`, `mac address-table`, `arp`, `lldp neighbor-information interface`, `power inline information interface`, `ip route` |
 
 A Sophos Firewall cannot be read this way, because it does not give its configuration in a terminal: export it instead. A command that the device does not have, or that the user may not run, is skipped and reported; without the configuration, instead, nothing is saved.
@@ -59,6 +59,29 @@ They all only read. The ones that are not a `GET` or a `get` are the login and l
 
 Reading a FortiManager gives a file for the ADOM (`<name>_<date>_<time>.txt`), with the answers as they arrived, and a `.conf` for each FortiGate. What you see is in [Using the app](usage.md).
 
+## UniFi with the API
+
+The Network application has the configuration of everything: gateway, switches, access points and Wi-Fi networks. The app reads it with the same data as the `.unf` backup, and also takes the **current state**. There are two ways:
+
+| System | When |
+|---|---|
+| UniFi (controller API) | The controller can be reached on the network or with the VPN: a Cloud Gateway, a Dream Machine, a Cloud Key, or the application installed on a server (usually port 8443; 443 for a console) |
+| UniFi (from the cloud) | The controller cannot be reached, but the console is connected to `unifi.ui.com`. It needs UniFi OS 5.0.3 or later |
+
+It reads, site by site: the adopted devices, the networks, the port profiles, the SSIDs, the RADIUS servers, the static routes, the groups, the rules or the policies between zones, the port forwards and the connected clients. They are all `GET`: `stat/sysinfo`, `stat/device`, `stat/sta`, `rest/networkconf`, `portconf`, `wlanconf`, `radiusprofile`, `routing`, `firewallgroup`, `firewallrule`, `portforward`, `firewall/zone` and `firewall-policies`. Besides these there are only the login and logout, the list of the sites and, from the cloud, the one of the consoles.
+
+**From the controller: the user.** Create a **local** administrator (*Restrict to local access only*) with the view-only role on the Network application, and type its user and password. A `ui.com` account, or one with a second factor, will not do: the app cannot ask for the code. Instead of the user you can write an **API key** of the controller in the form of the device; but not every version accepts it for these calls, and a key can write as much as who created it.
+
+**From the cloud: the key.** Create it on `unifi.ui.com`, in the *API* page, with the account that sees the console. The address is always `api.ui.com`, so you do not type it and there is no fingerprint to confirm: the certificate is checked as the browser does. The container must be able to reach `api.ui.com` over HTTPS. If the key sees more than one console, type which one to read; if you get it wrong, the app says which ones there are.
+
+**Sites.** Without a site the app reads them all: the first one is the main one and the others become contexts, like the VDOMs of a FortiGate. If the controller also hosts **other customers**, type the site of this one: the others are not read.
+
+The result is a single file, with the answers as they arrived. In the app you see it in order, in the form of the backup. Like the backup, it **contains the secrets** of the network, for example the Wi-Fi passwords, unless the controller hides them from who reads. The open tunnels and the routes in use are not there: for those there is the reading of the gateway over SSH, which joins this one.
+
+### A company network that inspects HTTPS
+
+If the company firewall opens HTTPS traffic to the Internet, the reading from the cloud stops with "The certificate of the cloud is not valid". The best way is to leave `api.ui.com` out of the inspection. Otherwise put the certificate of the company CA in the `certs` folder, which the container sees as [the key of the passwords](#saving-them-encrypted), and add the variable `NODE_EXTRA_CA_CERTS: /certs/company-ca.pem` under `environment`.
+
 > [!NOTE]
 > The commands and the calls follow the documentation of the brands and the outputs the app already reads, but not all of them have been tried on real devices. If a reading fails, open an issue with the message, without any data of the customer.
 
@@ -66,9 +89,9 @@ Reading a FortiManager gives a file for the ADOM (`<name>_<date>_<time>.txt`), w
 
 1. Open the customer and choose *Read from devices…* from its menu.
 2. Add the devices. The ones already loaded can be added all together, with the address written in their config: check it.
-3. Type the user and the password, and the one of `enable` if your user does not already log in with every permission. The token of an API goes instead in the form of its device. They stay in the page while the customer is open.
+3. Type the user and the password, and the one of `enable` if your user does not already log in with every permission. The token or the key of an API goes instead in the form of its device. They stay in the page while the customer is open.
 4. Read a single device, or all of them.
-5. The first time, the app shows the **fingerprint** of the SSH key, or of the certificate, of each device. Compare it with the real one and confirm: only then is the password or the token sent.
+5. The first time, the app shows the **fingerprint** of the SSH key, or of the certificate, of each device. Compare it with the real one and confirm: only then is the password or the token sent. For the UniFi cloud there is nothing to confirm.
 
 Every reading is a new file of the customer, `<device>_<date>_<time>.txt`: a normal session log, with the config and the `show` outputs. It becomes the current version of the device; the previous ones stay, to compare them. The state shown in the views is the one of the last reading.
 
@@ -76,7 +99,7 @@ Every reading is a new file of the customer, `<device>_<date>_<time>.txt`: a nor
 
 - A refused password is **not tried again**: neither on the same device nor on the others of the same reading, so that the account is not locked. This is why the first device is read alone and the others four at a time.
 - If the fingerprint of a device changes, the app stops before sending the password. If you really replaced it, edit it and choose *Forget the confirmed fingerprint*.
-- Tokens follow the same rules, but each one belongs to a single device: if one is refused, the others are read all the same.
+- Tokens and keys follow the same rules, but each one belongs to a single device: if one is refused, the others are read all the same.
 - Use a read-only user that can see the configuration, if your system allows it.
 
 ### Saving them encrypted
@@ -102,7 +125,7 @@ sudo chown 1000 certs/credentials.key && sudo chmod 400 certs/credentials.key
 
 The window then has the box *Save the password*. Each saved password:
 
-- is encrypted (AES-256-GCM) and is good only for that device, at that address and with that fingerprint: if someone changes the address, it is not sent;
+- is encrypted (AES-256-GCM) and is good only for that device, at that address and with that fingerprint (and for that ADOM, console or site): if someone changes them, it is not sent;
 - cannot be seen again: the app only shows that it is there, and for which user;
 - never goes in the zip of the customer or in the copy of the archive. After a restore it is typed again.
 
@@ -121,6 +144,11 @@ On the server, anyone who can edit that customer can use it, without seeing it. 
 | It answers, but not as the API of this system | Port and chosen system, and that HTTPS is allowed on the interface |
 | User, password or token refused (API) | Token or password, the trusted hosts of the administrator, and *JSON API Access* on the FortiManager |
 | Only the state was read | The token cannot download the configuration: see [the token](#fortigate-and-fortimanager-with-the-api) |
+| This user needs a one-time code (UniFi) | A local administrator is needed, without a second factor |
+| The API key was refused (UniFi) | That the key is right and has not expired. On the controller, try a local read-only administrator |
+| There is no site, or console, with this name | Under the message there are the names the app found |
+| The console does not answer the cloud | That it is on and connected to `unifi.ui.com`, and the version of UniFi OS |
+| The certificate of the cloud is not valid | [The network inspects HTTPS](#a-company-network-that-inspects-https) |
 | This ADOM does not exist | The name of the ADOM, capital letters too, and that the administrator can see it |
 
 With Docker Desktop, if the PC reaches a device through the VPN and the app does not, try restarting Docker Desktop with the VPN already on.

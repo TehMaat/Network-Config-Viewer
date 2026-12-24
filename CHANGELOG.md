@@ -4,6 +4,18 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-24
+
+### New
+
+- **UniFi with its API** (#114): the app reads a UniFi Network application on a gateway, on a console or on a server of its own, with a local read-only administrator or an API key. It gives the same views as the `.unf` backup, in one step and for every site or only for one.
+- **UniFi from the cloud** (#114): a console that cannot be reached is read through `api.ui.com`, with an API key of the account.
+- **State of UniFi switches and access points** (#114): ports up and down, speed, PoE, MAC addresses and LLDP neighbours of each port, connected switches and access points, Wi-Fi channels and clients.
+
+### Upgrade notes
+
+- The saved password or token of a FortiManager with an ADOM must be typed once more: saved passwords are now also bound to the ADOM, the console or the site they were saved for (#114).
+
 ## [0.42.0] - 2026-12-24
 
 ### New

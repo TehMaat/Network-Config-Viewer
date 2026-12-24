@@ -917,5 +917,13 @@
     "build": "2553",
     "model": "FMG-VM64",
     "hostname": "FMG-HQ"
+  },
+  "unifi-api/ucg-br11_api.txt": {
+    "kind": "config",
+    "vendor": "ubiquiti",
+    "os": "unifi",
+    "version": "9.0.114",
+    "hostname": "UCG-BR11",
+    "commands": ["GET stat/device", "GET stat/sta"]
   }
 }

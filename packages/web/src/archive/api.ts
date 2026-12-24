@@ -41,6 +41,8 @@ export interface ReadingState {
   total: number;
   error?: string;
   hostKey?: { type: string; fingerprint: string };
+  /** The consoles or the sites there are, when the one to read is not among them (#114). */
+  choices?: string[];
   /** What has been saved, also by a reading that then failed. */
   files?: FileRecord[];
   /** The commands this device does not have, or does not allow. */

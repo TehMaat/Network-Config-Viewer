@@ -1,5 +1,6 @@
 // UniFi driver (#61): the database of a backup of the UniFi Network application, as the app
-// shows it (one array of documents per collection, see input/unifi.ts). The device is the
+// shows it (one array of documents per collection, see input/unifi.ts), or the answers of its API in
+// the same form (#114, input/unifi-api.ts). The device is the
 // gateway (Cloud Gateway, Dream Machine, UXG, USG); each site of the application is a logical
 // context; the switches and the access points the application adopted are managed devices of
 // the gateway, as the FortiSwitches and the FortiAPs of a FortiGate.
@@ -191,6 +192,8 @@ class UnifiReader {
   private readonly interfaces: Interface[] = [];
   private readonly collections = new Map<string, Doc[]>();
   private readonly sites: Site[] = [];
+  /** The state of the devices by MAC address, when it was read with the API (#114). */
+  private readonly live = new Map<string, Doc>();
   private readonly switches: ManagedSwitch[] = [];
   private readonly wireless: WirelessController = {
     platform: 'unifi',
@@ -217,8 +220,9 @@ class UnifiReader {
       const [first, last] = this.linesOf(root);
       this.ctx.understood(first);
       this.ctx.understood(last);
-      const head = this.object(root['unifiBackup']);
+      const head = this.object(root['unifiBackup']) ?? this.object(root['unifiApi']);
       if (head) this.understoodAll(head);
+      this.readState(this.object(root['state']));
       const collections = this.object(root['collections']);
       if (collections) {
         const [cf, cl] = this.linesOf(collections);
@@ -307,6 +311,26 @@ class UnifiReader {
       coverage: this.ctx.coverage((line) => this.sectionOfLine.get(line) ?? 'other'),
       warnings: this.warnings,
     };
+  }
+
+  /** The answers of the API have how the devices are now (#114): not configuration. */
+  private readState(state: Doc | null) {
+    if (!state) return;
+    const [first, last] = this.linesOf(state);
+    for (let l = first; l <= last; l++) {
+      this.sectionOfLine.set(l, 'state');
+      this.ctx.ignored(l);
+    }
+    for (const d of this.array(state, 'device')) {
+      const mac = this.str(d, 'mac');
+      if (mac) this.live.set(mac, d);
+    }
+  }
+
+  /** How many ports the device itself says it has. */
+  private livePorts(d: Doc): number {
+    const ports = this.array(this.live.get(this.str(d, 'mac') ?? ''), 'port_table');
+    return Math.max(0, ...ports.map((p) => this.num(p, 'port_idx') ?? 0));
   }
 
   // ---- positions and coverage ----
@@ -492,10 +516,12 @@ class UnifiReader {
     this.readPortForwards(site, zoneBased);
     this.sourceNat(site);
 
+    // The rules of the older versions repeat their numbers in every ruleset, and the policies the
+    // application makes in every pair of zones (#114).
+    const repeated = new Set(c.policies.map((p) => p.id)).size < c.policies.length;
     c.policies.forEach((p, i) => {
       p.order = i + 1;
-      // The rules of the older versions repeat their numbers in every ruleset.
-      if (!zoneBased) p.id = i + 1;
+      if (!zoneBased || repeated) p.id = i + 1;
       const line = p.src[0]?.[0];
       if (!p.enabled)
         this.warnings.push({ code: 'policy-disabled', ...(line ? { line } : {}), context: c.name });
@@ -518,7 +544,7 @@ class UnifiReader {
     const code = this.str(g, 'model') ?? '';
     const known = GATEWAYS[code];
     const overrides = this.portOverrides(g);
-    const count = Math.max(known?.ports ?? 0, ...overrides.keys());
+    const count = Math.max(known?.ports ?? 0, this.livePorts(g), ...overrides.keys());
     // The WAN ports: "ethernet_overrides" says which ports are WAN (eth4 is port 5).
     const wans = new Map<number, string>();
     for (const o of this.array(g, 'ethernet_overrides')) {
@@ -1684,7 +1710,9 @@ class UnifiReader {
   }
 
   private uplinkOf(d: Doc): ManagedSwitch['uplink'] | undefined {
-    const u = this.object(d['last_uplink']) ?? this.object(d['uplink']);
+    const live = this.live.get(this.str(d, 'mac') ?? '');
+    const u =
+      this.object(d['last_uplink']) ?? this.object(d['uplink']) ?? this.object(live?.['uplink']);
     const mac = this.str(u, 'uplink_mac');
     if (!u || !mac) return undefined;
     this.used(d, 'last_uplink', 'uplink');
@@ -1715,7 +1743,7 @@ class UnifiReader {
     const code = this.str(d, 'model') ?? '';
     const known = SWITCHES[code];
     const overrides = this.portOverrides(d);
-    const count = Math.max(known?.ports ?? 0, ...overrides.keys());
+    const count = Math.max(known?.ports ?? 0, this.livePorts(d), ...overrides.keys());
     const ports: Interface[] = [];
     const lags: Interface[] = [];
     let lagLeft = 0;

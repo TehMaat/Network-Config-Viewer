@@ -2,6 +2,7 @@
 // remembers what it is asked, and with which way in.
 
 import { generateKeyPairSync, randomBytes, sign, X509Certificate } from 'node:crypto';
+import type { IncomingHttpHeaders, OutgoingHttpHeaders } from 'node:http';
 import { createServer, type Server } from 'node:https';
 import type { AddressInfo } from 'node:net';
 
@@ -51,9 +52,11 @@ export interface Asked {
   method: string;
   path: string;
   authorization: string | undefined;
+  headers: IncomingHttpHeaders;
   body: string;
 }
-export type Answer = { status?: number; body: string } | 'hang' | 'cut';
+export type Answer =
+  { status?: number; headers?: OutgoingHttpHeaders; body: string } | 'hang' | 'cut';
 
 export async function fakeApi(
   answer: (asked: Asked) => Answer,
@@ -69,6 +72,7 @@ export async function fakeApi(
         method: request.method ?? '',
         path: request.url ?? '',
         authorization: request.headers.authorization,
+        headers: request.headers,
         body: Buffer.concat(parts).toString('utf8'),
       };
       asked.push(one);
@@ -80,7 +84,10 @@ export async function fakeApi(
         setTimeout(() => request.socket.destroy(), 20);
         return;
       }
-      response.writeHead(said.status ?? 200, { 'content-type': 'application/json' });
+      response.writeHead(said.status ?? 200, {
+        'content-type': 'application/json',
+        ...said.headers,
+      });
       response.end(said.body);
     });
   });
@@ -101,7 +108,7 @@ export async function fakeApi(
 /** The answers of a log of the samples, by what was asked: "GET /api/v2/…", "get /pm/…". */
 export function answersOf(log: string): Map<string, string> {
   const out = new Map<string, string>();
-  const calls = [...log.matchAll(/^[\w.-]+(?: \([^)]+\))? # (.+)\n/gm)];
+  const calls = [...log.matchAll(/^[\w.-]+(?: \(.+\))? # (.+)\n/gm)];
   calls.forEach((call, n) =>
     out.set(call[1]!, log.slice(call.index + call[0].length, calls[n + 1]?.index).trimEnd()),
   );

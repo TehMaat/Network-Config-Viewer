@@ -32,6 +32,15 @@ export const LIVE_ERRORS = [
   'no-api',
   'api-refused',
   'adom-not-found',
+  // Of UniFi (#114).
+  'not-trusted',
+  'key-refused',
+  'second-factor',
+  'too-many-requests',
+  'console-needed',
+  'console-not-found',
+  'console-offline',
+  'site-not-found',
   'stopped',
   'internal',
 ] as const;
@@ -46,6 +55,8 @@ export class LiveError extends Error {
   constructor(
     readonly code: LiveErrorCode,
     readonly hostKey?: HostKey,
+    /** What there is, when what was asked for is not there. */
+    readonly choices?: readonly string[],
   ) {
     super(code);
   }
@@ -93,6 +104,8 @@ export interface LiveOptions {
   maxBytes?: number;
   /** Only for the tests: the device is on this same computer. */
   allowLoopback?: boolean;
+  /** Only for the tests: where the services on the Internet are, and who signs for them. */
+  cloud?: { address: string; port: number; ca: string };
 }
 
 export interface LiveResult {

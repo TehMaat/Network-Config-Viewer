@@ -9,42 +9,9 @@
 
 import { vdomNames } from './commands.js';
 import { Api, type ApiAnswer, type ApiTarget } from './https.js';
-import type { Keep, LiveFile } from './read.js';
+import { Log, parse, promptName, record, string, type Json } from './log.js';
+import type { Keep } from './read.js';
 import { LiveError, type Credentials, type LiveOptions } from './ssh.js';
-
-type Json = Record<string, unknown>;
-const record = (value: unknown): Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Json) : {};
-const string = (value: unknown): string => (typeof value === 'string' ? value : '');
-
-function parse(body: Buffer): Json | null {
-  try {
-    const value: unknown = JSON.parse(body.toString('utf8'));
-    return typeof value === 'object' && value !== null ? record(value) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The name in a prompt: what FortiOS and FortiManager allow, or the address. */
-const promptName = (hostname: string, host: string) =>
-  /^[A-Za-z0-9][\w.-]*$/.test(hostname) ? hostname : host.replace(/[^\w.-]/g, '-');
-
-class Log {
-  private readonly parts: Buffer[] = [];
-
-  constructor(readonly name: string) {}
-
-  add(context: string | null, call: string, answer: Buffer) {
-    const prompt = context ? `${this.name} (${context})` : this.name;
-    this.parts.push(Buffer.from(`${prompt} # ${call}\n`), answer);
-    if (answer.at(-1) !== 10) this.parts.push(Buffer.from('\n'));
-  }
-
-  file(name = this.name): LiveFile {
-    return { name, extension: 'txt', data: Buffer.concat(this.parts) };
-  }
-}
 
 // ---- FortiGate --------------------------------------------------------------------------
 

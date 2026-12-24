@@ -5,7 +5,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { ArchiveError, type Archive } from '../archive.js';
 import type { HistoryAction } from '../history.js';
-import { isApi } from './commands.js';
+import { isApi, tokenOnly } from './commands.js';
 import type { Vault } from './credentials.js';
 import type { Device } from './devices.js';
 import type { Readings } from './readings.js';
@@ -130,8 +130,7 @@ export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
       const dir = archive.clientDir(id);
       const given = typed(body, isApi(device.kind));
       const credentials = given ?? (await vault.open(dir, id, device));
-      // The API of a FortiGate has only a token: a password would be sent as one.
-      const wrong = device.kind === 'fortigate-api' && credentials?.user;
+      const wrong = tokenOnly(device.kind) && credentials?.user;
       if (!credentials || wrong) throw new ArchiveError(400, 'credentials-needed');
       const time = deps.now();
       const reading = readings.start(

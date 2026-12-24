@@ -4,6 +4,7 @@
 import { isApi } from './commands.js';
 import type { Device } from './devices.js';
 import { readFortigate, readFortimanager } from './fortinet.js';
+import { readUnifi } from './unifi.js';
 import { readDevice, type Credentials, type LiveOptions } from './ssh.js';
 
 export interface LiveFile {
@@ -16,7 +17,6 @@ export interface LiveFile {
 export type Keep = (file: LiveFile) => Promise<void>;
 
 /** Gives back what this device does not have, or does not allow: it is not in the files. */
-
 export async function read(
   device: Device,
   credentials: Credentials,
@@ -25,9 +25,13 @@ export async function read(
 ): Promise<string[]> {
   const { kind } = device;
   if (isApi(kind)) {
-    return kind === 'fortimanager'
-      ? readFortimanager(device, credentials, options, keep)
-      : readFortigate(device, credentials, options, keep);
+    const how = {
+      'fortigate-api': readFortigate,
+      fortimanager: readFortimanager,
+      'unifi-api': readUnifi,
+      'unifi-cloud': readUnifi,
+    }[kind];
+    return how(device, credentials, options, keep);
   }
   const { name, log, refused } = await readDevice({ ...device, kind }, credentials, options);
   await keep({ name, extension: 'txt', data: log });

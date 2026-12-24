@@ -2,11 +2,13 @@ import { findPrompts, isBarePrompt, isConfigDump, signatureStarts } from '../det
 import { commandId } from './commands';
 import { readOutput } from './readers';
 import { looksLikeUdapiState } from './udapi';
+import { isUnifiApi, unifiApiOutputs } from './unifiapi';
 import { emptyState, type DeviceState, type ShowOutput } from './types';
 
 export * from './assign';
 export * from './commands';
 export * from './types';
+export { isUnifiApi } from './unifiapi';
 
 /**
  * Splits a file of command outputs into its commands: after each prompt in a session log,
@@ -37,6 +39,8 @@ export function splitShowOutputs(lines: string[]): ShowOutput[] {
       };
     });
   }
+  // The network of a UniFi application read with its API (#114).
+  if (isUnifiApi(lines)) return unifiApiOutputs(lines);
   // The state of a UniFi gateway, alone in its file (#61).
   if (looksLikeUdapiState(lines)) {
     return [
@@ -139,6 +143,7 @@ export function mergeStates(parts: { file: string; state: DeviceState }[]): Devi
       [n.switch, n.protocol, n.local, n.device, n.port ?? ''].join('|'),
     );
     add(out.switchPoe, tag(state.switchPoe), (p) => [p.switch, p.port].join('|'));
+    add(out.switchPorts, tag(state.switchPorts), (p) => [p.switch, p.name].join('|'));
     add(out.accessPoints, tag(state.accessPoints), (p) => p.name.toLowerCase());
     add(out.wifiClients, tag(state.wifiClients), (c) => c.mac);
     add(out.policyHits, tag(state.policyHits), (h) => [ctx(h), h.policy].join('|'));

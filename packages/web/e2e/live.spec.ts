@@ -4,6 +4,7 @@ import { fakeDevice } from '../../server/test/fake-device';
 import { BRANDS } from '../../server/test/brands';
 import { fakeApi } from '../../server/test/fake-api';
 import { admin, fortigate, fortimanager, TOKEN } from '../../server/test/fake-fortinet';
+import { reader, unifiConsole } from '../../server/test/fake-unifi';
 import { addDevice, address, row, switchBr1 } from './live';
 
 // The devices read over SSH (#108), from a switch that answers on this machine.
@@ -205,5 +206,60 @@ test('reads a FortiManager, and the configurations it has', async ({ page }) => 
   await page.locator('[data-testid="file-item"][data-file-name^="FMG-HQ_"]').click();
   await page.getByTestId('tab-manager').click();
   await expect(page.getByTestId('manager-packages')).toHaveAttribute('data-count', '2');
+  await device.close();
+});
+
+test('reads a UniFi controller, with the state of its switches', async ({ page }) => {
+  const device = await fakeApi(unifiConsole(), { host: '0.0.0.0' });
+  await openApp(page);
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(`UniFi ${Date.now()}`);
+  await page.getByTestId('btn-client-confirm').click();
+  await page.getByTestId('client-menu').click();
+  await page.getByTestId('btn-client-devices').click();
+  await page.getByTestId('btn-live-add').click();
+  const kind = page.getByTestId('select-device-kind');
+  // The cloud is always in the same place, and needs its key.
+  await kind.fill('UniFi (');
+  await page.getByRole('option', { name: 'UniFi (dal cloud)' }).click();
+  await expect(page.getByTestId('input-device-host')).toHaveCount(0);
+  await expect(page.getByTestId('input-device-console')).toBeVisible();
+  await kind.fill('UniFi (');
+  await page.getByRole('option', { name: 'UniFi (API del controller)' }).click();
+  await expect(page.getByTestId('input-device-console')).toHaveCount(0);
+  await page.getByTestId('input-device-name').fill('Controller');
+  await page.getByTestId('input-device-host').fill(address());
+  await page.getByTestId('input-device-port').fill(String(device.port));
+  await page.getByTestId('input-device-site').fill('Altra sede');
+  await page.getByTestId('btn-device-save').click();
+  const controller = row(page, 'Controller');
+  await page.getByTestId('input-live-user').fill(reader.user);
+  await page.getByTestId('input-live-password').fill(reader.password);
+  await controller.getByTestId('btn-live-read').click();
+  await controller.getByTestId('btn-live-confirm').click();
+  // The site is not there: it says which ones are.
+  await expect(controller.getByTestId('live-error')).toHaveAttribute(
+    'data-error',
+    'site-not-found',
+  );
+  await expect(controller.getByTestId('live-choices')).toContainText('Filiale 11');
+  await controller.getByTestId('btn-live-edit').click();
+  await page.getByTestId('input-device-site').fill('Filiale 11');
+  await page.getByTestId('btn-device-save').click();
+  await controller.getByTestId('btn-live-read').click();
+  await expect(controller).toHaveAttribute('data-progress', 'done');
+  await page.keyboard.press('Escape');
+
+  // One file, with the gateway, its switches and access points, and how they are now.
+  await page.locator('[data-testid="file-item"][data-file-name^="UCG-BR11_"]').click();
+  await page.getByTestId('tab-wifi').click();
+  await expect(page.getByTestId('ap-status')).toHaveText(['acceso', 'acceso']);
+  await page.getByTestId('tab-fortiswitch').click();
+  await expect(page.getByTestId('managed-status')).toHaveText(['collegato', 'collegato']);
+  await page.getByRole('cell', { name: 'USW-BR11-CORE' }).first().click();
+  await expect(page.getByText('collegato', { exact: true })).toBeVisible();
+  await page.getByTestId('tab-ports').click();
+  await page.locator('[data-testid="port"][data-name="Port 11"]').click();
+  await expect(page.getByTestId('port-macs')).toContainText('02:00:5e:11:10:11');
   await device.close();
 });
