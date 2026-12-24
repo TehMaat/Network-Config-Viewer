@@ -5,6 +5,7 @@
 
 import { request as httpRequest, type IncomingHttpHeaders } from 'node:http';
 import { isIP } from 'node:net';
+import { setTimeout as wait } from 'node:timers/promises';
 import { connect, type TLSSocket } from 'node:tls';
 import {
   LiveError,
@@ -50,10 +51,15 @@ const NOT_TRUSTED = /CERT|UNABLE_TO_|ISSUER|SIGNATURE/;
 
 const CLOSING = 5000;
 
+/** How many times, and how long at most, a service can ask to wait (#114). */
+const WAITS = 5;
+const LONGEST_WAIT = 90;
+
 /** One reading: a new connection for every request, and one time limit for all of them. */
 export class Api {
   private readonly times: LiveTimes;
   private deadline: number;
+  private waits = WAITS;
 
   private constructor(
     private readonly target: ApiTarget,
@@ -79,6 +85,19 @@ export class Api {
     this.deadline = Date.now() + Math.min(CLOSING, this.times.connect);
     const { signal: _stopped, ...options } = this.options;
     this.options = options;
+  }
+
+  /** A GET that waits when it is told there were too many. */
+  async get(path: string, headers: Record<string, string>): Promise<ApiAnswer> {
+    for (;;) {
+      const answer = await this.send({ method: 'GET', path, headers });
+      if (answer.status !== 429) return answer;
+      const seconds = Number(answer.headers['retry-after'] ?? 10);
+      if (this.waits-- <= 0 || !(seconds >= 0 && seconds <= LONGEST_WAIT)) {
+        throw new LiveError('too-many-requests');
+      }
+      await wait(seconds * 1000, undefined, { signal: this.options.signal });
+    }
   }
 
   async send(what: ApiRequest): Promise<ApiAnswer> {

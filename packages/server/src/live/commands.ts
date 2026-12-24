@@ -335,8 +335,15 @@ export const RECIPES = {
 
 export type SshKind = keyof typeof RECIPES;
 export const SSH_KINDS = Object.keys(RECIPES) as SshKind[];
-/** Read with their API and not over SSH (#112): their calls are in fortinet.ts and unifi.ts. */
-export const API_KINDS = ['fortigate-api', 'fortimanager', 'unifi-api', 'unifi-cloud'] as const;
+/** Read with their API and not over SSH (#112): their calls are in fortinet.ts, unifi.ts and omada.ts. */
+export const API_KINDS = [
+  'fortigate-api',
+  'fortimanager',
+  'unifi-api',
+  'unifi-cloud',
+  'omada-api',
+  'omada-cloud',
+] as const;
 export type ApiKind = (typeof API_KINDS)[number];
 
 export type DeviceKind = SshKind | ApiKind;

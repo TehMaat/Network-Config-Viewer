@@ -41,6 +41,9 @@ export const LIVE_ERRORS = [
   'console-not-found',
   'console-offline',
   'site-not-found',
+  // Of Omada (#116).
+  'no-open-api',
+  'application-refused',
   'stopped',
   'internal',
 ] as const;

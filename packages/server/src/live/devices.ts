@@ -28,9 +28,12 @@ export interface Device {
   adom?: string;
   /** FortiManager: not the configurations of the FortiGates it manages. */
   withoutDevices?: true;
-  /** The cloud of UniFi (#114): the console to read, by its name or its ID. */
+  /**
+   * The cloud of UniFi (#114): the console to read, by its name or its ID. The cloud of Omada
+   * (#116): the ID of the controller.
+   */
   console?: string;
-  /** UniFi: the site to read, all of them when it is not written. */
+  /** UniFi and Omada: the site to read, all of them when it is not written. */
   site?: string;
 }
 
@@ -48,6 +51,25 @@ const CERTIFICATE = /^SHA256:(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 const ADOM = /^[\w.-]{1,64}$/;
 /** Where the consoles of UniFi are reached from everywhere (#114): the key goes nowhere else. */
 export const UNIFI_CLOUD = { host: 'api.ui.com', port: 443 } as const;
+/** Where the controllers of the cloud of Omada answer (#116), a place for each region. */
+export const OMADA_CLOUD = {
+  hosts: [
+    'euw1-omada-northbound.tplinkcloud.com',
+    'use1-omada-northbound.tplinkcloud.com',
+    'aps1-omada-northbound.tplinkcloud.com',
+  ],
+  port: 443,
+} as const;
+/** The ID of a controller of Omada: it becomes a piece of the paths. */
+const OMADA_ID = /^[\w-]{8,64}$/;
+
+/** The kinds that are read from the Internet, and the addresses they can have. */
+const CLOUDS: Partial<Record<DeviceKind, { hosts: readonly string[]; port: number }>> = {
+  'unifi-cloud': { hosts: [UNIFI_CLOUD.host], port: UNIFI_CLOUD.port },
+  'omada-cloud': OMADA_CLOUD,
+};
+export const isCloud = (kind: DeviceKind): boolean => kind in CLOUDS;
+const WITH_SITES: readonly DeviceKind[] = ['unifi-api', 'unifi-cloud', 'omada-api', 'omada-cloud'];
 
 const { fail, object, text, optional, id, integer, list, unique } = checker('invalid-devices');
 
@@ -80,14 +102,15 @@ function device(value: unknown): Device {
   if (adom !== undefined && (kind !== 'fortimanager' || !ADOM.test(adom))) fail();
   if (d.withoutDevices !== undefined && d.withoutDevices !== true) fail();
   if (d.withoutDevices && kind !== 'fortimanager') fail();
-  const cloud = kind === 'unifi-cloud';
+  const cloud = CLOUDS[kind];
   const console = optional(d.console, (v) => text(v, 200));
   if (console !== undefined && !cloud) fail();
+  if (kind === 'omada-cloud' && !OMADA_ID.test(console ?? '')) fail();
   const site = optional(d.site, (v) => text(v, 200));
-  if (site !== undefined && !cloud && kind !== 'unifi-api') fail();
+  if (site !== undefined && !WITH_SITES.includes(kind)) fail();
   const host = cleanHost(d.host);
   const port = integer(d.port, 1, 65535);
-  if (cloud && (host !== UNIFI_CLOUD.host || port !== UNIFI_CLOUD.port || hostKey)) fail();
+  if (cloud && (!cloud.hosts.includes(host) || port !== cloud.port || hostKey)) fail();
   return {
     id: id(d.id),
     name: text(d.name, 100),
