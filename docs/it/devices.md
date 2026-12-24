@@ -2,15 +2,15 @@
 
 [English](../en/devices.md)
 
-Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, o con la loro API per FortiGate, FortiManager e UniFi, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
+Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, o con la loro API per FortiGate, FortiManager, UniFi e TP-Link Omada, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
 
 > [!IMPORTANT]
-> L'app usa **solo comandi e chiamate di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le altre righe che scrive servono solo a entrare (`enable`, la voce 8 del menu di pfSense e OPNsense, `cli` o `clish` dalla shell), a non dividere la risposta in pagine, solo per quella sessione (`terminal length 0`, `no page` e simili), a girare tra le VDOM di un FortiGate (`config global`, `end`) e a uscire (`exit`). Con l'API valgono le stesse regole: quali chiamate fa a [FortiGate e FortiManager](#fortigate-e-fortimanager-con-lapi) e a [UniFi](#unifi-con-lapi).
+> L'app usa **solo comandi e chiamate di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le altre righe che scrive servono solo a entrare (`enable`, la voce 8 del menu di pfSense e OPNsense, `cli` o `clish` dalla shell), a non dividere la risposta in pagine, solo per quella sessione (`terminal length 0`, `no page` e simili), a girare tra le VDOM di un FortiGate (`config global`, `end`) e a uscire (`exit`). Con l'API valgono le stesse regole: quali chiamate fa a [FortiGate e FortiManager](#fortigate-e-fortimanager-con-lapi), a [UniFi](#unifi-con-lapi) e a [Omada](#omada-con-lapi).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/devices-dark.png">
-    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare, un firewall con la password salvata, un FortiManager con il token salvato e una console UniFi letta dal cloud">
+    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare, un firewall con la password salvata, un FortiManager con il token salvato, un controller Omada e una console UniFi letta dal cloud">
   </picture>
 </p>
 
@@ -78,9 +78,30 @@ Legge, sito per sito: gli apparati adottati, le reti, i profili delle porte, gli
 
 Il risultato è un file solo, con le risposte come sono arrivate. Nell'app lo vedi in ordine, nella forma del backup. Come il backup, **contiene i segreti** della rete, per esempio le password del Wi-Fi, a meno che il controller non li nasconda a chi legge. I tunnel aperti e le rotte in uso non ci sono: per quelle c'è la lettura via SSH del gateway, che si unisce a questa.
 
+## Omada con l'API
+
+Il controller di TP-Link Omada ha la configurazione di gateway, switch e access point. L'app la legge con la sua **Open API**, quella ufficiale, insieme allo **stato di adesso**. Ci sono due modi:
+
+| Sistema | Quando |
+|---|---|
+| TP-Link Omada (API del controller) | Il controller si raggiunge in rete o con la VPN: il software su un server o un controller hardware (OC200, OC300, OC400). Serve la versione **5.12** o successiva; la porta di solito è 8043, 443 per i controller hardware |
+| TP-Link Omada (dal cloud) | Il controller è ospitato da TP-Link (Omada Central, piano Standard). Il piano gratuito, Essentials, non ha la Open API |
+
+Un controller locale non si legge dal cloud, anche se è collegato al tuo account: la sua API risponde solo al suo indirizzo. Non si leggono neanche i gateway che fanno da controller da soli, né le versioni prima della 5.12.
+
+**L'applicazione.** Al posto di utente e password si usa un'applicazione del controller. In vista globale apri *Impostazioni › Integrazione della piattaforma › Open API* e creane una in modalità **Client**, con il ruolo di **sola lettura** e i siti da leggere. Scrivi **Client ID** e **Client secret** nella scheda dell'apparato: valgono solo per quel controller.
+
+**Dal cloud** scegli anche la regione e scrivi l'**Omada ID**, che è nella stessa pagina del Client ID. L'indirizzo lo sa l'app e non c'è un'impronta da confermare. Il container deve poter uscire in HTTPS verso l'indirizzo della regione: `euw1-omada-northbound.tplinkcloud.com` (Europa), `use1-…` (America) o `aps1-…` (Asia e Pacifico).
+
+**Siti.** Come per UniFi: senza un sito l'app li legge tutti, e se il controller ospita **altri clienti** scrivi quello di questo.
+
+Legge, sito per sito: gli apparati, le reti e i profili delle porte, le porte degli switch e gli stack, le tre liste di ACL, i gruppi, gli SSID, WAN, rotte, NAT e VPN del gateway, i vicini LLDP, i canali Wi-Fi e i client. Sono tutte `GET`; l'unica `POST` è la richiesta del permesso temporaneo, che dura due ore. Una chiamata che la tua versione non ha viene saltata e segnalata.
+
+Il risultato è un file solo, con le risposte come sono arrivate. Le password del Wi-Fi non ci sono, perché l'app non le chiede; possono esserci invece le **chiavi delle VPN** e le password delle connessioni PPPoE, quindi trattalo come un backup.
+
 ### Rete aziendale che ispeziona HTTPS
 
-Se il firewall dell'azienda apre il traffico HTTPS verso Internet, la lettura dal cloud si ferma con «Il certificato del cloud non è valido». La soluzione migliore è escludere `api.ui.com` dall'ispezione. In alternativa metti il certificato della CA aziendale nella cartella `certs`, visibile nel container come [la chiave delle password](#salvarle-cifrate), e aggiungi la variabile `NODE_EXTRA_CA_CERTS: /certs/ca-aziendale.pem` in `environment`.
+Se il firewall dell'azienda apre il traffico HTTPS verso Internet, la lettura dal cloud si ferma con «Il certificato del cloud non è valido». La soluzione migliore è escludere dall'ispezione `api.ui.com`, o l'indirizzo della regione di Omada. In alternativa metti il certificato della CA aziendale nella cartella `certs`, visibile nel container come [la chiave delle password](#salvarle-cifrate), e aggiungi la variabile `NODE_EXTRA_CA_CERTS: /certs/ca-aziendale.pem` in `environment`.
 
 > [!NOTE]
 > I comandi e le chiamate seguono la documentazione delle marche e gli output già letti dall'app, ma non tutti sono stati provati su apparati veri. Se una lettura non riesce, apri una issue con il messaggio, senza dati del cliente.
@@ -89,9 +110,9 @@ Se il firewall dell'azienda apre il traffico HTTPS verso Internet, la lettura da
 
 1. Apri il cliente e scegli *Leggi dagli apparati…* dal suo menu.
 2. Aggiungi gli apparati. Quelli già caricati si aggiungono tutti insieme, con l'indirizzo scritto nella config: controllalo.
-3. Scrivi utente e password, e quella di `enable` se il tuo utente non entra già con tutti i permessi. Il token o la chiave di un'API si scrivono invece nella scheda del loro apparato. Restano nella pagina finché il cliente è aperto.
+3. Scrivi utente e password, e quella di `enable` se il tuo utente non entra già con tutti i permessi. Il token, la chiave o l'applicazione di un'API si scrivono invece nella scheda del loro apparato. Restano nella pagina finché il cliente è aperto.
 4. Leggi un apparato solo, o tutti.
-5. La prima volta l'app mostra l'**impronta** della chiave SSH, o del certificato, di ogni apparato. Confrontala con quella vera e conferma: la password o il token partono solo dopo. Per il cloud di UniFi non c'è niente da confermare.
+5. La prima volta l'app mostra l'**impronta** della chiave SSH, o del certificato, di ogni apparato. Confrontala con quella vera e conferma: la password o il token partono solo dopo. Per i cloud di UniFi e di Omada non c'è niente da confermare.
 
 Ogni lettura è un nuovo file del cliente, `<apparato>_<data>_<ora>.txt`: un normale log di sessione, con la config e gli `show`. Diventa la versione attuale dell'apparato; le precedenti restano, per confrontarle. Lo stato mostrato nelle viste è quello dell'ultima lettura.
 
@@ -99,7 +120,7 @@ Ogni lettura è un nuovo file del cliente, `<apparato>_<data>_<ora>.txt`: un nor
 
 - Una password rifiutata **non si riprova**: né sullo stesso apparato né sugli altri della stessa lettura, così l'account non si blocca. Per questo il primo apparato si legge da solo e gli altri quattro alla volta.
 - Se l'impronta di un apparato cambia, l'app si ferma prima di mandare la password. Se lo hai davvero sostituito, modificalo e scegli *Dimentica l'impronta confermata*.
-- I token e le chiavi seguono le stesse regole, ma ognuno è di un solo apparato: se uno è rifiutato, gli altri si leggono lo stesso.
+- I token, le chiavi e le applicazioni di Omada seguono le stesse regole, ma ognuno è di un solo apparato: se uno è rifiutato, gli altri si leggono lo stesso.
 - Usa un utente di sola lettura che possa vedere la configurazione, se il tuo sistema lo permette.
 
 ### Salvarle cifrate
@@ -146,6 +167,8 @@ Sul server la può usare, senza vederla, chiunque possa modificare quel cliente.
 | Letto solo lo stato | Il token non può scaricare la configurazione: vedi [il token](#fortigate-e-fortimanager-con-lapi) |
 | Questo utente chiede il codice a tempo (UniFi) | Serve un amministratore locale, senza secondo fattore |
 | La chiave API è stata rifiutata (UniFi) | Che la chiave sia giusta e non scaduta. Sul controller prova con un amministratore locale in sola lettura |
+| Questo controller non ha la Open API (Omada) | La versione del controller: serve la 5.12 o successiva |
+| Client ID o Client secret rifiutati (Omada) | Che l'applicazione sia in modalità *Client* e di questo controller; dal cloud, anche la regione e l'Omada ID |
 | Non c'è un sito, o una console, con questo nome | Sotto il messaggio ci sono i nomi che l'app ha trovato |
 | La console non risponde al cloud | Che sia accesa e collegata a `unifi.ui.com`, e la versione di UniFi OS |
 | Il certificato del cloud non è valido | [La rete ispeziona HTTPS](#rete-aziendale-che-ispeziona-https) |

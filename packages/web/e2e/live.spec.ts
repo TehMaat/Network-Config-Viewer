@@ -5,6 +5,7 @@ import { BRANDS } from '../../server/test/brands';
 import { fakeApi } from '../../server/test/fake-api';
 import { admin, fortigate, fortimanager, TOKEN } from '../../server/test/fake-fortinet';
 import { reader, unifiConsole } from '../../server/test/fake-unifi';
+import { application, OMADA_ID, omadaController } from '../../server/test/fake-omada';
 import { addDevice, address, row, switchBr1 } from './live';
 
 // The devices read over SSH (#108), from a switch that answers on this machine.
@@ -261,5 +262,60 @@ test('reads a UniFi controller, with the state of its switches', async ({ page }
   await page.getByTestId('tab-ports').click();
   await page.locator('[data-testid="port"][data-name="Port 11"]').click();
   await expect(page.getByTestId('port-macs')).toContainText('02:00:5e:11:10:11');
+  await device.close();
+});
+
+test('reads an Omada controller, with the application of that controller alone', async ({
+  page,
+}) => {
+  const device = await fakeApi(omadaController(), { host: '0.0.0.0' });
+  await openApp(page);
+  await page.getByTestId('btn-start-new').click();
+  await page.getByTestId('input-client-name').fill(`Omada ${Date.now()}`);
+  await page.getByTestId('btn-client-confirm').click();
+  await page.getByTestId('client-menu').click();
+  await page.getByTestId('btn-client-devices').click();
+  await page.getByTestId('btn-live-add').click();
+  const kind = page.getByTestId('select-device-kind');
+  // In the cloud there are many controllers at the same address: the ID says which.
+  await kind.fill('Omada');
+  await page.getByRole('option', { name: 'TP-Link Omada (dal cloud)' }).click();
+  await expect(page.getByTestId('input-device-host')).toHaveCount(0);
+  await expect(page.getByTestId('select-device-region')).toHaveValue('Europa');
+  await page.getByTestId('input-device-name').fill('Controller');
+  await page.getByTestId('btn-device-save').click();
+  await expect(page.getByText("Scrivi l'Omada ID")).toBeVisible();
+  await page.getByTestId('input-device-console').fill(OMADA_ID);
+  await page.getByTestId('btn-device-save').click();
+  const controller = row(page, 'Controller');
+  await expect(controller).toContainText('euw1-omada-northbound.tplinkcloud.com');
+
+  await controller.getByTestId('btn-live-edit').click();
+  await kind.fill('Omada');
+  await page.getByRole('option', { name: 'TP-Link Omada (API del controller)' }).click();
+  await expect(page.getByTestId('input-device-console')).toHaveCount(0);
+  await page.getByTestId('input-device-host').fill(address());
+  await page.getByTestId('input-device-port').fill(String(device.port));
+  await page.getByTestId('btn-device-save').click();
+  // Nobody is asked for a user and a password, which would not get in.
+  await expect(page.getByTestId('input-live-user')).toHaveCount(0);
+  await controller.getByTestId('btn-live-read').click();
+  await expect(page.getByTestId('live-missing')).toContainText('Client ID');
+
+  await controller.getByTestId('btn-live-edit').click();
+  await page.getByTestId('input-device-client').fill(application.user);
+  await page.getByTestId('btn-device-save').click();
+  await expect(page.getByText('Servono tutti e due.')).toBeVisible();
+  await page.getByTestId('input-device-token').fill(application.password);
+  await page.getByTestId('btn-device-save').click();
+  await controller.getByTestId('btn-live-read').click();
+  await controller.getByTestId('btn-live-confirm').click();
+  await expect(controller).toHaveAttribute('data-progress', 'done');
+  await page.keyboard.press('Escape');
+
+  await page.locator('[data-testid="file-item"][data-file-name^="ER-BR13_"]').click();
+  await expect(page.getByTestId('field-os')).toContainText('TP-Link Omada');
+  await page.getByTestId('tab-fortiswitch').click();
+  await expect(page.getByTestId('managed-status')).toHaveText(['collegato', 'collegato']);
   await device.close();
 });

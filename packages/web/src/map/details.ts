@@ -407,6 +407,7 @@ export function linkRows(
       break;
     case 'capwap':
     case 'unifi-ap':
+    case 'omada-ap':
     case 'instant-ap':
       rows = capwapRows(a, b);
       break;

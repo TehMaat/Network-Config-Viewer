@@ -1,6 +1,13 @@
 // The commands typed on the devices are those the app knows how to read (#108).
 
-import { isApiKind, isTokenOnly, LIVE_KINDS, liveKindOf, UNIFI_CLOUD_HOST } from '@ncv/core';
+import {
+  isApiKind,
+  isTokenOnly,
+  LIVE_KINDS,
+  liveKindOf,
+  OMADA_CLOUD_HOSTS,
+  UNIFI_CLOUD_HOST,
+} from '@ncv/core';
 import { describe, expect, it } from 'vitest';
 import { commandId } from '../../../core/src/show/commands';
 import {
@@ -12,7 +19,7 @@ import {
   tokenOnly,
 } from '../../../server/src/live/commands';
 import { FORTIGATE_CALLS } from '../../../server/src/live/fortinet';
-import { UNIFI_CLOUD } from '../../../server/src/live/devices';
+import { OMADA_CLOUD, UNIFI_CLOUD } from '../../../server/src/live/devices';
 
 describe('the commands of the readings', () => {
   it('are for the same systems in the app and on the server', () => {
@@ -20,6 +27,9 @@ describe('the commands of the readings', () => {
     expect(DEVICE_KINDS.filter(isApi)).toEqual(LIVE_KINDS.filter(isApiKind));
     expect(DEVICE_KINDS.filter(tokenOnly)).toEqual(LIVE_KINDS.filter(isTokenOnly));
     expect(UNIFI_CLOUD.host).toBe(UNIFI_CLOUD_HOST);
+    expect(OMADA_CLOUD.hosts).toEqual(OMADA_CLOUD_HOSTS);
+    expect(liveKindOf('omada')).toBe('omada-api');
+    expect(liveKindOf('omada-switch')).toBeNull();
     expect(liveKindOf('unifi')).toBe('unifi-api');
     expect(liveKindOf('fortios')).toBe('fortios');
     expect(liveKindOf('sfos')).toBeNull();

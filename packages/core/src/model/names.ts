@@ -216,6 +216,20 @@ export function unifiInterfaceName(raw: string): string {
   return eth ? `Port ${Number(eth[1]) + 1}` : name;
 }
 
+/**
+ * Interface names of Omada (#116): the ports of a switch are "5" or "1/0/5", and LLDP says
+ * "gigabitEthernet 1/0/5". Those of the first unit go by their number alone.
+ */
+export function omadaInterfaceName(raw: string): string {
+  const name = raw.trim();
+  const lag = /^(?:lag|port-channel)\s*(\d+)$/i.exec(name);
+  if (lag) return `LAG ${lag[1]}`;
+  const port = /^(?:port\s*|[a-z-]*ethernet\s*)?(?:(\d+)\/(\d+)\/)?(\d+)$/i.exec(name);
+  if (!port) return name;
+  const [, unit = '1', slot = '0', number] = port;
+  return unit === '1' && slot === '0' ? `Port ${number}` : `Port ${unit}/${slot}/${number}`;
+}
+
 export function edgeswitchInterfaceKind(name: string): InterfaceKind {
   // "4/1" is the interface of a VLAN, given by "vlan routing 10 1".
   if (/^vlan\d+$|^4\/\d+$/.test(name)) return 'svi';

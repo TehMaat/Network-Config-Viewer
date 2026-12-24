@@ -18,6 +18,7 @@ import { buildGaiaModel } from './gaia';
 import { buildJunosModel } from './junos';
 import { buildNxosModel } from './nxos';
 import { buildPfsenseModel } from './pfsense';
+import { buildOmadaModel } from './omada';
 import { buildUnifiModel } from './unifi';
 import { buildSophosModel } from './sophos';
 
@@ -43,6 +44,7 @@ export { buildSophosModel } from './sophos';
 export { buildJunosModel } from './junos';
 export { buildPfsenseModel } from './pfsense';
 export { buildEdgeosModel, edgeosStatements } from './edgeos';
+export { buildOmadaModel } from './omada';
 export { buildUnifiModel } from './unifi';
 export { parseXml, XmlError, type XmlElement } from './xml';
 export { JsonError, parseJson, type JsonDocument, type JsonValue } from './json';
@@ -71,6 +73,7 @@ export const MODEL_OS: readonly OsId[] = [
   'opnsense',
   'edgeos',
   'unifi',
+  'omada',
   'aos-cx',
   'arubaos-switch',
   'comware',
@@ -156,6 +159,8 @@ export function buildModel(
       return buildEdgeosModel(input);
     case 'unifi':
       return buildUnifiModel(input);
+    case 'omada':
+      return buildOmadaModel(input);
     case 'aos-cx':
       return buildAoscxModel(input);
     case 'arubaos-switch':

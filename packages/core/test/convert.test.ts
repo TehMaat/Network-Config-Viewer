@@ -67,9 +67,9 @@ function summary(r: ConversionResult, model: DeviceModel) {
 
 describe('conversion of the samples', () => {
   const models = firewalls();
-  it('covers the seven kinds of source and FortiOS', () => {
+  it('covers the eight kinds of source and FortiOS', () => {
     expect(new Set(models.map((m) => m.os))).toEqual(
-      new Set(['fortios', 'asa', 'gaia', 'sfos', 'junos', 'pfsense', 'opnsense', 'unifi']),
+      new Set(['fortios', 'asa', 'gaia', 'sfos', 'junos', 'pfsense', 'opnsense', 'unifi', 'omada']),
     );
   });
 

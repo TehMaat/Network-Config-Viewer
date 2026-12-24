@@ -8,11 +8,11 @@
 // and are to be checked on real controllers. The settings of the application are left out on purpose:
 // nothing reads them, and they have more secrets than the rest.
 
-import { setTimeout as wait } from 'node:timers/promises';
 import type { Device } from './devices.js';
 import { Api, type ApiAnswer } from './https.js';
-import { Log, parse, parseAny, promptName, record, string, type Json } from './log.js';
+import { Log, parse, parseAny, plain, promptName, record, same, string, type Json } from './log.js';
 import type { Keep } from './read.js';
+import { chosenSites, type Site } from './sites.js';
 import { LiveError, type Credentials, type LiveOptions } from './ssh.js';
 
 export const UNIFI_CALLS = {
@@ -47,9 +47,6 @@ const FROM_CLOUD = '/v1/connector/consoles/{console}/proxy/network';
 
 /** The application, or the console, refuses an account with a second factor. */
 const SECOND_FACTOR = 499;
-/** How many times, and how long at most, the cloud can ask to wait. */
-const WAITS = 5;
-const LONGEST_WAIT = 90;
 const PAGES = 50;
 
 /** The way in is given to the consoles it was made for, and not to one that has it already. */
@@ -59,11 +56,6 @@ interface Session {
   headers: Record<string, string>;
   close?(): Promise<unknown>;
 }
-
-const plain = (text: string) =>
-  // eslint-disable-next-line no-control-regex
-  text.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
-const same = (a: string, b: string) => a.toLowerCase() === b.trim().toLowerCase();
 
 export async function readUnifi(
   target: Device,
@@ -76,7 +68,6 @@ export async function readUnifi(
   let done = 0;
   let total: number = 3 + UNIFI_CALLS.site.length;
 
-  let waits = WAITS;
   /** "shown" is the path without what comes before it: the same for every application. */
   const get = async (
     path: string,
@@ -84,18 +75,9 @@ export async function readUnifi(
     shown = path,
   ): Promise<ApiAnswer> => {
     options.progress?.(`GET ${shown}`, done, total);
-    for (;;) {
-      const answer = await api.send({ method: 'GET', path, headers });
-      if (answer.status !== 429) {
-        done++;
-        return answer;
-      }
-      const seconds = Number(answer.headers['retry-after'] ?? 10);
-      if (waits-- <= 0 || !(seconds >= 0 && seconds <= LONGEST_WAIT)) {
-        throw new LiveError('too-many-requests');
-      }
-      await wait(seconds * 1000, undefined, { signal: options.signal });
-    }
+    const answer = await api.get(path, headers);
+    done++;
+    return answer;
   };
 
   const session = cloud
@@ -108,7 +90,7 @@ export async function readUnifi(
     }
     const found = list.status === 200 ? parse(list.body)?.data : null;
     if (!Array.isArray(found)) throw new LiveError(cloud ? 'console-offline' : 'no-api');
-    const sites = chosenSites(found.map(record), target.site);
+    const sites = chosenSites(sitesOf(found.map(record)), target.site);
     total = done + sites.length * UNIFI_CALLS.site.length;
 
     const refused: string[] = [];
@@ -219,19 +201,12 @@ async function throughCloud(
   return { base: FROM_CLOUD.replace('{console}', () => right[0]!.id), headers };
 }
 
-/** The sites to read, with the name of their paths and the one people gave them. */
-function chosenSites(list: readonly Json[], wanted: string | undefined) {
-  const sites = list.flatMap((site) => {
+/** The sites, with the name of their paths and the one people gave them. */
+const sitesOf = (list: readonly Json[]): Site[] =>
+  list.flatMap((site) => {
     const name = string(site.name);
     return /^[\w-]{1,64}$/.test(name) ? [{ name, label: plain(string(site.desc)) || name }] : [];
   });
-  const right = wanted ? sites.filter((s) => same(s.name, wanted) || same(s.label, wanted)) : sites;
-  if (right.length === 0) {
-    const choices = sites.map((s) => s.label).sort((a, b) => a.localeCompare(b));
-    throw new LiveError('site-not-found', undefined, choices);
-  }
-  return right;
-}
 
 /** What an answer has: in "data" with an "ok", or a list as it is; null when it says no. */
 function itemsOf(value: unknown): Json[] | null {

@@ -10,6 +10,8 @@ import {
   combineCheckpoint,
   readCheckpointPart,
   readUnifiBackup,
+  isOmadaApi,
+  renderOmadaApi,
   renderUnifiApi,
   renderUnifiBackup,
   type CheckpointPart,
@@ -60,6 +62,7 @@ export function readSample(rel: string): Uint8Array {
 export function readSampleText(rel: string): string {
   if (rel.endsWith('.unf')) return renderUnifiBackup(readUnifiBackup(readSample(rel)));
   const text = readFileSync(join(SAMPLES_DIR, rel), 'utf8');
+  if (rel.startsWith('omada/')) return renderOmadaApi(text)!;
   return rel.startsWith('unifi-api/') ? renderUnifiApi(text)! : text;
 }
 
@@ -164,8 +167,13 @@ export function sampleClient(): CorrelationInput[] {
         });
       }
     }
-    // A session log with the configuration is also a file of shows (#66).
-    if (analysis.detection.kind.value === 'show' || analysis.detection.configLines) {
+    // A session log with the configuration is also a file of shows (#66), and so are the answers
+    // of the API of a controller (#116).
+    if (
+      analysis.detection.kind.value === 'show' ||
+      analysis.detection.configLines ||
+      isOmadaApi(lines)
+    ) {
       const show = readShowFile(lines);
       shows.push({
         id: rel,

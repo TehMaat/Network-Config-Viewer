@@ -495,6 +495,11 @@ export interface FirewallPolicy extends Element {
    * (the automatic rules of an EdgeOS port forward, #63).
    */
   natRule?: string;
+  /**
+   * Where the rule is, when it is not everywhere: ports of the switches, a VLAN, an SSID (Omada,
+   * #116). Whether a flow passes there is not known.
+   */
+  appliedTo?: string[];
   /** The rulebase the rule belongs to: the name of the ASA access list. */
   ruleset?: string;
   /** Where the rulebase is applied, as written: "in interface outside", "global". */
@@ -881,6 +886,9 @@ export type FeatureCode =
   /** Switches and access points adopted by a UniFi Network application (#61). */
   | 'unifi-switch'
   | 'unifi-ap'
+  /** Those adopted by an Omada controller (#116). */
+  | 'omada-switch'
+  | 'omada-ap'
   /** The access points of an Aruba Instant cluster (#85). */
   | 'instant-ap';
 
@@ -911,7 +919,7 @@ export interface ModelWarning {
 
 /**
  * The port of another device a managed device is connected to, as its controller saw it last
- * (UniFi "last_uplink", #61): the MAC of that device, its port and the port of this device.
+ * (UniFi "last_uplink", #61; Omada, #116): the MAC of that device, its port and the port of this device.
  */
 export interface Uplink extends Element {
   mac: string;
@@ -921,7 +929,7 @@ export interface Uplink extends Element {
 
 /**
  * A FortiSwitch managed by a FortiGate through FortiLink, from the configuration of the FortiGate;
- * or a UniFi switch adopted by the Network application, from its backup (#61).
+ * or a switch adopted by a UniFi Network application (#61) or by an Omada controller (#116).
  */
 export interface ManagedSwitch extends Element {
   /** Serial number: the name of its entry in the configuration of the FortiGate. */
@@ -933,15 +941,19 @@ export interface ManagedSwitch extends Element {
   fortilink?: string;
   /** Ports and trunks, with the VLANs as numbers. */
   ports: Interface[];
-  /** A UniFi switch (#61); absent: a FortiSwitch. */
-  platform?: 'unifi';
+  /** A UniFi (#61) or an Omada (#116) switch; absent: a FortiSwitch. */
+  platform?: 'unifi' | 'omada';
   mac?: string;
   version?: string;
   /** Management address. */
   ip?: string;
-  /** The logical context (UniFi site) of the switch, when the device has more than one. */
+  /** The logical context (site of the controller) of the switch, when the device has more than one. */
   context?: string;
   uplink?: Uplink;
+  /** The switches of a stack, when it is one (#116). */
+  members?: { serial: string; model?: string; src: Src }[];
+  /** What a switch that routes has beside its ports (#116). */
+  layer3?: { interfaces: Interface[]; statics: StaticRoute[] };
 }
 
 /** An SSID of the FortiAPs: a virtual access point of the wireless controller. */
@@ -993,8 +1005,8 @@ export interface ApProfile extends Element {
 }
 
 /**
- * A FortiAP managed by the FortiGate, a UniFi access point of the application (#61), or an
- * access point of an Aruba Instant cluster (#85), known by its MAC address only.
+ * A FortiAP managed by the FortiGate, an access point of a UniFi application (#61) or of an Omada
+ * controller (#116), or an access point of an Aruba Instant cluster (#85), known by its MAC address only.
  */
 export interface AccessPoint extends Element {
   serial: string;
@@ -1012,8 +1024,8 @@ export interface AccessPoint extends Element {
 }
 
 export interface WirelessController {
-  /** UniFi (#61) or Aruba Instant (#85) access points and SSIDs; absent: FortiAPs. */
-  platform?: 'unifi' | 'instant';
+  /** UniFi (#61), Omada (#116) or Aruba Instant (#85); absent: FortiAPs. */
+  platform?: 'unifi' | 'omada' | 'instant';
   ssids: WifiSsid[];
   profiles: ApProfile[];
   accessPoints: AccessPoint[];
@@ -1138,7 +1150,15 @@ export const FIREWALL_OS: readonly OsId[] = [
   'opnsense',
   'edgeos',
   'unifi',
+  'omada',
 ];
+
+/**
+ * A controller that adopts its switches and access points and knows the device above each of them:
+ * a UniFi application (#61) or an Omada controller (#116).
+ */
+export const isAdopting = (platform: string | undefined): platform is 'unifi' | 'omada' =>
+  platform === 'unifi' || platform === 'omada';
 
 /** A firewall, not a switch: a FortiSwitch is a Fortinet switch (#41). */
 export function isFirewall(model: Pick<DeviceModel, 'vendor' | 'os'>): boolean {

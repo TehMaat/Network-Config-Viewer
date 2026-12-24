@@ -55,6 +55,21 @@ const VERSIONS: [string, string][] = [
 
 const CASES: Case[] = [
   {
+    name: 'Uffici della filiale 13 verso i server in SSH: la Switch ACL (Omada)',
+    device: 'ER-BR13',
+    flow: tcp('10.34.10.101', '10.34.40.10', 22),
+  },
+  {
+    name: 'Ospiti della filiale 13 verso gli uffici: dipende dall’SSID, poi l’isolamento (Omada)',
+    device: 'ER-BR13',
+    flow: tcp('10.34.30.111', '10.34.10.101', 80),
+  },
+  {
+    name: 'Da Internet al portale della filiale 13, con la porta cambiata dal port forward (Omada)',
+    device: 'ER-BR13',
+    flow: tcp('198.51.100.200', '192.0.2.194', 8443),
+  },
+  {
     name: 'Da Internet al web della DMZ della filiale 4: un-NAT dell’indirizzo pubblico (ASA)',
     device: 'FW-BR4',
     flow: tcp('198.51.100.200', '192.0.2.51', 443),
@@ -557,7 +572,7 @@ describe('Analyses of the samples', () => {
     const cleanup: Record<string, unknown> = {};
     for (const rel of sampleFiles()) {
       if (
-        !/^(fortigate|fortimanager|cisco-ios|cisco-sb|cisco-asa|sophos|juniper|pfsense|opnsense|ubiquiti)\//.test(
+        !/^(fortigate|fortimanager|cisco-ios|cisco-sb|cisco-asa|sophos|juniper|pfsense|opnsense|ubiquiti|omada)\//.test(
           rel,
         )
       )

@@ -1,5 +1,92 @@
 {
   "lookups": {
+    "Uffici della filiale 13 verso i server in SSH: la Switch ACL (Omada)": {
+      "device": "ER-BR13",
+      "flow": {
+        "source": "10.34.10.101",
+        "destination": "10.34.40.10",
+        "protocol": 6,
+        "port": 22
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": true,
+        "decision": "policy 3",
+        "ingress": "Default (route)",
+        "egress": "Default (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Ospiti della filiale 13 verso gli uffici: dipende dall’SSID, poi l’isolamento (Omada)": {
+      "device": "ER-BR13",
+      "flow": {
+        "source": "10.34.30.111",
+        "destination": "10.34.10.101",
+        "protocol": 6,
+        "port": 80
+      },
+      "result": {
+        "verdict": "deny",
+        "certain": false,
+        "decision": "policy 14",
+        "ingress": "Ospiti (route)",
+        "egress": "Default (route)",
+        "steps": [
+          "1 maybe",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 no",
+          "10 no",
+          "11 no",
+          "12 no",
+          "13 no",
+          "14 yes"
+        ],
+        "notes": []
+      }
+    },
+    "Da Internet al portale della filiale 13, con la porta cambiata dal port forward (Omada)": {
+      "device": "ER-BR13",
+      "flow": {
+        "source": "198.51.100.200",
+        "destination": "192.0.2.194",
+        "protocol": 6,
+        "port": 8443
+      },
+      "result": {
+        "verdict": "accept",
+        "certain": true,
+        "decision": "policy 10",
+        "ingress": "WAN2 (route)",
+        "unNat": "1 → 10.34.40.10",
+        "egress": "Default (route)",
+        "steps": [
+          "1 no",
+          "2 no",
+          "3 no",
+          "4 no",
+          "5 no",
+          "6 no",
+          "7 no",
+          "8 no",
+          "9 no",
+          "10 yes"
+        ],
+        "notes": [
+          "nat-port"
+        ]
+      }
+    },
     "Da Internet al web della DMZ della filiale 4: un-NAT dell’indirizzo pubblico (ASA)": {
       "device": "FW-BR4",
       "flow": {
@@ -2073,6 +2160,12 @@
         "info policy-disabled (root) policy 6",
         "info policy-partly-covered (root) policy 11 ← 10",
         "info object-unused (root) service TCP-ALTE-BR7"
+      ]
+    },
+    "omada/er-br13_api.txt": {
+      "notJudged": 4,
+      "findings": [
+        "info policy-disabled (default) policy 9"
       ]
     },
     "opnsense/fw-br9-opnsense-25.1-config.xml": {

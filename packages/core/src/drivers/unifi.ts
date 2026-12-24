@@ -16,7 +16,6 @@ import {
   emptyContext,
   type AccessPoint,
   type AddressGroup,
-  type AddressObject,
   type ConnectionState,
   type DeviceModel,
   type FeatureCode,
@@ -26,9 +25,6 @@ import {
   type LogicalContext,
   type ManagedSwitch,
   type ModelWarning,
-  type ServiceObject,
-  type ServicePorts,
-  type Src,
   type StaticRoute,
   type Switchport,
   type VlanSet,
@@ -37,10 +33,7 @@ import {
   type Zone,
 } from '../model/types';
 import type { DriverInput } from './cisco';
-import { DriverContext } from './context';
-import { JsonError, parseJson, type JsonDocument, type JsonValue } from './json';
-
-type Doc = { [key: string]: JsonValue };
+import { JsonReader, networkIp, vlanSet, type Doc } from './json-reader';
 
 /** Reads the JSON of a UniFi backup into the neutral model of its gateway. */
 export function buildUnifiModel(input: DriverInput): DeviceModel {
@@ -148,18 +141,6 @@ function defaultZoneAction(from: ZoneKey, to: ZoneKey, same: boolean): 'accept' 
   return to === 'external' ? 'accept' : 'deny';
 }
 
-const IP_PROTOCOLS: Record<string, number> = {
-  icmp: 1,
-  igmp: 2,
-  tcp: 6,
-  udp: 17,
-  gre: 47,
-  esp: 50,
-  ah: 51,
-  ospf: 89,
-  vrrp: 112,
-};
-
 /** The private networks the guests cannot reach in the rules of the older versions. */
 const PRIVATE_NETWORKS = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'];
 
@@ -182,15 +163,10 @@ interface Site {
   gateway?: Doc;
 }
 
-class UnifiReader {
-  private readonly ctx: DriverContext;
-  private readonly text: string;
-  private json: JsonDocument | null = null;
-  private readonly sectionOfLine = new Map<number, string>();
+class UnifiReader extends JsonReader {
   private readonly features = new Set<FeatureCode>();
   private readonly warnings: ModelWarning[] = [];
   private readonly interfaces: Interface[] = [];
-  private readonly collections = new Map<string, Doc[]>();
   private readonly sites: Site[] = [];
   /** The state of the devices by MAC address, when it was read with the API (#114). */
   private readonly live = new Map<string, Doc>();
@@ -204,18 +180,8 @@ class UnifiReader {
   /** Several sites: the names of the interfaces of the other sites end with the site. */
   private several = false;
 
-  constructor(private readonly input: DriverInput) {
-    this.ctx = new DriverContext(input.lines);
-    this.text = input.lines.join('\n');
-  }
-
   read(): DeviceModel {
-    try {
-      this.json = parseJson(this.text);
-    } catch (e) {
-      if (!(e instanceof JsonError)) throw e;
-    }
-    const root = this.object(this.json?.value);
+    const root = this.parse();
     if (root) {
       const [first, last] = this.linesOf(root);
       this.ctx.understood(first);
@@ -223,32 +189,7 @@ class UnifiReader {
       const head = this.object(root['unifiBackup']) ?? this.object(root['unifiApi']);
       if (head) this.understoodAll(head);
       this.readState(this.object(root['state']));
-      const collections = this.object(root['collections']);
-      if (collections) {
-        const [cf, cl] = this.linesOf(collections);
-        this.ctx.understood(cf);
-        this.ctx.understood(cl);
-        for (const [name, value] of Object.entries(collections)) {
-          if (!Array.isArray(value)) continue;
-          const docs = value.flatMap((v) => {
-            const o = this.object(v);
-            return o ? [o] : [];
-          });
-          this.collections.set(name, docs);
-          const [first, last] = this.linesOf(value);
-          for (let l = first; l <= last; l++) this.sectionOfLine.set(l, name);
-          this.ctx.understood(first);
-          this.ctx.understood(last);
-          if (IGNORED.has(name)) for (let l = first; l <= last; l++) this.ctx.ignored(l);
-          // The fields of the application in every document.
-          for (const d of docs) {
-            const [df, dl] = this.linesOf(d);
-            this.ctx.understood(df);
-            this.ctx.understood(dl);
-            for (const key of Object.keys(d)) if (META.test(key)) this.ignoredField(d, key);
-          }
-        }
-      }
+      this.readCollections(root, IGNORED, META);
     }
 
     this.readSites();
@@ -333,115 +274,6 @@ class UnifiReader {
     return Math.max(0, ...ports.map((p) => this.num(p, 'port_idx') ?? 0));
   }
 
-  // ---- positions and coverage ----
-
-  private object(v: JsonValue | undefined): Doc | null {
-    return v !== null && typeof v === 'object' && !Array.isArray(v) ? v : null;
-  }
-
-  private linesOf(o: object): [number, number] {
-    const at = this.json?.positions.get(o);
-    if (!at || !this.json) return [0, 0];
-    return [this.json.lineOf(at[0]), this.json.lineOf(Math.max(at[0], at[1] - 1))];
-  }
-
-  private readonly fieldCache = new WeakMap<object, Map<string, [number, number]>>();
-
-  /** The lines of each field of an object: its key line, to the line before the next key. */
-  private fields(o: Doc): Map<string, [number, number]> {
-    const known = this.fieldCache.get(o);
-    if (known) return known;
-    const out = new Map<string, [number, number]>();
-    const [first, last] = this.linesOf(o);
-    const lines = this.input.lines;
-    const indent = (lines[first - 1] ?? '').search(/\S/);
-    let current: string | null = null;
-    let start = 0;
-    for (let l = first + 1; l < last; l++) {
-      const raw = lines[l - 1] ?? '';
-      const m = /^(\s*)"((?:[^"\\]|\\.)*)":/.exec(raw);
-      if (m && m[1]!.length === indent + 2) {
-        if (current !== null) out.set(current, [start, l - 1]);
-        current = JSON.parse(`"${m[2]}"`) as string;
-        start = l;
-      }
-    }
-    if (current !== null) out.set(current, [start, last - 1]);
-    // An object on one line: every field on that line.
-    if (first === last) for (const key of Object.keys(o)) out.set(key, [first, first]);
-    this.fieldCache.set(o, out);
-    return out;
-  }
-
-  private fieldSrc(o: Doc, ...keys: string[]): Src {
-    const f = this.fields(o);
-    const out: Src = [];
-    for (const k of keys) {
-      const r = f.get(k);
-      if (r) out.push(r);
-    }
-    return out;
-  }
-
-  private docSrc(o: Doc): Src {
-    const [first, last] = this.linesOf(o);
-    return first > 0 ? [[first, last]] : [];
-  }
-
-  /** The fields read: their lines are understood. */
-  private used(o: Doc | undefined | null, ...keys: string[]) {
-    if (!o) return;
-    const f = this.fields(o);
-    for (const k of keys) {
-      const r = f.get(k);
-      if (!r) continue;
-      for (let l = r[0]; l <= r[1]; l++) this.ctx.understood(l);
-    }
-  }
-
-  /** A field holding an object: its first and last line; the fields inside are read apart. */
-  private frame(o: Doc | null, key: string) {
-    const v = o?.[key];
-    if (v === null || v === undefined || typeof v !== 'object') return;
-    const [first, last] = this.linesOf(v);
-    if (first > 0) {
-      this.ctx.understood(first);
-      this.ctx.understood(last);
-    }
-  }
-
-  private ignoredField(o: Doc, key: string) {
-    const r = this.fields(o).get(key);
-    if (r) for (let l = r[0]; l <= r[1]; l++) this.ctx.ignored(l);
-  }
-
-  private understoodAll(o: object) {
-    const [first, last] = this.linesOf(o);
-    for (let l = first; l <= last; l++) if (l > 0) this.ctx.understood(l);
-  }
-
-  private str(o: Doc | undefined | null, key: string): string | undefined {
-    const v = o?.[key];
-    return typeof v === 'string' && v !== '' ? v : typeof v === 'number' ? String(v) : undefined;
-  }
-
-  private num(o: Doc | undefined | null, key: string): number | undefined {
-    const v = o?.[key];
-    if (typeof v === 'number') return v;
-    if (typeof v === 'string' && /^\d+$/.test(v)) return Number(v);
-    return undefined;
-  }
-
-  private bool(o: Doc | undefined | null, key: string): boolean | undefined {
-    const v = o?.[key];
-    return typeof v === 'boolean' ? v : undefined;
-  }
-
-  private strings(o: Doc | undefined | null, key: string): string[] {
-    const v = o?.[key];
-    return Array.isArray(v) ? v.flatMap((x) => (typeof x === 'string' ? [x] : [])) : [];
-  }
-
   private docs(name: string, site?: Site): Doc[] {
     const all = this.collections.get(name) ?? [];
     if (!site) return all;
@@ -481,11 +313,6 @@ class UnifiReader {
         networks: new Map(),
       });
     }
-  }
-
-  private ignoredAll(o: object) {
-    const [first, last] = this.linesOf(o);
-    for (let l = first; l <= last; l++) if (l > 0) this.ctx.ignored(l);
   }
 
   /** The name of an interface of a site: with several sites, the site of the others. */
@@ -585,11 +412,6 @@ class UnifiReader {
       const port = wanPorts.get(this.str(n.doc, 'wan_networkgroup') ?? 'WAN');
       if (port) n.iface.parent = port;
     }
-  }
-
-  private array(o: Doc | undefined, key: string): Doc[] {
-    const v = o?.[key];
-    return Array.isArray(v) ? v.flatMap((x) => (this.object(x) ? [x as Doc] : [])) : [];
   }
 
   private portOverrides(device: Doc): Map<number, { doc: Doc; name?: string }> {
@@ -870,27 +692,6 @@ class UnifiReader {
     }
   }
 
-  /** An address written in a rule or a group: "10.0.0.1", "10.0.0.0/24", "10.0.0.1-10.0.0.9". */
-  private inlineAddress(c: LogicalContext, text: string): string {
-    const name = text.trim();
-    if (c.addresses.some((a) => a.name === name)) return name;
-    const range = /^(\d+\.\d+\.\d+\.\d+)\s*-\s*(\d+\.\d+\.\d+\.\d+)$/.exec(name);
-    const p = parsePrefix(name.includes('/') ? name : `${name}/32`);
-    const object: AddressObject = range
-      ? {
-          name,
-          type: 'iprange',
-          range: { start: range[1]!, end: range[2]! },
-          inline: true,
-          src: [],
-        }
-      : p
-        ? { name, type: 'subnet', subnet: p, inline: true, src: [] }
-        : { name, type: 'fqdn', fqdn: name, inline: true, src: [] };
-    c.addresses.push(object);
-    return name;
-  }
-
   /** The address of a network: its subnet, as an inline object named as the network. */
   private networkAddress(c: LogicalContext, network: Network): string {
     const name = `${network.name} net`;
@@ -908,46 +709,6 @@ class UnifiReader {
           }
         : { name, type: 'dynamic', inline: true, src: [] },
     );
-    return name;
-  }
-
-  /** A service: a protocol with the ports of a rule, "tcp/80,443", "udp", "icmp". */
-  private inlineService(c: LogicalContext, protocol: string, ports?: string): string {
-    const proto = protocol.toLowerCase();
-    if (proto === 'all' || proto === '' || proto === 'any')
-      return this.service(c, 'any', { protocol: 'ALL' });
-    const tcp = proto === 'tcp' || proto === 'tcp_udp';
-    const udp = proto === 'udp' || proto === 'tcp_udp';
-    if (!tcp && !udp) {
-      if (proto === 'icmp') return this.service(c, 'icmp', { protocol: 'ICMP' });
-      const number = IP_PROTOCOLS[proto] ?? (/^\d+$/.test(proto) ? Number(proto) : undefined);
-      return this.service(c, proto, {
-        protocol: 'IP',
-        ...(number !== undefined ? { protocolNumber: number } : {}),
-      });
-    }
-    const name = ports ? `${proto}/${ports}` : proto;
-    const ranges = ports ? portRanges(ports) : [{ low: 1, high: 65535 }];
-    const list: ServicePorts[] = (ranges ?? []).map((r) => ({ dst: r }));
-    return this.service(c, name, {
-      protocol: 'TCP/UDP/SCTP',
-      tcp: tcp ? list : [],
-      udp: udp ? list : [],
-    });
-  }
-
-  private service(c: LogicalContext, name: string, values: Partial<ServiceObject>): string {
-    if (!c.services.some((s) => s.name === name))
-      c.services.push({
-        name,
-        protocol: 'ALL',
-        tcp: [],
-        udp: [],
-        sctp: [],
-        ...values,
-        inline: true,
-        src: [],
-      });
     return name;
   }
 
@@ -1221,52 +982,6 @@ class UnifiReader {
         );
       }
     }
-  }
-
-  private builtinPolicy(
-    c: LogicalContext,
-    o: {
-      id: number;
-      name: string;
-      srcintf: string[];
-      dstintf: string[];
-      action: 'accept' | 'deny';
-      local: boolean;
-      ruleset: string;
-      stage?: 'in' | 'out' | 'local';
-    },
-  ): FirewallPolicy {
-    const stage = o.stage ?? (o.local ? 'local' : undefined);
-    return {
-      id: o.id,
-      order: 0,
-      name: o.name,
-      enabled: true,
-      srcintf: o.srcintf,
-      dstintf: o.dstintf,
-      ...(stage && stage !== 'in' ? { stage } : {}),
-      ruleset: o.ruleset,
-      section: 'predefined',
-      text: `${o.name} (${o.ruleset})`,
-      srcaddr: ['any'],
-      dstaddr: ['any'],
-      srcaddrNegate: false,
-      dstaddrNegate: false,
-      service: [this.inlineService(c, 'all')],
-      serviceNegate: false,
-      action: o.action,
-      nat: false,
-      ippool: false,
-      poolname: [],
-      logtraffic: 'disable',
-      profiles: {},
-      users: [],
-      groups: [],
-      internetService: [],
-      defaults: ['action'],
-      unverified: ['action'],
-      src: [],
-    };
   }
 
   // ---- rules of the older versions ----
@@ -1664,21 +1379,21 @@ class UnifiReader {
     const tagged = (): VlanSet => {
       const mode = this.str(get('tagged_vlan_mgmt'), 'tagged_vlan_mgmt') ?? 'auto';
       if (forward === 'all' || mode === 'auto') {
-        return set(vlans.map(([v]) => v).filter((v) => v !== nativeVlan));
+        return vlanSet(vlans.map(([v]) => v).filter((v) => v !== nativeVlan));
       }
-      if (mode === 'block_all') return set([]);
+      if (mode === 'block_all') return vlanSet([]);
       const excluded = new Set(
         this.strings(get('excluded_networkconf_ids'), 'excluded_networkconf_ids'),
       );
       const listed = this.strings(get('tagged_networkconf_ids'), 'tagged_networkconf_ids');
       const ids = listed.length > 0 ? new Set(listed) : null;
-      return set(
+      return vlanSet(
         vlans
           .filter(([v, n]) => v !== nativeVlan && !excluded.has(n.id) && (!ids || ids.has(n.id)))
           .map(([v]) => v),
       );
     };
-    const allowed = forward === 'native' ? set([]) : tagged();
+    const allowed = forward === 'native' ? vlanSet([]) : tagged();
     const switchport: Switchport =
       allowed.ranges.length > 0
         ? { mode: 'trunk', nativeVlan, allowed }
@@ -1882,36 +1597,4 @@ class UnifiReader {
       }
     }
   }
-}
-
-function set(vlans: number[]): VlanSet {
-  const sorted = [...new Set(vlans)].sort((a, b) => a - b);
-  const ranges: VlanSet['ranges'] = [];
-  for (const v of sorted) {
-    const last = ranges.at(-1);
-    if (last && last.to === v - 1) last.to = v;
-    else ranges.push({ from: v, to: v });
-  }
-  return { all: false, ranges };
-}
-
-function networkIp(ip: string, prefix: number): string {
-  const parts = ip.split('.').map(Number);
-  let n = ((parts[0]! << 24) | (parts[1]! << 16) | (parts[2]! << 8) | parts[3]!) >>> 0;
-  n = prefix === 0 ? 0 : (n & (0xffffffff << (32 - prefix))) >>> 0;
-  return [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
-}
-
-/** "80,443,8000-8010": port ranges; null when a part is not a port. */
-function portRanges(text: string): { low: number; high: number }[] | null {
-  const out: { low: number; high: number }[] = [];
-  for (const part of text
-    .split(',')
-    .map((x) => x.trim())
-    .filter(Boolean)) {
-    const m = /^(\d+)(?:[-:](\d+))?$/.exec(part);
-    if (!m) return null;
-    out.push({ low: Number(m[1]), high: Number(m[2] ?? m[1]) });
-  }
-  return out;
 }

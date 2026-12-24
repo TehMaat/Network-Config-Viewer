@@ -474,6 +474,22 @@
       90
     ]
   },
+  "omada/er-br13_api.txt": {
+    "kind": "config",
+    "vendor": "tplink",
+    "os": "omada",
+    "version": "2.2.3",
+    "model": "ER7206",
+    "hostname": "ER-BR13",
+    "commands": [
+      "GET devices",
+      "GET switches/ports/overview",
+      "GET gateways/wan-status",
+      "GET lldp-neighbors",
+      "GET aps/radios",
+      "GET clients"
+    ]
+  },
   "ubiquiti/ucg-br11-network-9.0_backup.unf": {
     "kind": "config",
     "vendor": "ubiquiti",

@@ -107,6 +107,7 @@ export type ReasonCode =
   | 'users'
   | 'schedule'
   | 'internet-service'
+  | 'applied-to'
   | 'vpn-column'
   | 'outbound-rule'
   | 'outbound-accept'

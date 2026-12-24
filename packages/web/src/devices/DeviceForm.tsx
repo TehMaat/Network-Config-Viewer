@@ -11,15 +11,20 @@ import {
 } from '@mantine/core';
 import {
   isApiKind,
+  isCloudKind,
+  isOmadaKind,
   isTokenOnly,
   LIVE_KINDS,
   livePort,
+  OMADA_CLOUD_HOSTS,
+  OMADA_ID,
   UNIFI_CLOUD_HOST,
   type LiveDevice,
   type LiveKind,
 } from '@ncv/core';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { DeviceCredentials } from '../archive/api';
 
 /** The same rule of the server, which checks it again. */
 const DEFAULT_ADOM = 'root';
@@ -32,44 +37,57 @@ const HINTS: Partial<Record<LiveKind, string>> = {
 };
 const HOST = /^(?=.{1,253}$)[a-z0-9]([a-z0-9.:-]*[a-z0-9])?$/i;
 
+/** The regions of the cloud of Omada (#116): the first piece of each host. */
+const regionOf = (host: string) => host.slice(0, host.indexOf('-'));
+
 /**
  * Where a device is (#108). Another address is another host: its key must be confirmed again. The
- * token of an API (#112) is not of the device: it goes back apart, and never in the list.
+ * token of an API (#112) and the application of Omada (#116) are not of the device: they go back
+ * apart, and never in the list.
  */
 export function DeviceForm({
   device,
-  token: typedToken,
+  login,
   onSave,
   onCancel,
 }: {
   device: LiveDevice | null;
-  token: string;
-  onSave(device: LiveDevice, token: string): void;
+  /** What was typed for this device alone. */
+  login: DeviceCredentials | null;
+  onSave(device: LiveDevice, login: DeviceCredentials | null): void;
   onCancel(): void;
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(device?.name ?? '');
   // The one of the cloud is not to be typed, nor to be left there for another system.
-  const [host, setHost] = useState(device?.kind === 'unifi-cloud' ? '' : (device?.host ?? ''));
+  const [host, setHost] = useState(device && !isCloudKind(device.kind) ? device.host : '');
+  const [region, setRegion] = useState<string>(
+    device?.kind === 'omada-cloud' ? device.host : OMADA_CLOUD_HOSTS[0],
+  );
   const [port, setPort] = useState<number | string>(device?.port ?? 22);
   const [kind, setKind] = useState<LiveKind>(device?.kind ?? 'cisco-ios');
   const [old, setOld] = useState(device?.oldAlgorithms ?? false);
-  const [token, setToken] = useState(typedToken);
+  const [client, setClient] = useState(login?.user ?? '');
+  const [token, setToken] = useState(login?.password ?? '');
   const [adom, setAdom] = useState(device?.adom ?? '');
   const [console, setConsole] = useState(device?.console ?? '');
   const [site, setSite] = useState(device?.site ?? '');
   const [configs, setConfigs] = useState(!device?.withoutDevices);
   const [forget, setForget] = useState(false);
   const [tried, setTried] = useState(false);
-  // The cloud of UniFi (#114) is always in the same place.
-  const cloud = kind === 'unifi-cloud';
-  const unifi = cloud || kind === 'unifi-api';
-  const address = cloud ? UNIFI_CLOUD_HOST : host.trim().toLowerCase();
+  // The clouds of UniFi (#114) and of Omada (#116) are always in the same places.
+  const cloud = isCloudKind(kind);
+  const omada = isOmadaKind(kind);
+  const unifi = kind === 'unifi-api' || kind === 'unifi-cloud';
+  const address = !cloud ? host.trim().toLowerCase() : omada ? region : UNIFI_CLOUD_HOST;
   const validHost = HOST.test(address);
   const typedPort = cloud ? livePort(kind) : port;
   const validPort = typeof typedPort === 'number' && typedPort >= 1 && typedPort <= 65535;
   const api = isApiKind(kind);
   const manager = kind === 'fortimanager';
+  const validConsole = !cloud || !omada || OMADA_ID.test(console.trim());
+  // An application is made of both.
+  const validLogin = !omada || !client.trim() === !token.trim();
   const validAdom = !manager || adom.trim() === '' || ADOM.test(adom.trim());
   const same =
     device !== null &&
@@ -85,7 +103,8 @@ export function DeviceForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
-    if (!name.trim() || !validHost || !validPort || !validAdom) return;
+    if (!name.trim() || !validHost || !validPort || !validAdom || !validConsole || !validLogin)
+      return;
     onSave(
       {
         id: device?.id ?? crypto.randomUUID(),
@@ -98,9 +117,9 @@ export function DeviceForm({
         ...(manager && adom.trim() ? { adom: adom.trim() } : {}),
         ...(manager && !configs ? { withoutDevices: true as const } : {}),
         ...(cloud && console.trim() ? { console: console.trim() } : {}),
-        ...(unifi && site.trim() ? { site: site.trim() } : {}),
+        ...((unifi || omada) && site.trim() ? { site: site.trim() } : {}),
       },
-      api ? token.trim() : '',
+      api && token.trim() ? { user: omada ? client.trim() : '', password: token.trim() } : null,
     );
   };
 
@@ -153,7 +172,44 @@ export function DeviceForm({
           onChange={(value) => value && changeKind(value as LiveKind)}
           data-testid="select-device-kind"
         />
-        {api && (
+        {omada && (
+          <>
+            {cloud && (
+              <Select
+                label={t('live.region')}
+                data={OMADA_CLOUD_HOSTS.map((value) => ({
+                  value,
+                  label: t(`live.regions.${regionOf(value)}`),
+                }))}
+                value={region}
+                allowDeselect={false}
+                onChange={(value) => value && setRegion(value)}
+                data-testid="select-device-region"
+              />
+            )}
+            <TextInput
+              label={t('live.clientId')}
+              description={t('live.applicationHint')}
+              value={client}
+              maxLength={100}
+              autoComplete="off"
+              onChange={(event) => setClient(event.currentTarget.value)}
+              error={tried && !validLogin && !client.trim() && t('live.applicationBoth')}
+              data-testid="input-device-client"
+            />
+            <PasswordInput
+              label={t('live.clientSecret')}
+              description={t('live.secretHint')}
+              value={token}
+              maxLength={500}
+              autoComplete="new-password"
+              onChange={(event) => setToken(event.currentTarget.value)}
+              error={tried && !validLogin && !token.trim() && t('live.applicationBoth')}
+              data-testid="input-device-token"
+            />
+          </>
+        )}
+        {api && !omada && (
           <PasswordInput
             label={t(
               unifi
@@ -195,15 +251,16 @@ export function DeviceForm({
         )}
         {cloud && (
           <TextInput
-            label={t('live.console')}
-            description={t('live.consoleHint')}
+            label={t(omada ? 'live.omadaId' : 'live.console')}
+            description={t(omada ? 'live.omadaIdHint' : 'live.consoleHint')}
             value={console}
             maxLength={200}
             onChange={(event) => setConsole(event.currentTarget.value)}
+            error={tried && !validConsole && t('live.omadaIdWrong')}
             data-testid="input-device-console"
           />
         )}
-        {unifi && (
+        {(unifi || omada) && (
           <TextInput
             label={t('live.site')}
             description={t('live.siteHint')}

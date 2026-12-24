@@ -89,7 +89,7 @@ export type ExternalKind =
   | 'manual'
   | 'missing'
   | 'ap-group'
-  /** An access point of a UniFi application, on the port of its switch (#61). */
+  /** An access point adopted by a controller, on the port of its switch (#61). */
   | 'access-point'
   | 'site';
 
@@ -122,6 +122,8 @@ export type LinkKind =
   | 'capwap'
   /** The access points of a UniFi gateway, adopted by its application (#61). */
   | 'unifi-ap'
+  /** Those of an Omada controller (#116). */
+  | 'omada-ap'
   /** The access points of an Aruba Instant cluster and their virtual controller (#85). */
   | 'instant-ap';
 
@@ -150,9 +152,10 @@ export type SourceKind =
   /** The inter-switch link of a VSX pair of Aruba CX (#79). */
   | 'vsx'
   | 'capwap'
-  /** The uplink of a device as its UniFi controller saw it (#61). */
+  /** The uplink of a device as its controller saw it (#61). */
   | 'controller'
   | 'unifi-ap'
+  | 'omada-ap'
   | 'instant-ap';
 
 export const VERIFYING_SOURCES: readonly SourceKind[] = [

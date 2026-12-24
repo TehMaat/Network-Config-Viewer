@@ -3,7 +3,7 @@
 // FortiGate, and from its shows for the state of the switches.
 
 import { Badge, Box, Group, Paper, Stack, Table, Text, Title } from '@mantine/core';
-import { accessPointsOf, ssidsOf } from '@ncv/core';
+import { accessPointsOf, isAdopting, ssidsOf } from '@ncv/core';
 import type {
   AccessPointLive,
   ApProfile,
@@ -47,8 +47,10 @@ export function FortiSwitchView({
   const { t } = useTranslation();
   const { state } = useDeviceView();
   const switches = model.managedSwitches ?? [];
-  // The switches of a UniFi application (#61): the uplink instead of FortiLink.
-  const unifi = switches.some((s) => s.platform === 'unifi');
+  // The switches of a UniFi application (#61) or of an Omada controller (#116): the uplink instead
+  // of FortiLink.
+  const platform = switches.map((s) => s.platform).find(isAdopting);
+  const adopted = platform !== undefined;
   const nameOf = (mac: string) =>
     model.mac === mac ? model.hostname : switches.find((s) => s.mac === mac)?.name;
   const status = (serial: string) => state?.managedSwitches.find((s) => s.serial === serial);
@@ -57,7 +59,7 @@ export function FortiSwitchView({
       { id: 'name', header: t('managed.col.name'), accessorFn: (s) => s.name },
       { id: 'serial', header: t('managed.col.serial'), accessorFn: (s) => s.serial },
       { id: 'model', header: t('managed.col.model'), accessorFn: (s) => s.model ?? '' },
-      unifi
+      adopted
         ? {
             id: 'uplink',
             header: t('managed.col.uplink'),
@@ -71,7 +73,7 @@ export function FortiSwitchView({
             header: t('managed.col.fortilink'),
             accessorFn: (s: ManagedSwitch) => s.fortilink ?? '',
           },
-      ...(unifi
+      ...(adopted
         ? [
             {
               id: 'address',
@@ -98,11 +100,11 @@ export function FortiSwitchView({
       },
       {
         id: 'status',
-        header: t(unifi ? 'managed.col.statusNow' : 'managed.col.status'),
+        header: t(adopted ? 'managed.col.statusNow' : 'managed.col.status'),
         accessorFn: (s) => {
           const live = status(s.serial);
-          // UniFi says it with a number.
-          return live && unifi ? t(`managed.status.${live.status}`) : (live?.statusText ?? '');
+          // The controllers say it with a number.
+          return live && adopted ? t(`managed.status.${live.status}`) : (live?.statusText ?? '');
         },
         cell: (c) => {
           const live = status(c.row.original.serial);
@@ -138,7 +140,13 @@ export function FortiSwitchView({
   return (
     <Stack gap="md" p="md" data-testid="view-fortiswitch">
       <Text size="sm" c="dimmed">
-        {t(unifi ? 'managed.introUnifi' : 'managed.intro')}
+        {t(
+          platform === 'omada'
+            ? 'managed.introOmada'
+            : adopted
+              ? 'managed.introUnifi'
+              : 'managed.intro',
+        )}
       </Text>
       <DataTable
         name="managed-switches"
@@ -217,8 +225,8 @@ export function WifiView({ model }: { model: DeviceModel }) {
   const { state } = useDeviceView();
   const wireless = model.wireless ?? { ssids: [], profiles: [], accessPoints: [] };
   const profileOf = (name: string | undefined) => wireless.profiles.find((p) => p.name === name);
-  // UniFi (#61): every access point sends every SSID; no profiles.
-  const unifi = wireless.platform === 'unifi';
+  // UniFi (#61) and Omada (#116): every access point sends every SSID; no profiles.
+  const adopted = isAdopting(wireless.platform);
   // Aruba Instant (#85): the access points of the shows, zones instead of profiles, clients.
   const instant = wireless.platform === 'instant';
   const accessPoints = useMemo(() => accessPointsOf(model, state), [model, state]);
@@ -302,8 +310,8 @@ export function WifiView({ model }: { model: DeviceModel }) {
     ],
     [t, instant],
   );
-  // Aruba Instant, and UniFi read with its API (#114): how the access points are now.
-  const seen = (unifi || instant) && !!state && state.accessPoints.length > 0;
+  // Aruba Instant, and what is read with an API (#114, #116): how the access points are now.
+  const seen = (adopted || instant) && !!state && state.accessPoints.length > 0;
   const apColumns = useMemo<ColumnDef<AccessPointLive, unknown>[]>(
     () => [
       { id: 'name', header: t('wifi.col.ap'), accessorFn: (a) => a.name },
@@ -312,7 +320,7 @@ export function WifiView({ model }: { model: DeviceModel }) {
         : []),
       { id: 'serial', header: t('managed.col.serial'), accessorFn: (a) => a.serial },
       { id: 'model', header: t('managed.col.model'), accessorFn: (a) => a.model ?? '' },
-      ...(unifi || instant
+      ...(adopted || instant
         ? [
             {
               id: 'address',
@@ -335,7 +343,7 @@ export function WifiView({ model }: { model: DeviceModel }) {
             ? ssidsOf(model, a)
                 .map((s) => s.ssid)
                 .join(', ')
-            : unifi
+            : adopted
               ? wireless.ssids.map((s) => s.ssid).join(', ')
               : [...new Set(profileOf(a.profile)?.radios.flatMap((r) => r.ssids) ?? [])].join(', '),
       },
@@ -359,9 +367,9 @@ export function WifiView({ model }: { model: DeviceModel }) {
         ? [
             {
               id: 'status',
-              header: t(unifi ? 'managed.col.statusNow' : 'managed.col.status'),
+              header: t(adopted ? 'managed.col.statusNow' : 'managed.col.status'),
               accessorFn: (a: AccessPointLive) =>
-                !a.live && unifi ? t('wifi.status.absentUnifi') : apStatusText(a, t),
+                !a.live && adopted ? t('wifi.status.absentUnifi') : apStatusText(a, t),
               cell: (c: CellContext<AccessPointLive, unknown>) => {
                 const { live } = c.row.original;
                 return (
@@ -476,7 +484,7 @@ export function WifiView({ model }: { model: DeviceModel }) {
           />
         </Box>
       )}
-      {!unifi && !instant && (
+      {!adopted && !instant && (
         <Paper withBorder p="sm" data-testid="ap-profiles">
           <Title order={5} mb={4}>
             {t('wifi.profiles')}

@@ -2,48 +2,72 @@
 // its ports and VLANs from the configuration of the FortiGate, and its real state from the
 // shows of the FortiGate. Its lines are lines of the configuration of the FortiGate.
 
+import { vendorOf } from '../detect/types';
 import { mergeStates } from '../show';
 import { emptyState, type DeviceState, type ShowCommandId } from '../show/types';
 import {
   emptyContext,
+  isAdopting,
   type DeviceModel,
   type FeatureCode,
   type ManagedSwitch,
   type Vlan,
 } from './types';
 
+const SWITCH_OS = {
+  fortinet: 'fortiswitchos',
+  unifi: 'unifi-switch',
+  omada: 'omada-switch',
+} as const;
+
 /**
  * The model of a managed FortiSwitch, with the VLANs of its FortiGate; or of a switch adopted by
- * a UniFi application, with the networks of the application (#61).
+ * a UniFi application (#61) or an Omada controller (#116), with the networks of the controller.
  */
 export function managedSwitchModel(fortigate: DeviceModel, sw: ManagedSwitch): DeviceModel {
-  const unifi = sw.platform === 'unifi';
+  const adopted = isAdopting(sw.platform);
   // Every VLAN of the FortiGate: the same colours on every switch of the FortiGate.
   const vlans = new Map<number, Vlan>([[1, { id: 1, name: '_default', implicit: true, src: [] }]]);
   for (const i of fortigate.interfaces) {
-    if (unifi && sw.context && i.context !== sw.context) continue;
+    if (adopted && sw.context && i.context !== sw.context) continue;
     // UniFi: the network without VLAN is VLAN 1.
-    const id = i.vlanId ?? (unifi && i.kind === 'virtual' && i.ipv4.length > 0 ? 1 : undefined);
+    const id = i.vlanId ?? (adopted && i.kind === 'virtual' && i.ipv4.length > 0 ? 1 : undefined);
     if (id === undefined) continue;
-    if (!vlans.has(id) || (unifi && id === 1 && vlans.get(1)?.implicit)) {
+    if (!vlans.has(id) || (adopted && id === 1 && vlans.get(1)?.implicit)) {
       vlans.set(id, { id, name: i.name, src: i.src });
+    }
+  }
+  const os = SWITCH_OS[sw.platform ?? 'fortinet'];
+  const context = emptyContext('default');
+  if (sw.layer3) {
+    context.routing.statics = sw.layer3.statics;
+    for (const i of sw.layer3.interfaces) {
+      // A VLAN only the switch routes.
+      if (i.vlanId !== undefined && !vlans.has(i.vlanId))
+        vlans.set(i.vlanId, { id: i.vlanId, name: i.description ?? i.name, src: i.src });
     }
   }
   const features = new Set<FeatureCode>();
   if (sw.ports.some((p) => p.poe && p.poe.mode !== 'never')) features.add('poe');
   if (sw.ports.some((p) => p.kind === 'lag')) features.add('lag');
   if (sw.ports.some((p) => p.trunkRole === 'icl')) features.add('mclag');
+  if (sw.layer3?.interfaces.length) features.add('svi');
+  if (sw.layer3?.statics.length) features.add('static-routes');
   return {
-    vendor: unifi ? 'ubiquiti' : 'fortinet',
-    os: unifi ? 'unifi-switch' : 'fortiswitchos',
+    vendor: vendorOf(os),
+    os,
     ...(sw.model ? { model: sw.model } : {}),
     ...(sw.version ? { version: sw.version } : {}),
     hostname: sw.name,
     ...(sw.ip ? { management: { ip: sw.ip } } : {}),
-    stack: [{ member: 1, ...(sw.model ? { model: sw.model } : {}), src: sw.src }],
-    interfaces: sw.ports,
+    stack: (sw.members ?? [sw]).map(({ model, src }, n) => ({
+      member: n + 1,
+      ...(model ? { model } : {}),
+      src,
+    })),
+    interfaces: [...sw.ports, ...(sw.layer3?.interfaces ?? [])],
     vlans: [...vlans.values()].sort((a, b) => a.id - b.id),
-    contexts: [emptyContext('default')],
+    contexts: [context],
     // LLDP runs on the FortiSwitches by default.
     discovery: { lldp: true, cdp: false, src: [] },
     features: [...features].sort(),
@@ -62,6 +86,11 @@ const SWITCH_COMMANDS = new Set<ShowCommandId>([
   // UniFi (#114).
   'GET stat/device',
   'GET stat/sta',
+  // Omada (#116).
+  'GET devices',
+  'GET switches/ports/overview',
+  'GET lldp-neighbors',
+  'GET clients',
 ]);
 
 /**
@@ -89,7 +118,7 @@ export function managedSwitchState(
     out.poe = poe.map(({ switch: _switch, ...p }) => p);
     out.ports = ports.map(({ switch: _switch, ...p }) => p);
     // The addresses of its clients: the application knows them, the switch does not (#114).
-    if (sw.platform === 'unifi') {
+    if (isAdopting(sw.platform)) {
       const own = new Set(macs.map((m) => m.mac));
       out.arp = state.arp.filter((a) => a.mac !== undefined && own.has(a.mac));
     }

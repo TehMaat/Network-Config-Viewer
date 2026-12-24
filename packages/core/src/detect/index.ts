@@ -9,6 +9,7 @@ import { detectJunos } from './junos';
 import { detectPfsense } from './pfsense';
 import { detectSophos } from './sophos';
 import { detectJetstream } from './tplink';
+import { detectOmada } from './omada';
 import { detectUdapi, detectUnifi } from './unifi';
 import {
   detectShowSignature,
@@ -32,6 +33,7 @@ export { maskLines } from './util';
 const CONFIG_DETECTORS = [
   // Before the JSON of Check Point: the JSON made from a UniFi backup.
   detectUnifi,
+  detectOmada,
   detectFortiosHeader,
   detectCiscoSb,
   detectAsa,

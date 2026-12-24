@@ -18,6 +18,7 @@ import {
 import { IconArrowRight } from '@tabler/icons-react';
 import {
   hostKey,
+  isAdopting,
   vlanGateways,
   type DeviceModel,
   type DeviceState,
@@ -111,8 +112,9 @@ export function ManagedSwitchView({
     [fortigate.id, state, onOpenFile, fileName, sw.name, infra, key, modelOf, onOpenMap],
   );
   const live = state?.managedSwitches[0];
-  // A switch of a UniFi application (#61): no FortiLink, no configuration of its own.
-  const unifi = sw.platform === 'unifi';
+  // A switch of a UniFi application (#61) or of an Omada controller (#116): no FortiLink, no
+  // configuration of its own.
+  const adopted = isAdopting(sw.platform);
   const above = sw.uplink ? uplinkName(fortigateModel, sw.uplink.mac) : undefined;
   const problems = problemsOf(infra, key);
   const trunks = sw.ports.filter((p) => p.kind === 'lag');
@@ -151,13 +153,13 @@ export function ManagedSwitchView({
               <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }} spacing="sm">
                 {fact(t('managed.col.serial'), sw.serial)}
                 {fact(t('managed.col.model'), sw.model ?? '')}
-                {unifi
+                {adopted
                   ? fact(
                       t('managed.col.uplink'),
                       sw.uplink ? `${above ?? sw.uplink.mac} ${sw.uplink.port ?? ''}`.trim() : '',
                     )
                   : fact(t('managed.col.fortilink'), sw.fortilink ?? '')}
-                {unifi && fact(t('managed.col.mac'), sw.mac ?? '')}
+                {adopted && fact(t('managed.col.mac'), sw.mac ?? '')}
                 {fact(t('managed.col.version'), live?.version ?? model.version ?? '')}
                 {fact(t('managed.col.address'), live?.address ?? model.management?.ip ?? '')}
                 {fact(t('managed.col.ports'), physical.length)}
@@ -168,7 +170,7 @@ export function ManagedSwitchView({
                 {fact(t('managed.col.down'), physical.filter((p) => p.shutdown).length)}
               </SimpleGrid>
             </Paper>
-            {!unifi && (
+            {!adopted && (
               <Paper withBorder p="sm" data-testid="managed-own">
                 <Group justify="space-between" gap="xs">
                   <Box miw={0}>
@@ -251,8 +253,10 @@ export function ManagedSwitchView({
                 {sw.name}
               </Title>
               <Text size="sm" c="dimmed">
-                {unifi
-                  ? t('managed.byUnifi', { gateway: fortigateName })
+                {adopted
+                  ? t(sw.platform === 'omada' ? 'managed.byOmada' : 'managed.byUnifi', {
+                      gateway: fortigateName,
+                    })
                   : t('managed.by', { fortigate: fortigateName, fortilink: sw.fortilink ?? '—' })}
               </Text>
             </Box>
@@ -273,7 +277,7 @@ export function ManagedSwitchView({
                     color={live.status === 'up' ? 'teal' : 'red'}
                     data-testid="managed-status"
                   >
-                    {unifi ? t(`managed.status.${live.status}`) : live.statusText}
+                    {adopted ? t(`managed.status.${live.status}`) : live.statusText}
                   </Badge>
                   <ShowSourceButton item={live} />
                 </Group>

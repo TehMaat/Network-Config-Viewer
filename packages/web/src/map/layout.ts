@@ -18,6 +18,7 @@ export const LAYER_OF: Record<LinkKind, Layer> = {
   fortilink: 'cables',
   capwap: 'cables',
   'unifi-ap': 'cables',
+  'omada-ap': 'cables',
   'instant-ap': 'cables',
   internet: 'cables',
   subnet: 'subnets',
@@ -118,6 +119,7 @@ const CABLE: ReadonlySet<LinkKind> = new Set([
   'fortilink',
   'capwap',
   'unifi-ap',
+  'omada-ap',
   'instant-ap',
 ]);
 

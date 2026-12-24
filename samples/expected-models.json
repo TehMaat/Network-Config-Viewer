@@ -2863,6 +2863,117 @@
       "unknown": 3
     }
   },
+  "omada/er-br13_api.txt": {
+    "hostname": "ER-BR13",
+    "model": "ER7206",
+    "version": "2.2.3",
+    "management": "10.34.10.1 Default",
+    "features": [
+      "ipsec",
+      "nat",
+      "omada-ap",
+      "omada-switch",
+      "static-routes",
+      "svi"
+    ],
+    "warnings": [
+      "policy-disabled default 2585"
+    ],
+    "interfaces": {
+      "kinds": {
+        "physical": 6,
+        "svi": 5,
+        "tunnel": 1
+      },
+      "byContext": {
+        "default": 12
+      },
+      "shutdown": 0,
+      "lags": [],
+      "layer3": [
+        "Default 10.34.10.1/24",
+        "Voce 10.34.20.1/24",
+        "Ospiti 10.34.30.1/24",
+        "Telecamere 10.34.50.1/24",
+        "WAN2 192.0.2.194/29"
+      ],
+      "vlans": [
+        "Default 1",
+        "Voce 20",
+        "Ospiti 30",
+        "Server 40",
+        "Telecamere 50"
+      ]
+    },
+    "contexts": [
+      {
+        "name": "default",
+        "zones": [
+          "LAN: Default Voce Ospiti Telecamere",
+          "WAN: WAN2 WAN/LAN3",
+          "VPN: VPN-FORNITORE"
+        ],
+        "addresses": "17 + 0 built in",
+        "addressGroups": [
+          "Fornitore 1",
+          "RDP al server 1",
+          "Porte da bloccare 1",
+          "Reti private 3",
+          "Web dei server 1",
+          "NVR 1",
+          "Vecchio gestionale 1"
+        ],
+        "services": "8 + 0 built in",
+        "serviceGroups": [],
+        "policies": [
+          "1. #1 Ospiti solo Internet > Ospiti net>Reti private any deny log disable",
+          "2. #2 Uffici al web dei server > Default net>Web dei server tcp/80,443 accept log disable",
+          "3. #3 Uffici, il resto dei server > Default net>Server net any deny log disable",
+          "4. #4 Ospiti fuori dai server > Ospiti net>Server net any deny log disable",
+          "5. #5 Lettore codici senza voce > Default net>Voce net any deny log disable",
+          "6. #6 Uffici, porte da bloccare LAN>WAN Default net>Porte da bloccare tcp/23,137-139,445,udp/23,137-139,445 deny log all",
+          "7. #7 Assistenza al server WAN2> Fornitore>RDP al server tcp/3389 accept log all",
+          "8. #8 Telecamere isolate LAN>LAN Telecamere net>Default net,Voce net any deny log disable",
+          "9. #9 Uffici al vecchio gestionale LAN>LAN Default net>Vecchio gestionale any accept disabled log disable",
+          "10. #10 Portale WAN2> any>any any accept log disable",
+          "11. #11 NVR per il fornitore WAN2> 198.51.100.200>any any accept log disable",
+          "12. #12 Allow Return Traffic WAN> any>any any accept log disable",
+          "13. #13 Block Incoming Traffic WAN> any>any any deny log disable",
+          "14. #14 Network Isolation Ospiti Ospiti>Default,Voce,Telecamere any>any any deny log disable",
+          "15. #15 Network Isolation Ospiti Default,Voce,Telecamere>Ospiti any>any any deny log disable",
+          "16. #16 No Internet Access Telecamere Telecamere>WAN any>any any deny log disable"
+        ],
+        "vips": [],
+        "ippools": [],
+        "routing": {
+          "statics": [
+            "0.0.0.0/0 WAN2 192.0.2.193 ad 1",
+            "0.0.0.0/0 WAN/LAN3 ad 2",
+            "172.31.13.0/24 VPN-FORNITORE",
+            "10.34.40.0/24 10.34.10.2",
+            "10.34.60.0/24 10.34.10.60 ad 5",
+            "10.34.61.0/24 10.34.10.60 ad 5"
+          ],
+          "policyRoutes": [],
+          "ospf": [],
+          "bgp": null,
+          "routeMaps": [],
+          "prefixLists": []
+        },
+        "ipsec": [
+          "VPN-FORNITORE static ike2 WAN2 203.0.113.131 phase2 2"
+        ],
+        "sdwan": null
+      }
+    ],
+    "references": 0,
+    "coverage": {
+      "total": 4268,
+      "understood": 2276,
+      "ignored": 1992,
+      "unknown": 0
+    }
+  },
   "opnsense/fw-br9-opnsense-25.1-config.xml": {
     "hostname": "fw-br9",
     "management": "10.29.10.1 igc1",

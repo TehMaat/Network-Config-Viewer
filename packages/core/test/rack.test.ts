@@ -149,7 +149,7 @@ describe('Fronts from the NetBox devicetype-library (#43)', () => {
     for (const { hostname, model: m } of inputs) {
       // A Gaia configuration, an Entities.xml, a Junos "display set", a config.xml and the
       // commands of an EdgeRouter do not say the model, nor does a Nexus or a fixed Aruba CX; the
-      // UniFi gateways are not in the library.
+      // UniFi and Omada gateways are not in the library.
       if (
         [
           'gaia',
@@ -159,6 +159,7 @@ describe('Fronts from the NetBox devicetype-library (#43)', () => {
           'opnsense',
           'edgeos',
           'unifi',
+          'omada',
           'nx-os',
           'comware',
           'aruba-instant',

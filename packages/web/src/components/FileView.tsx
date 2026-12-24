@@ -692,9 +692,11 @@ function TextView({
             {tabs.map((name) => (
               <Tabs.Tab key={name} value={name} data-testid={`tab-${name}`}>
                 {t(
-                  name === 'fortiswitch' && model.vendor === 'ubiquiti'
-                    ? 'tabs.unifiSwitch'
-                    : `tabs.${name}`,
+                  name === 'fortiswitch' && model.os === 'omada'
+                    ? 'tabs.omadaSwitch'
+                    : name === 'fortiswitch' && model.vendor === 'ubiquiti'
+                      ? 'tabs.unifiSwitch'
+                      : `tabs.${name}`,
                 )}
               </Tabs.Tab>
             ))}

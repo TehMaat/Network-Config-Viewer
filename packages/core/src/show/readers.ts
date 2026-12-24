@@ -12,6 +12,7 @@ import { edgeswitchReader } from './edgeswitch';
 import { jetstreamReader } from './jetstream';
 import { apiCallId, readFortigateApi } from './fortiapi';
 import { readUdapiState } from './udapi';
+import { readOmadaApi } from './omadaapi';
 import { readUnifiApi } from './unifiapi';
 import type {
   DeviceState,
@@ -2137,6 +2138,12 @@ const READERS: Partial<Record<ShowCommandId, ReadFn>> = {
   'arp -an': pfArp,
   'GET stat/device': (r) => readUnifiApi(r.lines, r.out, r.state),
   'GET stat/sta': (r) => readUnifiApi(r.lines, r.out, r.state),
+  'GET devices': (r) => readOmadaApi(r.lines, r.out, r.state),
+  'GET switches/ports/overview': (r) => readOmadaApi(r.lines, r.out, r.state),
+  'GET gateways/wan-status': (r) => readOmadaApi(r.lines, r.out, r.state),
+  'GET lldp-neighbors': (r) => readOmadaApi(r.lines, r.out, r.state),
+  'GET aps/radios': (r) => readOmadaApi(r.lines, r.out, r.state),
+  'GET clients': (r) => readOmadaApi(r.lines, r.out, r.state),
   'cat ubios-udapi-server.state': (r) => {
     const [a, b] = range(r);
     return readUdapiState(r.lines, a, b + 1, r.state);

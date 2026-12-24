@@ -340,9 +340,11 @@ export function FileList({
                           </Group>
                         }
                         description={t(
-                          d.vendor === 'ubiquiti'
-                            ? 'managed.navDescriptionUnifi'
-                            : 'managed.navDescription',
+                          d.os === 'omada-switch'
+                            ? 'managed.navDescriptionOmada'
+                            : d.vendor === 'ubiquiti'
+                              ? 'managed.navDescriptionUnifi'
+                              : 'managed.navDescription',
                           { model: d.model ?? '' },
                         )}
                         leftSection={<IconSitemap size={18} />}

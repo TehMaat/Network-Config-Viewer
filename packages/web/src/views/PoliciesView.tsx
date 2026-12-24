@@ -444,23 +444,25 @@ export function PoliciesView({
       </Group>
       <Text size="xs" c="dimmed">
         {t(
-          layered
-            ? 'policies.orderHelpLayers'
-            : model.os === 'unifi'
-              ? context.policies.some((p) => p.ruleset?.includes('→'))
-                ? 'policies.orderHelpUnifiZones'
-                : 'policies.orderHelpUnifiRules'
-              : context.replyRules
-                ? 'policies.orderHelpRulesets'
-                : lineRules
-                  ? 'policies.orderHelpAcl'
-                  : context.ruleDestination === 'original'
-                    ? 'policies.orderHelpOriginal'
-                    : byName
-                      ? 'policies.orderHelpZones'
-                      : perInterface
-                        ? 'policies.orderHelpInterfaces'
-                        : 'policies.orderHelp',
+          model.os === 'omada'
+            ? 'policies.orderHelpOmada'
+            : layered
+              ? 'policies.orderHelpLayers'
+              : model.os === 'unifi'
+                ? context.policies.some((p) => p.ruleset?.includes('→'))
+                  ? 'policies.orderHelpUnifiZones'
+                  : 'policies.orderHelpUnifiRules'
+                : context.replyRules
+                  ? 'policies.orderHelpRulesets'
+                  : lineRules
+                    ? 'policies.orderHelpAcl'
+                    : context.ruleDestination === 'original'
+                      ? 'policies.orderHelpOriginal'
+                      : byName
+                        ? 'policies.orderHelpZones'
+                        : perInterface
+                          ? 'policies.orderHelpInterfaces'
+                          : 'policies.orderHelp',
         )}
       </Text>
       <DataTable
@@ -636,6 +638,7 @@ function PolicyDetail({
   add(t('policies.vpn'), policy.vpn?.join(', '));
   add(t('policies.state'), policy.state?.join(', '));
   add(t('policies.natRule'), policy.natRule);
+  add(t('policies.appliedTo'), policy.appliedTo?.join(', '));
   add(
     'NAT',
     policy.ruleset ? undefined : (

@@ -14,6 +14,7 @@ const EDGE: Record<LinkKind, { color: string; width: number; dash?: string }> = 
   fortilink: { color: '#6b7280', width: 3, dash: '10 2 2 2' },
   capwap: { color: '#94a3b8', width: 1.5, dash: '3 3' },
   'unifi-ap': { color: '#94a3b8', width: 1.5, dash: '3 3' },
+  'omada-ap': { color: '#94a3b8', width: 1.5, dash: '3 3' },
   'instant-ap': { color: '#94a3b8', width: 1.5, dash: '3 3' },
   internet: { color: '#94a3b8', width: 1.5 },
   subnet: { color: '#9ca3af', width: 1.5, dash: '2 3' },

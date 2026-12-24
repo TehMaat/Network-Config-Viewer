@@ -1,4 +1,4 @@
-// The devices of a client that the server reads over SSH (#108, #110) or with their API (#112, #114):
+// The devices of a client that the server reads over SSH (#108, #110) or with their API (#112, #114, #116):
 // where they are, never how to get in. The server checks the same shape in packages/server/src/live/devices.ts.
 
 import type { OsId } from './detect';
@@ -27,6 +27,8 @@ export const LIVE_KINDS = [
   'fortimanager',
   'unifi-api',
   'unifi-cloud',
+  'omada-api',
+  'omada-cloud',
 ] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 
@@ -48,9 +50,12 @@ export interface LiveDevice {
   adom?: string;
   /** FortiManager: not the configurations of the FortiGates it manages. */
   withoutDevices?: true;
-  /** The cloud of UniFi (#114): the console to read, by its name or its ID. */
+  /**
+   * The cloud of UniFi (#114): the console to read, by its name or its ID; the one of Omada (#116):
+   * the ID of the controller.
+   */
   console?: string;
-  /** UniFi: the site to read, all of them when it is not written. */
+  /** UniFi and Omada: the site to read, all of them when it is not written. */
   site?: string;
 }
 
@@ -66,20 +71,44 @@ export const EMPTY_DEVICES: DeviceFile = { format: 'ncv-devices', version: 1 };
 export const deviceFile = (devices: readonly LiveDevice[]): DeviceFile =>
   devices.length > 0 ? { ...EMPTY_DEVICES, devices: [...devices] } : EMPTY_DEVICES;
 
-const API_KINDS = ['fortigate-api', 'fortimanager', 'unifi-api', 'unifi-cloud'] as const;
+const API_KINDS = [
+  'fortigate-api',
+  'fortimanager',
+  'unifi-api',
+  'unifi-cloud',
+  'omada-api',
+  'omada-cloud',
+] as const;
 /** Read with their API over HTTPS (#112), with a token. */
 export const isApiKind = (kind: LiveKind): kind is (typeof API_KINDS)[number] =>
   (API_KINDS as readonly LiveKind[]).includes(kind);
 /** Only a token or a key gets in, never a user with a password. */
 export const isTokenOnly = (kind: LiveKind): boolean =>
   kind === 'fortigate-api' || kind === 'unifi-cloud';
+/** Omada (#116): an application of the controller, with an ID and a secret of its own. */
+export const isOmadaKind = (kind: LiveKind): boolean =>
+  kind === 'omada-api' || kind === 'omada-cloud';
+/** What gets in is of that device alone, never the user and the password typed for all. */
+export const hasOwnLogin = (kind: LiveKind): boolean => isTokenOnly(kind) || isOmadaKind(kind);
+/** The ID of an Omada controller: the same rule of the server, which checks it again. */
+export const OMADA_ID = /^[\w-]{8,64}$/;
 /** Where the consoles of UniFi are reached from everywhere (#114): always the same place. */
 export const UNIFI_CLOUD_HOST = 'api.ui.com';
+/** The cloud of Omada (#116): the controller is in one of its regions. */
+export const OMADA_CLOUD_HOSTS = [
+  'euw1-omada-northbound.tplinkcloud.com',
+  'use1-omada-northbound.tplinkcloud.com',
+  'aps1-omada-northbound.tplinkcloud.com',
+] as const;
+/** Read through the cloud of its maker. */
+export const isCloudKind = (kind: LiveKind): boolean =>
+  kind === 'unifi-cloud' || kind === 'omada-cloud';
 /** The host has nothing to confirm: its certificate is checked as a browser does. */
 export const isKnownHost = (device: Pick<LiveDevice, 'kind' | 'hostKey'>): boolean =>
-  device.kind === 'unifi-cloud' || device.hostKey !== undefined;
+  isCloudKind(device.kind) || device.hostKey !== undefined;
 /** The port a device of this kind answers on, when nobody changed it. */
-export const livePort = (kind: LiveKind): number => (isApiKind(kind) ? 443 : 22);
+export const livePort = (kind: LiveKind): number =>
+  kind === 'omada-api' ? 8043 : isApiKind(kind) ? 443 : 22;
 
 /** How a device with this system is read, when the server knows how. */
 export function liveKindOf(os: OsId | undefined): LiveKind | null {
@@ -93,15 +122,18 @@ export function liveKindOf(os: OsId | undefined): LiveKind | null {
       return 'cisco-sb';
     case 'asa':
       return 'cisco-asa';
-    // A Sophos Firewall does not write its configuration in a terminal; a UniFi switch is read
+    // A Sophos Firewall does not write its configuration in a terminal; a UniFi or an Omada switch is read
     // with its gateway.
     case undefined:
     case 'sfos':
     case 'unifi-switch':
+    case 'omada-switch':
       return null;
     // The API has the configuration and the state, SSH only the state of the gateway (#114).
     case 'unifi':
       return 'unifi-api';
+    case 'omada':
+      return 'omada-api';
     default:
       return os;
   }
