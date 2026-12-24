@@ -57,6 +57,7 @@ Altre impostazioni del file `.env`:
 |---|---|
 | `NCV_LISTEN` | Porta, o indirizzo e porta, su cui il server ascolta. Di base `443`, su tutti gli indirizzi |
 | `NCV_CERTS` | Cartella del certificato. Di base `./certs` |
+| `NCV_CREDENTIALS_KEY` | File con la chiave per salvare cifrate le password degli apparati: vedi [Leggere dagli apparati](devices.md#salvarle-cifrate). Di base manca, e non si salva nessuna password |
 
 ### Dietro un reverse proxy
 
@@ -105,7 +106,7 @@ Gli amministratori gestiscono gli utenti dal menu con il loro nome, in alto a de
 | | Sola lettura | Modifica | Amministratore |
 |---|---|---|---|
 | Vedere i clienti, cercare, provare flussi, esportare | sì | sì | sì |
-| Creare clienti, caricare ed eliminare file, cambiare mappa, rack e migrazioni | no | sì | sì |
+| Creare clienti, caricare ed eliminare file, [leggere gli apparati](devices.md), cambiare mappa, rack e migrazioni | no | sì | sì |
 | Eliminare clienti, scegliere chi li vede, gestire gli utenti, copiare e ripristinare l'archivio | no | no | sì |
 
 - **Sola lettura**: chi guarda può comunque spostare apparati sulla mappa o provare una conversione, ma i cambi restano nella sua pagina e non si salvano. L'app lo dice.
@@ -152,7 +153,7 @@ Dal menu del cliente, *Cronologia…*: chi ha fatto cosa e quando, per file, map
 
 ## Copia e ripristino dell'archivio
 
-La copia è un solo file `.tar.gz` con tutti i clienti: file originali, mappe, rack, conversioni e cronologia. **Contiene le config dei clienti**: conservala cifrata, su un'altra macchina.
+La copia è un solo file `.tar.gz` con tutti i clienti: file originali, mappe, rack, conversioni, elenco degli apparati e cronologia. **Contiene le config dei clienti**: conservala cifrata, su un'altra macchina.
 
 | | Dall'app (amministratori) | Dalla riga di comando |
 |---|---|---|

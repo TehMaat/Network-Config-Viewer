@@ -564,12 +564,85 @@ for (const [lang, locale, colorScheme] of [
       });
     });
 
+    test('devices to read', async ({ page, request }) => {
+      await page.setViewportSize({ width: 1200, height: 760 });
+      await exampleClient(page, request);
+      // Made-up answers: a core just read, a switch seen for the first time, a firewall with its
+      // password saved.
+      const device = (id: string, name: string, host: string, kind: string, known = true) => ({
+        id,
+        name,
+        host,
+        port: 22,
+        kind,
+        ...(known ? { hostKey: `SHA256:${'A'.repeat(43)}` } : {}),
+      });
+      const devices = [
+        device('fw', 'FW-BR4', '10.24.10.1', 'cisco-asa'),
+        device('acc', 'SW-BR1-ACC', '10.21.99.2', 'cisco-ios', false),
+        device('nx', 'SW-DC-NX1', '10.40.99.11', 'cisco-nxos'),
+        device('core', 'SW-HQ-CORE', '10.10.255.2', 'cisco-ios'),
+      ];
+      await page.route('**/api/clients/*/devices', (r) =>
+        r.fulfill({
+          json: { format: 'ncv-devices', version: 1, devices },
+          headers: { etag: '"1"' },
+        }),
+      );
+      await page.route('**/api/clients/*/credentials', (r) =>
+        r.fulfill({ json: { available: true, saved: { fw: 'lettura' } } }),
+      );
+      await page.route('**/api/clients/*/devices/*/read', (r) => {
+        const id = new URL(r.request().url()).pathname.split('/').at(-2)!;
+        const first = id === 'acc';
+        return r.fulfill({
+          status: 202,
+          json: {
+            id,
+            device: id,
+            state: first ? 'failed' : 'done',
+            done: 12,
+            total: 12,
+            ...(first
+              ? {
+                  error: 'host-key-new',
+                  hostKey: {
+                    type: 'ssh-rsa',
+                    fingerprint: 'SHA256:3sEmpi0InVentat0PerGl1ScreenshotDelleD0cs12',
+                  },
+                }
+              : {}),
+            ...(id === 'core' ? { refused: ['show power inline'] } : {}),
+          },
+        });
+      });
+      await page.reload();
+      await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(77);
+      await page.getByTestId('client-menu').click();
+      await page.getByTestId('btn-client-devices').click();
+      const row = (name: string) =>
+        page.locator(`[data-testid="live-device"][data-name="${name}"]`);
+      await page.getByTestId('input-live-user').fill('lettura');
+      await page.getByTestId('input-live-password').fill('inventata');
+      for (const name of ['SW-HQ-CORE', 'SW-BR1-ACC']) {
+        await row(name).getByTestId('btn-live-read').click();
+        await expect(row(name)).toHaveAttribute('data-progress', /done|failed/);
+      }
+      await expect(page.getByTestId('btn-live-confirm')).toBeVisible();
+      await expect(page.getByTestId('live-saved')).toBeVisible();
+      await page.getByTestId('read-devices').getByRole('paragraph').first().click();
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/devices-${theme}.png`, style });
+    });
+
     test('start page', async ({ page, request }) => {
       await page.setViewportSize({ width: 1200, height: 760 });
       await exampleClient(page, request);
       await page.getByTestId('client-menu').click();
       await page.getByTestId('btn-client-close').click();
       await expect(page.getByTestId('client-card')).toHaveCount(1);
+      // The page slides to the middle when the sidebar closes.
+      await page.waitForTimeout(400);
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/start-${theme}.png`, style });
     });
   });

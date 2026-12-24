@@ -15,9 +15,11 @@ export const HISTORY_ACTIONS = [
   'file-added',
   'file-removed',
   'file-corrected',
+  'file-read',
   'map',
   'rack',
   'migration',
+  'device',
   // In the history of the whole archive.
   'deleted',
   'backup',
@@ -35,7 +37,7 @@ export interface HistoryEntry {
 
 /** The documents are written at every change: those of a while are told once. */
 const QUIET = 5 * 60 * 1000;
-const REPEATED: readonly HistoryAction[] = ['map', 'rack', 'migration', 'file-corrected'];
+const REPEATED: readonly HistoryAction[] = ['map', 'rack', 'migration', 'device', 'file-corrected'];
 const MAX_WHAT = 20;
 /** Entries given to the app, from the most recent. */
 export const MAX_ENTRIES = 500;
@@ -112,8 +114,12 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const keysChanged = (a: Json = {}, b: Json = {}) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => !same(a[k], b[k]));
 
-/** What changed in a document: parts of the map, names of racks, devices converted. */
-export function changedParts(kind: 'map' | 'rack' | 'migration', a: object, b: object): string[] {
+/** What changed in a document: parts of the map, names of racks and devices, conversions. */
+export function changedParts(
+  kind: 'map' | 'rack' | 'migration' | 'device',
+  a: object,
+  b: object,
+): string[] {
   const [before, after] = [a as Json, b as Json];
   if (kind === 'map') {
     return keysChanged(before, after).filter((k) => k !== 'updatedAt');
@@ -123,8 +129,10 @@ export function changedParts(kind: 'map' | 'rack' | 'migration', a: object, b: o
       keysChanged(before[part] as Json, after[part] as Json),
     );
   }
-  const racks = (doc: Json) =>
-    Object.fromEntries(((doc.racks ?? []) as { id: string; name: string }[]).map((r) => [r.id, r]));
-  const [was, is] = [racks(before), racks(after)];
+  const items = (doc: Json) =>
+    Object.fromEntries(
+      ((doc.racks ?? doc.devices ?? []) as { id: string; name: string }[]).map((r) => [r.id, r]),
+    );
+  const [was, is] = [items(before), items(after)];
   return keysChanged(was, is).map((id) => (is[id] ?? was[id])!.name);
 }

@@ -29,4 +29,5 @@ export * from './convert';
 export * from './convert-switch';
 export { PSK_PLACEHOLDER, writeFortios, type FortigateConfig } from './generate/fortios';
 export { fortimanagerScripts, type FortimanagerScripts } from './generate/fortimanager';
+export * from './live';
 export * from './merge';

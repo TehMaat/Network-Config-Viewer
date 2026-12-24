@@ -197,7 +197,7 @@ describe('what the others are doing', () => {
         others: string[];
       }>();
     expect(await state(anna)).toEqual({
-      tags: { map: 'none', rack: 'none', migration: 'none' },
+      tags: { map: 'none', rack: 'none', migration: 'none', device: 'none' },
       by: {},
       others: [],
     });

@@ -24,6 +24,10 @@ import {
 import { localSession, requireAccess, serverAuth } from './auth.js';
 import { backup, removeLeftovers, restore } from './backup.js';
 import { changedParts, History, MAX_ENTRIES, type HistoryAction } from './history.js';
+import { Vault } from './live/credentials.js';
+import { MAX_DEVICES_BYTES } from './live/devices.js';
+import { Readings } from './live/readings.js';
+import { liveRoutes } from './live/routes.js';
 import { MAX_MAP_BYTES } from './map.js';
 import { MAX_MIGRATION_BYTES } from './migration.js';
 import { MAX_RACK_BYTES } from './rack.js';
@@ -41,6 +45,10 @@ export interface AppOptions {
   limits?: Partial<ArchiveLimits>;
   /** The server for a team (#104); without it, the app of this computer, without users. */
   server?: ServerSettings;
+  /** Encrypts the passwords of the devices that someone saves (#108). */
+  credentialsKey?: Buffer;
+  /** The readings over SSH: shorter times, and devices on this computer (tests). */
+  live?: ConstructorParameters<typeof Readings>[0];
   /** The clock of the sessions and of the codes (tests). */
   now?: () => number;
 }
@@ -320,6 +328,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         if (server && expected === undefined) throw new ArchiveError(428, 'version-needed');
         try {
           const saved = await archive.writeDocument(id, kind, request.body, expected);
+          if (kind === 'device') await live.pruned(id);
           const parts = changedParts(kind, saved.before, saved.doc);
           if (parts.length > 0) await record(request, id, kind, parts);
           tagged(reply, saved.tag);
@@ -339,6 +348,16 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   document('/api/clients/:id/map', 'map', MAX_MAP_BYTES);
   document('/api/clients/:id/racks', 'rack', MAX_RACK_BYTES);
   document('/api/clients/:id/migrations', 'migration', MAX_MIGRATION_BYTES);
+
+  // The devices read over SSH (#108): where they are, and the readings.
+  const live = liveRoutes(app, {
+    archive,
+    vault: new Vault(options.credentialsKey ?? null),
+    readings: new Readings(options.live),
+    now: options.now ?? Date.now,
+    record: (request, id, action, what) => record(request, id, action, what),
+  });
+  document('/api/clients/:id/devices', 'device', MAX_DEVICES_BYTES);
 
   app.get<{ Params: IdParams }>('/api/clients/:id/export', viewer, async (request, reply) => {
     const { name, zip } = await archive.exportZip(request.params.id);

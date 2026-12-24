@@ -4,6 +4,7 @@
 
 import type { MapEdits } from './correlate/edits';
 import { migrationFile, type MigrationFile } from './convert/plan';
+import { deviceFile, type DeviceFile, type LiveDevice } from './live';
 import { rackFile, type Rack, type RackFile, type RackItem } from './rack';
 
 export type Side = 'mine' | 'theirs';
@@ -242,6 +243,18 @@ interface Place {
   height: number;
 }
 type PlacedItem = Omit<RackItem, 'unit' | 'height'> & { place: Place };
+
+const DEVICE_SHAPE: Shape = { fields: { devices: { by: 'id', of: ITEM } } };
+
+export function mergeDeviceFiles(
+  base: DeviceFile,
+  mine: DeviceFile,
+  theirs: DeviceFile,
+  prefer: Side = 'theirs',
+): Merged<DeviceFile> {
+  const { doc, conflicts } = merge(DEVICE_SHAPE, base, mine, theirs, prefer);
+  return { doc: deviceFile((doc.devices ?? []) as unknown as LiveDevice[]), conflicts };
+}
 
 const RACK_SHAPE: Shape = {
   fields: {

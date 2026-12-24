@@ -53,7 +53,8 @@
       "config": "Data dell'ultima modifica scritta nella config",
       "file-name": "Data nel nome del file",
       "file": "Data del file sul computer",
-      "added": "Data in cui il file è stato caricato"
+      "added": "Data in cui il file è stato caricato",
+      "read": "Letto dall'apparato via SSH"
     }
   },
   "kind": {
@@ -3502,13 +3503,15 @@
     "news": {
       "map": "{{by}} ha cambiato la mappa: la vedi aggiornata.",
       "rack": "{{by}} ha cambiato i rack: li vedi aggiornati.",
-      "migration": "{{by}} ha cambiato le conversioni: le vedi aggiornate."
+      "migration": "{{by}} ha cambiato le conversioni: le vedi aggiornate.",
+      "device": "{{by}} ha cambiato gli apparati da leggere: li vedi aggiornati."
     },
     "conflict": {
       "title": {
         "map": "Mappa cambiata da due persone",
         "rack": "Rack cambiati da due persone",
-        "migration": "Conversione cambiata da due persone"
+        "migration": "Conversione cambiata da due persone",
+        "device": "Apparati da leggere cambiati da due persone"
       },
       "text": "Mentre lavoravi, {{by}} ha cambiato le stesse cose. Scegli quale versione tenere. Le altre modifiche, le tue e le sue, restano tutte.",
       "textTab": "Mentre lavoravi, le stesse cose sono cambiate in un'altra scheda. Scegli quale versione tenere. Le altre modifiche restano tutte.",
@@ -3525,7 +3528,8 @@
       "racks": "rack",
       "items": "elementi dei rack",
       "migrations": "conversioni dei firewall",
-      "switches": "conversioni degli switch"
+      "switches": "conversioni degli switch",
+      "devices": "apparati da leggere"
     }
   },
   "history": {
@@ -3549,7 +3553,9 @@
       "rack": "ha cambiato i rack: {{what}}",
       "migration": "ha cambiato la conversione di {{what}}",
       "deleted": "ha eliminato il cliente {{what}}",
-      "backup": "ha scaricato una copia dell'archivio"
+      "backup": "ha scaricato una copia dell'archivio",
+      "file-read": "ha letto dall'apparato {{what}}",
+      "device": "ha cambiato gli apparati da leggere: {{what}}"
     }
   },
   "backup": {
@@ -3571,6 +3577,86 @@
       "invalid-backup": "Il file non è una copia intera fatta da questa app: non è stato ripristinato niente.",
       "too-large": "La copia contiene un file troppo grande: non è stato ripristinato niente.",
       "unreachable": "Il server non risponde. Per le copie molto grandi usa il comando descritto nella guida."
+    }
+  },
+  "live": {
+    "menu": "Leggi dagli apparati…",
+    "title": "Leggi dagli apparati",
+    "text": "L'app entra negli apparati via SSH, legge la configurazione e lo stato e li salva nel cliente come un nuovo file. Usa solo comandi di lettura: non cambia niente.",
+    "empty": "Nessun apparato in elenco. Aggiungine uno, con l'indirizzo a cui risponde via SSH.",
+    "user": "Utente",
+    "password": "Password",
+    "enable": "Password di enable, se serve",
+    "missing": "Scrivi l'utente e la password: servono per gli apparati senza una password salvata.",
+    "save": "Salva la password, cifrata, per le prossime letture",
+    "saveHint": "Solo per gli apparati letti con successo. Non finisce mai nelle copie e nelle esportazioni.",
+    "saveError": "L'elenco degli apparati non è salvato. Riprova tra poco.",
+    "device": "Apparato",
+    "address": "Indirizzo",
+    "status": "Lettura",
+    "name": "Nome",
+    "port": "Porta",
+    "system": "Sistema",
+    "nameNeeded": "Scrivi un nome.",
+    "addressHint": "IP o nome, senza la porta",
+    "addressWrong": "Scrivi un indirizzo IP o un nome, senza spazi.",
+    "portHint": "Di solito 22",
+    "old": "Permetti gli algoritmi vecchi",
+    "oldHint": "Solo per apparati che non ne hanno altri: la connessione è meno protetta. Se puoi, aggiorna l'apparato.",
+    "forgetKey": "Dimentica l'impronta confermata",
+    "saveDevice": "Salva",
+    "add": "Aggiungi un apparato",
+    "suggest_one": "Aggiungi quello già caricato",
+    "suggest_other": "Aggiungi i {{count}} già caricati",
+    "readOne": "Leggi {{name}}",
+    "edit": "Modifica {{name}}",
+    "remove": "Togli {{name}} dall'elenco",
+    "readAll_one": "Leggi",
+    "readAll_other": "Leggi tutti e {{count}}",
+    "stop": "Ferma",
+    "waiting": "In attesa…",
+    "connecting": "Connessione…",
+    "done": "Letto",
+    "refused": "Comandi non disponibili: {{commands}}",
+    "lastRead": "Letto il {{date}}",
+    "neverRead": "Mai letto",
+    "savedFor": "Password salvata ({{user}})",
+    "forget": "Dimentica",
+    "confirm": "È lui, continua",
+    "confirmAll_one": "Conferma {{count}} impronta",
+    "confirmAll_other": "Conferma tutte e {{count}} le impronte",
+    "kind": {
+      "cisco-ios": "Cisco IOS e IOS XE",
+      "cisco-nxos": "Cisco Nexus (NX-OS)",
+      "cisco-sb": "Cisco Small Business",
+      "cisco-asa": "Cisco ASA"
+    },
+    "error": {
+      "generic": "La lettura non è riuscita. Riprova.",
+      "unreachable": "Non risponde. Controlla l'indirizzo, la porta e che questo computer o server arrivi all'apparato (VPN, firewall, ACL).",
+      "no-address": "Il nome non corrisponde a nessun indirizzo.",
+      "address-not-allowed": "Questo indirizzo non può essere un apparato di rete.",
+      "host-key-new": "Prima volta: controlla che l'impronta sia quella dell'apparato. La password non è ancora stata inviata.",
+      "host-key-changed": "L'impronta è diversa da quella confermata: potrebbe essere un altro apparato. La password non è stata inviata. Se lo hai sostituito, modificalo e dimentica l'impronta.",
+      "old-algorithms": "Usa solo algoritmi vecchi. Se non puoi aggiornarlo, permettili nella modifica dell'apparato.",
+      "login-refused": "Utente o password rifiutati. Per non bloccare l'account, l'app non riprova.",
+      "login-method": "Non accetta l'accesso con la password.",
+      "enable-needed": "Serve la password di enable.",
+      "enable-refused": "Password di enable rifiutata. L'app non riprova.",
+      "no-prompt": "È entrata, ma l'apparato non mostra il prompt dei comandi.",
+      "config-refused": "L'utente non può vedere la configurazione: servono più permessi.",
+      "timeout": "Ha smesso di rispondere. Riprova.",
+      "closed": "L'apparato ha chiuso la connessione. Forse ha troppe sessioni aperte: riprova.",
+      "too-large": "Ha risposto con troppi dati.",
+      "stopped": "Lettura fermata.",
+      "not-tried": "Non provato, perché un altro apparato ha rifiutato la password.",
+      "device-busy": "Qualcuno lo sta già leggendo.",
+      "too-many-readings": "Il server sta già leggendo troppi apparati. Riprova tra poco.",
+      "credentials-needed": "La password salvata non vale più: scrivila di nuovo.",
+      "invalid-credentials": "Utente o password con caratteri non ammessi.",
+      "not-found": "L'apparato non è più nell'elenco salvato. Riprova.",
+      "not-allowed": "Il tuo ruolo non permette questa operazione.",
+      "too-many-files": "Il cliente ha già il numero massimo di file."
     }
   }
 }

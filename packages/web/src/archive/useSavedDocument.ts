@@ -80,6 +80,8 @@ export function useSavedDocument<T extends object>({
     },
     [latestRef],
   );
+  /** Writes at once what is still to write. */
+  const flush = useCallback(() => sync.current?.flush() ?? Promise.resolve(), []);
   const resolve = useCallback((side: Side) => void sync.current?.resolve(side), []);
   const dismissNews = useCallback(() => sync.current?.dismissNews(), []);
   const refresh = useCallback(
@@ -87,5 +89,5 @@ export function useSavedDocument<T extends object>({
     [],
   );
 
-  return { doc, ...view, update, resolve, dismissNews, refresh };
+  return { doc, ...view, update, flush, resolve, dismissNews, refresh };
 }

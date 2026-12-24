@@ -6,15 +6,17 @@ import { fileNameDate, hostKey } from '@ncv/core';
 import { effectiveDetection } from './effective';
 import type { FileEntry, TextEntry } from './files';
 
-export type DateSource = 'config' | 'file-name' | 'file' | 'added';
+export type DateSource = 'read' | 'config' | 'file-name' | 'file' | 'added';
 
 export interface FileDate {
   date: string;
   source: DateSource;
 }
 
-/** The date of a version: written in the config, in the file name, of the file, of the upload. */
+/** The date of a version: of the reading of the device, written in the config, in the file name, of the file, of the upload. */
 export function fileDate(entry: TextEntry): FileDate | null {
+  // Read from the device (#108): it was like this then, whenever it was last changed.
+  if (entry.archived?.device) return { date: entry.archived.addedAt, source: 'read' };
   if (entry.configDate) return { date: entry.configDate, source: 'config' };
   const fromName = fileNameDate(entry.path.at(-1) ?? entry.name);
   if (fromName) return { date: fromName, source: 'file-name' };

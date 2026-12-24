@@ -1,0 +1,83 @@
+# Leggere dagli apparati
+
+[English](../en/devices.md)
+
+Invece di raccogliere config e `show` a mano, l'app può collegarsi agli apparati via SSH, leggerli e salvare il risultato nel cliente. Funziona sul PC e sul [server per il team](server.md): il collegamento parte dal container, quindi quel computer deve arrivare agli apparati, per esempio con la VPN del cliente accesa.
+
+> [!IMPORTANT]
+> L'app usa **solo comandi di lettura**, da un elenco fisso scritto nel codice: non cambia niente sugli apparati e nessuno può farle eseguire altro. Le uniche altre righe che scrive sono `terminal …`, che vale solo per quella sessione, `enable`, se serve, ed `exit`.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/devices-dark.png">
+    <img src="../img/screenshot/it/devices-light.png" width="720" alt="L'elenco degli apparati da leggere: un core già letto, uno switch con l'impronta da confermare e un firewall con la password salvata">
+  </picture>
+</p>
+
+## Quali apparati
+
+| Sistema | Cosa legge |
+|---|---|
+| Cisco IOS e IOS XE | `show running-config`, `version`, `inventory`, `interfaces status`, `vlan brief`, `etherchannel summary`, `cdp neighbors detail`, `lldp neighbors detail`, `mac address-table`, `ip arp`, `power inline`, `ip access-lists` |
+| Cisco Nexus (NX-OS) | `show running-config`, `version`, `inventory`, `vpc`, `interface status`, `vlan brief`, `port-channel summary`, `cdp neighbors detail`, `lldp neighbors detail`, `mac address-table`, `ip arp vrf all` |
+| Cisco Small Business | `show running-config`, `version`, `inventory`, `interfaces status`, `vlan`, `lldp neighbors`, `mac address-table`, `power inline` |
+| Cisco ASA | `show running-config`, `version`, `interface ip brief`, `route`, `crypto ipsec sa`, `arp` |
+
+Le altre marche arrivano con le prossime versioni. Un comando che l'apparato non ha, o che l'utente non può usare, viene saltato e segnalato; senza la configurazione, invece, non si salva niente.
+
+## Come si fa
+
+1. Apri il cliente e scegli *Leggi dagli apparati…* dal suo menu.
+2. Aggiungi gli apparati. Quelli Cisco già caricati si aggiungono tutti insieme, con l'indirizzo scritto nella config: controllalo.
+3. Scrivi utente e password, e quella di `enable` se il tuo utente non entra già con tutti i permessi. Restano nella pagina finché il cliente è aperto.
+4. Leggi un apparato solo, o tutti.
+5. La prima volta l'app mostra l'**impronta** della chiave SSH di ogni apparato. Confrontala con quella vera e conferma: la password parte solo dopo.
+
+Ogni lettura è un nuovo file del cliente, `<apparato>_<data>_<ora>.txt`: un normale log di sessione, con la config e gli `show`. Diventa la versione attuale dell'apparato; le precedenti restano, per confrontarle. Lo stato mostrato nelle viste è quello dell'ultima lettura.
+
+## Password
+
+- Una password rifiutata **non si riprova**: né sullo stesso apparato né sugli altri della stessa lettura, così l'account non si blocca. Per questo il primo apparato si legge da solo e gli altri quattro alla volta.
+- Se l'impronta di un apparato cambia, l'app si ferma prima di mandare la password. Se lo hai davvero sostituito, modificalo e scegli *Dimentica l'impronta confermata*.
+- Usa un utente di sola lettura che possa vedere la configurazione, se il tuo sistema lo permette.
+
+### Salvarle cifrate
+
+Di base le password si scrivono ogni volta. Per poterle salvare serve una **chiave**, in un file fuori dall'archivio:
+
+```bash
+mkdir -p certs && openssl rand -base64 32 > certs/credentials.key
+sudo chown 1000 certs/credentials.key && sudo chmod 400 certs/credentials.key
+```
+
+- **Sul server per il team** aggiungi al file `.env` la riga `NCV_CREDENTIALS_KEY=/certs/credentials.key` e riavvia con `docker compose -f compose.server.yaml up -d`.
+- **Sul PC** crea accanto a `compose.yaml` un file `compose.override.yaml`, poi lancia `docker compose up -d`:
+
+  ```yaml
+  services:
+    app:
+      environment:
+        NCV_CREDENTIALS_KEY: /certs/credentials.key
+      volumes:
+        - ./certs:/certs:ro
+  ```
+
+Nella finestra compare la casella *Salva la password*. Ogni password salvata:
+
+- è cifrata (AES-256-GCM) e vale solo per quell'apparato, a quell'indirizzo e con quell'impronta: se qualcuno cambia l'indirizzo non parte;
+- non si può rivedere: l'app mostra solo che c'è, e con quale utente;
+- non finisce nello zip del cliente né nella copia dell'archivio. Dopo un ripristino si scrive di nuovo.
+
+Sul server la può usare, senza vederla, chiunque possa modificare quel cliente. Se perdi la chiave, le password salvate non si leggono più: si scrivono di nuovo.
+
+## Se non funziona
+
+| Messaggio | Cosa controllare |
+|---|---|
+| Non risponde | Indirizzo e porta, VPN, e se l'apparato accetta SSH dall'indirizzo di chi legge (`access-class`, ACL di gestione) |
+| Usa solo algoritmi vecchi | L'apparato conosce solo cifrature superate. Aggiornalo; se non puoi, nella modifica dell'apparato c'è *Permetti gli algoritmi vecchi* |
+| Password rifiutata | Utente e password, e che l'account non sia bloccato |
+| Serve la password di enable | L'utente entra senza privilegi: scrivila nel suo campo |
+| L'utente non può vedere la configurazione | Serve un livello di privilegio più alto, di solito 15 |
+
+Con Docker Desktop, se il PC raggiunge un apparato con la VPN e l'app no, prova a riavviare Docker Desktop con la VPN già accesa.

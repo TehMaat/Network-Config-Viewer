@@ -53,7 +53,8 @@
       "config": "Date of the last change written in the configuration",
       "file-name": "Date in the file name",
       "file": "Date of the file on the computer",
-      "added": "Date the file was loaded"
+      "added": "Date the file was loaded",
+      "read": "Read from the device over SSH"
     }
   },
   "kind": {
@@ -3502,13 +3503,15 @@
     "news": {
       "map": "{{by}} changed the map: you see it up to date.",
       "rack": "{{by}} changed the racks: you see them up to date.",
-      "migration": "{{by}} changed the conversions: you see them up to date."
+      "migration": "{{by}} changed the conversions: you see them up to date.",
+      "device": "{{by}} changed the devices to read: you see them updated."
     },
     "conflict": {
       "title": {
         "map": "Map changed by two people",
         "rack": "Racks changed by two people",
-        "migration": "Conversion changed by two people"
+        "migration": "Conversion changed by two people",
+        "device": "Devices to read changed by two people"
       },
       "text": "While you were working, {{by}} changed the same things. Choose which version to keep. All the other changes, yours and theirs, stay.",
       "textTab": "While you were working, the same things changed in another tab. Choose which version to keep. All the other changes stay.",
@@ -3525,7 +3528,8 @@
       "racks": "racks",
       "items": "items of the racks",
       "migrations": "firewall conversions",
-      "switches": "switch conversions"
+      "switches": "switch conversions",
+      "devices": "devices to read"
     }
   },
   "history": {
@@ -3549,7 +3553,9 @@
       "rack": "changed the racks: {{what}}",
       "migration": "changed the conversion of {{what}}",
       "deleted": "deleted the client {{what}}",
-      "backup": "downloaded a copy of the archive"
+      "backup": "downloaded a copy of the archive",
+      "file-read": "read from the device {{what}}",
+      "device": "changed the devices to read: {{what}}"
     }
   },
   "backup": {
@@ -3571,6 +3577,86 @@
       "invalid-backup": "The file is not a whole copy made by this app: nothing was restored.",
       "too-large": "The copy has a file that is too large: nothing was restored.",
       "unreachable": "The server does not answer. For very large copies use the command described in the guide."
+    }
+  },
+  "live": {
+    "menu": "Read from devices…",
+    "title": "Read from devices",
+    "text": "The app logs in to the devices over SSH, reads their configuration and state, and saves them in the client as a new file. It only uses commands that show things: nothing is changed.",
+    "empty": "No devices in the list. Add one, with the address where it answers over SSH.",
+    "user": "User",
+    "password": "Password",
+    "enable": "Enable password, if needed",
+    "missing": "Type the user and the password: they are needed for the devices without a saved one.",
+    "save": "Save the password, encrypted, for the next readings",
+    "saveHint": "Only for the devices read successfully. It never goes in backups or exports.",
+    "saveError": "The list of devices is not saved. Try again shortly.",
+    "device": "Device",
+    "address": "Address",
+    "status": "Reading",
+    "name": "Name",
+    "port": "Port",
+    "system": "System",
+    "nameNeeded": "Type a name.",
+    "addressHint": "IP or name, without the port",
+    "addressWrong": "Type an IP address or a name, without spaces.",
+    "portHint": "Usually 22",
+    "old": "Allow old algorithms",
+    "oldHint": "Only for devices that have no others: the connection is less protected. If you can, upgrade the device.",
+    "forgetKey": "Forget the confirmed fingerprint",
+    "saveDevice": "Save",
+    "add": "Add a device",
+    "suggest_one": "Add the one already loaded",
+    "suggest_other": "Add the {{count}} already loaded",
+    "readOne": "Read {{name}}",
+    "edit": "Edit {{name}}",
+    "remove": "Remove {{name}} from the list",
+    "readAll_one": "Read",
+    "readAll_other": "Read all {{count}}",
+    "stop": "Stop",
+    "waiting": "Waiting…",
+    "connecting": "Connecting…",
+    "done": "Read",
+    "refused": "Commands not available: {{commands}}",
+    "lastRead": "Read on {{date}}",
+    "neverRead": "Never read",
+    "savedFor": "Password saved ({{user}})",
+    "forget": "Forget",
+    "confirm": "That's it, go on",
+    "confirmAll_one": "Confirm {{count}} fingerprint",
+    "confirmAll_other": "Confirm all {{count}} fingerprints",
+    "kind": {
+      "cisco-ios": "Cisco IOS and IOS XE",
+      "cisco-nxos": "Cisco Nexus (NX-OS)",
+      "cisco-sb": "Cisco Small Business",
+      "cisco-asa": "Cisco ASA"
+    },
+    "error": {
+      "generic": "The reading failed. Try again.",
+      "unreachable": "No answer. Check the address, the port, and that this computer or server can reach the device (VPN, firewall, ACL).",
+      "no-address": "The name has no address.",
+      "address-not-allowed": "This address cannot be a network device.",
+      "host-key-new": "First time: check that the fingerprint is the one of the device. The password has not been sent yet.",
+      "host-key-changed": "The fingerprint is not the confirmed one: it could be another device. The password was not sent. If you replaced it, edit it and forget the fingerprint.",
+      "old-algorithms": "It only uses old algorithms. If you cannot upgrade it, allow them when editing the device.",
+      "login-refused": "User or password refused. The app does not try again, so that the account is not locked.",
+      "login-method": "It does not accept a login with a password.",
+      "enable-needed": "The enable password is needed.",
+      "enable-refused": "Enable password refused. The app does not try again.",
+      "no-prompt": "The login worked, but the device does not show a command prompt.",
+      "config-refused": "The user cannot see the configuration: more permissions are needed.",
+      "timeout": "It stopped answering. Try again.",
+      "closed": "The device closed the connection. It may have too many open sessions: try again.",
+      "too-large": "It answered with too much data.",
+      "stopped": "Reading stopped.",
+      "not-tried": "Not tried, because another device refused the password.",
+      "device-busy": "Someone is already reading it.",
+      "too-many-readings": "The server is already reading too many devices. Try again shortly.",
+      "credentials-needed": "The saved password is no longer valid: type it again.",
+      "invalid-credentials": "User or password with characters that are not allowed.",
+      "not-found": "The device is no longer in the saved list. Try again.",
+      "not-allowed": "Your role does not allow this.",
+      "too-many-files": "The client already has the maximum number of files."
     }
   }
 }

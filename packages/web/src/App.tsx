@@ -5,6 +5,7 @@ import { IconUpload } from '@tabler/icons-react';
 import {
   correlate,
   DEFAULT_LIMITS,
+  EMPTY_DEVICES,
   EMPTY_MIGRATIONS,
   EMPTY_RACKS,
   planOf,
@@ -13,6 +14,7 @@ import {
   withManagedSwitches,
   withPlan,
   withSwitchPlan,
+  type DeviceFile,
   type MapEdits,
   type MigrationFile,
   type ModelHints,
@@ -31,6 +33,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { ClientSummary } from './archive/api';
 import { useArchive } from './archive/useArchive';
+import { useDevices } from './archive/useDevices';
 import { useLive } from './archive/useLive';
 import { useMapEdits } from './archive/useMapEdits';
 import { useMigrations } from './archive/useMigrations';
@@ -41,6 +44,7 @@ import { EmptyState } from './components/EmptyState';
 import { FileList } from './components/FileList';
 import { FileView } from './components/FileView';
 import { ManagedSwitchView } from './components/ManagedSwitchView';
+import { ReadDevices } from './devices/ReadDevices';
 import { normalizeDroppedPath } from './format';
 import { contentStore } from './state/content';
 import { deviceState, linkShows } from './state/devices';
@@ -118,6 +122,8 @@ export function App() {
   const tabRacks = useRef<RackFile>(EMPTY_RACKS);
   // The choices of the conversions to FortiGate (#69): like the racks.
   const tabMigrations = useRef<MigrationFile>(EMPTY_MIGRATIONS);
+  // The devices read over SSH (#108) belong to a client: without one there is no list.
+  const tabDevices = useRef<DeviceFile>(EMPTY_DEVICES);
   const archive = useArchive({
     dispatch,
     analyzer: client,
@@ -130,15 +136,16 @@ export function App() {
   const mapEdits = useMapEdits(archive.state.current?.id ?? null, tabMap);
   const racks = useRacks(archive.state.current?.id ?? null, tabRacks);
   const migrations = useMigrations(archive.state.current?.id ?? null, tabMigrations);
+  const devices = useDevices(archive.state.current?.id ?? null, tabDevices);
   const { take, save } = archive;
   // Who may only look (#104) tries the views as they like: nothing goes to the client open.
   const { canEdit } = useSession();
   const canAdd = canEdit || archive.state.current === null;
   const [reserving, setReserving] = useState<ClientSummary | null>(null);
   // The others on the same client (#106): what they change, who they are, what they did.
-  const shared = { map: mapEdits, rack: racks, migration: migrations };
+  const shared = { map: mapEdits, rack: racks, migration: migrations, device: devices };
   const live = useLive(archive.state.current?.id ?? null, shared);
-  const [reading, setReading] = useState<'history' | 'backup' | null>(null);
+  const [reading, setReading] = useState<'history' | 'backup' | 'devices' | null>(null);
   const [dialog, setDialog] = useState<ClientDialog>(null);
   const [confirmDelete, setConfirmDelete] = useState<TextEntry | null>(null);
 
@@ -199,7 +206,15 @@ export function App() {
             ...(message.lastModified
               ? { modifiedAt: new Date(message.lastModified).toISOString() }
               : {}),
-            ...(record ? { archived: { fileId: record.id, addedAt: record.addedAt } } : {}),
+            ...(record
+              ? {
+                  archived: {
+                    fileId: record.id,
+                    addedAt: record.addedAt,
+                    ...(record.device ? { device: record.device } : {}),
+                  },
+                }
+              : {}),
             ...(record?.pinnedAt ? { pinnedAt: record.pinnedAt } : {}),
             ...(record?.proposed || message.proposedFor ? { proposed: true as const } : {}),
           };
@@ -852,11 +867,24 @@ export function App() {
                 onDialog={setDialog}
                 onImport={openImport}
                 onBackup={() => setReading('backup')}
+                onDevices={() => setReading('devices')}
               />
             )
           )}
         </AppShell.Main>
       </AppShell>
+      {clientOpenId && canEdit && (
+        <ReadDevices
+          key={clientOpenId}
+          client={clientOpenId}
+          document={devices}
+          groups={groups}
+          files={state.files}
+          opened={reading === 'devices'}
+          onClose={() => setReading(null)}
+          onRead={archive.bring}
+        />
+      )}
       <ConflictDialog documents={shared} />
       <HistoryDialog
         client={reading === 'history' ? archive.state.current : null}

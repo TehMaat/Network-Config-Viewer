@@ -34,6 +34,7 @@ It shows a customer's network infrastructure from the configuration backups of i
 - **Cabling plan**: the new switch in the place of the old one in the rack, with every socket of the patch panels on the port in front of it, or grouped by VLAN; crossings and cable lengths before and after, and sockets moved by dragging them.
 - **Patch list and check after the change**: the list of the cables to move, rack by rack, as a PDF, in Excel and as a page for the phone with its ticks; then the `show` output of the new switch says, cable by cable, whether it is on the planned port.
 - **For a team**, if you need it: the same app on a server in the company network, over HTTPS, with users, a code from the phone, roles and reserved customers; two people work on the same customer without overwriting each other, with the history of who changed what.
+- **Reading from devices**: Cisco devices can also be read over SSH, from the PC or from the server, one or all together: config and show outputs arrive in the customer as a new version. Only commands that show things, from a fixed list.
 - **Never changes the configs**: they are copied or downloaded exactly as the file; a conversion is a new file.
 - Interface in English and Italian, light or dark theme.
 
@@ -55,6 +56,7 @@ Updating, the port and the customer archive are in [Installation](docs/en/instal
 |---|---|
 | Docker, start, update, customer archive | [Installation](docs/en/installation.md) |
 | The app on a company server, with users and roles | [Server for a team](docs/en/server.md) |
+| Reading the devices over SSH | [Reading from devices](docs/en/devices.md) |
 | Every feature, with screenshots | [Usage](docs/en/usage.md) |
 | Where the configs go | [Privacy](docs/en/privacy.md) |
 | Commands, code structure, tests | [Development](docs/en/development.md) |

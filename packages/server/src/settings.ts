@@ -28,6 +28,21 @@ function read(path: string, variable: string): Buffer {
   }
 }
 
+/**
+ * The key that encrypts the passwords of the devices saved in the archive (#108): 32 bytes in
+ * base64, in a file outside the data. Without it no password can be saved.
+ */
+export function credentialsKey(env: NodeJS.ProcessEnv): Buffer | null {
+  const path = env.NCV_CREDENTIALS_KEY?.trim();
+  if (!path) return null;
+  const text = read(path, 'NCV_CREDENTIALS_KEY').toString('utf8').trim();
+  const key = Buffer.from(text, 'base64');
+  if (key.length !== 32 || !/^[A-Za-z0-9+/]+=*$/.test(text)) {
+    throw new SettingsError('NCV_CREDENTIALS_KEY: 32 bytes in base64 (openssl rand -base64 32).');
+  }
+  return key;
+}
+
 /** The settings of the server for a team, or null for the use on this computer. */
 export function serverSettings(env: NodeJS.ProcessEnv): ServerSettings | null {
   const value = (key: string) => env[key]?.trim() || undefined;

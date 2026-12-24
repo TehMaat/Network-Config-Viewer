@@ -10,7 +10,9 @@ COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
 COPY packages/web/package.json packages/web/
 COPY packages/server/package.json packages/server/
-RUN npm ci --no-audit --no-fund
+# The only scripts of the packages build the optional native parts of ssh2: Node.js has already
+# what they would do.
+RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY tsconfig.base.json ./
 COPY packages/core packages/core
 COPY packages/web packages/web
@@ -24,7 +26,7 @@ COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
 COPY packages/web/package.json packages/web/
 COPY packages/server/package.json packages/server/
-RUN npm ci --omit=dev --workspace=@ncv/server --no-audit --no-fund
+RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace=@ncv/server --no-audit --no-fund
 
 # 3. The server: it serves the app and keeps the archive of the clients in /data,
 #    the volume of compose.yaml. It runs without root privileges.

@@ -6,6 +6,8 @@
 //   <data>/clients/<client id>/map.json        the map changed by hand, when there is one
 //   <data>/clients/<client id>/rack.json       the racks of the client, when there are some
 //   <data>/clients/<client id>/migration.json  the choices of the conversions
+//   <data>/clients/<client id>/devices.json    the devices read over SSH, without passwords
+//   <data>/clients/<client id>/credentials.json their passwords, encrypted, for who saves them
 //   <data>/clients/<client id>/history.jsonl   who changed what, on a server for a team
 //
 // File names on disk are chosen here, never by who uploads: the names and paths given by the
@@ -17,13 +19,15 @@ import { join } from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { cleanMap, EMPTY_MAP, type MapFile } from './map.js';
 import { HISTORY_FILE } from './history.js';
+import { cleanDevices, DEVICES_FORMAT, type DeviceFile } from './live/devices.js';
 import { cleanMigration, EMPTY_MIGRATION, type MigrationFile } from './migration.js';
 import { cleanRacks, EMPTY_RACKS, type RackFile } from './rack.js';
 
 /**
  * The files written by hand next to the index of a client: the map changed by hand (#15, part
- * 3), the racks (#31) and the choices of the conversions to FortiGate (#69). Each is checked field by field when written and when imported, and
- * goes in the exported client with its size and sha256.
+ * 3), the racks (#31), the choices of the conversions to FortiGate (#69) and the devices to read
+ * over SSH (#108). Each is checked field by field when written and when imported, and goes in
+ * the exported client with its size and sha256.
  */
 const DOCUMENTS = {
   map: { file: 'map.json', clean: cleanMap, empty: EMPTY_MAP, error: 'invalid-map' },
@@ -34,6 +38,12 @@ const DOCUMENTS = {
     empty: EMPTY_MIGRATION,
     error: 'invalid-migration',
   },
+  device: {
+    file: 'devices.json',
+    clean: cleanDevices,
+    empty: { format: DEVICES_FORMAT, version: 1 } satisfies DeviceFile as DeviceFile,
+    error: 'invalid-devices',
+  },
 } as const;
 export type DocumentKind = keyof typeof DOCUMENTS;
 export const DOCUMENT_KINDS = Object.keys(DOCUMENTS) as DocumentKind[];
@@ -42,7 +52,9 @@ export type DocumentOf<K extends DocumentKind> = K extends 'map'
   ? MapFile
   : K extends 'rack'
     ? RackFile
-    : MigrationFile;
+    : K extends 'migration'
+      ? MigrationFile
+      : DeviceFile;
 
 /** Corrections of the recognition typed by the user, as the app sends them. */
 export type Overrides = Partial<Record<(typeof OVERRIDE_KEYS)[number], string>>;
@@ -64,6 +76,8 @@ export interface FileRecord {
    * unless the user chooses it.
    */
   proposed?: true;
+  /** The device it was read from over SSH (#108), by its id in devices.json. */
+  device?: string;
 }
 
 export interface ClientIndex {
@@ -314,6 +328,7 @@ export class Archive {
     bytes: Uint8Array,
     path: unknown,
     modifiedAt?: unknown,
+    device?: string,
   ): Promise<{ record: FileRecord; duplicate: boolean }> {
     const cleanedPath = cleanPath(path);
     const modified = modifiedAt === undefined ? undefined : cleanDate(modifiedAt, 'invalid-date');
@@ -332,6 +347,7 @@ export class Archive {
         addedAt: now(),
         ...(modified ? { modifiedAt: modified } : {}),
         overrides: {},
+        ...(device ? { device } : {}),
       };
       await this.writeFileAtomic(join(this.clientDir(id), 'files', record.id), bytes);
       index.files.push(record);
@@ -572,6 +588,7 @@ export class Archive {
       map?: unknown;
       rack?: unknown;
       migration?: unknown;
+      device?: unknown;
     };
     try {
       manifest = JSON.parse(strFromU8(manifestBytes)) as typeof manifest;
@@ -610,13 +627,16 @@ export class Archive {
             ? { pinnedAt: cleanDate(item.pinnedAt, 'invalid-zip') }
             : {}),
           ...(item.proposed === true ? { proposed: true as const } : {}),
+          ...(item.device !== undefined
+            ? { device: cleanText(item.device, 64, 'invalid-zip') }
+            : {}),
         },
       });
     }
     // The map changed by hand, in the clients exported from 0.4.0 on, the racks, from 0.10.0 on,
-    // and the conversions, from 0.23.0 on: checked byte for byte and field by field. The clients
+    // the conversions, from 0.23.0 on, and the devices, from 0.40.0 on: checked byte for byte and field by field. The clients
     // exported before have none.
-    const documents: { kind: DocumentKind; doc: MapFile | RackFile | MigrationFile }[] = [];
+    const documents: { kind: DocumentKind; doc: DocumentOf<DocumentKind> }[] = [];
     for (const kind of DOCUMENT_KINDS) {
       if (manifest[kind] === undefined) continue;
       const item = (manifest[kind] ?? {}) as Record<string, unknown>;
@@ -635,7 +655,7 @@ export class Archive {
       const updatedAt = parsed.updatedAt === undefined ? now() : cleanDate(parsed.updatedAt, error);
       documents.push({
         kind,
-        doc: { format, version, updatedAt, ...rest } as MapFile | RackFile | MigrationFile,
+        doc: { format, version, updatedAt, ...rest } as DocumentOf<DocumentKind>,
       });
     }
     const index: ClientIndex = {

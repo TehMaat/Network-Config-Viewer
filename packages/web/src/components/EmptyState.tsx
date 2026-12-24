@@ -18,6 +18,7 @@ import {
   IconLock,
   IconPlus,
   IconShieldLock,
+  IconTerminal2,
   IconUpload,
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -33,13 +34,15 @@ interface Props {
   onImport(): void;
   /** The copy of the whole archive (#106): to bring it back into an empty one. */
   onBackup(): void;
+  /** The devices of the client read over SSH (#108). */
+  onDevices(): void;
 }
 
 /**
  * Shown when no file is loaded: everything can be dropped anywhere in the window. Without a
  * client open, the clients of the archive are listed below.
  */
-export function EmptyState({ onChoose, archive, onDialog, onImport, onBackup }: Props) {
+export function EmptyState({ onChoose, archive, onDialog, onImport, onBackup, onDevices }: Props) {
   const { t } = useTranslation();
   const { team, canEdit, isAdmin } = useSession();
   const { available, current, clients } = archive.state;
@@ -76,6 +79,16 @@ export function EmptyState({ onChoose, archive, onDialog, onImport, onBackup }: 
                 data-testid="btn-choose"
               >
                 {t('drop.choose')}
+              </Button>
+            )}
+            {current && canEdit && (
+              <Button
+                variant="light"
+                leftSection={<IconTerminal2 size={18} />}
+                onClick={onDevices}
+                data-testid="btn-start-devices"
+              >
+                {t('live.menu')}
               </Button>
             )}
             <Text size="sm" c="dimmed">
