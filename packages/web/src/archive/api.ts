@@ -41,12 +41,14 @@ export interface ReadingState {
   total: number;
   error?: string;
   hostKey?: { type: string; fingerprint: string };
-  file?: FileRecord;
+  /** What has been saved, also by a reading that then failed. */
+  files?: FileRecord[];
   /** The commands this device does not have, or does not allow. */
   refused?: string[];
 }
 
 export interface DeviceCredentials {
+  /** Empty with the token of an API, which goes in the password. */
   user: string;
   password: string;
   enable?: string;

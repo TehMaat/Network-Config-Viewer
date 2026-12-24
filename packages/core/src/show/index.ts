@@ -129,7 +129,7 @@ export function mergeStates(parts: { file: string; state: DeviceState }[]): Devi
       [ctx(r), r.code, r.prefix, r.gateway ?? '', r.interface ?? ''].join('|'),
     );
     add(out.bgp, tag(state.bgp), (b) => [ctx(b), b.neighbor].join('|'));
-    add(out.sla, tag(state.sla), (x) => [ctx(x), x.healthCheck, x.seq].join('|'));
+    add(out.sla, tag(state.sla), (x) => [ctx(x), x.healthCheck, x.member].join('|'));
     add(out.sdwanServices, tag(state.sdwanServices), (x) => [ctx(x), x.id].join('|'));
     add(out.managedSwitches, tag(state.managedSwitches), (x) => x.serial);
     add(out.switchMacs, tag(state.switchMacs), (m) =>

@@ -557,7 +557,7 @@ describe('Analyses of the samples', () => {
     const cleanup: Record<string, unknown> = {};
     for (const rel of sampleFiles()) {
       if (
-        !/^(fortigate|cisco-ios|cisco-sb|cisco-asa|sophos|juniper|pfsense|opnsense|ubiquiti)\//.test(
+        !/^(fortigate|fortimanager|cisco-ios|cisco-sb|cisco-asa|sophos|juniper|pfsense|opnsense|ubiquiti)\//.test(
           rel,
         )
       )

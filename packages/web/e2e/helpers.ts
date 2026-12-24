@@ -13,6 +13,7 @@ export const clientFiles = (): string[] =>
   [
     'fortigate',
     'fortiswitch',
+    'fortimanager',
     'cisco-ios',
     'cisco-sb',
     'cisco-asa',

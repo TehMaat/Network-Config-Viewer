@@ -78,6 +78,7 @@
   "os": {
     "fortios": "FortiOS",
     "fortiswitchos": "FortiSwitchOS",
+    "fortimanager": "FortiManager",
     "ios": "Cisco IOS",
     "ios-xe": "Cisco IOS-XE",
     "nx-os": "Cisco NX-OS",
@@ -315,6 +316,7 @@
   },
   "tabs": {
     "summary": "Riepilogo",
+    "manager": "FortiManager",
     "ports": "Porte",
     "vlans": "VLAN",
     "acls": "ACL",
@@ -374,7 +376,11 @@
       "natRules": "regole NAT",
       "accessPoints": "access point",
       "ssids": "SSID attivi",
-      "clients": "client Wi-Fi"
+      "clients": "client Wi-Fi",
+      "managedDevices": "apparati gestiti",
+      "packages": "pacchetti di policy",
+      "services": "servizi",
+      "templates": "template"
     },
     "features": "Funzioni in uso",
     "warnings": "Da controllare",
@@ -428,7 +434,9 @@
     "ports-without-mac_other": "{{count}} porte configurate, e non spente, senza nessun MAC appreso: forse non sono usate. La tabella MAC è una fotografia: i MAC scadono (di solito dopo 300 secondi) e un dispositivo spento o silenzioso può non comparire.",
     "junos-braces": "La configurazione è nel formato con le graffe: l'app legge solo quello a comandi. Sull'SRX esporta con show configuration | display set.",
     "fmg-template-variable_one": "{{count}} riga con variabili di un template CLI di FortiManager, $(nome): FortiManager le sostituisce con i valori di ogni apparato.",
-    "fmg-template-variable_other": "{{count}} righe con variabili di un template CLI di FortiManager, $(nome): FortiManager le sostituisce con i valori di ogni apparato."
+    "fmg-template-variable_other": "{{count}} righe con variabili di un template CLI di FortiManager, $(nome): FortiManager le sostituisce con i valori di ogni apparato.",
+    "fmg-device-value_one": "{{count}} oggetto ha un valore diverso su qualche apparato: policy e pulizia usano il valore comune. I valori sono nella scheda FortiManager.",
+    "fmg-device-value_other": "{{count}} oggetti hanno valori diversi su qualche apparato: policy e pulizia usano il valore comune. I valori sono nella scheda FortiManager."
   },
   "coverage": {
     "title": "Copertura della lettura",
@@ -728,7 +736,54 @@
     "highlightUnknown_other": "Evidenzia le righe non interpretate ({{count}})"
   },
   "device": {
-    "vdom": "VDOM"
+    "vdom": "VDOM",
+    "package": "Pacchetto"
+  },
+  "manager": {
+    "intro": "Quello che il FortiManager ha nell'ADOM {{adom}}, al momento della lettura. Le policy e gli oggetti di ogni pacchetto sono nelle loro schede.",
+    "devices": "Apparati gestiti",
+    "packages": "Pacchetti di policy",
+    "templates": "Template",
+    "interfaces": "Interfacce normalizzate",
+    "values": "Valori per apparato",
+    "templatesHelp": "Scegli un template CLI per leggerne i comandi.",
+    "interfacesHelp": "Il nome usato nelle policy e l'interfaccia, o la zona, che gli corrisponde su ogni apparato.",
+    "valuesHelp": "Gli oggetti che su questi apparati hanno un valore diverso da quello comune.",
+    "up": "connesso",
+    "down": "non connesso",
+    "centralNat": "NAT centrale",
+    "policyBased": "NGFW a policy",
+    "config": {
+      "insync": "sincronizzata",
+      "outofsync": "non sincronizzata",
+      "unknown": "sconosciuta"
+    },
+    "template": {
+      "cli": "CLI",
+      "cli-group": "Gruppo di template CLI",
+      "system": "Sistema",
+      "sdwan": "SD-WAN"
+    },
+    "col": {
+      "name": "Nome",
+      "model": "Modello",
+      "version": "Versione",
+      "serial": "Seriale",
+      "address": "Indirizzo",
+      "package": "Pacchetto",
+      "connection": "Collegamento",
+      "config": "Configurazione",
+      "installedOn": "Installato su",
+      "options": "Opzioni",
+      "kind": "Tipo",
+      "members": "Contiene",
+      "description": "Descrizione",
+      "default": "Interfaccia predefinita",
+      "perDevice": "Per apparato",
+      "object": "Oggetto",
+      "device": "Apparato",
+      "value": "Valore"
+    }
   },
   "interfaces": {
     "col": {
@@ -3582,12 +3637,13 @@
   "live": {
     "menu": "Leggi dagli apparati…",
     "title": "Leggi dagli apparati",
-    "text": "L'app entra negli apparati via SSH, legge la configurazione e lo stato e li salva nel cliente come un nuovo file. Usa solo comandi di lettura: non cambia niente.",
-    "empty": "Nessun apparato in elenco. Aggiungine uno, con l'indirizzo a cui risponde via SSH.",
+    "text": "L'app entra negli apparati via SSH, o con la loro API, legge la configurazione e lo stato e li salva nel cliente come nuovi file. Usa solo letture: non cambia niente.",
+    "empty": "Nessun apparato in elenco. Aggiungine uno, con l'indirizzo a cui risponde.",
     "user": "Utente",
     "password": "Password",
     "enable": "Password di enable, se serve",
     "missing": "Scrivi l'utente e la password: servono per gli apparati senza una password salvata.",
+    "missingToken": "Manca il token API di {{name}}: scrivilo nella modifica dell'apparato.",
     "save": "Salva la password, cifrata, per le prossime letture",
     "saveHint": "Solo per gli apparati letti con successo. Non finisce mai nelle copie e nelle esportazioni.",
     "saveError": "L'elenco degli apparati non è salvato. Riprova tra poco.",
@@ -3597,11 +3653,19 @@
     "name": "Nome",
     "port": "Porta",
     "system": "Sistema",
-    "noSystem": "Questo sistema non si legge via SSH.",
+    "token": "Token API",
+    "tokenHint": "Quello di un amministratore REST API del FortiGate. Resta in questa pagina, finché non scegli di salvarlo cifrato.",
+    "tokenOptional": "Token API, se lo usi",
+    "tokenManagerHint": "Senza token servono l'utente e la password di un amministratore con accesso JSON API.",
+    "adomHint": "Vuoto se il FortiManager non usa gli ADOM",
+    "adomWrong": "Solo lettere, numeri, punti, trattini e trattini bassi.",
+    "managedConfigs": "Leggi anche le configurazioni dei FortiGate gestiti",
+    "managedConfigsHint": "L'ultima revisione che ha il FortiManager: può essere più vecchia di quella sull'apparato.",
+    "noSystem": "Questo sistema non si legge dalla rete.",
     "nameNeeded": "Scrivi un nome.",
     "addressHint": "IP o nome, senza la porta",
     "addressWrong": "Scrivi un indirizzo IP o un nome, senza spazi.",
-    "portHint": "Di solito 22",
+    "portHint": "Di solito {{port}}",
     "old": "Permetti gli algoritmi vecchi",
     "oldHint": "Solo per apparati che non ne hanno altri: la connessione è meno protetta. Se puoi, aggiorna l'apparato.",
     "forgetKey": "Dimentica l'impronta confermata",
@@ -3618,12 +3682,15 @@
     "waiting": "In attesa…",
     "connecting": "Connessione…",
     "done": "Letto",
-    "refused": "Comandi non disponibili: {{commands}}",
+    "refused": "Non disponibili: {{commands}}",
+    "noBackup": "Letto solo lo stato: questo token non può scaricare la configurazione. Leggila via SSH o caricala a mano.",
     "lastRead": "Letto il {{date}}",
     "neverRead": "Mai letto",
     "savedFor": "Password salvata ({{user}})",
+    "savedToken": "Token salvato",
     "forget": "Dimentica",
     "confirm": "È lui, continua",
+    "certificate": "Certificato",
     "confirmAll_one": "Conferma {{count}} impronta",
     "confirmAll_other": "Conferma tutte e {{count}} le impronte",
     "kind": {
@@ -3644,17 +3711,19 @@
       "edgeos": "Ubiquiti EdgeRouter",
       "edgeswitch": "Ubiquiti EdgeSwitch",
       "unifi": "Gateway UniFi (solo lo stato)",
-      "jetstream": "TP-Link JetStream"
+      "jetstream": "TP-Link JetStream",
+      "fortigate-api": "FortiGate (API)",
+      "fortimanager": "FortiManager (API)"
     },
     "error": {
       "generic": "La lettura non è riuscita. Riprova.",
       "unreachable": "Non risponde. Controlla l'indirizzo, la porta e che questo computer o server arrivi all'apparato (VPN, firewall, ACL).",
       "no-address": "Il nome non corrisponde a nessun indirizzo.",
       "address-not-allowed": "Questo indirizzo non può essere un apparato di rete.",
-      "host-key-new": "Prima volta: controlla che l'impronta sia quella dell'apparato. La password non è ancora stata inviata.",
-      "host-key-changed": "L'impronta è diversa da quella confermata: potrebbe essere un altro apparato. La password non è stata inviata. Se lo hai sostituito, modificalo e dimentica l'impronta.",
+      "host-key-new": "Prima volta: controlla che l'impronta sia quella dell'apparato. Password e token non sono ancora stati inviati.",
+      "host-key-changed": "L'impronta è diversa da quella confermata: potrebbe essere un altro apparato, o avere un certificato nuovo. Password e token non sono stati inviati. Se lo hai cambiato tu, modificalo e dimentica l'impronta.",
       "old-algorithms": "Usa solo algoritmi vecchi. Se non puoi aggiornarlo, permettili nella modifica dell'apparato.",
-      "login-refused": "Utente o password rifiutati. Per non bloccare l'account, l'app non riprova.",
+      "login-refused": "Utente, password o token rifiutati. Per non bloccare l'account, l'app non riprova.",
       "login-method": "Non accetta l'accesso con la password.",
       "enable-needed": "Serve la password di enable.",
       "enable-refused": "Password di enable rifiutata. L'app non riprova.",
@@ -3671,7 +3740,10 @@
       "invalid-credentials": "Utente o password con caratteri non ammessi.",
       "not-found": "L'apparato non è più nell'elenco salvato. Riprova.",
       "not-allowed": "Il tuo ruolo non permette questa operazione.",
-      "too-many-files": "Il cliente ha già il numero massimo di file."
+      "too-many-files": "Il cliente ha già il numero massimo di file.",
+      "no-api": "Risponde, ma non come l'API di questo sistema. Controlla la porta e il sistema scelto.",
+      "api-refused": "È entrata, ma l'utente o il token non può leggere niente: servono più permessi.",
+      "adom-not-found": "Questo ADOM non c'è, o l'utente non può vederlo."
     }
   }
 }

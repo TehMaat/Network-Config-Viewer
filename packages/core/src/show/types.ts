@@ -4,6 +4,7 @@
 
 import type { Vendor } from '../detect/types';
 import type { Src } from '../model/types';
+import type { FortigateApiCall } from './fortiapi';
 
 /**
  * A value read from a show: its lines in the show file and, once the shows of a device are
@@ -122,7 +123,9 @@ export type ShowCommandId =
   | 'show ip route'
   | 'show vpn ipsec sa'
   // UniFi gateways (#61): the state of ubios-udapi-server, as JSON.
-  | 'cat ubios-udapi-server.state';
+  | 'cat ubios-udapi-server.state'
+  // FortiGate, with its REST API (#112).
+  | FortigateApiCall;
 
 /** One command of a file, with the lines of its output. */
 export interface ShowOutput {
@@ -307,7 +310,8 @@ export interface BgpPeerState extends StateItem {
 
 export interface SlaState extends StateItem {
   healthCheck: string;
-  seq: number;
+  /** The number of the member; the REST API gives only its name (#112). */
+  seq?: number;
   member: string;
   alive: boolean;
   packetLoss?: number;

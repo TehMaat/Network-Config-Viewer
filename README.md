@@ -25,7 +25,7 @@
 
 It shows a customer's network infrastructure from the configuration backups of its devices. Everything runs on your PC: the configs are read in the browser, kept in the app's archive on your PC and never sent anywhere else.
 
-- **Reads** configs and show outputs of FortiGate (FortiOS 7.0–8.0, VDOMs too), FortiSwitch (FortiSwitchOS 7.6+, standalone or managed) and managed FortiAPs, Cisco IOS and IOS-XE, Cisco Nexus (NX-OS, with vPC pairs), Aruba CX (AOS-CX, with VSX pairs), Aruba and ProCurve switches with ArubaOS-Switch, HPE FlexNetwork and FlexFabric switches with Comware, Aruba Instant access points, TP-Link JetStream and Ubiquiti EdgeSwitch switches, Cisco Small Business, Cisco ASA, Check Point (Gaia and policy in JSON), Sophos Firewall (Entities.xml), Juniper SRX (Junos `display set`), pfSense and OPNsense (config.xml), Ubiquiti EdgeRouter (EdgeOS, `set` commands or config.boot), UniFi gateways, switches and access points (the `.unf` backup of the Network application), also from zip and tar archives and from SSH session logs.
+- **Reads** configs and show outputs of FortiGate (FortiOS 7.0–8.0, VDOMs too), FortiSwitch (FortiSwitchOS 7.6+, standalone or managed), managed FortiAPs and FortiManager (policy packages, objects and templates), Cisco IOS and IOS-XE, Cisco Nexus (NX-OS, with vPC pairs), Aruba CX (AOS-CX, with VSX pairs), Aruba and ProCurve switches with ArubaOS-Switch, HPE FlexNetwork and FlexFabric switches with Comware, Aruba Instant access points, TP-Link JetStream and Ubiquiti EdgeSwitch switches, Cisco Small Business, Cisco ASA, Check Point (Gaia and policy in JSON), Sophos Firewall (Entities.xml), Juniper SRX (Junos `display set`), pfSense and OPNsense (config.xml), Ubiquiti EdgeRouter (EdgeOS, `set` commands or config.boot), UniFi gateways, switches and access points (the `.unf` backup of the Network application), also from zip and tar archives and from SSH session logs.
 - **Views for each device**: ports, VLANs, ACLs, policies in their real order with IP search, NAT rules, objects, routing, IPsec VPN, SD-WAN, always linked to the line of the original config.
 - **Analysis**: try a flow on the policies and ACLs, and across the sites from one device to the next, there and back; cleanup report, comparison of two versions of the same device.
 - **The whole customer**: infrastructure map with the problems found by comparing the devices, VPN view with ADVPN, manual corrections, export to draw.io, PNG, SVG and Excel; sites to show, hide or close on the map, and a page for every site with its map, racks, hardware and problems; the racks of every site, with the fronts of the models of the NetBox devicetype-library or drawn from the ports, and the sockets of the patch panels linked to their ports, by hand or from a CSV, an Excel file or the export of NetBox.
@@ -34,7 +34,7 @@ It shows a customer's network infrastructure from the configuration backups of i
 - **Cabling plan**: the new switch in the place of the old one in the rack, with every socket of the patch panels on the port in front of it, or grouped by VLAN; crossings and cable lengths before and after, and sockets moved by dragging them.
 - **Patch list and check after the change**: the list of the cables to move, rack by rack, as a PDF, in Excel and as a page for the phone with its ticks; then the `show` output of the new switch says, cable by cable, whether it is on the planned port.
 - **For a team**, if you need it: the same app on a server in the company network, over HTTPS, with users, a code from the phone, roles and reserved customers; two people work on the same customer without overwriting each other, with the history of who changed what.
-- **Reading from devices**: Cisco, Fortinet, HPE Aruba, Juniper, Check Point, pfSense, OPNsense, Ubiquiti and TP-Link devices can also be read over SSH, from the PC or from the server, one or all together: config and show outputs arrive in the customer as a new version. Only commands that show things, from a fixed list.
+- **Reading from devices**: Cisco, Fortinet, HPE Aruba, Juniper, Check Point, pfSense, OPNsense, Ubiquiti and TP-Link devices can also be read over SSH, FortiGate and FortiManager with their API too, from the PC or from the server, one or all together: config and show outputs arrive in the customer as a new version. It only reads, from a fixed list.
 - **Never changes the configs**: they are copied or downloaded exactly as the file; a conversion is a new file.
 - Interface in English and Italian, light or dark theme.
 
@@ -56,7 +56,7 @@ Updating, the port and the customer archive are in [Installation](docs/en/instal
 |---|---|
 | Docker, start, update, customer archive | [Installation](docs/en/installation.md) |
 | The app on a company server, with users and roles | [Server for a team](docs/en/server.md) |
-| Reading the devices over SSH | [Reading from devices](docs/en/devices.md) |
+| Reading the devices over SSH or with the API | [Reading from devices](docs/en/devices.md) |
 | Every feature, with screenshots | [Usage](docs/en/usage.md) |
 | Where the configs go | [Privacy](docs/en/privacy.md) |
 | Commands, code structure, tests | [Development](docs/en/development.md) |

@@ -49,7 +49,8 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
   // What does not agree with the other devices of the client (#15, part 2).
   const problems = problemsOf(infra, deviceKey);
   const cluster = isWirelessCluster(model);
-  const switchDevice = !isFirewall(model) && !cluster;
+  const manager = model.manager;
+  const switchDevice = !isFirewall(model) && !cluster && !manager;
   const withoutMac = switchDevice ? portsWithoutMac(model, state) : [];
   // Warnings about the real state of a switch (#6): one per device.
   const stateWarnings = switchDevice
@@ -80,46 +81,56 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
 
   const sum = (f: (c: (typeof model.contexts)[number]) => number) =>
     model.contexts.reduce((n, c) => n + f(c), 0);
-  const counts: [string, number][] = isFirewall(model)
+  const counts: [string, number][] = manager
     ? [
-        ['interfaces', model.interfaces.length],
-        ['vlanInterfaces', model.interfaces.filter((i) => i.vlanId !== undefined).length],
+        ['managedDevices', manager.devices.length],
+        ['packages', manager.packages.length],
         ['policies', sum((c) => c.policies.length)],
-        ['addresses', sum((c) => c.addresses.filter((a) => !a.builtin && !a.inline).length)],
-        ['vips', sum((c) => c.vips.length)],
-        // NAT as rules of its own (ASA); on a FortiGate it is in the policies and the VIPs.
-        ...(model.contexts.some((c) => c.natRules)
-          ? [['natRules', sum((c) => c.natRules?.length ?? 0)] as [string, number]]
-          : []),
-        ['statics', sum((c) => c.routing.statics.length)],
-        ['tunnels', sum((c) => c.ipsec.length)],
-        [
-          'bgpNeighbors',
-          sum((c) =>
-            c.routing.bgp ? c.routing.bgp.neighbors.length + c.routing.bgp.ranges.length : 0,
-          ),
-        ],
+        // The same objects in every package.
+        ['addresses', ctx.addresses.filter((a) => !a.builtin).length],
+        ['services', ctx.services.filter((s) => !s.builtin).length],
+        ['templates', manager.templates.length],
       ]
-    : cluster
+    : isFirewall(model)
       ? [
-          // The virtual controller of a cluster of access points (#85).
-          ['accessPoints', accessPointsOf(model, state).length],
-          ['ssids', model.wireless?.ssids.filter((s) => !s.disabled).length ?? 0],
-          ['clients', state?.wifiClients.length ?? 0],
-          ['vlans', model.vlans.length],
-          ['acls', ctx.acls.length],
-          ['statics', ctx.routing.statics.length],
+          ['interfaces', model.interfaces.length],
+          ['vlanInterfaces', model.interfaces.filter((i) => i.vlanId !== undefined).length],
+          ['policies', sum((c) => c.policies.length)],
+          ['addresses', sum((c) => c.addresses.filter((a) => !a.builtin && !a.inline).length)],
+          ['vips', sum((c) => c.vips.length)],
+          // NAT as rules of its own (ASA); on a FortiGate it is in the policies and the VIPs.
+          ...(model.contexts.some((c) => c.natRules)
+            ? [['natRules', sum((c) => c.natRules?.length ?? 0)] as [string, number]]
+            : []),
+          ['statics', sum((c) => c.routing.statics.length)],
+          ['tunnels', sum((c) => c.ipsec.length)],
+          [
+            'bgpNeighbors',
+            sum((c) =>
+              c.routing.bgp ? c.routing.bgp.neighbors.length + c.routing.bgp.ranges.length : 0,
+            ),
+          ],
         ]
-      : [
-          ['ports', physical.length],
-          ['portsDown', physical.filter((i) => i.shutdown).length],
-          ['lags', model.interfaces.filter((i) => i.kind === 'lag').length],
-          ['svis', model.interfaces.filter((i) => i.kind === 'svi').length],
-          ['vlans', model.vlans.length],
-          ['acls', ctx.acls.length],
-          ['statics', ctx.routing.statics.length],
-          ['bgpNeighbors', ctx.routing.bgp?.neighbors.length ?? 0],
-        ];
+      : cluster
+        ? [
+            // The virtual controller of a cluster of access points (#85).
+            ['accessPoints', accessPointsOf(model, state).length],
+            ['ssids', model.wireless?.ssids.filter((s) => !s.disabled).length ?? 0],
+            ['clients', state?.wifiClients.length ?? 0],
+            ['vlans', model.vlans.length],
+            ['acls', ctx.acls.length],
+            ['statics', ctx.routing.statics.length],
+          ]
+        : [
+            ['ports', physical.length],
+            ['portsDown', physical.filter((i) => i.shutdown).length],
+            ['lags', model.interfaces.filter((i) => i.kind === 'lag').length],
+            ['svis', model.interfaces.filter((i) => i.kind === 'svi').length],
+            ['vlans', model.vlans.length],
+            ['acls', ctx.acls.length],
+            ['statics', ctx.routing.statics.length],
+            ['bgpNeighbors', ctx.routing.bgp?.neighbors.length ?? 0],
+          ];
   // Warnings of the same kind together: a firewall can have many policies to check.
   const warningGroups = [...new Set(model.warnings.map((w) => w.code))].map((code) => ({
     code,
@@ -151,7 +162,7 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
     (model.vendor === 'cisco' && model.os !== 'nx-os') ||
     (['cisco', 'hpe', 'tplink'].includes(model.vendor) && model.stack.length > 1);
   const facts: [string, string, ReactNode][] = [
-    ['management', t('summary.management'), management],
+    manager ? ['adom', 'ADOM', manager.adom] : ['management', t('summary.management'), management],
     ...(stackable
       ? [
           ['stack', t(modular ? 'summary.modules' : 'detection.stack'), stack] as [
@@ -163,11 +174,11 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
       : []),
     ...(model.contexts.length > 1
       ? [
-          ['vdoms', t('detection.vdoms'), model.contexts.map((c) => c.name).join(' · ')] as [
-            string,
-            string,
-            ReactNode,
-          ],
+          [
+            'vdoms',
+            t(manager ? 'manager.packages' : 'detection.vdoms'),
+            model.contexts.map((c) => c.name).join(' · '),
+          ] as [string, string, ReactNode],
         ]
       : []),
     ...(model.vtpMode
@@ -256,12 +267,19 @@ export function SummaryView({ model, detection, shows, policyFiles = [] }: Props
                   .slice(0, WARNING_LINKS)
                   .map((w) => (
                     <Anchor
-                      key={`${w.context ?? ''}${w.line}`}
+                      key={`${w.context ?? ''}${w.line}/${w.policy ?? ''}`}
                       component="button"
                       type="button"
                       size="sm"
                       ml={8}
-                      onClick={() => showSource([[w.line!, w.line!]])}
+                      onClick={() => {
+                        const policy =
+                          w.policy !== undefined &&
+                          model.contexts
+                            .find((c) => c.name === w.context)
+                            ?.policies.find((p) => p.id === w.policy);
+                        showSource(policy ? policy.src : [[w.line!, w.line!]]);
+                      }}
                     >
                       {w.context && model.contexts.length > 1
                         ? t('source.lineIn', { line: w.line, context: w.context })

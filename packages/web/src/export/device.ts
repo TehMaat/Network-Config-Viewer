@@ -3,7 +3,9 @@
 // them, and nothing is changed in the configuration.
 
 import {
+  isAbout,
   accessPointsOf,
+  type Manager,
   aclHitsOf,
   configRoutes,
   hasMacTable,
@@ -24,6 +26,7 @@ import {
   type PolicyHits,
 } from '@ncv/core';
 import type { TFunction } from 'i18next';
+import { mappingText, scopeText } from '../views/ManagerView';
 import { natRows } from '../views/NatView';
 import { OBJECT_KINDS, objectRows } from '../views/ObjectsView';
 import {
@@ -43,6 +46,7 @@ const names = (list: readonly string[]) => list.map(shortInterfaceName).join(', 
 
 /** Every sheet of a device: those of a switch, or those of a FortiGate for every VDOM. */
 export function deviceSheets(model: DeviceModel, state: DeviceState | null, t: TFunction): Sheet[] {
+  if (model.manager) return managerSheets(model, model.manager, t);
   return isFirewall(model) ? firewallSheets(model, state, t) : switchSheets(model, state, t);
 }
 
@@ -297,6 +301,83 @@ function clusterSheets(model: DeviceModel, state: DeviceState | null, t: TFuncti
   return sheets;
 }
 
+/** A FortiManager (#112): what it manages, then the policies and the objects of its packages. */
+function managerSheets(model: DeviceModel, manager: Manager, t: TFunction): Sheet[] {
+  const sheets: Sheet[] = [
+    {
+      name: t('manager.devices'),
+      columns: [
+        t('manager.col.name'),
+        t('manager.col.model'),
+        t('manager.col.version'),
+        t('manager.col.serial'),
+        t('manager.col.address'),
+        t('manager.col.connection'),
+        t('manager.col.config'),
+      ],
+      rows: manager.devices.map((d) => [
+        d.name,
+        d.platform,
+        d.version,
+        d.serial,
+        d.ip,
+        d.connected === undefined ? '' : t(d.connected ? 'manager.up' : 'manager.down'),
+        d.configStatus && t(`manager.config.${d.configStatus}`, { defaultValue: d.configStatus }),
+      ]),
+    },
+    {
+      name: t('manager.packages'),
+      columns: [
+        t('manager.col.package'),
+        t('manager.col.installedOn'),
+        t('manager.centralNat'),
+        t('manager.policyBased'),
+      ],
+      rows: manager.packages.map((p) => [
+        p.name,
+        scopeText(p.installedOn),
+        p.centralNat ? 'x' : '',
+        p.policyBased ? 'x' : '',
+      ]),
+    },
+    {
+      name: t('manager.templates'),
+      columns: [
+        t('manager.col.name'),
+        t('manager.col.kind'),
+        t('manager.col.installedOn'),
+        t('manager.col.members'),
+        t('manager.col.description'),
+      ],
+      rows: manager.templates.map((x) => [
+        x.name,
+        t(`manager.template.${x.kind}`),
+        scopeText(x.installedOn),
+        (x.members ?? []).join(', '),
+        x.description,
+      ]),
+    },
+    {
+      name: t('manager.interfaces'),
+      columns: [t('manager.col.name'), t('manager.col.default'), t('manager.col.perDevice')],
+      rows: manager.interfaces.map((i) => [i.name, i.default, mappingText(i)]),
+    },
+    {
+      name: t('manager.values'),
+      columns: [t('manager.col.object'), t('manager.col.device'), t('manager.col.value')],
+      rows: manager.values.map((v) => [v.name, scopeText([v]), v.value]),
+    },
+  ].filter((sheet) => sheet.rows.length > 0);
+  for (const context of model.contexts) {
+    const suffix = model.contexts.length > 1 ? ` ${context.name}` : '';
+    sheets.push(policiesSheet(model, context, t, suffix, new Map()));
+    if (context.natRules?.length) sheets.push(natSheet(context, t, suffix));
+  }
+  // The same objects in every package.
+  sheets.push(objectsSheet(model.contexts[0]!, t, ''));
+  return sheets;
+}
+
 function firewallSheets(model: DeviceModel, state: DeviceState | null, t: TFunction): Sheet[] {
   const live = state !== null && state.ports.length > 0;
   const zoneOf = new Map<string, string>();
@@ -387,7 +468,7 @@ function policiesSheet(
   suffix: string,
   hits: Map<number, PolicyHits>,
 ): Sheet {
-  const warnings = new Map<number, ModelWarningCode[]>();
+  const warnings = new Map<FirewallPolicy, ModelWarningCode[]>();
   // The hit counters of the shows (#44): hits, last and first hit.
   const counted = hits.size > 0;
   const hitColumns = counted ? [t('hits.col'), t('hits.lastHit'), t('hits.firstHit')] : [];
@@ -398,7 +479,8 @@ function policiesSheet(
   };
   for (const w of model.warnings) {
     if (w.context !== context.name || w.line === undefined) continue;
-    warnings.set(w.line, [...(warnings.get(w.line) ?? []), w.code]);
+    const policy = context.policies.find((p) => isAbout(w, p));
+    if (policy) warnings.set(policy, [...(warnings.get(policy) ?? []), w.code]);
   }
   // Check Point (#49): layers and sections, no interfaces, the rules opening an inline layer.
   if (context.layers?.length) {
@@ -483,7 +565,7 @@ function policiesSheet(
       p.nat ? t('routing.yes') : t('routing.no'),
       p.logtraffic,
       p.enabled ? '' : t('policies.disabled'),
-      (warnings.get(p.src[0]?.[0] ?? -1) ?? []).map((w) => t(`policies.warning.${w}`)).join(', '),
+      (warnings.get(p) ?? []).map((w) => t(`policies.warning.${w}`)).join(', '),
       ...(lines ? [p.text] : []),
       ...hitValues(p),
     ]),

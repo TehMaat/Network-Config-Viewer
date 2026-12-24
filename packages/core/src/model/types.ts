@@ -894,13 +894,17 @@ export type ModelWarningCode =
   /** A Junos configuration with braces: only "display set" is read (#57). */
   | 'junos-braces'
   /** A line with variables of a CLI template of FortiManager, "$(name)" (#71). */
-  | 'fmg-template-variable';
+  | 'fmg-template-variable'
+  /** An object of a FortiManager with another value on some devices (#112). */
+  | 'fmg-device-value';
 
 export interface ModelWarning {
   code: ModelWarningCode;
   line?: number;
   /** Logical context (VDOM) the warning is about. */
   context?: string;
+  /** The policy, where many of them can be on one line: the JSON of a FortiManager (#112). */
+  policy?: number;
 }
 
 // ---- Devices managed by a FortiGate (#15, part 4) ------------------------------------
@@ -1015,6 +1019,76 @@ export interface WirelessController {
   accessPoints: AccessPoint[];
 }
 
+// ---- FortiManager (#112) --------------------------------------------------------------
+
+/** A device, or one of its VDOMs; a group of devices has only its name. */
+export interface ManagerScope {
+  device: string;
+  vdom?: string;
+}
+
+/** A device managed by the FortiManager, as its database has it. */
+export interface ManagedDevice extends Element {
+  name: string;
+  hostname?: string;
+  serial?: string;
+  /** "FortiGate-60F". */
+  platform?: string;
+  ip?: string;
+  version?: string;
+  connected?: boolean;
+  /** "insync", "outofsync": the device against the configuration of the FortiManager. */
+  configStatus?: string;
+}
+
+/** A policy package: its rules are in the logical context with the same name. */
+export interface PolicyPackage extends Element {
+  /** With its folders: "Filiali/Standard". */
+  name: string;
+  installedOn: ManagerScope[];
+  centralNat: boolean;
+  /** NGFW in policy mode: its rules are not those of "firewall policy". */
+  policyBased: boolean;
+}
+
+export interface ManagerTemplate extends Element {
+  /** A CLI template, a group of them, a system template or an SD-WAN one. */
+  kind: 'cli' | 'cli-group' | 'system' | 'sdwan';
+  name: string;
+  description?: string;
+  /** The commands of a CLI template. */
+  text?: string;
+  jinja?: true;
+  /** The templates of a group, in their order. */
+  members?: string[];
+  installedOn: ManagerScope[];
+}
+
+/** An interface of the policies, with its name on every device. */
+export interface NormalizedInterface extends Element {
+  name: string;
+  /** On the devices without a mapping of their own. */
+  default?: string;
+  mappings: (ManagerScope & { interfaces: string[] })[];
+}
+
+/** The value of an object on one device, in place of the common one. */
+export interface DeviceValue extends Element, ManagerScope {
+  kind: 'address' | 'vip' | 'ippool';
+  name: string;
+  value: string;
+}
+
+/** An ADOM of a FortiManager: what is not in the policies and in the objects. */
+export interface Manager {
+  adom: string;
+  devices: ManagedDevice[];
+  packages: PolicyPackage[];
+  templates: ManagerTemplate[];
+  interfaces: NormalizedInterface[];
+  values: DeviceValue[];
+}
+
 export interface DeviceModel {
   vendor: Vendor;
   os: OsId;
@@ -1049,6 +1123,8 @@ export interface DeviceModel {
   warnings: ModelWarning[];
   /** A CLI template of FortiManager (#71): the names of its variables "$(name)". */
   template?: { variables: string[] };
+  /** An ADOM of a FortiManager (#112): its packages are the logical contexts. */
+  manager?: Manager;
 }
 
 /** The systems of firewalls: their rules are policies, and the map draws them as firewalls. */

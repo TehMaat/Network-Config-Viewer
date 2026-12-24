@@ -162,6 +162,8 @@ describe('Fronts from the NetBox devicetype-library (#43)', () => {
           'nx-os',
           'comware',
           'aruba-instant',
+          // Never in a rack by itself.
+          'fortimanager',
         ].includes(m.os)
       )
         continue;

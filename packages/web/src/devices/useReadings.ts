@@ -84,25 +84,38 @@ export function useReadings(
           if (code(error) !== 'unreachable' || ++missed >= MISSED) return fail(code(error));
         }
       }
+      for (const file of now.files ?? []) await onRead(client, file);
       if (now.state === 'failed') return fail(now.error ?? 'error', now.hostKey);
-      if (now.file) await onRead(client, now.file);
       show(device, { state: 'done', refused: now.refused ?? [] });
       return null;
     },
     [client, onRead, show],
   );
 
-  /** Reads some devices: with what is saved for them, or with what was typed. */
+  /** Reads some devices: with their token, with what is saved for them, or with what was typed. */
   const read = useCallback(
-    async (devices: readonly LiveDevice[], typed: DeviceCredentials | null, save: boolean) => {
+    async (
+      devices: readonly LiveDevice[],
+      typed: DeviceCredentials | null,
+      tokens: Readonly<Record<string, string>>,
+      save: boolean,
+    ) => {
       for (const { id } of devices) {
         stopped.current.delete(id);
         show(id, { state: 'waiting' });
       }
       await readInOrder(
-        devices.map((d) => ({ id: d.id, known: d.hostKey !== undefined })),
+        devices.map((d) => ({
+          id: d.id,
+          known: d.hostKey !== undefined,
+          own: d.id in tokens || d.kind === 'fortigate-api',
+        })),
         // The host shows its key before anything is sent: without a confirmed one, no password.
-        (id) => readOne(id, id in saved ? null : typed, save),
+        (id) => {
+          const token = tokens[id];
+          const own = token ? { user: '', password: token } : null;
+          return readOne(id, own ?? (id in saved ? null : typed), save);
+        },
         (id) => show(id, { state: 'failed', error: 'not-tried' }),
       );
       await refreshSaved();

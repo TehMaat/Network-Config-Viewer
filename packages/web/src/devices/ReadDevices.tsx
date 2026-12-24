@@ -1,5 +1,6 @@
-// The devices of the client that the server reads over SSH (#108): the list, how to get in, and
-// how each reading is going. The passwords typed stay in the page while the client is open.
+// The devices of the client that the server reads over SSH (#108) or with their API (#112): the
+// list, how to get in, and how each reading is going. The passwords and the tokens typed stay in
+// the page while the client is open.
 
 import {
   ActionIcon,
@@ -25,7 +26,7 @@ import {
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react';
-import { deviceFile, type LiveDevice } from '@ncv/core';
+import { deviceFile, livePort, type LiveDevice } from '@ncv/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FileRecord } from '../archive/api';
@@ -35,6 +36,9 @@ import type { DeviceGroup } from '../state/groups';
 import { DeviceForm } from './DeviceForm';
 import { suggestedDevices } from './suggest';
 import { useReadings, type Progress } from './useReadings';
+
+/** The call for the configuration of a FortiGate: not every token may make it. */
+const BACKUP = '/api/v2/monitor/system/config/backup';
 
 interface Props {
   client: string;
@@ -54,8 +58,10 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
   const [enable, setEnable] = useState('');
+  /** The tokens of the APIs, by device. */
+  const [tokens, setTokens] = useState<Record<string, string>>({});
   const [save, setSave] = useState(false);
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<string | null>(null);
   const [editing, setEditing] = useState<LiveDevice | 'new' | null>(null);
   const { update, flush, doc, state } = document;
   const devices = useMemo(
@@ -93,17 +99,25 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
 
   const start = async (list: readonly LiveDevice[]) => {
     const typed = user.trim() && password ? { user: user.trim(), password } : null;
-    if (!typed && list.some((d) => !(d.id in saved))) {
-      setMissing(true);
+    const without = list.filter((d) => !(d.id in saved) && !(d.id in tokens));
+    // A FortiGate gets in with its token only, a FortiManager also with user and password.
+    const needsToken = without.find((d) => d.kind === 'fortigate-api');
+    if (needsToken) {
+      setMissing(t('live.missingToken', { name: needsToken.name }));
       return;
     }
-    setMissing(false);
+    if (!typed && without.length > 0) {
+      setMissing(t('live.missing'));
+      return;
+    }
+    setMissing(null);
     // The server reads the list as it is saved.
     await flush();
-    await readings.read(list, typed && { ...typed, ...(enable ? { enable } : {}) }, save);
+    await readings.read(list, typed && { ...typed, ...(enable ? { enable } : {}) }, tokens, save);
   };
 
   // The keys shown by the hosts and not confirmed yet.
+  const needsPassword = missing !== null && missing === t('live.missing');
   const keys = new Map(
     devices.flatMap((d): [string, string][] => {
       const p = progress[d.id];
@@ -151,7 +165,11 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
         <DeviceForm
           device={editing === 'new' ? null : editing}
           onCancel={() => setEditing(null)}
-          onSave={(device) => {
+          token={editing === 'new' ? '' : (tokens[editing.id] ?? '')}
+          onSave={(device, token) => {
+            setTokens(({ [device.id]: _, ...others }) =>
+              token ? { ...others, [device.id]: token } : others,
+            );
             change((all) =>
               all.some((d) => d.id === device.id)
                 ? all.map((d) => (d.id === device.id ? device : d))
@@ -170,40 +188,42 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
           )}
           {devices.length > 0 && (
             <>
-              <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
-                <TextInput
-                  size="xs"
-                  label={t('live.user')}
-                  value={user}
-                  maxLength={100}
-                  autoComplete="off"
-                  onChange={(event) => setUser(event.currentTarget.value)}
-                  error={missing && !user.trim()}
-                  data-testid="input-live-user"
-                />
-                <PasswordInput
-                  size="xs"
-                  label={t('live.password')}
-                  value={password}
-                  maxLength={500}
-                  autoComplete="new-password"
-                  onChange={(event) => setPassword(event.currentTarget.value)}
-                  error={missing && !password}
-                  data-testid="input-live-password"
-                />
-                <PasswordInput
-                  size="xs"
-                  label={t('live.enable')}
-                  value={enable}
-                  maxLength={500}
-                  autoComplete="new-password"
-                  onChange={(event) => setEnable(event.currentTarget.value)}
-                  data-testid="input-live-enable"
-                />
-              </SimpleGrid>
+              {devices.some((d) => d.kind !== 'fortigate-api') && (
+                <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
+                  <TextInput
+                    size="xs"
+                    label={t('live.user')}
+                    value={user}
+                    maxLength={100}
+                    autoComplete="off"
+                    onChange={(event) => setUser(event.currentTarget.value)}
+                    error={needsPassword && !user.trim()}
+                    data-testid="input-live-user"
+                  />
+                  <PasswordInput
+                    size="xs"
+                    label={t('live.password')}
+                    value={password}
+                    maxLength={500}
+                    autoComplete="new-password"
+                    onChange={(event) => setPassword(event.currentTarget.value)}
+                    error={needsPassword && !password}
+                    data-testid="input-live-password"
+                  />
+                  <PasswordInput
+                    size="xs"
+                    label={t('live.enable')}
+                    value={enable}
+                    maxLength={500}
+                    autoComplete="new-password"
+                    onChange={(event) => setEnable(event.currentTarget.value)}
+                    data-testid="input-live-enable"
+                  />
+                </SimpleGrid>
+              )}
               {missing && (
                 <Text size="xs" c="red" data-testid="live-missing">
-                  {t('live.missing')}
+                  {missing}
                 </Text>
               )}
               {canSave && (
@@ -240,17 +260,20 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
                           </Text>
                           <Text size="xs" c="dimmed">
                             {t(`live.kind.${d.kind}`)}
+                            {d.adom ? `, ADOM ${d.adom}` : ''}
                           </Text>
                         </Table.Td>
                         <Table.Td>
                           <Text size="xs" ff="monospace" style={{ overflowWrap: 'anywhere' }}>
-                            {d.port === 22 ? d.host : `${d.host}, ${d.port}`}
+                            {d.port === livePort(d.kind) ? d.host : `${d.host}, ${d.port}`}
                           </Text>
                           {d.id in saved && (
                             <Group gap={4} data-testid="live-saved">
                               <IconKey size={12} aria-hidden />
                               <Text size="xs" c="dimmed">
-                                {t('live.savedFor', { user: saved[d.id] })}
+                                {saved[d.id]
+                                  ? t('live.savedFor', { user: saved[d.id] })
+                                  : t('live.savedToken')}
                               </Text>
                               <Button
                                 size="compact-xs"
@@ -417,6 +440,11 @@ function Status({
             {t('live.refused', { commands: p.refused.join(', ') })}
           </Text>
         )}
+        {p.refused.includes(BACKUP) && (
+          <Text size="xs" c="orange" data-testid="live-no-backup">
+            {t('live.noBackup')}
+          </Text>
+        )}
       </Stack>
     );
   }
@@ -427,7 +455,8 @@ function Status({
       </Text>
       {p.hostKey && (
         <Text size="xs" ff="monospace" style={{ overflowWrap: 'anywhere' }}>
-          {p.hostKey.type} {p.hostKey.fingerprint}
+          {p.hostKey.type === 'certificate' ? t('live.certificate') : p.hostKey.type}{' '}
+          {p.hostKey.fingerprint}
         </Text>
       )}
       {canConfirm && (

@@ -13,6 +13,8 @@ export type Vendor =
 export type OsId =
   | 'fortios'
   | 'fortiswitchos'
+  /** An ADOM of a FortiManager, read with its API (#112). */
+  | 'fortimanager'
   | 'ios'
   | 'ios-xe'
   | 'nx-os'
@@ -63,6 +65,8 @@ export type EvidenceRule =
   | 'fortios.encrypted'
   /** Variables "$(name)" of a CLI template of FortiManager (#71). */
   | 'fortios.fmg-template'
+  | 'fortimanager.call'
+  | 'fortimanager.status'
   | 'cisco.version-ios'
   | 'cisco.version-xe'
   | 'cisco.provision'
@@ -196,7 +200,7 @@ export function vendorOf(os: OsId): Vendor {
   if (os === 'aos-cx' || os === 'arubaos-switch' || os === 'comware' || os === 'aruba-instant')
     return 'hpe';
   if (os === 'jetstream') return 'tplink';
-  return os === 'fortios' || os === 'fortiswitchos' ? 'fortinet' : 'cisco';
+  return os === 'fortios' || os === 'fortiswitchos' || os === 'fortimanager' ? 'fortinet' : 'cisco';
 }
 
 export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFamily {
@@ -204,6 +208,8 @@ export function syntaxFor(kind: FileKind, os?: OsId, vendor?: Vendor): SyntaxFam
   if (kind === 'policy') return 'plain';
   if (kind === 'unknown' && !os && !vendor) return 'plain';
   if (os === 'fortios' || os === 'fortiswitchos') return 'fortios';
+  // One block for every call.
+  if (os === 'fortimanager') return 'show';
   if (os === 'junos' || os === 'edgeos') return 'set';
   // The JSON made from a UniFi backup (#61): shown as it is, without blocks.
   if (os === 'unifi' || os === 'unifi-switch') return 'plain';

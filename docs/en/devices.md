@@ -2,15 +2,15 @@
 
 [Italiano](../it/devices.md)
 
-Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
+Instead of collecting configs and `show` outputs by hand, the app can log in to the devices over SSH, or with their API for FortiGate and FortiManager, read them and save the result in the customer. It works on a PC and on the [server for a team](server.md): the connection starts from the container, so that computer must reach the devices, for example with the VPN of the customer on.
 
 > [!IMPORTANT]
-> The app uses **only commands that show things**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The other lines it types are only to get in (`enable`, entry 8 of the pfSense and OPNsense menu, `cli` or `clish` from the shell), to have the answer without pages, only for that session (`terminal length 0`, `no page` and the like), to move between the VDOMs of a FortiGate (`config global`, `end`) and to leave (`exit`).
+> The app uses **only commands and calls that read**, from a fixed list written in the code: it changes nothing on the devices, and nobody can make it run anything else. The other lines it types are only to get in (`enable`, entry 8 of the pfSense and OPNsense menu, `cli` or `clish` from the shell), to have the answer without pages, only for that session (`terminal length 0`, `no page` and the like), to move between the VDOMs of a FortiGate (`config global`, `end`) and to leave (`exit`). The same rules hold with the API: [which calls it makes](#fortigate-and-fortimanager-with-the-api).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/devices-dark.png">
-    <img src="../img/screenshot/en/devices-light.png" width="720" alt="The list of devices to read: a core already read, a switch with its fingerprint to confirm and a firewall with a saved password">
+    <img src="../img/screenshot/en/devices-light.png" width="720" alt="The list of devices to read: a core already read, a switch with its fingerprint to confirm, a firewall with a saved password and a FortiManager with a saved token">
   </picture>
 </p>
 
@@ -40,16 +40,35 @@ A Sophos Firewall cannot be read this way, because it does not give its configur
 
 On a **FortiGate with more VDOMs** the config arrives whole, and the state is asked to each VDOM with `sudo <vdom> …`. It needs an administrator who sees them all: one of a single VDOM only reads that one.
 
+## FortiGate and FortiManager with the API
+
+A FortiGate is read over SSH **or** with the API: choose *FortiGate* or *FortiGate (API)*. Start with SSH and a read-only user; the API is for when SSH is closed, and it adds the hit counters of the policies. A FortiManager is read with the API only.
+
+| System | What it asks for |
+|---|---|
+| FortiGate (API) | The backup of the configuration (`monitor/system/config/backup`) and, with `GET /api/v2/monitor/…`: `system/status`, `system/interface`, `network/lldp/neighbors`; for each VDOM `firewall/policy` (the counters), `router/ipv4`, `router/bgp/neighbors`, `vpn/ipsec`, `virtual-wan/health-check`, `network/arp` and the managed FortiSwitches (`switch-controller`). If the backup is refused, the names of the VDOMs (`cmdb/system/vdom`) |
+| FortiManager | With `get`: status, ADOM, managed devices, policy packages with their rules, central NAT and local-in, objects, normalized interfaces, CLI, system and SD-WAN templates. Then the last revision of the configuration of each managed FortiGate |
+
+They all only read. The ones that are not a `GET` or a `get` are the login and logout of the FortiManager, the request for a revision it already has (`checkout/revision`) and the backup from FortiOS 7.6, which Fortinet turned into a `POST`. The app never locks an ADOM and installs nothing.
+
+**FortiGate: the token.** Create a *REST API* administrator with a read-only profile and, among the trusted hosts, the address of who reads. Type the token in the form of the device: it stays in the page while the customer is open. To download the configuration some versions ask for more than reading: from 7.6.5 the `super_admin` profile is needed. If the token is not enough, the app reads **only the state** and says so: get the config over SSH or upload it by hand, and the two files join by themselves.
+
+**FortiManager: the user.** It needs an administrator with **JSON API** access for reading (*JSON API Access: Read*), with a password or with a token. If you use ADOMs, type the one to read: each ADOM is an entry of the list. If you do not need the configs of the managed FortiGates, clear the box. The ones that arrive are the last revision the FortiManager has: if someone changed a device by hand, they can be older.
+
+**Certificate.** Instead of the SSH key you confirm the SHA-256 fingerprint of the HTTPS certificate, the same one the browser shows. If the device changes its certificate, it must be confirmed again.
+
+Reading a FortiManager gives a file for the ADOM (`<name>_<date>_<time>.txt`), with the answers as they arrived, and a `.conf` for each FortiGate. What you see is in [Using the app](usage.md).
+
 > [!NOTE]
-> The commands follow the documentation of the brands and the outputs the app already reads, but not all of them have been tried on real devices. If a reading fails, open an issue with the message, without any data of the customer.
+> The commands and the calls follow the documentation of the brands and the outputs the app already reads, but not all of them have been tried on real devices. If a reading fails, open an issue with the message, without any data of the customer.
 
 ## How to do it
 
 1. Open the customer and choose *Read from devices…* from its menu.
 2. Add the devices. The ones already loaded can be added all together, with the address written in their config: check it.
-3. Type the user and the password, and the one of `enable` if your user does not already log in with every permission. They stay in the page while the customer is open.
+3. Type the user and the password, and the one of `enable` if your user does not already log in with every permission. The token of an API goes instead in the form of its device. They stay in the page while the customer is open.
 4. Read a single device, or all of them.
-5. The first time, the app shows the **fingerprint** of the SSH key of each device. Compare it with the real one and confirm: only then is the password sent.
+5. The first time, the app shows the **fingerprint** of the SSH key, or of the certificate, of each device. Compare it with the real one and confirm: only then is the password or the token sent.
 
 Every reading is a new file of the customer, `<device>_<date>_<time>.txt`: a normal session log, with the config and the `show` outputs. It becomes the current version of the device; the previous ones stay, to compare them. The state shown in the views is the one of the last reading.
 
@@ -57,6 +76,7 @@ Every reading is a new file of the customer, `<device>_<date>_<time>.txt`: a nor
 
 - A refused password is **not tried again**: neither on the same device nor on the others of the same reading, so that the account is not locked. This is why the first device is read alone and the others four at a time.
 - If the fingerprint of a device changes, the app stops before sending the password. If you really replaced it, edit it and choose *Forget the confirmed fingerprint*.
+- Tokens follow the same rules, but each one belongs to a single device: if one is refused, the others are read all the same.
 - Use a read-only user that can see the configuration, if your system allows it.
 
 ### Saving them encrypted
@@ -98,5 +118,9 @@ On the server, anyone who can edit that customer can use it, without seeing it. 
 | The enable password is needed | The user logs in without privileges: type it in its field |
 | The user cannot see the configuration | A higher privilege level is needed: usually 15 on Cisco, an administrator on the other brands. On pfSense and OPNsense the user must be allowed to use the shell |
 | It logged in, but the device does not show the prompt | Check that the right system is chosen in the editing of the device |
+| It answers, but not as the API of this system | Port and chosen system, and that HTTPS is allowed on the interface |
+| User, password or token refused (API) | Token or password, the trusted hosts of the administrator, and *JSON API Access* on the FortiManager |
+| Only the state was read | The token cannot download the configuration: see [the token](#fortigate-and-fortimanager-with-the-api) |
+| This ADOM does not exist | The name of the ADOM, capital letters too, and that the administrator can see it |
 
 With Docker Desktop, if the PC reaches a device through the VPN and the app does not, try restarting Docker Desktop with the VPN already on.

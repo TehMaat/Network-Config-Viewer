@@ -23,7 +23,8 @@ export interface Prompt {
 // FGT-HQ # get system status   |   FGT-HQ (global) # show   |   FGT-HQ (root) $ diagnose ...
 // FGT-HQ (global) # sudo OFFICE get router info bgp summary: in that VDOM (#110)
 const FORTI_PROMPT =
-  /^([A-Za-z0-9][\w.-]*)(?: \(([^)\s]+)\))? [#$] (?:sudo ([\w-]+) )?((?:get|show|diagnose|diag|execute|exec|fnsysctl|config|edit|end|next)\b.*?)\s*$/;
+  /^([A-Za-z0-9][\w.-]*)(?: \(([^)\s]+)\))? [#$] (?:sudo ([\w-]+) )?((?:(?:GET|POST) \/api\/v2\/\S*|(?:get|show|diagnose|diag|execute|exec|fnsysctl|config|edit|end|next)\b.*?))\s*$/;
+// FGT-HQ (OFFICE) # GET /api/v2/monitor/router/ipv4?vdom=OFFICE: a call of the REST API (#112)
 // SW-CORE#show version   |   SW-CORE>show ip interface brief   |   SW(config)#do show run
 const CISCO_PROMPT =
   /^([A-Za-z0-9][\w.\-/:]*?)(?:\([^)]*\))?[#>]\s?((?:show|sh|sho|terminal|term|more|dir|ping|traceroute|do)\b.*?)\s*$/;
@@ -173,10 +174,13 @@ function normalize(command: string): string {
   return command.trim().replace(/\s+/g, ' ');
 }
 
+/** The backup of a FortiGate, with its REST API (#112). */
+const API_BACKUP = /^(?:get|post) \/api\/v2\/monitor\/system\/config\/backup\b/;
+
 /** Commands whose output is the configuration itself. */
 export function isConfigDump(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
-  if (prompt.vendor === 'fortinet') return /^show(\s|$)/.test(cmd);
+  if (prompt.vendor === 'fortinet') return /^show(\s|$)/.test(cmd) || API_BACKUP.test(cmd);
   if (prompt.vendor === 'checkpoint') return true;
   // pfSense and OPNsense: the configuration is a file.
   if (prompt.vendor === 'netgate' || prompt.vendor === 'deciso')
@@ -206,7 +210,7 @@ export function isFullConfigDump(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase().replace(/\s*\|\s*no-more\s*$/, '');
   switch (prompt.vendor) {
     case 'fortinet':
-      return /^show(\s+full-configuration)?$/.test(cmd);
+      return /^show(\s+full-configuration)?$/.test(cmd) || API_BACKUP.test(cmd);
     case 'checkpoint':
       return true;
     case 'juniper':
@@ -297,7 +301,8 @@ export function isEdgeswitchPrompt(line: string | undefined): boolean {
 
 function isVersionCommand(prompt: Prompt): boolean {
   const cmd = prompt.command.toLowerCase();
-  if (prompt.vendor === 'fortinet') return /^get\s+sys(tem)?\s+stat(us)?\b/.test(cmd);
+  if (prompt.vendor === 'fortinet')
+    return /^get\s+(?:sys(tem)?\s+stat(us)?|\/api\/v2\/monitor\/system\/status)\b/.test(cmd);
   if (prompt.vendor === 'juniper') return /^show\s+ver(s|si|sio|sion)?\b/.test(cmd);
   if (prompt.vendor === 'netgate') return /^cat\s+\/etc\/version\b/.test(cmd);
   if (prompt.vendor === 'deciso') return /^opnsense-version\b/.test(cmd);
@@ -690,6 +695,24 @@ function versionInfo(lines: string[], from: number, to: number): VersionInfo {
       ),
     );
     const host = findLine(lines, /^Hostname:\s+(\S+)/, from, to);
+    if (host) set('hostname', detected(host.match[1]!, rule, host.index, lines));
+    return info;
+  }
+
+  // The REST API of a FortiGate (#112): '"version":"v7.4.4"', '"model_name":"FortiGate"'.
+  const api = findLine(lines, /"version"\s*:\s*"v(\d+\.\d+\.\d+)"/, from, to);
+  if (api) {
+    set('os', detected<OsId>('fortios', rule, api.index, lines));
+    set('version', detected(api.match[1]!, rule, api.index, lines));
+    const build = findLine(lines, /"build"\s*:\s*(\d+)/, from, to);
+    if (build) set('build', detected(build.match[1]!, rule, build.index, lines));
+    const name = findLine(lines, /"model_name"\s*:\s*"([^"]+)"/, from, to);
+    const number = findLine(lines, /"model_number"\s*:\s*"([^"]+)"/, from, to);
+    if (name && number) {
+      const model = `${name.match[1]}-${number.match[1]}`;
+      set('model', detected(model, rule, name.index, lines));
+    }
+    const host = findLine(lines, /"hostname"\s*:\s*"([^"]+)"/, from, to);
     if (host) set('hostname', detected(host.match[1]!, rule, host.index, lines));
     return info;
   }

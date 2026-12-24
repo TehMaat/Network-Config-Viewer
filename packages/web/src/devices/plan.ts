@@ -9,11 +9,14 @@ export interface Planned {
   id: string;
   /** The key of the host is confirmed: only then a password is sent. */
   known: boolean;
+  /** Its credentials are of nobody else (the token of an API): they say nothing of the others. */
+  own?: boolean;
 }
 
 /**
  * Reads the devices: those not known yet together, because they only show their key; the others
- * one at a time until one lets in, then a few together. After a refusal no other one is tried.
+ * one at a time until one lets in, then a few together. After a refusal no other one is tried;
+ * those with credentials of their own go with the first ones.
  * "read" gives back the error, or null.
  */
 export async function readInOrder(
@@ -23,8 +26,8 @@ export async function readInOrder(
 ): Promise<void> {
   let proven = false;
   let refused = false;
-  const queue = devices.filter((d) => d.known).map((d) => d.id);
-  const fresh = devices.filter((d) => !d.known).map((d) => d.id);
+  const queue = devices.filter((d) => d.known && !d.own).map((d) => d.id);
+  const fresh = devices.filter((d) => !d.known || d.own).map((d) => d.id);
   const one = async (id: string) => {
     if (refused) return skip(id);
     const error = await read(id);
