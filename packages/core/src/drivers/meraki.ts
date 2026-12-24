@@ -81,6 +81,8 @@ const KNOWN = [
   'switch/accessControlLists',
   'switch/settings',
   'switch/routing/interfaces',
+  // The conversion of a switch to a Meraki reads its own calls again (#124).
+  'switch/routing/interfaces/dhcp',
   'switch/routing/staticRoutes',
   'wireless/ssids',
   'wireless/ssids/l3FirewallRules',
@@ -1422,6 +1424,7 @@ class MerakiReader extends JsonReader {
     this.used(d, 'allowedVlans', 'rstpEnabled', 'stpGuard', 'linkNegotiation', 'accessPolicyType');
     this.used(d, 'accessPolicyNumber', 'macAllowList', 'stickyMacAllowList');
     this.used(d, 'stickyMacAllowListLimit', 'tags', 'isolationEnabled');
+    this.used(d, 'stpPortFastTrunk');
     const description = this.str(d, 'name');
     const switchport = this.switchport(d);
     const access = this.str(d, 'accessPolicyType') ?? 'Open';
@@ -1432,6 +1435,8 @@ class MerakiReader extends JsonReader {
       });
     const sticky = /sticky/i.test(access);
     const maximum = this.num(d, 'stickyMacAllowListLimit');
+    const bpduguard = this.str(d, 'stpGuard') === 'bpdu guard';
+    const portfast = this.bool(d, 'stpPortFastTrunk') === true;
     return {
       name,
       kind: 'physical',
@@ -1447,7 +1452,14 @@ class MerakiReader extends JsonReader {
       ...(description ? { description } : {}),
       ...(switchport ? { switchport } : {}),
       ...(this.bool(d, 'poeEnabled') === true ? { poe: { mode: 'auto' } } : {}),
-      ...(this.str(d, 'stpGuard') === 'bpdu guard' ? { stp: { bpduguard: true } } : {}),
+      ...(bpduguard || portfast
+        ? {
+            stp: {
+              ...(portfast ? { portfast: true } : {}),
+              ...(bpduguard ? { bpduguard: true } : {}),
+            },
+          }
+        : {}),
       ...(/custom/i.test(access) ? { dot1x: { dot1x: true, mab: false } } : {}),
       ...(/mac allow/i.test(access)
         ? {
@@ -1498,6 +1510,14 @@ class MerakiReader extends JsonReader {
           src: this.fieldSrc(d, 'ospfSettings'),
         });
       const ipv4 = this.address(this.str(d, 'interfaceIp'), this.str(d, 'subnet'));
+      const [relay] = own('switch/routing/interfaces/dhcp').filter(
+        (x) => this.str(x, 'interfaceId') === this.str(d, 'interfaceId'),
+      );
+      this.used(relay, 'serial', 'stackId', 'interfaceId', 'dhcpMode', 'dhcpRelayServerIps');
+      const helpers =
+        this.str(relay, 'dhcpMode') === 'dhcpRelay'
+          ? this.strings(relay, 'dhcpRelayServerIps')
+          : [];
       const gateway = this.str(d, 'defaultGateway');
       if (gateway && isIpv4(gateway))
         statics.push({
@@ -1514,6 +1534,7 @@ class MerakiReader extends JsonReader {
           ...(name ? { description: name } : {}),
           shutdown: false,
           ipv4: second ? [] : ipv4,
+          ...(helpers.length > 0 ? { helperAddresses: helpers } : {}),
           ...(spare
             ? { virtualIps: ipv4.map((a) => ({ protocol: 'vrrp', ip: a.ip, src: this.docSrc(d) })) }
             : {}),

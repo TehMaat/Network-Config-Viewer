@@ -1,9 +1,9 @@
-// Conversion of the switches to a Catalyst or to an Aruba CX (#96): every element of the old
+// Conversion of the switches to a Catalyst, to an Aruba CX (#96) or to a Meraki (#124): every element of the old
 // configurations is carried to the new one, or is in the list with the reason why it is not.
 // The result is first a switch without a vendor (NewSwitchConfig), then the text of its system.
 
 import type { DeviceModel, Interface, LogicalContext, Src, VirtualIp } from '../model/types';
-import { ipToInt, prefixContains } from '../model/ip';
+import { formatPrefix, ipToInt, networkOf, prefixContains } from '../model/ip';
 import { speedClass } from '../model/names';
 import { vlanSetHas } from '../model/vlans';
 import { convertAcl, groupEntries } from './acl';
@@ -18,8 +18,9 @@ import {
 } from './cabling';
 import { writeIosxe } from './iosxe';
 import { fixedSpeed, isAccess, layer2, switchportOf } from './layer2';
+import { merakiCalls, networkRules, writeMeraki } from './meraki';
 import { proposePorts, sourcePorts } from './ports';
-import { makesVsx, switchTargetInfo } from './targets';
+import { makesVsx, MERAKI_STATIC_LIMIT, merakiRouting, switchTargetInfo } from './targets';
 import {
   portId,
   SWITCH_REASONS,
@@ -75,7 +76,14 @@ export function emptySwitchPlan(os: SwitchTargetOs = 'ios-xe'): SwitchPlan {
 /** The MAC of the gateways of a VSX pair: locally administered, the same on the two switches. */
 const GATEWAY_MAC = '02:00:00:00:01:00';
 const MAX_MTU = 9198;
-const MANAGEMENT_VRF: Record<SwitchTargetOs, string> = { 'ios-xe': 'Mgmt-vrf', 'aos-cx': 'mgmt' };
+const MANAGEMENT_VRF: Record<SwitchTargetOs, string> = {
+  'ios-xe': 'Mgmt-vrf',
+  'aos-cx': 'mgmt',
+  meraki: 'management',
+};
+/** The rows of the access list of a Meraki network, and the ports of an aggregate of it. */
+const MERAKI_RULES = 128;
+const MERAKI_LAG_PORTS = 8;
 const MANAGEMENT_VRFS = /^(?:management|mgmt|mgmt-vrf|mgmt-intf|_*oobm)$/i;
 const WORST: SwitchItemStatus[] = ['skipped', 'unsupported', 'review', 'translated'];
 /** IOS keeps these numbers for itself. */
@@ -127,6 +135,7 @@ const vlansOf = (l2: NewLayer2 | undefined) =>
 
 class Converter {
   private readonly os: SwitchTargetOs;
+  private readonly meraki: boolean;
   private readonly sources: readonly SwitchSource[];
   private readonly items: SwitchItem[] = [];
   private readonly next: NewSwitchConfig;
@@ -148,6 +157,7 @@ class Converter {
     this.sources = input.sources;
     const first = input.sources[0]!;
     this.os = input.plan.target.os;
+    this.meraki = this.os === 'meraki';
     const { info, issues } = switchTargetInfo(input.plan.target, first.model, first.key);
     this.issues = issues;
     if (input.missing?.length)
@@ -260,9 +270,12 @@ class Converter {
     this.layer3();
     this.vlans();
     this.pair();
-    this.routes();
+    if (this.meraki) this.merakiRoutes();
+    else this.routes();
+    if (this.meraki) this.networkRules();
     this.leftovers();
     this.next.vrfs = [...this.vrfs];
+    const calls = this.meraki ? merakiCalls(this.next) : undefined;
     return {
       sources: this.sources.map((s) => ({
         key: s.key,
@@ -275,7 +288,12 @@ class Converter {
       ports: this.ports,
       choices: this.choices,
       ...(this.cabling ? { cabling: this.cabling } : {}),
-      config: this.os === 'ios-xe' ? writeIosxe(this.next) : writeAoscx(this.next),
+      config: calls
+        ? writeMeraki(this.next, calls)
+        : this.os === 'ios-xe'
+          ? writeIosxe(this.next)
+          : writeAoscx(this.next),
+      ...(calls ? { calls } : {}),
       items: this.items,
       next: this.next,
     };
@@ -284,9 +302,9 @@ class Converter {
   // ---- names on the new switch --------------------------------------------------------
 
   private readonly lagName = (id: number) =>
-    this.os === 'ios-xe' ? `Port-channel${id}` : `lag${id}`;
+    this.meraki ? `LAG ${id}` : this.os === 'ios-xe' ? `Port-channel${id}` : `lag${id}`;
   private readonly sviName = (vlan: number) =>
-    this.os === 'ios-xe' ? `Vlan${vlan}` : `vlan${vlan}`;
+    this.os === 'aos-cx' ? `vlan${vlan}` : `Vlan${vlan}`;
   private readonly loopbackName = (n: number) =>
     this.os === 'ios-xe' ? `Loopback${n}` : `loopback${n}`;
 
@@ -303,13 +321,18 @@ class Converter {
 
   private description(text: string | undefined, reasons: ReasonInput[]): { description?: string } {
     if (!text) return {};
-    const max = this.os === 'ios-xe' ? 200 : 64;
+    const max = this.os === 'aos-cx' ? 64 : 200;
     if (text.length > max) reasons.push('description-cut');
     return { description: text.slice(0, max).trim() };
   }
 
   private mtu(value: number | undefined, reasons: ReasonInput[]): { mtu?: number } {
     if (!value || value === 1500) return {};
+    // One for the network, and larger than any of these from the start.
+    if (this.meraki) {
+      if (!reasons.includes('mtu-network')) reasons.push('mtu-network');
+      return {};
+    }
     if (value > MAX_MTU)
       reasons.push({ code: 'mtu-capped', names: [String(value), String(MAX_MTU)] });
     return { mtu: Math.min(value, MAX_MTU) };
@@ -330,6 +353,7 @@ class Converter {
   }
 
   private objects() {
+    if (this.meraki) return;
     const taken = new Map<string, string>();
     /** The name on the new switch: another list or group with it gets a number. */
     const place = (name: string, body: string): { name: string; found: boolean } => {
@@ -441,6 +465,13 @@ class Converter {
   ): { aclIn?: string; aclOut?: string } {
     const out: { aclIn?: string; aclOut?: string } = {};
     const lost: string[] = [];
+    if (this.meraki) {
+      // The lists of the VLANs are in the list of the network; a port has none.
+      const at = names.flatMap((n) => Object.values(this.bound.get(portId(device, n)) ?? {}));
+      if (at.length > 0 && !names.some((n) => this.vlanOf(device, n)))
+        reasons.push({ code: 'acl-port', names: [...new Set(at)] });
+      return out;
+    }
     for (const name of names) {
       const own = this.bound.get(portId(device, name));
       for (const [side, field] of [
@@ -473,7 +504,7 @@ class Converter {
       const name = this.choices[portId(p.device, p.port)]?.port;
       if (name && !this.owner.has(name)) this.owner.set(name, portId(p.device, p.port));
     }
-    const limit = this.os === 'ios-xe' ? 128 : 256;
+    const limit = this.os === 'aos-cx' ? 256 : 128;
     const used = new Set<number>();
     const shared = new Map<string, NewLag>();
     const all = this.sources.flatMap((s) =>
@@ -482,12 +513,25 @@ class Converter {
         .map((i) => ({ s, i, members: s.model.interfaces.filter((x) => x.lag?.group === i.name) })),
     );
     // The numbers the user knows first; the names of a FortiSwitch take what is left.
-    const wanted = (i: Interface) => (STANDARD_LAG.test(i.name) ? numberOf(i.name) : 0);
-    all.sort((a, b) => Number(wanted(a.i) === 0) - Number(wanted(b.i) === 0));
+    const known = (i: Interface) => (STANDARD_LAG.test(i.name) ? numberOf(i.name) : 0);
+    all.sort((a, b) => Number(known(a.i) === 0) - Number(known(b.i) === 0));
+    // On a Meraki an aggregate has no number: the app counts them.
+    const wanted = (i: Interface) => (this.meraki ? 0 : known(i));
+    if (this.meraki) all.sort((a, b) => known(a.i) - known(b.i));
+    const keyOf = (s: SwitchSource, i: Interface) =>
+      this.peers.has(s.key) && i.trunkRole === 'mclag'
+        ? `pair|${i.mclag?.id ?? i.name}`
+        : undefined;
+    const size = new Map<string, number>();
+    for (const { s, i, members } of all) {
+      const key = keyOf(s, i) ?? portId(s.key, i.name);
+      const placed = members.filter((m) => this.place(s.key, m.name)).length;
+      size.set(key, (size.get(key) ?? 0) + placed);
+    }
     for (const { s, i, members } of all) {
       const placed = members.flatMap((m) => this.place(s.key, m.name) ?? []);
       const merged = this.peers.has(s.key);
-      const key = merged && i.trunkRole === 'mclag' ? `pair|${i.mclag?.id ?? i.name}` : undefined;
+      const key = keyOf(s, i);
       if (placed.length === 0) {
         const inside =
           members.length > 0 &&
@@ -503,11 +547,16 @@ class Converter {
           code: 'lag-partial',
           names: members.filter((m) => !this.place(s.key, m.name)).map((m) => m.name),
         });
+      if (this.meraki && size.get(key ?? portId(s.key, i.name)) === 1) {
+        this.add('lag', s.key, i.name, undefined, ['lag-single'], i.src);
+        continue;
+      }
       const modes = members.map((m) => lagMode(m.lag?.mode));
+      if (this.meraki && modes.some((m) => m !== 'active')) reasons.push('lag-lacp');
       if (members.some((m) => /desirable|auto/.test(m.lag?.mode ?? ''))) reasons.push('pagp');
       const together = key ? shared.get(key) : undefined;
       if (together) {
-        together.members.push(...placed);
+        this.join(together, placed, reasons);
         // The two halves should be the same, and sometimes they are not: the first one stays.
         const { l2 } = this.portOf(s, i, together.name, [], reasons);
         if (JSON.stringify(vlansOf(l2)) !== JSON.stringify(vlansOf(together.l2)))
@@ -540,10 +589,13 @@ class Converter {
       const lag: NewLag = {
         ...this.portOf(s, own, this.lagName(id), [i.name, ...members.map((m) => m.name)], reasons),
         id,
-        mode: modes.find((m) => m === 'on') ?? modes.find((m) => m === 'active') ?? 'passive',
+        mode: this.meraki
+          ? 'active'
+          : (modes.find((m) => m === 'on') ?? modes.find((m) => m === 'active') ?? 'passive'),
         ...(mclag && this.vsx ? { multiChassis: true } : {}),
-        members: placed,
+        members: [],
       };
+      this.join(lag, placed, reasons);
       if (!lag.description && !STANDARD_LAG.test(i.name)) lag.description = i.name;
       if (key) shared.set(key, lag);
       this.next.lags.push(lag);
@@ -552,6 +604,13 @@ class Converter {
       this.add('lag', s.key, i.name, lag.name, reasons, i.src);
     }
     this.next.lags.sort((a, b) => a.id - b.id);
+  }
+
+  /** The ports in an aggregate: a Meraki takes eight of them, and the others stay alone. */
+  private join(lag: NewLag, ports: readonly string[], reasons: ReasonInput[]) {
+    const room = this.meraki ? MERAKI_LAG_PORTS - lag.members.length : ports.length;
+    lag.members.push(...ports.slice(0, room));
+    if (ports.length > room) reasons.push({ code: 'lag-limit', names: ports.slice(room) });
   }
 
   /** What a port and an aggregate have in common. */
@@ -564,11 +623,15 @@ class Converter {
   ): NewInterface {
     const vlans = this.layer2(s, i, reasons);
     const routed = switchportOf(s.model, i)?.switchport?.mode === 'routed';
-    const l3 = routed ? this.address(s, i, reasons) : undefined;
+    const addressed = i.ipv4.length > 0 || !!i.dhcpClient;
+    // A port of a Meraki has no address: without VLANs either, nothing has to pass.
+    const closed = this.meraki && !vlans;
+    if (closed) reasons.push(addressed ? 'routed-port' : 'port-empty');
+    const l3 = routed && !this.meraki ? this.address(s, i, reasons) : undefined;
     return {
       name,
       ...this.description(i.description, reasons),
-      shutdown: i.shutdown,
+      shutdown: i.shutdown || closed,
       ...(vlans ? { l2: vlans } : {}),
       ...(l3 ? { l3 } : {}),
       ...this.mtu(i.mtu, reasons),
@@ -592,7 +655,7 @@ class Converter {
     const voice = typeof access === 'number' ? access : undefined;
     const wasAccess = switchportOf(s.model, i)?.switchport?.mode !== 'trunk';
     if (voice !== undefined && this.os === 'aos-cx' && wasAccess) reasons.push('voice-tagged');
-    if (voice !== undefined && this.os === 'ios-xe' && !wasAccess) reasons.push('voice-access');
+    if (voice !== undefined && this.os !== 'aos-cx' && !wasAccess) reasons.push('voice-access');
     return {
       access: access !== false,
       ...(own.untagged !== undefined ? { untagged: own.untagged } : {}),
@@ -626,8 +689,17 @@ class Converter {
       }
       const hardware = targets.get(target)!;
       const reasons: ReasonInput[] = [];
-      const lagId = i.lag && this.lagIds.get(portId(p.device, i.lag.group));
-      const base = this.portOf(s, i, target, i.lag ? [] : [i.name], i.lag ? [] : reasons);
+      const ownLag = i.lag && this.lagIds.get(portId(p.device, i.lag.group));
+      const lagId = this.next.lags.some((l) => l.id === ownLag && l.members.includes(target))
+        ? ownLag
+        : undefined;
+      // A member says nothing by itself, unless its aggregate is not there (Meraki).
+      const inLag = !!i.lag && (ownLag !== undefined || !this.meraki);
+      const lag = i.lag && s.model.interfaces.find((x) => x.name === i.lag!.group);
+      const alone = { ...i, mtu: i.mtu ?? lag?.mtu, stp: i.stp ?? lag?.stp } as Interface;
+      const base = inLag
+        ? this.portOf(s, i, target, [], [])
+        : this.portOf(s, alone, target, [i.name], reasons);
       if (i.lag) this.description(i.description, reasons);
       if (p.medium && p.medium !== hardware.medium)
         reasons.push({ code: 'medium', names: [p.medium, hardware.medium] });
@@ -636,16 +708,17 @@ class Converter {
       if (from > 0 && to > 0 && to < from)
         reasons.push({ code: 'slower', names: [p.port, target] });
       const speed = fixedSpeed(i.speed);
-      if (speed) reasons.push({ code: 'speed', names: [i.speed!] });
+      if (speed) reasons.push({ code: this.meraki ? 'speed-auto' : 'speed', names: [i.speed!] });
       const port: NewPort = {
         ...base,
         ...(i.lag && lagId !== undefined ? { lag: { id: lagId, mode: this.lagMode(lagId) } } : {}),
         ...(i.poe?.mode === 'never' && hardware.poe ? { poeOff: true } : {}),
-        ...(speed ? { speed } : {}),
-        ...(i.duplex && /^(full|half)$/.test(i.duplex) ? { duplex: i.duplex } : {}),
+        ...(speed && !this.meraki ? { speed } : {}),
+        ...(!this.meraki && i.duplex && /^(full|half)$/.test(i.duplex) ? { duplex: i.duplex } : {}),
         ...(i.discovery ? { discovery: { ...i.discovery } } : {}),
       };
       if (!i.lag) this.security(i, port, reasons);
+      if (this.meraki && port.edge && port.l2?.access && !i.lag) reasons.push('edge-auto');
       this.next.ports.push(port);
       this.names.set(portId(p.device, p.port), target);
       if (i.fex !== undefined) reasons.push('internal');
@@ -673,6 +746,27 @@ class Converter {
         sticky: ps.sticky,
         macs: ps.macs.map((m) => ({ ...m })),
       };
+    if (!this.meraki) return;
+    const lost: string[] = [];
+    // One protection for a port, and only where there is one VLAN.
+    const access = port.l2?.access ?? true;
+    if (port.security && (!access || port.dot1x)) {
+      lost.push('port security');
+      delete port.security;
+    }
+    if (port.dot1x && !access) {
+      lost.unshift('802.1X');
+      delete port.dot1x;
+    }
+    if (lost.length > 0) reasons.push({ code: 'security-lost', names: lost });
+    if (port.dot1x) reasons.push('dot1x-policy');
+    if (port.security) {
+      const { macs, maximum } = port.security;
+      // A list of addresses is for those that are all written; the others are learned.
+      port.security.sticky =
+        port.security.sticky || macs.length === 0 || (maximum ?? 0) > macs.length;
+      reasons.push('security-list');
+    }
   }
 
   // ---- addresses ------------------------------------------------------------------------
@@ -694,7 +788,23 @@ class Converter {
         code: 'gateway-single',
         names: [...ips.map((v) => v.ip), ...i.ipv4.map((a) => a.ip)],
       });
+    } else if (this.meraki && virtual.length > 0) {
+      // The two switches of a warm spare have one address, answered by the one that is on.
+      const prefix = i.ipv4[0]?.prefix ?? 24;
+      const ip = (virtual.find((v) => !v.secondary) ?? virtual[0]!).ip;
+      addresses = [{ ip, prefix }];
+      reasons.push({
+        code: 'gateway-warm-spare',
+        names: [ip, ...i.ipv4.map((a) => a.ip).filter((a) => a !== ip)],
+      });
     } else gateways = virtual.map((v) => this.gateway(s, i, v, reasons));
+    if (this.meraki && addresses.length > 1) {
+      const [first, ...others] = [...addresses].sort(
+        (a, b) => Number(!!a.secondary) - Number(!!b.secondary),
+      );
+      addresses = [{ ip: first!.ip, prefix: first!.prefix }];
+      reasons.push({ code: 'secondary-lost', names: others.map(formatPrefix) });
+    }
     return {
       ...(vrf ? { vrf } : {}),
       addresses,
@@ -705,7 +815,7 @@ class Converter {
         ? {
             ospf: {
               process: this.process(ospf.o.process),
-              area: ospf.at.area,
+              area: this.area(ospf.at.area),
               ...(ospf.at.cost !== undefined ? { cost: ospf.at.cost } : {}),
               passive: ospf.at.passive && i.kind !== 'loopback',
             },
@@ -714,7 +824,13 @@ class Converter {
     };
   }
 
+  /** "0.0.0.10" is 10 on a Meraki. */
+  private area(id: string): string {
+    return this.meraki ? String(ipToInt(id) ?? id) : id;
+  }
+
   private process(name: string | undefined): string {
+    if (this.meraki) return '1';
     const n = Number(name);
     return Number.isInteger(n) && n >= 1 && n <= 63 ? String(n) : '1';
   }
@@ -768,6 +884,20 @@ class Converter {
         const reasons: ReasonInput[] = [];
         if (i.kind === 'svi' && i.vlanId !== undefined) {
           const vlan = i.vlanId;
+          if (this.meraki && (i.ipv4.length > 0 || i.dhcpClient)) {
+            const vrf = this.vrf(i.vrf);
+            if (vrf || i.shutdown) {
+              this.add(
+                'svi',
+                s.key,
+                i.name,
+                undefined,
+                [vrf ? { code: 'no-vrf', names: [i.vrf!] } : 'svi-off'],
+                i.src,
+              );
+              continue;
+            }
+          }
           if (i.ipv4.length === 0 && !i.dhcpClient) {
             // A name for the VLAN, or an access list on its traffic.
             const lists = this.aclsOf(s.key, [i.name], reasons);
@@ -813,6 +943,10 @@ class Converter {
             this.add('loopback', s.key, i.name, undefined, ['empty'], i.src);
             continue;
           }
+          if (this.meraki) {
+            this.add('loopback', s.key, i.name, undefined, ['no-loopback'], i.src);
+            continue;
+          }
           let n = numberOf(i.name);
           while (loopbacks.has(n)) n++;
           loopbacks.add(n);
@@ -849,7 +983,7 @@ class Converter {
               s.key,
               i.name,
               undefined,
-              [configured ? 'no-mgmt' : 'empty'],
+              [configured ? (this.meraki ? 'cloud-management' : 'no-mgmt') : 'empty'],
               i.src,
             );
             continue;
@@ -905,10 +1039,16 @@ class Converter {
         const wanted = v.id === 1 && v.implicit ? '' : cleanName(v.name ?? '', 32);
         const there = this.next.vlans.find((x) => x.id === v.id);
         if (v.implicit && v.id !== 1) reasons.push('vlan-implicit');
-        if (wanted && wanted !== v.name) reasons.push({ code: 'renamed', names: [wanted] });
+        if (this.meraki && wanted) reasons.push('vlan-list');
+        else if (wanted && wanted !== v.name) reasons.push({ code: 'renamed', names: [wanted] });
         if (there) {
           reasons.push('merged');
-          if (wanted && there.name && wanted.toLowerCase() !== there.name.toLowerCase())
+          if (
+            !this.meraki &&
+            wanted &&
+            there.name &&
+            wanted.toLowerCase() !== there.name.toLowerCase()
+          )
             reasons.push({ code: 'vlan-name', names: [there.name, wanted] });
           if (wanted && !there.name) there.name = wanted;
         } else this.next.vlans.push({ id: v.id, ...(wanted ? { name: wanted } : {}) });
@@ -1123,18 +1263,27 @@ class Converter {
       const lost: string[] = [];
       for (const r of o.redistribute) {
         const protocol = /^(connected|direct)$/.test(r.protocol)
-          ? 'connected'
+          ? this.meraki
+            ? undefined
+            : 'connected'
           : r.protocol === 'static'
             ? 'static'
             : undefined;
         if (protocol && !r.routeMap) redistribute.push(protocol);
         else lost.push(r.routeMap ? `${r.protocol} (${r.routeMap})` : r.protocol);
       }
+      if (this.meraki) {
+        if (o.defaultOriginate) lost.push('default');
+        reasons.push({ code: 'ospf-network', names: o.routerId ? [o.routerId] : [] });
+      }
       if (lost.length > 0) reasons.push({ code: 'redistribute', names: lost });
       const areas = new Map<string, string | undefined>();
-      for (const i of o.interfaces) if (i.area !== undefined) areas.set(i.area, undefined);
-      for (const a of o.areas)
-        areas.set(a.id, a.type === 'stub' || a.type === 'nssa' ? a.type : areas.get(a.id));
+      for (const i of o.interfaces)
+        if (i.area !== undefined) areas.set(this.area(i.area), undefined);
+      for (const a of o.areas) {
+        const id = this.area(a.id);
+        areas.set(id, a.type === 'stub' || a.type === 'nssa' ? a.type : areas.get(id));
+      }
       const label = `OSPF ${o.process ?? ''}`.trim();
       const there = this.next.ospf.find((x) => x.process === process);
       if (there) {
@@ -1155,6 +1304,243 @@ class Converter {
       });
       this.add('routing', s.key, label, `OSPF ${process}`, reasons, o.src);
     }
+  }
+
+  // ---- Meraki (#124) ------------------------------------------------------------------------
+
+  /** The VLAN a name of the old switch is about: its interface, or the VLAN itself. */
+  private vlanOf(device: string, name: string): number | undefined {
+    const i = this.sources
+      .find((s) => s.key === device)
+      ?.model.interfaces.find((x) => x.name === name);
+    if (i) return i.kind === 'svi' ? i.vlanId : undefined;
+    const id = /^vlan\s*(\d+)$/i.exec(name)?.[1];
+    return id ? Number(id) : undefined;
+  }
+
+  /** Another reason for an element that is already in the list. */
+  private more(item: SwitchItem | undefined, reason: SwitchReason) {
+    if (!item) return;
+    item.reasons.push(reason);
+    const states = item.reasons.map((r): SwitchItemStatus => SWITCH_REASONS[r.code]);
+    item.status = WORST.find((s) => states.includes(s)) ?? 'translated';
+  }
+
+  private merakiRoutes() {
+    const { next } = this;
+    const own = new Set(
+      this.sources.flatMap((s) => s.model.interfaces.flatMap((i) => i.ipv4.map((a) => a.ip))),
+    );
+    const all = this.sources.flatMap((s, order) =>
+      (this.context(s)?.routing.statics ?? [])
+        .filter((r) => r.enabled)
+        .map((r) => ({ s, r, order })),
+    );
+    all.sort((a, b) => a.order - b.order || (a.r.distance ?? 1) - (b.r.distance ?? 1));
+    const itemOf = (vlan: number) =>
+      this.items.find((i) => i.kind === 'svi' && i.target === this.sviName(vlan));
+    const [only] = next.svis;
+    const routes =
+      next.svis.length > 1 ||
+      this.sources.some((s) => this.context(s)?.routing.ospf.length) ||
+      !!only?.l3?.helpers.length ||
+      this.sources.some((s) =>
+        s.model.interfaces.some((i) => i.kind === 'svi' && !i.shutdown && i.virtualIps?.length),
+      ) ||
+      all.some(({ r }) => r.dst.prefix > 0 && !this.vrf(r.vrf));
+    this.vrfs.clear();
+    // One address, and nothing goes through it: it is where the switch is managed.
+    const cloud = only && !routes ? only : undefined;
+    const inside = (ip: string) => {
+      const n = ipToInt(ip) ?? -1;
+      return next.svis.some((i) => i.l3!.addresses.some((a) => prefixContains(a, n)));
+    };
+    if (!cloud)
+      next.svis = next.svis.filter((i) => {
+        if (i.l3!.addresses.length > 0) return true;
+        const item = itemOf(i.vlan);
+        delete item?.target;
+        this.more(item, { code: 'svi-dhcp' });
+        return false;
+      });
+    for (const { s, r } of all) {
+      const label = formatPrefix(r.dst);
+      const say = (reasons: ReasonInput[], target?: string) =>
+        this.add('route', s.key, label, target, reasons, r.src);
+      const vrf = this.vrf(r.vrf);
+      const there = next.routes.find((x) => x.ip === r.dst.ip && x.prefix === r.dst.prefix);
+      if (r.gateway && this.sources.length > 1 && own.has(r.gateway))
+        say([{ code: 'route-peer', names: [r.gateway] }]);
+      else if (vrf)
+        say([
+          MANAGEMENT_VRFS.test(r.vrf!) ? 'cloud-management' : { code: 'no-vrf', names: [r.vrf!] },
+        ]);
+      else if (r.blackhole) say(['route-blackhole']);
+      else if (!r.gateway) say([{ code: 'route-device', names: r.device ? [r.device] : [] }]);
+      else if (!inside(r.gateway)) say([{ code: 'route-gateway', names: [r.gateway] }]);
+      else if (there?.gateway === r.gateway) say(['merged'], label);
+      else if (there) say([{ code: 'route-distance', names: [r.gateway] }]);
+      else {
+        next.routes.push({
+          ip: r.dst.ip,
+          prefix: r.dst.prefix,
+          gateway: r.gateway,
+          ...(r.name ? { name: r.name } : {}),
+        });
+        const far = r.distance !== undefined && r.distance !== 1;
+        say(far && !cloud ? [{ code: 'distance-lost', names: [String(r.distance)] }] : [], label);
+      }
+    }
+    for (const s of this.sources)
+      if (merakiRouting(next.target) === 'ospf') this.ospf(s);
+      else
+        for (const o of this.context(s)?.routing.ospf ?? [])
+          this.add(
+            'routing',
+            s.key,
+            `OSPF ${o.process ?? ''}`.trim(),
+            undefined,
+            ['no-ospf'],
+            o.src,
+          );
+    if (merakiRouting(next.target) !== 'ospf') for (const i of next.svis) delete i.l3!.ospf;
+    this.vrfs.clear();
+
+    const [first] = next.routes;
+    if (cloud) {
+      const [address] = cloud.l3!.addresses;
+      next.cloud = {
+        vlan: cloud.vlan,
+        ...(address ? { address: { ip: address.ip, prefix: address.prefix } } : {}),
+        ...(address && first ? { gateway: first.gateway! } : {}),
+      };
+      next.svis = [];
+      next.routes = [];
+      const item = itemOf(cloud.vlan);
+      if (item) item.target = 'Management';
+      if (address) this.more(item, { code: 'cloud-address', names: [formatPrefix(address)] });
+      return;
+    }
+    next.routing = next.svis.length > 0;
+    if (!next.routing) return;
+    const names = [...new Set(next.target.members.map((m) => m.model))];
+    const support = merakiRouting(next.target);
+    if (support === 'unknown') this.issues.push({ code: 'layer3-check', names });
+    const statics = next.routes.filter((r) => r.prefix > 0).length;
+    if (
+      support !== 'ospf' &&
+      (next.svis.length > MERAKI_STATIC_LIMIT || statics > MERAKI_STATIC_LIMIT)
+    )
+      this.issues.push({ code: 'layer3-limit', names: [String(MERAKI_STATIC_LIMIT)] });
+    if (!next.routes.some((r) => r.prefix === 0))
+      this.issues.push({ code: 'no-gateway', names: [] });
+  }
+
+  /** The access lists of the VLANs, in the only list of the network. */
+  private networkRules() {
+    const done = new Map<number, string>();
+    const rules: NonNullable<NewSwitchConfig['rules']> = [];
+    const lostRules: NonNullable<NewSwitchConfig['lostRules']> = [];
+    for (const s of this.sources) {
+      const ctx = this.context(s);
+      for (const g of ctx?.objectGroups ?? [])
+        this.add('object-group', s.key, g.name, undefined, ['group-inline'], g.src);
+      for (const acl of ctx?.acls ?? []) {
+        if (acl.type !== 'standard' && acl.type !== 'extended') {
+          this.add(
+            'acl',
+            s.key,
+            acl.name,
+            undefined,
+            [{ code: 'acl-type', names: [acl.type] }],
+            acl.src,
+          );
+          continue;
+        }
+        const reasons: ReasonInput[] = [];
+        const at: Record<'out' | 'ports' | 'cloud' | 'taken' | 'other' | 'lines', string[]> = {
+          out: [],
+          ports: [],
+          cloud: [],
+          taken: [],
+          other: [],
+          lines: [],
+        };
+        const applied: number[] = [];
+        const lost = new Set<string>();
+        let same = false;
+        for (const b of acl.bindings) {
+          if (b.kind === 'line') at.lines.push(b.line);
+          else if (b.kind !== 'interface') at.other.push(b.kind);
+          else {
+            const vlan = this.vlanOf(s.key, b.interface);
+            const i = s.model.interfaces.find((x) => x.name === b.interface);
+            const addressed = !!i && (i.ipv4.length > 0 || !!i.dhcpClient);
+            const svi = this.next.svis.find((x) => x.vlan === vlan);
+            if (vlan === undefined) at.ports.push(b.interface);
+            else if (addressed && this.next.cloud?.vlan === vlan) at.cloud.push(b.interface);
+            // Its interface is not on the new switch, and says so.
+            else if (addressed && !svi) continue;
+            else if (b.direction === 'out') at.out.push(b.interface);
+            else {
+              const made = networkRules(
+                acl,
+                ctx!.objectGroups,
+                vlan,
+                addressed
+                  ? i.ipv4.map((a) => formatPrefix(networkOf({ ip: a.ip, prefix: a.prefix })))
+                  : [],
+              );
+              const body = JSON.stringify(made.rules);
+              if (done.has(vlan) && done.get(vlan) !== body) {
+                at.taken.push(b.interface);
+                continue;
+              }
+              applied.push(vlan);
+              if (done.has(vlan)) {
+                same = true;
+                continue;
+              }
+              done.set(vlan, body);
+              rules.push(...made.rules);
+              for (const text of made.lost) {
+                lost.add(text);
+                lostRules.push({ vlan, text });
+              }
+            }
+          }
+        }
+        const say = (code: SwitchReasonCode, names: Iterable<string>) => {
+          const list = [...new Set(names)];
+          if (list.length > 0) reasons.push({ code, names: list });
+        };
+        if (applied.length > 0) reasons.push('acl-network');
+        if (same) reasons.push('merged');
+        say('acl-entry', lost);
+        say('acl-out', at.out);
+        say('acl-port', at.ports);
+        say('acl-line', at.lines);
+        say('acl-binding', [...at.other, ...at.taken]);
+        say('acl-cloud', at.cloud);
+        if (reasons.length === 0) reasons.push('acl-unbound');
+        this.add(
+          'acl',
+          s.key,
+          acl.name,
+          applied.length > 0 ? [...new Set(applied)].map((v) => `VLAN ${v}`).join(', ') : undefined,
+          reasons,
+          acl.src,
+        );
+      }
+    }
+    if (rules.length === 0) return;
+    this.next.rules = rules;
+    if (lostRules.length > 0) this.next.lostRules = lostRules;
+    if (rules.length > MERAKI_RULES)
+      this.issues.push({ code: 'acl-limit', names: [String(MERAKI_RULES)] });
+    const without = this.next.target.members.filter((m) => /^MS390/.test(m.model));
+    if (without.length > 0)
+      this.issues.push({ code: 'acl-vlan', names: [...new Set(without.map((m) => m.model))] });
   }
 
   // ---- what stays out -----------------------------------------------------------------------

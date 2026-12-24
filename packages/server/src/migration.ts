@@ -23,6 +23,8 @@ export const FORTIOS_VERSIONS = ['7.0', '7.2', '7.4', '7.6', '8.0'] as const;
 export const SWITCH_VERSIONS = {
   'ios-xe': ['17.9', '17.12', '17.15'],
   'aos-cx': ['10.10', '10.13', '10.16'],
+  // The Dashboard chooses the release (#124).
+  meraki: [],
 } as const satisfies Record<string, readonly string[]>;
 
 /** The ports proposed from the sockets of the patch panels (#98). */
@@ -165,7 +167,7 @@ function switchMigration(value: unknown): SwitchMigration {
   const m = object(value, ['target', 'with', 'cabling', 'done', 'ports']);
   const t = object(m.target, ['os', 'version', 'members', 'hostname']);
   const os = t.os;
-  if (os !== 'ios-xe' && os !== 'aos-cx') return fail();
+  if (os !== 'ios-xe' && os !== 'aos-cx' && os !== 'meraki') return fail();
   const target: SwitchMigration['target'] = {
     os,
     members: list(t.members, LIMITS.members, (v) => {

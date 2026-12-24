@@ -2,17 +2,23 @@
 // app reads any backup of that system (every line understood), then every port of the old
 // switches is compared with the one it became, and VLANs, addresses, routes and access lists with
 // what was meant. A difference that the list of items explains is expected.
+//
+// For a Meraki (#124) there is no text to read: its calls make a network, and the switch is the one
+// the reader of the Meraki networks finds in it.
 
 import { analyzeText } from '../analyze';
 import { buildModel, modelHints } from '../drivers';
 import type { DeviceModel, Interface } from '../model/types';
 import { formatVlanSet } from '../model/vlans';
 import { splitLines } from '../text';
+import { MERAKI_LAYERS } from '../drivers/meraki';
 import { aclLines, convertAcl, groupEntries } from './acl';
 import { lagMode } from './convert';
+import { readMeraki } from './meraki';
 import { fixedSpeed, isAccess, layer2 } from './layer2';
 import {
   type NewInterface,
+  type NewNetworkRule,
   type SwitchConversion,
   type SwitchReasonCode,
   type SwitchSource,
@@ -89,11 +95,17 @@ export interface SwitchVerification {
 /** The reasons that explain a difference in a field. */
 const EXPLAINED: Partial<Record<PortField, readonly SwitchReasonCode[]>> = {
   description: ['description-cut'],
-  untagged: ['multi-untagged', 'native-tagged', 'lag-differs'],
-  tagged: ['multi-untagged', 'native-tagged', 'lag-differs'],
+  untagged: ['multi-untagged', 'native-tagged', 'lag-differs', 'routed-port', 'port-empty'],
+  tagged: ['multi-untagged', 'native-tagged', 'lag-differs', 'routed-port', 'port-empty'],
   poe: ['poe-lost'],
-  mtu: ['mtu-capped'],
-  acl: ['acl-binding'],
+  mtu: ['mtu-capped', 'mtu-network'],
+  acl: ['acl-binding', 'acl-port'],
+  state: ['routed-port', 'port-empty'],
+  lag: ['lag-lacp', 'lag-limit', 'lag-single'],
+  edge: ['edge-auto', 'lag-single'],
+  dot1x: ['dot1x-policy', 'security-lost'],
+  security: ['security-list', 'security-lost'],
+  speed: ['speed-auto'],
 };
 
 type Facts = Record<PortField, string>;
@@ -193,7 +205,7 @@ function comparePorts(
     if (!poe.get(item.target)) {
       a.poe = item.reasons.some((r) => r.code === 'poe-lost') ? 'on' : '';
       b.poe = '';
-    }
+    } else if (result.calls && found) b.poe = found.poe ? '' : 'off';
     const reasons = [...item.reasons, ...(lagItem?.reasons ?? [])].map((r) => r.code);
     for (const field of PORT_FIELDS) {
       if (a[field] === b[field]) continue;
@@ -277,14 +289,55 @@ function readText(model: DeviceModel, name: string): string {
   });
 }
 
-function compareRest(result: SwitchConversion, model: DeviceModel): SwitchCheck[] {
+/** A Meraki: its access list is of the network, and its VLANs have no list. */
+function compareMeraki(
+  result: SwitchConversion,
+  network: DeviceModel,
+  check: (kind: SwitchCheckKind, name: string, meant: string, read: string) => void,
+) {
+  const c = result.next;
+  if (c.cloud) {
+    const { address } = c.cloud;
+    const [d] = network.managedSwitches!;
+    check('management', 'Management', address?.ip ?? 'dhcp', d!.ip ?? 'dhcp');
+  }
+  const rules = new Map<string, string[]>();
+  for (const r of c.rules ?? [])
+    rules.set(`VLAN ${r.vlan}`, [
+      ...(rules.get(`VLAN ${r.vlan}`) ?? []),
+      [r.policy, serviceText(r), r.srcCidr, '->', r.dstCidr].join(' '),
+    ]);
+  const read = network.contexts[0]!.policies.filter((p) => p.ruleset === MERAKI_LAYERS.switches);
+  for (const [vlan, lines] of rules)
+    check(
+      'acl',
+      vlan,
+      lines.join('\n'),
+      read
+        .filter((p) => p.appliedTo?.includes(vlan))
+        .map((p) => (p.text ?? '').replace(/^ACL \d+ /, ''))
+        .join('\n'),
+    );
+}
+
+const serviceText = (r: NewNetworkRule) =>
+  r.protocol === 'any'
+    ? 'any'
+    : `${r.protocol}/${r.dstPort === 'any' ? '*' : r.dstPort}${r.srcPort === 'any' ? '' : ` (${r.srcPort})`}`;
+
+function compareRest(
+  result: SwitchConversion,
+  model: DeviceModel,
+  network: DeviceModel | undefined,
+): SwitchCheck[] {
   const out: SwitchCheck[] = [];
   const c = result.next;
   const ctx = model.contexts[0]!;
   const check = (kind: SwitchCheckKind, name: string, meant: string, read: string) =>
     out.push({ kind, name, meant, read, same: meant === read });
+  if (network) compareMeraki(result, network, check);
   for (const v of c.vlans) {
-    if (v.id === 1) continue;
+    if (v.id === 1 || network) continue;
     const found = model.vlans.find((x) => x.id === v.id && !x.implicit);
     check(
       'vlan',
@@ -352,6 +405,8 @@ function compareRest(result: SwitchConversion, model: DeviceModel): SwitchCheck[
     );
   }
   for (const o of c.ospf) {
+    // Its areas are those of the interfaces, checked with them.
+    if (network) continue;
     const found = ctx.routing.ospf.find((x) => x.process === o.process);
     const text = (id: string | undefined, redistribute: string[], origin: boolean | undefined) =>
       [id ?? '', ...redistribute, origin ? 'default' : ''].filter(Boolean).join(', ');
@@ -382,25 +437,32 @@ function compareRest(result: SwitchConversion, model: DeviceModel): SwitchCheck[
   return out;
 }
 
+function readConfig(
+  lines: string[],
+  result: SwitchConversion,
+): { model: DeviceModel; network?: DeviceModel } | null {
+  const { tree, detection } = analyzeText(result.config);
+  if (detection.kind.value !== 'config' || detection.os?.value !== result.target.os) return null;
+  const model = buildModel(lines, tree, modelHints(detection));
+  return model && { model };
+}
+
 /** Reads the new configuration again and compares it with the old switches. */
 export function verifySwitch(
   result: SwitchConversion,
   sources: readonly SwitchSource[],
 ): SwitchVerification {
   const lines = splitLines(result.config);
-  const analysis = analyzeText(result.config);
-  const recognized =
-    analysis.detection.kind.value === 'config' && analysis.detection.os?.value === result.target.os;
-  const model = recognized
-    ? buildModel(lines, analysis.tree, modelHints(analysis.detection))
-    : null;
+  const read = result.calls ? readMeraki(result.target, result.calls) : readConfig(lines, result);
+  const recognized = read !== null;
+  const model = read?.model ?? null;
   const ports = model ? comparePorts(result, sources, model) : [];
-  const checks = model ? compareRest(result, model) : [];
+  const checks = model ? compareRest(result, model, read?.network) : [];
   const count = (o: PortCheck['outcome']) => ports.filter((p) => p.outcome === o).length;
   return {
     recognized,
     lines: lines.length,
-    unknownLines: model?.coverage.unknownLines ?? [],
+    unknownLines: (read?.network ?? model)?.coverage.unknownLines ?? [],
     ports,
     checks,
     summary: {

@@ -90,6 +90,52 @@
         "different": 0,
         "checks": 8
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP + MS250-48FP",
+      "issues": [],
+      "items": {
+        "port": {
+          "translated": 100
+        },
+        "management": {
+          "skipped": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 4
+        },
+        "route": {
+          "translated": 1
+        },
+        "acl": {
+          "review": 1
+        },
+        "other": {
+          "unsupported": 22
+        }
+      },
+      "reasons": {
+        "edge-auto": 95,
+        "empty": 2,
+        "cloud-address": 1,
+        "vlan-implicit": 4,
+        "acl-line": 1,
+        "acl-binding": 1,
+        "not-carried": 22
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 100,
+        "same": 5,
+        "expected": 95,
+        "different": 0,
+        "checks": 1
+      }
     }
   },
   "SW-HQ-ACC1": {
@@ -190,6 +236,59 @@
         "expected": 0,
         "different": 0,
         "checks": 12
+      }
+    },
+    "meraki": {
+      "target": "MS250-48FP + MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 102,
+          "review": 2
+        },
+        "management": {
+          "skipped": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "route": {
+          "translated": 1
+        },
+        "acl": {
+          "review": 1
+        },
+        "other": {
+          "unsupported": 28
+        }
+      },
+      "reasons": {
+        "edge-auto": 91,
+        "security-list": 2,
+        "empty": 2,
+        "cloud-address": 1,
+        "vlan-list": 7,
+        "acl-line": 1,
+        "acl-binding": 1,
+        "not-carried": 28
+      },
+      "lags": [
+        "LAG 1: Port 1/49, Port 2/49"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 104,
+        "same": 13,
+        "expected": 91,
+        "different": 0,
+        "checks": 2
       }
     }
   },
@@ -293,6 +392,61 @@
         "expected": 0,
         "different": 0,
         "checks": 11
+      }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 19,
+          "translated": 9
+        },
+        "management": {
+          "skipped": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "translated": 1
+        },
+        "acl": {
+          "review": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 31
+        }
+      },
+      "reasons": {
+        "dot1x-policy": 19,
+        "edge-auto": 23,
+        "empty": 2,
+        "cloud-address": 1,
+        "vlan-list": 6,
+        "acl-line": 1,
+        "acl-binding": 1,
+        "dot1x-radius": 1,
+        "not-carried": 31
+      },
+      "lags": [
+        "LAG 1: Port 49, Port 50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 5,
+        "expected": 23,
+        "different": 0,
+        "checks": 2
       }
     }
   },
@@ -439,6 +593,88 @@
         "expected": 0,
         "different": 0,
         "checks": 29
+      }
+    },
+    "meraki": {
+      "target": "MS250-48FP + MS250-48FP + MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 4
+        },
+        "port": {
+          "review": 4,
+          "translated": 152,
+          "skipped": 12
+        },
+        "management": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 34
+        },
+        "loopback": {
+          "unsupported": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "translated": 3,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 9
+        },
+        "route": {
+          "unsupported": 1,
+          "review": 1
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 4
+        },
+        "object-group": {
+          "translated": 4
+        },
+        "acl": {
+          "review": 4,
+          "skipped": 1
+        }
+      },
+      "reasons": {
+        "acl-port": 5,
+        "edge-auto": 140,
+        "unused": 12,
+        "empty": 2,
+        "interface-other": 3,
+        "no-loopback": 1,
+        "acl-binding": 3,
+        "vlan-list": 9,
+        "route-blackhole": 1,
+        "distance-lost": 1,
+        "ospf-check": 1,
+        "ospf-network": 1,
+        "redistribute": 1,
+        "group-inline": 4,
+        "acl-network": 1,
+        "acl-unbound": 1,
+        "acl-line": 1,
+        "route-map": 3,
+        "pbr": 1,
+        "not-carried": 31
+      },
+      "lags": [
+        "LAG 1: Port 1/49, Port 2/49",
+        "LAG 2: Port 1/50, Port 2/50",
+        "LAG 3: Port 3/47, Port 3/48",
+        "LAG 4: Port 3/45, Port 3/46"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 156,
+        "same": 16,
+        "expected": 140,
+        "different": 0,
+        "checks": 10
       }
     }
   },
@@ -588,6 +824,88 @@
         "different": 0,
         "checks": 27
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1,
+          "unsupported": 4
+        },
+        "port": {
+          "translated": 52,
+          "skipped": 2
+        },
+        "svi": {
+          "skipped": 1,
+          "review": 3,
+          "unsupported": 1,
+          "translated": 1
+        },
+        "management": {
+          "unsupported": 1
+        },
+        "loopback": {
+          "unsupported": 1
+        },
+        "vlan": {
+          "translated": 8
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "translated": 1,
+          "unsupported": 2
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 2
+        },
+        "object-group": {
+          "translated": 2
+        },
+        "acl": {
+          "skipped": 1,
+          "review": 1
+        },
+        "other": {
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "lag-single": 4,
+        "mtu-network": 2,
+        "edge-auto": 3,
+        "unused": 2,
+        "empty": 1,
+        "gateway-warm-spare": 3,
+        "no-vrf": 2,
+        "cloud-management": 2,
+        "no-loopback": 1,
+        "vlan-list": 7,
+        "pair-lost": 1,
+        "ospf-check": 1,
+        "ospf-network": 1,
+        "redistribute": 1,
+        "group-inline": 2,
+        "acl-unbound": 1,
+        "acl-line": 1,
+        "route-map": 2,
+        "not-carried": 12
+      },
+      "lags": [
+        "LAG 1: Port 49, Port 50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 47,
+        "expected": 5,
+        "different": 0,
+        "checks": 6
+      }
     }
   },
   "SW-DC-NX2": {
@@ -734,6 +1052,88 @@
         "different": 0,
         "checks": 26
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1,
+          "unsupported": 3
+        },
+        "port": {
+          "translated": 52,
+          "skipped": 2
+        },
+        "svi": {
+          "skipped": 1,
+          "review": 3,
+          "unsupported": 1,
+          "translated": 1
+        },
+        "management": {
+          "unsupported": 1
+        },
+        "loopback": {
+          "unsupported": 1
+        },
+        "vlan": {
+          "translated": 8
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "translated": 1,
+          "unsupported": 2
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 2
+        },
+        "object-group": {
+          "translated": 2
+        },
+        "acl": {
+          "skipped": 1,
+          "review": 1
+        },
+        "other": {
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "lag-single": 3,
+        "mtu-network": 2,
+        "edge-auto": 2,
+        "unused": 2,
+        "empty": 1,
+        "gateway-warm-spare": 3,
+        "no-vrf": 2,
+        "cloud-management": 2,
+        "no-loopback": 1,
+        "vlan-list": 7,
+        "pair-lost": 1,
+        "ospf-check": 1,
+        "ospf-network": 1,
+        "redistribute": 1,
+        "group-inline": 2,
+        "acl-unbound": 1,
+        "acl-line": 1,
+        "route-map": 2,
+        "not-carried": 12
+      },
+      "lags": [
+        "LAG 1: Port 49, Port 50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 48,
+        "expected": 4,
+        "different": 0,
+        "checks": 6
+      }
     }
   },
   "SW-BR2-ACC": {
@@ -817,6 +1217,49 @@
         "expected": 0,
         "different": 0,
         "checks": 8
+      }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "port": {
+          "translated": 28
+        },
+        "svi": {
+          "skipped": 5,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "acl": {
+          "unsupported": 1,
+          "review": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "empty": 5,
+        "cloud-address": 1,
+        "vlan-list": 5,
+        "acl-type": 1,
+        "acl-network": 1,
+        "not-carried": 14
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 2
       }
     }
   },
@@ -916,6 +1359,55 @@
         "different": 0,
         "checks": 9
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP + MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "review": 1
+        },
+        "port": {
+          "translated": 104
+        },
+        "svi": {
+          "skipped": 5,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "acl": {
+          "unsupported": 1,
+          "review": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "pagp": 1,
+        "empty": 5,
+        "cloud-address": 1,
+        "vlan-list": 5,
+        "acl-type": 1,
+        "acl-network": 1,
+        "not-carried": 14
+      },
+      "lags": [
+        "LAG 1: Port 1/48, Port 2/48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 104,
+        "same": 104,
+        "expected": 0,
+        "different": 0,
+        "checks": 3
+      }
     }
   },
   "SW-HQ-ACC3": {
@@ -1012,6 +1504,55 @@
         "different": 0,
         "checks": 9
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP + MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "review": 1
+        },
+        "port": {
+          "translated": 104
+        },
+        "svi": {
+          "skipped": 5,
+          "review": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "acl": {
+          "unsupported": 1,
+          "review": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "lag-lacp": 1,
+        "empty": 5,
+        "cloud-address": 1,
+        "vlan-list": 5,
+        "acl-type": 1,
+        "acl-network": 1,
+        "not-carried": 14
+      },
+      "lags": [
+        "LAG 1: Port 1/48, Port 2/48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 104,
+        "same": 102,
+        "expected": 2,
+        "different": 0,
+        "checks": 3
+      }
     }
   },
   "SW-ST-ACC1": {
@@ -1103,6 +1644,57 @@
         "expected": 0,
         "different": 0,
         "checks": 8
+      }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 12,
+          "translated": 40
+        },
+        "management": {
+          "unsupported": 1
+        },
+        "svi": {
+          "review": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "dot1x-roles": 8,
+        "dot1x-policy": 8,
+        "edge-auto": 13,
+        "security-list": 4,
+        "cloud-management": 1,
+        "cloud-address": 1,
+        "vlan-list": 4,
+        "dot1x-radius": 1,
+        "not-carried": 12
+      },
+      "lags": [
+        "LAG 1: Port 49, Port 50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 39,
+        "expected": 13,
+        "different": 0,
+        "checks": 2
       }
     }
   },
@@ -1242,6 +1834,86 @@
         "different": 0,
         "checks": 28
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [
+        "no-gateway"
+      ],
+      "items": {
+        "lag": {
+          "unsupported": 2,
+          "translated": 1
+        },
+        "port": {
+          "translated": 5,
+          "unsupported": 2
+        },
+        "management": {
+          "unsupported": 1
+        },
+        "loopback": {
+          "unsupported": 1
+        },
+        "svi": {
+          "review": 5,
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "unsupported": 3
+        },
+        "routing": {
+          "review": 1,
+          "unsupported": 2
+        },
+        "object-group": {
+          "translated": 3
+        },
+        "acl": {
+          "review": 2
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "lag-single": 2,
+        "mtu-network": 1,
+        "routed-port": 2,
+        "cloud-management": 2,
+        "no-loopback": 1,
+        "gateway-warm-spare": 5,
+        "vlan-list": 6,
+        "pair-lost": 1,
+        "route-gateway": 1,
+        "route-blackhole": 1,
+        "ospf-check": 1,
+        "ospf-network": 1,
+        "redistribute": 1,
+        "group-inline": 3,
+        "acl-network": 1,
+        "acl-entry": 1,
+        "acl-binding": 1,
+        "route-map": 2,
+        "not-carried": 9
+      },
+      "lags": [
+        "LAG 1: Port 49, Port 50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 7,
+        "same": 4,
+        "expected": 3,
+        "different": 0,
+        "checks": 8
+      }
     }
   },
   "SW-ST-CORE2": {
@@ -1374,6 +2046,82 @@
         "different": 0,
         "checks": 27
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [
+        "no-gateway"
+      ],
+      "items": {
+        "lag": {
+          "unsupported": 2,
+          "translated": 1
+        },
+        "port": {
+          "translated": 5,
+          "unsupported": 1
+        },
+        "management": {
+          "unsupported": 1
+        },
+        "loopback": {
+          "unsupported": 1
+        },
+        "svi": {
+          "review": 5,
+          "translated": 1
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "unsupported": 2
+        },
+        "routing": {
+          "review": 1
+        },
+        "object-group": {
+          "translated": 3
+        },
+        "acl": {
+          "review": 2
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "lag-single": 2,
+        "port-empty": 1,
+        "routed-port": 1,
+        "cloud-management": 2,
+        "no-loopback": 1,
+        "gateway-warm-spare": 5,
+        "vlan-list": 6,
+        "pair-lost": 1,
+        "route-blackhole": 1,
+        "ospf-check": 1,
+        "ospf-network": 1,
+        "group-inline": 3,
+        "acl-network": 1,
+        "acl-entry": 1,
+        "acl-binding": 1,
+        "not-carried": 9
+      },
+      "lags": [
+        "LAG 1: Port 49, Port 50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 6,
+        "same": 4,
+        "expected": 2,
+        "different": 0,
+        "checks": 8
+      }
     }
   },
   "SW-BR4-ACC": {
@@ -1474,6 +2222,61 @@
         "different": 0,
         "checks": 13
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP + MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 13,
+          "translated": 87,
+          "skipped": 4
+        },
+        "svi": {
+          "translated": 3
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "translated": 1,
+          "unsupported": 1
+        },
+        "acl": {
+          "review": 2
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 16
+        }
+      },
+      "reasons": {
+        "dot1x-roles": 12,
+        "dot1x-policy": 12,
+        "edge-auto": 12,
+        "internal": 4,
+        "security-list": 1,
+        "vlan-list": 6,
+        "route-blackhole": 1,
+        "acl-network": 2,
+        "acl-entry": 1,
+        "dot1x-radius": 1,
+        "not-carried": 16
+      },
+      "lags": [
+        "LAG 1: Port 1/51, Port 2/51"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 100,
+        "same": 87,
+        "expected": 13,
+        "different": 0,
+        "checks": 7
+      }
     }
   },
   "SW-BR4-MAG": {
@@ -1552,6 +2355,49 @@
         "expected": 0,
         "different": 0,
         "checks": 7
+      }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 27,
+          "review": 1
+        },
+        "svi": {
+          "review": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "edge-auto": 9,
+        "security-list": 1,
+        "cloud-address": 1,
+        "vlan-list": 5,
+        "not-carried": 11
+      },
+      "lags": [
+        "LAG 1: Port 51, Port 52"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 19,
+        "expected": 9,
+        "different": 0,
+        "checks": 2
       }
     }
   },
@@ -1663,6 +2509,62 @@
         "different": 0,
         "checks": 15
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP + MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 2
+        },
+        "port": {
+          "translated": 75,
+          "review": 25,
+          "skipped": 4
+        },
+        "svi": {
+          "translated": 3
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "route": {
+          "translated": 1,
+          "unsupported": 1
+        },
+        "acl": {
+          "review": 2
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 15
+        }
+      },
+      "reasons": {
+        "edge-auto": 26,
+        "dot1x-roles": 23,
+        "dot1x-policy": 23,
+        "internal": 4,
+        "speed-auto": 2,
+        "vlan-list": 6,
+        "route-blackhole": 1,
+        "acl-binding": 1,
+        "acl-network": 1,
+        "dot1x-radius": 1,
+        "not-carried": 15
+      },
+      "lags": [
+        "LAG 1: Port 1/47, Port 2/47",
+        "LAG 2: Port 1/51, Port 2/51"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 100,
+        "same": 72,
+        "expected": 28,
+        "different": 0,
+        "checks": 7
+      }
     }
   },
   "SW-BR5-MAG": {
@@ -1758,6 +2660,57 @@
         "different": 0,
         "checks": 10
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 27,
+          "review": 1
+        },
+        "svi": {
+          "review": 1
+        },
+        "management": {
+          "skipped": 1
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "translated": 1
+        },
+        "acl": {
+          "review": 1
+        },
+        "other": {
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "edge-auto": 12,
+        "security-list": 1,
+        "cloud-address": 1,
+        "empty": 1,
+        "vlan-list": 5,
+        "acl-line": 1,
+        "not-carried": 11
+      },
+      "lags": [
+        "LAG 1: Port 25, Port 26"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 16,
+        "expected": 12,
+        "different": 0,
+        "checks": 2
+      }
     }
   },
   "SW-BR7-ACC": {
@@ -1850,6 +2803,55 @@
         "different": 0,
         "checks": 9
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "port": {
+          "review": 10,
+          "translated": 42
+        },
+        "svi": {
+          "translated": 2
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "translated": 1
+        },
+        "acl": {
+          "review": 1,
+          "unsupported": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 16
+        }
+      },
+      "reasons": {
+        "dot1x-roles": 8,
+        "dot1x-policy": 8,
+        "edge-auto": 23,
+        "acl-port": 1,
+        "security-list": 1,
+        "multi-untagged": 1,
+        "vlan-list": 5,
+        "acl-network": 1,
+        "acl-type": 1,
+        "dot1x-radius": 1,
+        "not-carried": 16
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 28,
+        "expected": 24,
+        "different": 0,
+        "checks": 4
+      }
     }
   },
   "SW-BR7-DMZ": {
@@ -1935,6 +2937,52 @@
         "expected": 0,
         "different": 0,
         "checks": 7
+      }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 26,
+          "review": 2
+        },
+        "svi": {
+          "review": 1
+        },
+        "vlan": {
+          "translated": 3
+        },
+        "route": {
+          "translated": 1
+        },
+        "acl": {
+          "review": 1
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "edge-auto": 1,
+        "acl-port": 3,
+        "cloud-address": 1,
+        "vlan-list": 3,
+        "not-carried": 9
+      },
+      "lags": [
+        "LAG 1: Port 1, Port 2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 25,
+        "expected": 3,
+        "different": 0,
+        "checks": 2
       }
     }
   },
@@ -2038,6 +3086,61 @@
         "different": 0,
         "checks": 8
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 21,
+          "translated": 5
+        },
+        "svi": {
+          "review": 1
+        },
+        "vlan": {
+          "translated": 4
+        },
+        "route": {
+          "translated": 1
+        },
+        "acl": {
+          "review": 1,
+          "unsupported": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "dot1x-roles": 6,
+        "dot1x-policy": 19,
+        "edge-auto": 12,
+        "acl-port": 1,
+        "security-list": 1,
+        "multi-untagged": 1,
+        "cloud-address": 1,
+        "vlan-list": 4,
+        "acl-network": 1,
+        "acl-type": 1,
+        "dot1x-radius": 1,
+        "not-carried": 11
+      },
+      "lags": [
+        "LAG 1: Port 49, Port 50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 26,
+        "same": 13,
+        "expected": 13,
+        "different": 0,
+        "checks": 3
+      }
     }
   },
   "SW-BR10-DMZ": {
@@ -2115,6 +3218,47 @@
         "expected": 0,
         "different": 0,
         "checks": 5
+      }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 10
+        },
+        "svi": {
+          "review": 1
+        },
+        "vlan": {
+          "translated": 2
+        },
+        "route": {
+          "translated": 1
+        },
+        "other": {
+          "unsupported": 4
+        }
+      },
+      "reasons": {
+        "edge-auto": 2,
+        "cloud-address": 1,
+        "vlan-list": 2,
+        "not-carried": 4
+      },
+      "lags": [
+        "LAG 1: Port 49, Port 50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 10,
+        "same": 8,
+        "expected": 2,
+        "different": 0,
+        "checks": 2
       }
     }
   },
@@ -2208,6 +3352,50 @@
         "different": 0,
         "checks": 11
       }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1,
+          "unsupported": 2
+        },
+        "port": {
+          "translated": 52
+        },
+        "management": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 2
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "unsupported": 1
+        }
+      },
+      "reasons": {
+        "lag-single": 2,
+        "empty": 1,
+        "interface-other": 1,
+        "vlan-list": 7,
+        "pair-lost": 1,
+        "not-carried": 1
+      },
+      "lags": [
+        "LAG 1: Port 47, Port 48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 52,
+        "expected": 0,
+        "different": 0,
+        "checks": 1
+      }
     }
   },
   "FSW-DC-01": {
@@ -2297,6 +3485,53 @@
         "expected": 0,
         "different": 0,
         "checks": 7
+      }
+    },
+    "meraki": {
+      "target": "MS250-48FP",
+      "issues": [],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 25,
+          "review": 3
+        },
+        "management": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 2
+        },
+        "svi": {
+          "review": 1
+        },
+        "vlan": {
+          "translated": 3
+        },
+        "route": {
+          "translated": 1
+        }
+      },
+      "reasons": {
+        "speed-auto": 3,
+        "empty": 1,
+        "interface-other": 1,
+        "cloud-address": 1,
+        "vlan-list": 3,
+        "not-carried": 1
+      },
+      "lags": [
+        "LAG 1: Port 49, Port 50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 25,
+        "expected": 3,
+        "different": 0,
+        "checks": 2
       }
     }
   }

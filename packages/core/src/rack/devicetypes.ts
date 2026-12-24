@@ -315,14 +315,21 @@ export function fortigateTypes(): { key: string; name: string }[] {
     .sort((a, b) => number(a.key) - number(b.key) || a.key.localeCompare(b.key));
 }
 
-/** The switches a configuration can be converted to (#96): Catalyst 9200 and 9300, Aruba CX. */
-export function switchTargetTypes(os: 'ios-xe' | 'aos-cx'): { key: string; name: string }[] {
+/**
+ * The switches a configuration can be converted to (#96): Catalyst 9200 and 9300, Aruba CX,
+ * Meraki MS (#124; the MS220 is not sold any more).
+ */
+export function switchTargetTypes(
+  os: 'ios-xe' | 'aos-cx' | 'meraki',
+): { key: string; name: string }[] {
   return Object.entries(RAW)
     .filter(([k, r]) =>
       os === 'ios-xe'
         ? /^C9[23]00/.test(k)
-        : /^HPE Aruba (?:6\d|8\d|9\d|10)\d{2,}/.test(r.name) &&
-          r.ports.some(([p]) => p!.startsWith('1/1/')),
+        : os === 'meraki'
+          ? /^MS(?!220)\d{3}-/.test(k)
+          : /^HPE Aruba (?:6\d|8\d|9\d|10)\d{2,}/.test(r.name) &&
+            r.ports.some(([p]) => p!.startsWith('1/1/')),
     )
     .map(([key, r]) => ({ key, name: r.name }))
     .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));

@@ -4,6 +4,14 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-24
+
+### New
+
+- **Switch conversion to a Meraki MS** (#124): the switches of any supported vendor, alone or in a stack, can now go to a Meraki. It has no configuration file, so the app prepares the calls of its Dashboard API, in order, and a Python script that runs them. Without options the script only shows them; the API key is never in it, and the app itself never writes to a device.
+- **What a Meraki does not have is in the list, with the reason** (#124): names of the VLANs, VRFs, loopbacks, ports with an address, distances of the routes, outgoing ACLs and ACLs on a port, fixed speeds. The incoming ACLs of the VLANs become rows of the only ACL of the network.
+- **Cabling, patch list, reports and the check after the change also work towards a Meraki** (#124): the state of the new switch comes from the reading of its network.
+
 ## [0.46.1] - 2026-12-24
 
 ### Fixed

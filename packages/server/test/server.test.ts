@@ -809,6 +809,19 @@ describe('the conversions of a client', () => {
     expect(cleanMigration(value)).toEqual(value);
   });
 
+  it('accepts a Meraki, that has no version to choose (#124)', () => {
+    const plan = (target: object) => ({
+      format: 'ncv-migration',
+      version: 1,
+      switches: { 'sw-a': { target, ports: {} } },
+    });
+    const target = { os: 'meraki', members: [{ model: 'MS250-48FP' }] };
+    expect(cleanMigration(plan(target))).toEqual(plan(target));
+    expect(() => cleanMigration(plan({ ...target, version: '17.12' }))).toThrow(
+      'invalid-migration',
+    );
+  });
+
   it('accepts the choices of the example client as they are', () => {
     const { updatedAt: _updatedAt, ...rest } = EXAMPLE;
     expect(cleanMigration(EXAMPLE)).toEqual(rest);

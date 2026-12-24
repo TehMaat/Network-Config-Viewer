@@ -357,3 +357,56 @@ test('gives the patch list, checks the cables after the change and updates the r
   ).toBeVisible();
   await expect(page.locator('[data-testid="rack-item"][data-id="i32"]')).toHaveCount(0);
 });
+
+test('converts a Catalyst to a Meraki: the calls, their script and the check', async ({ page }) => {
+  await openApp(page);
+  await loadFiles(
+    page,
+    [
+      samplePath('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt'),
+      samplePath('meraki/filiale-14_api.txt'),
+    ],
+    2,
+  );
+  await selectFile(page, 'sw-hq-acc2-c9200-iosxe-17.9.txt');
+  await openMigration(page);
+  await page.getByTestId('switch-os').click();
+  await page.getByRole('option', { name: 'Meraki MS' }).click();
+  // The Dashboard chooses the release.
+  await expect(page.getByTestId('switch-version')).toHaveCount(0);
+  await chooseModel(page, 0, 'MS250-48FP');
+  await expect(from(page, 'sw-hq-acc2|GigabitEthernet1/0/5')).toHaveAttribute(
+    'data-target',
+    'Port 5',
+  );
+
+  await page.getByTestId('migration-section').getByText('Configurazione').click();
+  await expect(page.getByTestId('switch-calls-help')).toContainText("L'app non le esegue");
+  await expect(page.getByTestId('migration-config')).toContainText(
+    'PUT /devices/{serial1}/switch/ports/5',
+  );
+  // It is not a file of the switch: there is no version to propose.
+  await expect(page.getByTestId('migration-propose')).toHaveCount(0);
+  const script = page.waitForEvent('download');
+  await page.getByTestId('migration-script').click();
+  expect((await script).suggestedFilename()).toBe('SW-HQ-ACC2.py');
+  expect(readFileSync(await (await script).path(), 'utf8')).toMatch(
+    /^#!\/usr\/bin\/env python3[\s\S]*"\/devices\/\{serial1\}\/switch\/ports\/5"/,
+  );
+
+  await page.getByTestId('migration-section').getByText('Verifica', { exact: true }).click();
+  await expect(page.getByTestId('switch-reread')).toContainText('chiamate capite');
+  await expect(page.getByTestId('switch-verify-summary')).toContainText(', 0 diverse.');
+  const html = page.waitForEvent('download');
+  await page.getByTestId('migration-report-html').click();
+  expect(readFileSync(await (await html).path(), 'utf8')).toContain('SW-HQ-ACC2 · Meraki MS<');
+
+  // After the change, the reading of its network has the state of the new switch.
+  await page.getByTestId('migration-section').locator('label').last().click();
+  await page.getByTestId('arrival-files').click();
+  await page
+    .getByRole('option', { name: /\(filiale-14_api\.txt\)/ })
+    .first()
+    .click();
+  await expect(page.getByTestId('arrival-section')).toContainText('(filiale-14_api.txt)');
+});

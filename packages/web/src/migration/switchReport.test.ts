@@ -12,6 +12,7 @@ import {
   readShowFile,
   splitLines,
   SWITCH_REASONS,
+  type SwitchIssueCode,
   verifySwitch,
   type RackFile,
   type SwitchReasonCode,
@@ -56,6 +57,21 @@ function conversion(racks?: RackFile) {
   return { result, verification: verifySwitch(result, sources) };
 }
 
+const ISSUES = Object.keys({
+  'source-missing': 1,
+  'stack-mixed': 1,
+  'stack-size': 1,
+  'no-stack': 1,
+  'stack-links': 1,
+  'vsx-model': 1,
+  'no-module': 1,
+  'layer3-check': 1,
+  'layer3-limit': 1,
+  'no-gateway': 1,
+  'acl-limit': 1,
+  'acl-vlan': 1,
+} satisfies Record<SwitchIssueCode, 1>);
+
 describe('report of the conversion of a switch (#96)', () => {
   it('has a text for every reason and every field, in both languages', async () => {
     for (const language of ['it', 'en'] as const) {
@@ -65,6 +81,10 @@ describe('report of the conversion of a switch (#96)', () => {
         expect(text).not.toContain('switchMigration');
         expect(text).not.toContain('{{');
       }
+      for (const code of ISSUES)
+        expect(t(`switchMigration.issue.${code}`, { names: 'x' })).not.toMatch(
+          /switchMigration|{{/,
+        );
       for (const f of PORT_FIELDS)
         expect(t(`switchMigration.verify.field.${f}`)).not.toContain('switchMigration');
     }
