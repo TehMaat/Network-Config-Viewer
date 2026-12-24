@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { loadFiles, openApp, samplePath } from './helpers';
+import { gotoApp, loadFiles, openApp, samplePath } from './helpers';
 
 // The map changed by hand (#15, part 3): nodes and links added by hand, inferred links
 // confirmed, discarded and corrected, sites renamed and merged, devices moved; everything kept
@@ -134,6 +134,34 @@ test('adds a node and a link by hand, kept in the client and seen from another b
   expect((await deleted).ok()).toBe(true);
   await expect(external(page, 'manual:nas-backup')).toHaveCount(0);
   await expect(linkRow(page, 'NAS backup')).toHaveCount(0);
+});
+
+test('puts together the changes of two tabs on the same client (#106)', async ({
+  page,
+  context,
+}) => {
+  const name = uniqueName('Schede');
+  await openApp(page);
+  await createClient(page, name);
+  await loadFiles(page, [samplePath(CORE)], 1);
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(1);
+  await openMap(page);
+  const second = await context.newPage();
+  await gotoApp(second);
+  // The tab opens the last client by itself.
+  await expect(second.getByTestId('client-menu')).toHaveAttribute('data-client', name);
+  await openMap(second);
+  await expect(second.getByTestId('map-save-state')).toHaveAttribute('data-state', 'saved');
+
+  const saved = mapSaved(page);
+  await addNode(page, 'Prima scheda', 'Sede');
+  expect((await saved).ok()).toBe(true);
+  await addNode(second, 'Seconda scheda', 'Sede');
+  await expect(external(second, 'manual:prima-scheda')).toBeVisible();
+  await expect(external(second, 'manual:seconda-scheda')).toBeVisible();
+  await expect(second.getByTestId('news')).toBeVisible();
+  await expect(second.getByTestId('map-save-state')).toHaveAttribute('data-state', 'saved');
+  await second.close();
 });
 
 test('confirms, discards, restores and corrects the inferred links', async ({ page }) => {

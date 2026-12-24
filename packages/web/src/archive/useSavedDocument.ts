@@ -2,121 +2,90 @@
 // client opens, written back a moment after every change. Without a client the changes stay in
 // the tab, and go with the files when these are saved in a client.
 
+import type { Side } from '@ncv/core';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { onBeforeLogout, useSession } from '../session/session';
+import { DocumentSync, type DocumentStore, type DocumentView } from './documentSync';
 
-/**
- * Where the changes are: only in this tab, being read or written, written, or not written; or
- * only in this tab because the user may not change the client (#104).
- */
-export type SaveState = 'tab' | 'loading' | 'saving' | 'saved' | 'error' | 'readonly';
-
-const DELAY = 400;
+export type { SaveState } from './documentSync';
 
 export interface SavedDocumentOptions<T> {
   clientId: string | null;
-  // The functions and the empty document must not change between renders: module constants.
+  // The store and the empty document must not change between renders: module constants.
   /** Always the document as it is now: the archive reads it to save the tab with the files. */
   latestRef: MutableRefObject<T>;
   empty: T;
-  read(clientId: string): Promise<T>;
-  write(clientId: string, doc: T): Promise<unknown>;
+  store: DocumentStore<T>;
 }
 
-export function useSavedDocument<T>({
+/** What the page needs to know of the changes of the others (#106), for each document. */
+export interface SharedDocument {
+  conflict: DocumentView<object>['conflict'];
+  news: DocumentView<object>['news'];
+  resolve(side: Side): void;
+  dismissNews(): void;
+  /** The version the archive has now, and who wrote it. */
+  refresh(tag: string, by?: string): void;
+}
+
+export function useSavedDocument<T extends object>({
   clientId,
   latestRef,
   empty,
-  read,
-  write: send,
+  store,
 }: SavedDocumentOptions<T>) {
   const { canEdit } = useSession();
   const [doc, setDoc] = useState<T>(empty);
-  const [state, setState] = useState<SaveState>('tab');
-  /** The client whose document is loaded: changes are written only to it. */
-  const loaded = useRef<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const write = useCallback(
-    (id: string) => {
-      setState('saving');
-      return send(id, latestRef.current)
-        .then(() => {
-          if (loaded.current === id) setState('saved');
-        })
-        .catch(() => {
-          if (loaded.current === id) setState('error');
-        });
-    },
-    [latestRef, send],
-  );
+  const [view, setView] = useState<Omit<DocumentView<T>, 'doc'>>({
+    state: 'tab',
+    conflict: null,
+    news: null,
+  });
+  const sync = useRef<DocumentSync<T> | null>(null);
 
   useEffect(() => {
-    // A change of the client before still to write is written first.
-    if (timer.current) {
-      clearTimeout(timer.current);
-      timer.current = null;
-      if (loaded.current) void write(loaded.current);
-    }
-    loaded.current = null;
+    const show = ({ doc: next, ...rest }: DocumentView<T>) => {
+      if (next) {
+        latestRef.current = next;
+        setDoc(next);
+      }
+      setView(rest);
+    };
     if (!clientId) {
-      latestRef.current = empty;
-      setDoc(empty);
-      setState('tab');
+      show({ doc: empty, state: 'tab', conflict: null, news: null });
       return;
     }
-    let alive = true;
-    setState('loading');
-    read(clientId)
-      .then((value) => {
-        if (!alive) return;
-        loaded.current = clientId;
-        latestRef.current = value;
-        setDoc(value);
-        setState(canEdit ? 'saved' : 'readonly');
-      })
-      .catch(() => {
-        if (alive) setState('error');
-      });
+    const current = new DocumentSync(clientId, store, canEdit, show);
+    sync.current = current;
+    void current.load();
+    // A change still to write when the page goes away, or the user leaves, is written at once.
+    const hide = () => void current.flush();
+    window.addEventListener('pagehide', hide);
+    const forget = onBeforeLogout(() => current.flush());
     return () => {
-      alive = false;
+      window.removeEventListener('pagehide', hide);
+      forget();
+      sync.current = null;
+      void current.close();
     };
-  }, [clientId, latestRef, write, read, empty, canEdit]);
+  }, [clientId, latestRef, store, empty, canEdit]);
 
   /** A change: shown at once, written a moment later. */
   const update = useCallback(
     (change: (current: T) => T) => {
+      if (sync.current?.update(change)) return;
       const next = change(latestRef.current);
       latestRef.current = next;
       setDoc(next);
-      const id = loaded.current;
-      if (!id || !canEdit) return;
-      if (timer.current) clearTimeout(timer.current);
-      setState('saving');
-      timer.current = setTimeout(() => {
-        timer.current = null;
-        void write(id);
-      }, DELAY);
     },
-    [latestRef, write, canEdit],
+    [latestRef],
+  );
+  const resolve = useCallback((side: Side) => void sync.current?.resolve(side), []);
+  const dismissNews = useCallback(() => sync.current?.dismissNews(), []);
+  const refresh = useCallback(
+    (tag: string, by?: string) => void sync.current?.refresh(tag, by),
+    [],
   );
 
-  // A change still to write when the page goes away, or the user leaves, is written at once.
-  useEffect(() => {
-    const flush = async () => {
-      if (!timer.current || !loaded.current) return;
-      clearTimeout(timer.current);
-      timer.current = null;
-      await write(loaded.current);
-    };
-    const hide = () => void flush();
-    window.addEventListener('pagehide', hide);
-    const forget = onBeforeLogout(flush);
-    return () => {
-      window.removeEventListener('pagehide', hide);
-      forget();
-    };
-  }, [write]);
-
-  return { doc, state, update };
+  return { doc, ...view, update, resolve, dismissNews, refresh };
 }

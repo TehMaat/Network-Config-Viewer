@@ -3,19 +3,31 @@
 
 import { existsSync } from 'node:fs';
 import { sep } from 'node:path';
+import type { Readable } from 'node:stream';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import Fastify, {
+  type FastifyInstance,
+  type FastifyReply,
+  type FastifyRequest,
+  type FastifyServerOptions,
+} from 'fastify';
 import {
   Archive,
   ArchiveError,
   DEFAULT_ARCHIVE_LIMITS,
+  DOCUMENT_KINDS,
   type ArchiveLimits,
   type ClientIndex,
+  type DocumentKind,
+  type FileRecord,
 } from './archive.js';
 import { localSession, requireAccess, serverAuth } from './auth.js';
+import { backup, removeLeftovers, restore } from './backup.js';
+import { changedParts, History, MAX_ENTRIES, type HistoryAction } from './history.js';
 import { MAX_MAP_BYTES } from './map.js';
 import { MAX_MIGRATION_BYTES } from './migration.js';
 import { MAX_RACK_BYTES } from './rack.js';
+import { Presence } from './presence.js';
 import { REFUSAL_MESSAGES, refusal, SECURITY_HEADERS, type Protections } from './security.js';
 import type { ServerSettings } from './settings.js';
 import { Users, type User } from './users.js';
@@ -46,6 +58,8 @@ function disposition(name: string): string {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
 
+const fileName = (file: FileRecord) => file.path[file.path.length - 1]!;
+
 function header(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -58,6 +72,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const limits = { ...DEFAULT_ARCHIVE_LIMITS, ...options.limits };
   const archive = new Archive(options.dataDir, limits);
   await archive.init();
+  await removeLeftovers(options.dataDir);
 
   const { server } = options;
   const app = Fastify({
@@ -92,6 +107,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     { parseAs: 'buffer' },
     (_request, body, done) => done(null, body),
   );
+
+  // A backup can be larger than the memory: it is read while it arrives.
+  app.addContentTypeParser('application/gzip', (_request, body, done) => done(null, body));
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof ArchiveError) {
@@ -131,9 +149,24 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     clients: await archive.list(server ? (index) => sees(request.user, index) : undefined),
   }));
 
+  // Who changed what (#106), only where there are users to tell apart.
+  const history = new History(options.now);
+  const record = async (
+    request: FastifyRequest,
+    id: string | null,
+    action: HistoryAction,
+    what?: string[],
+  ) => {
+    if (!request.user) return;
+    const dir = id === null ? archive.root : archive.clientDir(id);
+    await history.add(dir, request.user.name, action, what);
+  };
+
   app.post<{ Body: { name?: unknown } }>('/api/clients', editor, async (request, reply) => {
+    const client = await archive.create(request.body?.name);
+    await record(request, client.id, 'created', [client.name]);
     reply.code(201);
-    return archive.create(request.body?.name);
+    return client;
   });
 
   app.get<{ Params: IdParams }>('/api/clients/:id', viewer, async (request) => {
@@ -147,18 +180,59 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     app.put<{ Params: IdParams; Body: { users?: unknown } }>(
       '/api/clients/:id/access',
       admin,
-      async (request) => archive.setAccess(request.params.id, request.body?.users),
+      async (request) => {
+        const client = await archive.setAccess(request.params.id, request.body?.users);
+        await record(request, client.id, 'access');
+        return client;
+      },
+    );
+
+    app.get<{ Params: IdParams }>('/api/clients/:id/history', viewer, async (request) => {
+      const entries = await history.read(archive.clientDir(request.params.id));
+      return { entries: entries.slice(-MAX_ENTRIES).reverse() };
+    });
+
+    // What the page asks every few seconds: what the others have changed, and who is there.
+    const presence = new Presence(options.now);
+    app.get<{ Params: IdParams }>(
+      '/api/clients/:id/state',
+      { config: { access: 'viewer', onItsOwn: true } },
+      async (request) => {
+        const { id } = request.params;
+        const user = request.user!;
+        const entries = await history.read(archive.clientDir(id));
+        const files = entries.findLast((e) => e.action.startsWith('file-') && e.by !== user.name);
+        return {
+          tags: await archive.tags(id),
+          by: Object.fromEntries(
+            DOCUMENT_KINDS.flatMap((kind) => {
+              const last = entries.findLast((e) => e.action === kind);
+              return last ? [[kind, last.by]] : [];
+            }),
+          ),
+          ...(files ? { files: { at: files.at, by: files.by } } : {}),
+          others: presence.seen(id, user),
+        };
+      },
     );
   }
 
   app.patch<{ Params: IdParams; Body: { name?: unknown } }>(
     '/api/clients/:id',
     editor,
-    async (request) => archive.rename(request.params.id, request.body?.name),
+    async (request) => {
+      const { name: before } = await archive.get(request.params.id);
+      const client = await archive.rename(request.params.id, request.body?.name);
+      await record(request, client.id, 'renamed', [before, client.name]);
+      return client;
+    },
   );
 
   app.delete<{ Params: IdParams }>('/api/clients/:id', admin, async (request, reply) => {
+    const { name } = await archive.get(request.params.id);
     await archive.remove(request.params.id);
+    history.forget(archive.clientDir(request.params.id));
+    await record(request, null, 'deleted', [name]);
     return reply.code(204).send();
   });
 
@@ -180,6 +254,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         request.body.length,
       );
       const result = await archive.addFile(request.params.id, bytes, path, modified);
+      if (!result.duplicate) {
+        await record(request, request.params.id, 'file-added', [fileName(result.record)]);
+      }
       reply.code(result.duplicate ? 200 : 201);
       return result;
     },
@@ -190,12 +267,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     viewer,
     async (request, reply) => {
       const index = await archive.get(request.params.id);
-      const record = index.files.find((f) => f.id === request.params.fileId);
-      if (!record) throw new ArchiveError(404, 'not-found');
+      const file = index.files.find((f) => f.id === request.params.fileId);
+      if (!file) throw new ArchiveError(404, 'not-found');
       const bytes = await archive.readFileBytes(request.params.id, request.params.fileId);
       return reply
         .type('application/octet-stream')
-        .header('content-disposition', disposition(record.path[record.path.length - 1]!))
+        .header('content-disposition', disposition(fileName(file)))
         .send(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length));
     },
   );
@@ -203,51 +280,65 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.patch<{
     Params: FileParams;
     Body: { overrides?: unknown; pinnedAt?: unknown; proposed?: unknown };
-  }>('/api/clients/:id/files/:fileId', editor, async (request) =>
-    archive.updateFile(request.params.id, request.params.fileId, request.body ?? {}),
-  );
+  }>('/api/clients/:id/files/:fileId', editor, async (request) => {
+    const { id, fileId } = request.params;
+    const file = await archive.updateFile(id, fileId, request.body ?? {});
+    await record(request, id, 'file-corrected', [fileName(file)]);
+    return file;
+  });
 
   app.delete<{ Params: FileParams }>(
     '/api/clients/:id/files/:fileId',
     editor,
     async (request, reply) => {
-      await archive.removeFile(request.params.id, request.params.fileId);
+      const { id, fileId } = request.params;
+      await record(request, id, 'file-removed', [fileName(await archive.removeFile(id, fileId))]);
       return reply.code(204).send();
     },
   );
 
-  // The map of the client changed by hand (#15, part 3), checked before it is written.
-  app.get<{ Params: IdParams }>('/api/clients/:id/map', viewer, async (request) =>
-    archive.readMap(request.params.id),
-  );
+  /**
+   * A document of the client, checked before it is written. The version goes in the ETag (#106):
+   * a change says which one it starts from, and is refused if someone has changed it since. On a
+   * server for a team it must say it; on this computer it may not.
+   */
+  const document = (url: string, kind: DocumentKind, bodyLimit: number) => {
+    const tagged = (reply: FastifyReply, tag: string) => reply.header('etag', `"${tag}"`);
 
-  app.put<{ Params: IdParams; Body: unknown }>(
-    '/api/clients/:id/map',
-    { ...editor, bodyLimit: MAX_MAP_BYTES },
-    async (request) => archive.writeMap(request.params.id, request.body),
-  );
+    app.get<{ Params: IdParams }>(url, viewer, async (request, reply) => {
+      const { doc, tag } = await archive.readDocument(request.params.id, kind);
+      tagged(reply, tag);
+      return doc;
+    });
 
-  // The racks of the client (#31), checked before they are written.
-  app.get<{ Params: IdParams }>('/api/clients/:id/racks', viewer, async (request) =>
-    archive.readRacks(request.params.id),
-  );
-
-  app.put<{ Params: IdParams; Body: unknown }>(
-    '/api/clients/:id/racks',
-    { ...editor, bodyLimit: MAX_RACK_BYTES },
-    async (request) => archive.writeRacks(request.params.id, request.body),
-  );
-
-  // The choices of the conversions to FortiGate (#69), checked before they are written.
-  app.get<{ Params: IdParams }>('/api/clients/:id/migrations', viewer, async (request) =>
-    archive.readMigrations(request.params.id),
-  );
-
-  app.put<{ Params: IdParams; Body: unknown }>(
-    '/api/clients/:id/migrations',
-    { ...editor, bodyLimit: MAX_MIGRATION_BYTES },
-    async (request) => archive.writeMigrations(request.params.id, request.body),
-  );
+    app.put<{ Params: IdParams; Body: unknown }>(
+      url,
+      { ...editor, bodyLimit },
+      async (request, reply) => {
+        const { id } = request.params;
+        const expected = /^"([a-z0-9]+)"$/.exec(header(request.headers['if-match']) ?? '')?.[1];
+        if (server && expected === undefined) throw new ArchiveError(428, 'version-needed');
+        try {
+          const saved = await archive.writeDocument(id, kind, request.body, expected);
+          const parts = changedParts(kind, saved.before, saved.doc);
+          if (parts.length > 0) await record(request, id, kind, parts);
+          tagged(reply, saved.tag);
+          return saved.doc;
+        } catch (error) {
+          if (!(error instanceof ArchiveError) || error.code !== 'changed') throw error;
+          const entries = server ? await history.read(archive.clientDir(id)) : [];
+          const last = entries.findLast((e) => e.action === kind);
+          return reply
+            .code(409)
+            .send({ error: 'changed', ...(last ? { by: last.by, at: last.at } : {}) });
+        }
+      },
+    );
+  };
+  // The map changed by hand (#15, part 3), the racks (#31) and the conversions (#69).
+  document('/api/clients/:id/map', 'map', MAX_MAP_BYTES);
+  document('/api/clients/:id/racks', 'rack', MAX_RACK_BYTES);
+  document('/api/clients/:id/migrations', 'migration', MAX_MIGRATION_BYTES);
 
   app.get<{ Params: IdParams }>('/api/clients/:id/export', viewer, async (request, reply) => {
     const { name, zip } = await archive.exportZip(request.params.id);
@@ -263,10 +354,36 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     async (request, reply) => {
       if (!Buffer.isBuffer(request.body)) throw new ArchiveError(415, 'bytes-expected');
       const zip = new Uint8Array(request.body.buffer, request.body.byteOffset, request.body.length);
+      const client = await archive.importZip(zip);
+      await record(request, client.id, 'imported', [client.name]);
       reply.code(201);
-      return archive.importZip(zip);
+      return client;
     },
   );
+
+  // The whole archive (#106): a copy to keep elsewhere, and what is missing brought back.
+  app.get('/api/backup', admin, async (request, reply) => {
+    await record(request, null, 'backup');
+    const day = new Date(options.now?.() ?? Date.now()).toISOString().slice(0, 10);
+    return reply
+      .type('application/gzip')
+      .header('content-disposition', disposition(`ncv-backup-${day}.tar.gz`))
+      .send(backup(archive, { users: false }));
+  });
+
+  app.post<{ Body: Readable }>('/api/restore', admin, async (request) => {
+    if (typeof request.body?.pipe !== 'function') throw new ArchiveError(415, 'bytes-expected');
+    const result = await restore(archive, request.body, { users: false });
+    if (result.restored.length > 0) await record(request, null, 'restored', result.restored);
+    return result;
+  });
+
+  if (server) {
+    app.get('/api/activity', admin, async () => {
+      const entries = await history.read(archive.root);
+      return { entries: entries.slice(-MAX_ENTRIES).reverse() };
+    });
+  }
 
   const webDir = options.webDir && existsSync(options.webDir) ? options.webDir : undefined;
   if (webDir) {

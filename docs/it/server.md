@@ -106,7 +106,7 @@ Gli amministratori gestiscono gli utenti dal menu con il loro nome, in alto a de
 |---|---|---|---|
 | Vedere i clienti, cercare, provare flussi, esportare | sì | sì | sì |
 | Creare clienti, caricare ed eliminare file, cambiare mappa, rack e migrazioni | no | sì | sì |
-| Eliminare clienti, scegliere chi li vede, gestire gli utenti | no | no | sì |
+| Eliminare clienti, scegliere chi li vede, gestire gli utenti, copiare e ripristinare l'archivio | no | no | sì |
 
 - **Sola lettura**: chi guarda può comunque spostare apparati sulla mappa o provare una conversione, ma i cambi restano nella sua pagina e non si salvano. L'app lo dice.
 - **Nuovo accesso**: se qualcuno dimentica la password o perde il telefono, un amministratore gli dà una nuova password provvisoria, e il telefono si collega di nuovo.
@@ -123,10 +123,70 @@ Gli amministratori gestiscono gli utenti dal menu con il loro nome, in alto a de
 
 Di base ogni cliente è visibile a tutti gli utenti. Dal menu del cliente, *Chi lo vede…*, un amministratore lo riserva ad alcune persone: per le altre è come se non esistesse. Gli amministratori vedono sempre tutto.
 
-## Due persone sullo stesso cliente
+## Più persone sullo stesso cliente
 
-Per ora, se due persone cambiano insieme la mappa, i rack o la stessa migrazione, resta l'ultimo salvataggio. L'avviso quando qualcun altro ha cambiato qualcosa arriva con la prossima parte della [fase 6](https://github.com/TehMaat/Network-Config-Viewer/issues/103).
+Niente si sovrascrive in silenzio. Se due persone cambiano insieme la mappa, i rack o una conversione:
+
+- **cose diverse** si uniscono da sole, e un avviso dice chi ha cambiato cosa;
+- **la stessa cosa**, per esempio lo stesso nodo o lo stesso posto nel rack: chi salva per secondo vede l'elenco e sceglie se tenere le sue modifiche o prendere quelle dell'altro. Il resto rimane di tutti e due.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/team-conflict-dark.png">
+    <img src="../img/screenshot/it/team-conflict-light.png" width="720" alt="La scelta quando due persone hanno cambiato lo stesso nodo della mappa: tieni le mie o prendi le sue">
+  </picture>
+</p>
+
+Con un cliente aperto, la pagina controlla ogni 15 secondi: le modifiche degli altri compaiono da sole, i file caricati o eliminati da altri sono segnalati con un pulsante *Aggiorna*, e sotto il nome del cliente si legge chi altro lo ha aperto.
+
+### Cronologia
+
+Dal menu del cliente, *Cronologia…*: chi ha fatto cosa e quando, per file, mappa, rack, conversioni e nome del cliente. Le modifiche ravvicinate della stessa persona compaiono una volta sola. La cronologia dice che cosa è cambiato, non conserva le versioni di prima; resta sul server e non entra nello zip del cliente.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/team-history-dark.png">
+    <img src="../img/screenshot/it/team-history-light.png" width="720" alt="La cronologia di un cliente: data, persona e modifica fatta">
+  </picture>
+</p>
+
+## Copia e ripristino dell'archivio
+
+La copia è un solo file `.tar.gz` con tutti i clienti: file originali, mappe, rack, conversioni e cronologia. **Contiene le config dei clienti**: conservala cifrata, su un'altra macchina.
+
+| | Dall'app (amministratori) | Dalla riga di comando |
+|---|---|---|
+| Dove | menu del cliente o pagina iniziale, *Copia dell'archivio…* | `archive-cli.js` nel container |
+| Clienti | sì | sì |
+| Utenti, con password (hash) e chiavi dei codici | no | sì |
+
+Per una copia ogni notte, salva questo script sul server, per esempio in `/usr/local/bin/ncv-backup`, con la cartella del codice e quella delle copie giuste:
+
+```bash
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd /opt/Network-Config-Viewer
+copia="/srv/backup/ncv-$(date +%F).tar.gz"
+docker compose -f compose.server.yaml exec -T app node server/archive-cli.js backup > "$copia.tmp"
+mv "$copia.tmp" "$copia"
+# Le copie più vecchie di 30 giorni si cancellano.
+find /srv/backup -name 'ncv-*.tar.gz' -mtime +30 -delete
+```
+
+Poi rendilo eseguibile e chiamalo con cron, per esempio alle 2:17 (`17 2 * * * /usr/local/bin/ncv-backup`).
+
+Il ripristino riporta **solo i clienti che mancano**: quelli ancora nell'archivio non cambiano. Per tornare alla versione della copia, prima elimina il cliente. Ogni file è controllato con il suo sha256, e un cliente rovinato nella copia non viene ripristinato.
+
+- **Dall'app**: *Copia dell'archivio…*, *Ripristina da una copia…*.
+- **Su un server nuovo**, dopo l'avvio e prima di creare utenti, così tornano anche quelli:
+
+  ```bash
+  docker compose -f compose.server.yaml exec -T app node server/archive-cli.js restore < ncv-2026-12-24.tar.gz
+  ```
+
+Dietro un reverse proxy, il ripristino dall'app deve stare nel limite del proxy (`client_max_body_size` in nginx); per una copia più grande usa la riga di comando.
 
 ## Portare sul server i clienti del PC
 
-Dall'app sul PC esporta ogni cliente (menu del cliente, *Esporta in un file zip*), poi importalo nell'app sul server. Lo stesso file zip vale come copia di sicurezza.
+Dall'app sul PC scarica la copia dell'archivio (*Copia dell'archivio…*) e ripristinala nell'app sul server. Per un cliente solo: menu del cliente, *Esporta in un file zip*, poi importalo sul server.

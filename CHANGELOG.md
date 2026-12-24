@@ -4,6 +4,19 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-24
+
+### New
+
+- **Two people on the same client** (#106): on the server for a team nothing is overwritten in silence. Changes to different things of the map, the racks and the conversions are put together; for the same thing, whoever saves second chooses which version stays.
+- **Changes of the others, live** (#106): with a client open, what colleagues change appears by itself, new files are told with a button to read them, and you see who else has the client open.
+- **History** (#106): who changed what and when, client by client, from the menu of the client.
+- **Copy of the archive** (#106): one file with every client, from the app or from the command line for automatic backups. A restore brings back only the clients that are missing and never touches the others. It works on a PC too.
+
+### Fixed
+
+- **Two tabs on a PC** (#106): the same client changed in two tabs no longer loses the changes of the first one.
+
 ## [0.38.0] - 2026-12-24
 
 ### New

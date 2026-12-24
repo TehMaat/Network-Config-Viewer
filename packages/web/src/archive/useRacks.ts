@@ -2,21 +2,24 @@
 // after every change. Without a client they stay in the tab, and go with the files when these
 // are saved in a client.
 
-import { EMPTY_RACKS, rackFile, type RackFile } from '@ncv/core';
+import { EMPTY_RACKS, mergeRackFiles, rackFile, type RackFile } from '@ncv/core';
 import type { MutableRefObject } from 'react';
 import { archiveApi } from './api';
+import type { DocumentStore } from './documentSync';
 import { useSavedDocument } from './useSavedDocument';
 
-const read = (id: string) => archiveApi.getRacks(id);
-const write = (id: string, racks: RackFile) => archiveApi.putRacks(id, rackFile(racks));
+const store: DocumentStore<RackFile> = {
+  read: (id) => archiveApi.getRacks(id),
+  write: (id, racks, tag) => archiveApi.putRacks(id, rackFile(racks), tag),
+  merge: mergeRackFiles,
+};
 
 export function useRacks(clientId: string | null, latestRef: MutableRefObject<RackFile>) {
-  const { doc, state, update } = useSavedDocument({
+  const { doc, ...rest } = useSavedDocument({
     clientId,
     latestRef,
     empty: EMPTY_RACKS,
-    read,
-    write,
+    store,
   });
-  return { racks: doc, state, update };
+  return { racks: doc, ...rest };
 }

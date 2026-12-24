@@ -127,6 +127,7 @@ function SaveState({ state }: { state: SaveStateValue }) {
     saved: 'teal',
     error: 'red',
     readonly: 'orange',
+    conflict: 'red',
   };
   return (
     <Text size="xs" c={color[state]} data-testid="rack-save-state" data-state={state}>

@@ -31,6 +31,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { ClientSummary } from './archive/api';
 import { useArchive } from './archive/useArchive';
+import { useLive } from './archive/useLive';
 import { useMapEdits } from './archive/useMapEdits';
 import { useMigrations } from './archive/useMigrations';
 import { useRacks } from './archive/useRacks';
@@ -44,6 +45,10 @@ import { normalizeDroppedPath } from './format';
 import { contentStore } from './state/content';
 import { deviceState, linkShows } from './state/devices';
 import { AccessDialog } from './session/AccessDialog';
+import { BackupDialog } from './shared/BackupDialog';
+import { ConflictDialog } from './shared/ConflictDialog';
+import { HistoryDialog } from './shared/HistoryDialog';
+import { TeamNotices } from './shared/TeamNotices';
 import { useSession } from './session/session';
 import { effectiveDetection, effectiveFamily } from './state/effective';
 import {
@@ -130,6 +135,10 @@ export function App() {
   const { canEdit } = useSession();
   const canAdd = canEdit || archive.state.current === null;
   const [reserving, setReserving] = useState<ClientSummary | null>(null);
+  // The others on the same client (#106): what they change, who they are, what they did.
+  const shared = { map: mapEdits, rack: racks, migration: migrations };
+  const live = useLive(archive.state.current?.id ?? null, shared);
+  const [reading, setReading] = useState<'history' | 'backup' | null>(null);
   const [dialog, setDialog] = useState<ClientDialog>(null);
   const [confirmDelete, setConfirmDelete] = useState<TextEntry | null>(null);
 
@@ -663,6 +672,15 @@ export function App() {
                 onDialog={setDialog}
                 onImport={openImport}
                 onAccess={setReserving}
+                onRead={setReading}
+              />
+              <TeamNotices
+                live={live}
+                documents={shared}
+                onReload={() => {
+                  live.seen();
+                  if (archive.state.current) void archive.open(archive.state.current.id);
+                }}
               />
               <FileList
                 files={state.files}
@@ -833,11 +851,22 @@ export function App() {
                 archive={archive}
                 onDialog={setDialog}
                 onImport={openImport}
+                onBackup={() => setReading('backup')}
               />
             )
           )}
         </AppShell.Main>
       </AppShell>
+      <ConflictDialog documents={shared} />
+      <HistoryDialog
+        client={reading === 'history' ? archive.state.current : null}
+        onClose={() => setReading(null)}
+      />
+      <BackupDialog
+        opened={reading === 'backup'}
+        onClose={() => setReading(null)}
+        onRestored={() => void archive.refresh()}
+      />
       <AccessDialog
         client={reserving}
         onClose={() => setReserving(null)}

@@ -106,6 +106,10 @@ jobs:
           NCV_TEAM_PASSWORD="$(docker compose exec -T app node server/users-cli.js add anna | sed -n 's/^Password: //p')"
           export NCV_TEAM_PASSWORD
           (cd packages/web && npx playwright test team --project=chromium)
+          # The copy of the archive from the command line (#106), with the users in it.
+          docker compose exec -T app node server/archive-cli.js backup > "$RUNNER_TEMP/ncv.tar.gz"
+          tar -tzf "$RUNNER_TEMP/ncv.tar.gz" | grep -E '^(users|clients/.*/client)\.json$'
+          docker compose exec -T app node server/archive-cli.js restore < "$RUNNER_TEMP/ncv.tar.gz"
         env:
           COMPOSE_FILE: compose.server.yaml
           COMPOSE_PROJECT_NAME: ncv-team

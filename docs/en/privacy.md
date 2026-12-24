@@ -19,5 +19,6 @@ With the [server for a team](server.md) the files live in the volume of the serv
 - the server answers only to the configured name, and after too many wrong tries it blocks the access for 15 minutes;
 - every request goes through the check of the role and of who can see that customer, on the server and not only in the interface;
 - passwords are kept only as hashes (scrypt); sessions live in memory and close at a restart;
-- the customer files and the keys of the phone codes are not encrypted on the disk: whoever administers the server, or has a copy of it, can read them. Use an encrypted disk and protect the backups;
+- the customer files and the keys of the phone codes are not encrypted on the disk: whoever administers the server, or has a copy of it, can read them. Use an encrypted disk and protect the copies of the archive, which hold every config;
+- the history of the customers keeps the names of the users and what they did; it stays on the server and is not in the exported zip;
 - keep it in the company network or behind the VPN, never open to the Internet.

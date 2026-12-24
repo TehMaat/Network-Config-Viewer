@@ -106,7 +106,7 @@ Administrators manage the users from the menu with their name, at the top right.
 |---|---|---|---|
 | See the customers, search, try flows, export | yes | yes | yes |
 | Create customers, load and delete files, change map, racks and migrations | no | yes | yes |
-| Delete customers, choose who sees them, manage the users | no | no | yes |
+| Delete customers, choose who sees them, manage the users, copy and restore the archive | no | no | yes |
 
 - **Viewer**: a viewer can still move devices on the map or try a conversion, but the changes stay in their page and are not saved. The app says so.
 - **New access**: if someone forgets the password or loses the phone, an administrator gives them a new temporary password, and the phone is connected again.
@@ -123,10 +123,70 @@ Administrators manage the users from the menu with their name, at the top right.
 
 By default every user sees every customer. From the customer menu, *Who sees it…*, an administrator reserves it to some people: for the others it is as if it did not exist. Administrators always see everything.
 
-## Two people on the same customer
+## More people on the same customer
 
-For now, if two people change the map, the racks or the same migration together, the last save stays. The warning when someone else has changed something comes with the next part of [phase 6](https://github.com/TehMaat/Network-Config-Viewer/issues/103).
+Nothing is overwritten in silence. If two people change the map, the racks or a conversion together:
+
+- **different things** are put together by themselves, and a notice says who changed what;
+- **the same thing**, for example the same node or the same place in a rack: whoever saves second sees the list and chooses whether to keep their changes or take the other person's. Everything else of both stays.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/team-conflict-dark.png">
+    <img src="../img/screenshot/en/team-conflict-light.png" width="720" alt="The choice when two people have changed the same node of the map: keep mine or take theirs">
+  </picture>
+</p>
+
+With a customer open, the page checks every 15 seconds: the changes of the others appear by themselves, files loaded or deleted by others are told with an *Update* button, and under the name of the customer you read who else has it open.
+
+### History
+
+From the customer menu, *History…*: who did what and when, for files, map, racks, conversions and the name of the customer. Changes of the same person close in time appear once. The history says what changed, it does not keep the previous versions; it stays on the server and is not in the zip of the customer.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/team-history-dark.png">
+    <img src="../img/screenshot/en/team-history-light.png" width="720" alt="The history of a customer: date, person and change made">
+  </picture>
+</p>
+
+## Copy and restore of the archive
+
+The copy is a single `.tar.gz` file with every customer: original files, maps, racks, conversions and history. **It holds the customer configs**: keep it encrypted, on another machine.
+
+| | From the app (administrators) | From the command line |
+|---|---|---|
+| Where | customer menu or start page, *Copy of the archive…* | `archive-cli.js` in the container |
+| Customers | yes | yes |
+| Users, with passwords (hashed) and keys of the codes | no | yes |
+
+For a copy every night, save this script on the server, for example in `/usr/local/bin/ncv-backup`, with the right folders for the code and the copies:
+
+```bash
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd /opt/Network-Config-Viewer
+copy="/srv/backup/ncv-$(date +%F).tar.gz"
+docker compose -f compose.server.yaml exec -T app node server/archive-cli.js backup > "$copy.tmp"
+mv "$copy.tmp" "$copy"
+# Copies older than 30 days are deleted.
+find /srv/backup -name 'ncv-*.tar.gz' -mtime +30 -delete
+```
+
+Then make it executable and call it with cron, for example at 2:17 (`17 2 * * * /usr/local/bin/ncv-backup`).
+
+The restore brings back **only the customers that are missing**: those still in the archive do not change. To go back to the version of the copy, delete the customer first. Every file is checked with its sha256, and a customer damaged in the copy is not restored.
+
+- **From the app**: *Copy of the archive…*, *Restore from a copy…*.
+- **On a new server**, after the start and before creating users, so that they come back too:
+
+  ```bash
+  docker compose -f compose.server.yaml exec -T app node server/archive-cli.js restore < ncv-2026-12-24.tar.gz
+  ```
+
+Behind a reverse proxy, a restore from the app must fit in the limit of the proxy (`client_max_body_size` in nginx); for a larger copy use the command line.
 
 ## Moving the customers of a PC to the server
 
-From the app on the PC export every customer (customer menu, *Export to a zip file*), then import it in the app on the server. The same zip file is also a backup.
+From the app on the PC download the copy of the archive (*Copy of the archive…*) and restore it in the app on the server. For one customer only: customer menu, *Export to a zip file*, then import it on the server.

@@ -34,7 +34,8 @@ export class Sessions {
     return { token, session };
   }
 
-  find(token: string | undefined): Session | undefined {
+  /** The open session of a cookie; a call that the page makes by itself does not keep it open. */
+  find(token: string | undefined, used = true): Session | undefined {
     if (!token) return undefined;
     const key = digest(token);
     const session = this.sessions.get(key);
@@ -43,7 +44,7 @@ export class Sessions {
       this.sessions.delete(key);
       return undefined;
     }
-    session.lastUsedAt = this.now();
+    if (used) session.lastUsedAt = this.now();
     return session;
   }
 

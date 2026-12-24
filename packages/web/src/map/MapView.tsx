@@ -140,6 +140,7 @@ function SaveState({ state }: { state: MapSaveState }) {
     saved: 'teal',
     error: 'red',
     readonly: 'orange',
+    conflict: 'red',
   };
   return (
     <Text size="xs" c={color[state]} data-testid="map-save-state" data-state={state}>

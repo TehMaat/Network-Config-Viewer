@@ -16,7 +16,13 @@ import type { FileEntry, FilesAction, Overrides, TextEntry } from '../state/file
 import { mapFile, mergeEdits } from '../state/mapEdits';
 import { useSession } from '../session/session';
 import type { AnalyzerClient } from '../worker/client';
-import { archiveApi, ArchiveRequestError, type ClientSummary, type FileRecord } from './api';
+import {
+  archiveApi,
+  ArchiveRequestError,
+  type ClientSummary,
+  type FileRecord,
+  type Tagged,
+} from './api';
 
 export interface ArchiveState {
   /** Null while checking; false without the server of the app (for example "vite dev"). */
@@ -82,6 +88,22 @@ async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) 
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return out;
+}
+
+/** What was made in the tab added to a document, again if someone changes it meanwhile (#106). */
+async function addTo<T>(
+  read: () => Promise<Tagged<T>>,
+  write: (doc: T, tag: string) => Promise<unknown>,
+): Promise<void> {
+  for (let tries = 1; ; tries++) {
+    const { doc, tag } = await read();
+    try {
+      await write(doc, tag);
+      return;
+    } catch (error) {
+      if (code(error) !== 'changed' || tries >= 5) throw error;
+    }
+  }
 }
 
 const summaryOf = (index: {
@@ -318,18 +340,28 @@ export function useArchive({
         await mapLimit(unsaved(), 4, (entry) => upload(clientId, entry));
         // The map changed in the tab goes with its files, added to the map of the client.
         if (!isEmptyEdits(tabMap.current)) {
-          const map = await archiveApi.getMap(clientId);
-          await archiveApi.putMap(clientId, mapFile(mergeEdits(map, tabMap.current)));
+          await addTo(
+            () => archiveApi.getMap(clientId),
+            (map, tag) =>
+              archiveApi.putMap(clientId, mapFile(mergeEdits(map, tabMap.current)), tag),
+          );
         }
         if (!isEmptyRacks(tabRacks.current)) {
-          const racks = await archiveApi.getRacks(clientId);
-          await archiveApi.putRacks(clientId, rackFile(mergeRacks(racks, tabRacks.current)));
+          await addTo(
+            () => archiveApi.getRacks(clientId),
+            (racks, tag) =>
+              archiveApi.putRacks(clientId, rackFile(mergeRacks(racks, tabRacks.current)), tag),
+          );
         }
         if (!isEmptyMigrations(tabMigrations.current)) {
-          const migrations = await archiveApi.getMigrations(clientId);
-          await archiveApi.putMigrations(
-            clientId,
-            mergeMigrations(migrations, tabMigrations.current),
+          await addTo(
+            () => archiveApi.getMigrations(clientId),
+            (migrations, tag) =>
+              archiveApi.putMigrations(
+                clientId,
+                mergeMigrations(migrations, tabMigrations.current),
+                tag,
+              ),
           );
         }
         await refresh();

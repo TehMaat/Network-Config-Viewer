@@ -15,9 +15,11 @@ import {
   IconBriefcase,
   IconCheck,
   IconChevronDown,
+  IconArchive,
   IconDoorExit,
   IconFileExport,
   IconFileImport,
+  IconHistory,
   IconLock,
   IconPencil,
   IconPlus,
@@ -45,10 +47,19 @@ interface BarProps {
   onImport(): void;
   /** Who sees a client, on a server for a team (#104). */
   onAccess(client: ClientSummary): void;
+  /** Who changed what in the client open, or the copy of the whole archive (#106). */
+  onRead(what: 'history' | 'backup'): void;
 }
 
 /** The client open in the app, with the actions on the clients of the archive (#10). */
-export function ClientBar({ archive, unsavedCount, onDialog, onImport, onAccess }: BarProps) {
+export function ClientBar({
+  archive,
+  unsavedCount,
+  onDialog,
+  onImport,
+  onAccess,
+  onRead,
+}: BarProps) {
   const { t } = useTranslation();
   const { team, canEdit, isAdmin } = useSession();
   const { state } = archive;
@@ -113,6 +124,15 @@ export function ClientBar({ archive, unsavedCount, onDialog, onImport, onAccess 
               >
                 {t('clients.close')}
               </Menu.Item>
+              {team && (
+                <Menu.Item
+                  leftSection={<IconHistory size={14} />}
+                  onClick={() => onRead('history')}
+                  data-testid="btn-client-history"
+                >
+                  {t('history.menu')}
+                </Menu.Item>
+              )}
               {team && isAdmin && (
                 <Menu.Item
                   leftSection={<IconUsers size={14} />}
@@ -151,6 +171,15 @@ export function ClientBar({ archive, unsavedCount, onDialog, onImport, onAccess 
               >
                 {t('clients.import')}
               </Menu.Item>
+              {isAdmin && (
+                <Menu.Item
+                  leftSection={<IconArchive size={14} />}
+                  onClick={() => onRead('backup')}
+                  data-testid="btn-backup"
+                >
+                  {t('backup.menu')}
+                </Menu.Item>
+              )}
               <Menu.Divider />
             </>
           )}
