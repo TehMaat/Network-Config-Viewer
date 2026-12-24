@@ -24,9 +24,10 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useEdgesState,
-  useNodesInitialized,
   useNodesState,
   useReactFlow,
+  useStore,
+  type ReactFlowState,
 } from '@xyflow/react';
 import {
   scopeMap,
@@ -366,16 +367,30 @@ function Canvas({
       const before = new Map(old.map((n) => [n.id, n]));
       return built.nodes.map((n) => {
         const measured = before.get(n.id)?.measured;
-        return measured ? ({ ...n, measured } as MapNode) : n;
+        if (!measured) return n;
+        // The box of a site can be of another size in the new drawing: the size it is given.
+        const box = n.type === 'site' && { width: n.style!.width, height: n.style!.height };
+        return { ...n, measured: box || measured } as MapNode;
       });
     });
     setEdges(built.edges);
   }, [built, setNodes, setEdges]);
   // A new drawing (other layers, other nodes) is shown whole; a node moved by hand moves nothing
-  // else. The fit waits until every node has its size: a site just closed (#56) is a new node,
-  // and fitting before it is measured would leave part of the drawing out.
+  // else. The fit waits until React Flow has the nodes of this drawing, each with its size: right
+  // after a change it still has the ones before, all measured, and fitting those would leave part
+  // of the new drawing out (#121).
   const drawing = `${[...layers].join()}|${[...layout.nodes.keys()].sort().join()}`;
-  const measured = useNodesInitialized();
+  const measured = useStore(
+    useCallback(
+      (s: ReactFlowState) =>
+        s.nodes.length === built.nodes.length &&
+        s.nodes.every(
+          // `data` is made with the drawing and kept as it is by every change to the node.
+          (n, i) => n.data === built.nodes[i]!.data && n.measured?.width !== undefined,
+        ),
+      [built],
+    ),
+  );
   const fitted = useRef('');
   useEffect(() => {
     if (!measured || fitted.current === drawing) return;

@@ -461,8 +461,6 @@ for (const [lang, locale, colorScheme] of [
       await expect(page.getByTestId('map-site-node')).toHaveCount(18);
       await page.locator('[data-testid="map-site-node"][data-site="Datacenter"]').click();
       await expect(page.getByTestId('map-site-panel')).toBeVisible();
-      // The whole drawing: closing the sites does not always fit it by itself.
-      await page.locator('.react-flow__controls-fitview').click();
       await page.waitForTimeout(500);
       await page.screenshot({
         path: `${DOCS_IMG}screenshot/${lang}/map-sites-collapsed-${theme}.png`,

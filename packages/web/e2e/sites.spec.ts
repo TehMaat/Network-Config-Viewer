@@ -113,6 +113,52 @@ test('closes every site: the sites around the Internet, with the links between t
   await expect(page.getByTestId('site-view')).toHaveAttribute('data-site', 'Filiale 1');
 });
 
+/** How far the drawing is from being whole and in the middle of the map, in pixels. */
+const offCentre = (page: Page) =>
+  page.evaluate(() => {
+    const pane = document.querySelector('.react-flow')!.getBoundingClientRect();
+    const boxes = [...document.querySelectorAll('.react-flow__node')].map((n) =>
+      n.getBoundingClientRect(),
+    );
+    const left = Math.min(...boxes.map((b) => b.left)) - pane.left;
+    const right = pane.right - Math.max(...boxes.map((b) => b.right));
+    const top = Math.min(...boxes.map((b) => b.top)) - pane.top;
+    const bottom = pane.bottom - Math.max(...boxes.map((b) => b.bottom));
+    return Math.max(Math.abs(left - right), Math.abs(top - bottom), -left, -right, -top, -bottom);
+  });
+
+test.describe('on a fine screen', () => {
+  // The whole example at a double resolution and on a slow computer: there the fit was made on
+  // the nodes of the drawing before almost every time (#121).
+  test.use({ deviceScaleFactor: 2, locale: 'en-US' });
+
+  test('shows the whole drawing after closing and opening sites', async ({ page, browserName }) => {
+    if (browserName === 'chromium') {
+      const devtools = await page.context().newCDPSession(page);
+      await devtools.send('Emulation.setCPUThrottlingRate', { rate: 3 });
+    }
+    await openApp(page);
+    await page.getByTestId('client-import-input').setInputFiles(samplePath('cliente-esempio.zip'));
+    await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(83);
+    await openMap(page);
+    await expect(page.getByTestId('map-device')).toHaveCount(51);
+    await expect.poll(() => offCentre(page)).toBeLessThan(5);
+    for (let turn = 0; turn < 3; turn++) {
+      await page.getByTestId('btn-map-sites-filter').click();
+      await page.getByTestId('btn-sites-close-all').click();
+      await filterRow(page, 'map-site-close', 'Sede').click();
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('map-site-node')).toHaveCount(18);
+      await expect.poll(() => offCentre(page), { timeout: 3_000 }).toBeLessThan(5);
+      await page.getByTestId('btn-map-sites-filter').click();
+      await page.getByTestId('btn-sites-open-all').click();
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('map-device')).toHaveCount(51);
+      await expect.poll(() => offCentre(page), { timeout: 3_000 }).toBeLessThan(5);
+    }
+  });
+});
+
 test('opens the page of a site from the list, with its map and its problems', async ({ page }) => {
   await openFiles(page);
   await header(page, 'Filiale 1').click();
