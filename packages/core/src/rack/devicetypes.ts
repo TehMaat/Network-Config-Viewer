@@ -242,6 +242,9 @@ function onMember(name: string, member: number, model: DeviceModel): string {
     const port = name.replace(/^\d+\//, '');
     return model.stack.length > 1 ? `${member}/${port}` : port;
   }
+  // Meraki (#118): "Port 5" of a switch in a stack is "Port 2/5".
+  if (model.os === 'meraki-switch' && model.stack.length > 1)
+    return name.replace(/^Port (\d+)$/, `Port ${member}/$1`);
   // The library writes some of them short, "XGE1/0/1", or only with the number (#83).
   if (model.os === 'comware')
     name = /^\d+$/.test(name) ? `GigabitEthernet1/0/${name}` : comwareInterfaceName(name);

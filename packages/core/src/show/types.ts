@@ -5,6 +5,7 @@
 import type { Vendor } from '../detect/types';
 import type { Src } from '../model/types';
 import type { FortigateApiCall } from './fortiapi';
+import type { MerakiApiCall } from './merakiapi';
 import type { OmadaApiCall } from './omadaapi';
 import type { UnifiApiCall } from './unifiapi';
 
@@ -131,7 +132,9 @@ export type ShowCommandId =
   // The API of a UniFi Network application (#114).
   | UnifiApiCall
   // The API of an Omada controller (#116).
-  | OmadaApiCall;
+  | OmadaApiCall
+  // The Dashboard API of Meraki (#118).
+  | MerakiApiCall;
 
 /** One command of a file, with the lines of its output. */
 export interface ShowOutput {

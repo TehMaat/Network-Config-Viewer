@@ -44,6 +44,10 @@ export const LIVE_ERRORS = [
   // Of Omada (#116).
   'no-open-api',
   'application-refused',
+  // Of Meraki (#118).
+  'organization-needed',
+  'organization-not-found',
+  'network-not-found',
   'stopped',
   'internal',
 ] as const;
@@ -89,12 +93,15 @@ export interface LiveTimes {
   total: number;
   /** Without a word, to be sure that the first prompt is a prompt. */
   settle: number;
+  /** Between a call and the next, where the service counts them (#118). */
+  pace: number;
 }
 export const TIMES: LiveTimes = {
   connect: 20_000,
   silence: 60_000,
   total: 15 * 60_000,
   settle: 400,
+  pace: 125,
 };
 
 /** What a device can say in one reading. */

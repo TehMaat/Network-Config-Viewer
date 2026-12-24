@@ -7,6 +7,7 @@ import {
   renderUnifiBackup,
   UnifiBackupError,
 } from './unifi';
+import { looksLikeMerakiApi, renderMerakiApi } from './meraki-api';
 import { looksLikeOmadaApi, renderOmadaApi } from './omada-api';
 import { looksLikeUnifiApi, renderUnifiApi } from './unifi-api';
 
@@ -17,6 +18,12 @@ export interface InputFile {
 }
 
 /** A readable text file, found directly or inside archives. */
+const APIS = [
+  { id: 'meraki-api', looksLike: looksLikeMerakiApi, render: renderMerakiApi },
+  { id: 'omada-api', looksLike: looksLikeOmadaApi, render: renderOmadaApi },
+  { id: 'unifi-api', looksLike: looksLikeUnifiApi, render: renderUnifiApi },
+] as const;
+
 export interface LoadedText {
   /** Where the file comes from: the dropped file, then each archive entry. */
   path: string[];
@@ -27,9 +34,9 @@ export interface LoadedText {
   decoded: DecodedText;
   /**
    * The text is not the content of the file but made from it (#61): the JSON of the database of
-   * a UniFi backup, or the answers of the API of a controller put in order (#114, #116). The bytes stay the original ones.
+   * a UniFi backup, or the answers of the API of a controller put in order (#114, #116, #118). The bytes stay the original ones.
    */
-  rendered?: 'unifi-backup' | 'unifi-api' | 'omada-api';
+  rendered?: 'unifi-backup' | 'unifi-api' | 'omada-api' | 'meraki-api';
 }
 
 export type LoadIssueCode =
@@ -158,21 +165,17 @@ function expand(
     });
     return;
   }
-  // The answers of a UniFi application (#114) or of an Omada controller (#116): shown in order.
+  // The answers of the API of a controller (#114, #116, #118): shown in order.
   const { text } = decoded.value;
-  const omada = looksLikeOmadaApi(text);
-  const answers = omada
-    ? renderOmadaApi(text)
-    : looksLikeUnifiApi(text)
-      ? renderUnifiApi(text)
-      : null;
-  if (answers !== null) {
+  const api = APIS.find((a) => a.looksLike(text));
+  const answers = api?.render(text) ?? null;
+  if (api && answers !== null) {
     ctx.sink.text({
       path,
       name: baseName(name),
       bytes,
       decoded: { text: answers, encoding: 'utf-8', bom: false, eol: 'lf' },
-      rendered: omada ? 'omada-api' : 'unifi-api',
+      rendered: api.id,
     });
     return;
   }

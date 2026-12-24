@@ -69,6 +69,10 @@ export function findTunnels(
   for (const d of devices) {
     for (const ctx of d.model.contexts) {
       for (const t of ctx.ipsec) {
+        if (t.autoVpn) {
+          autoVpn(d, ctx.name, t, devices, set, externals);
+          continue;
+        }
         if (t.type === 'dynamic') continue;
         const a: LinkEnd = {
           node: d.key,
@@ -170,6 +174,58 @@ export function findTunnels(
       }
     }
   }
+}
+
+/** The AutoVPN of two Meraki networks (#118): each knows the other by its ID. */
+function autoVpn(
+  d: DeviceInfo,
+  context: string,
+  t: IpsecTunnel,
+  devices: readonly DeviceInfo[],
+  set: LinkSet,
+  externals: Map<string, ExternalNode>,
+) {
+  const { network, peer, peerName } = t.autoVpn!;
+  const source = (x: DeviceInfo, own: IpsecTunnel): LinkSource => ({
+    kind: 'autovpn',
+    device: x.key,
+    text: own.autoVpn!.peerName,
+    evidence: configEvidence(x.key, own.src),
+  });
+  const a: LinkEnd = { node: d.key, context, tunnel: t.name };
+  const sources = [source(d, t)];
+  const stateA = tunnelState(d.key, tunnelLive(t, d.state, context).instances);
+  if (stateA?.status === 'up')
+    sources.push({ kind: 'tunnel-state', device: d.key, evidence: stateA.evidence });
+  for (const e of devices) {
+    for (const ctx of e.key === d.key ? [] : e.model.contexts) {
+      const back = ctx.ipsec.find((x) => x.autoVpn?.network === peer && x.autoVpn.peer === network);
+      if (!back) continue;
+      sources.push(source(e, back));
+      const stateB = tunnelState(e.key, tunnelLive(back, e.state, ctx.name).instances);
+      if (stateB?.status === 'up')
+        sources.push({ kind: 'tunnel-state', device: e.key, evidence: stateB.evidence });
+      set.add({
+        kind: 'ipsec',
+        a,
+        b: { node: e.key, context: ctx.name, tunnel: back.name },
+        sources,
+        ...(stateA || stateB
+          ? { state: { ...(stateA ? { a: stateA } : {}), ...(stateB ? { b: stateB } : {}) } }
+          : {}),
+      });
+      return;
+    }
+  }
+  const id = `peer:${peer.toLowerCase()}`;
+  if (!externals.has(id)) externals.set(id, { id, kind: 'peer', label: peerName });
+  set.add({
+    kind: 'ipsec',
+    a,
+    b: { node: id },
+    sources,
+    ...(stateA ? { state: { a: stateA } } : {}),
+  });
 }
 
 /** The device and interface a tunnel points to: by address, or by DDNS name. */

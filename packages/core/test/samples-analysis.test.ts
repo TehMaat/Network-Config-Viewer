@@ -55,6 +55,26 @@ const VERSIONS: [string, string][] = [
 
 const CASES: Case[] = [
   {
+    name: 'Uffici della filiale 14 verso le condivisioni della 15: le regole della VPN (Meraki)',
+    device: 'MX-BR14',
+    flow: tcp('10.35.10.21', '10.36.10.21', 445),
+  },
+  {
+    name: 'Ospiti della filiale 14 verso i server: dipende dall’SSID, poi la ACL degli switch (Meraki)',
+    device: 'MX-BR14',
+    flow: tcp('10.35.30.15', '10.35.40.10', 443),
+  },
+  {
+    name: 'Telefoni della filiale 14 verso Internet: un nome che non si sa, poi il divieto (Meraki)',
+    device: 'MX-BR14',
+    flow: tcp('10.35.20.21', '198.51.100.99', 443),
+  },
+  {
+    name: 'Da Internet al portale della filiale 14, sull’indirizzo comune dei due firewall (Meraki)',
+    device: 'MX-BR14',
+    flow: tcp('198.51.100.200', '192.0.2.210', 443),
+  },
+  {
     name: 'Uffici della filiale 13 verso i server in SSH: la Switch ACL (Omada)',
     device: 'ER-BR13',
     flow: tcp('10.34.10.101', '10.34.40.10', 22),
@@ -572,7 +592,7 @@ describe('Analyses of the samples', () => {
     const cleanup: Record<string, unknown> = {};
     for (const rel of sampleFiles()) {
       if (
-        !/^(fortigate|fortimanager|cisco-ios|cisco-sb|cisco-asa|sophos|juniper|pfsense|opnsense|ubiquiti|omada)\//.test(
+        !/^(fortigate|fortimanager|cisco-ios|cisco-sb|cisco-asa|sophos|juniper|pfsense|opnsense|ubiquiti|omada|meraki)\//.test(
           rel,
         )
       )

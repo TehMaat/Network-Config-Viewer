@@ -217,6 +217,20 @@ export function unifiInterfaceName(raw: string): string {
 }
 
 /**
+ * Interface names of Meraki (#118): the ports go by their number, "5", in a stack after the one of
+ * their switch, "2/5"; LLDP and CDP say "5" or "Port 5"; the WAN are "wan1" or "internet1".
+ */
+export function merakiInterfaceName(raw: string): string {
+  const name = raw.trim();
+  const wan = /^(?:wan|internet)\s*(\d)$/i.exec(name);
+  if (wan) return `WAN ${wan[1]}`;
+  const lag = /^(?:lag|aggr)\s*(\d+)$/i.exec(name);
+  if (lag) return `LAG ${lag[1]}`;
+  const port = /^(?:port|lan)?\s*(\d+(?:\/\S+|_\S+)?)$/i.exec(name);
+  return port ? `Port ${port[1]}` : name;
+}
+
+/**
  * Interface names of Omada (#116): the ports of a switch are "5" or "1/0/5", and LLDP says
  * "gigabitEthernet 1/0/5". Those of the first unit go by their number alone.
  */

@@ -18,11 +18,13 @@ const SWITCH_OS = {
   fortinet: 'fortiswitchos',
   unifi: 'unifi-switch',
   omada: 'omada-switch',
+  meraki: 'meraki-switch',
 } as const;
 
 /**
  * The model of a managed FortiSwitch, with the VLANs of its FortiGate; or of a switch adopted by
- * a UniFi application (#61) or an Omada controller (#116), with the networks of the controller.
+ * a UniFi application (#61) or an Omada controller (#116), or of a Meraki network (#118), with the
+ * networks of the controller.
  */
 export function managedSwitchModel(fortigate: DeviceModel, sw: ManagedSwitch): DeviceModel {
   const adopted = isAdopting(sw.platform);
@@ -91,6 +93,10 @@ const SWITCH_COMMANDS = new Set<ShowCommandId>([
   'GET switches/ports/overview',
   'GET lldp-neighbors',
   'GET clients',
+  // Meraki (#118).
+  'GET devices/availabilities',
+  'GET devices/switch/ports/statuses',
+  'GET networks/clients',
 ]);
 
 /**

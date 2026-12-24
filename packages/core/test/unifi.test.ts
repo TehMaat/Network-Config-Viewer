@@ -212,7 +212,9 @@ describe('UniFi devices on the map', () => {
 
   it('links switches and access points by the uplinks the application saw', () => {
     const cables = infra.links
-      .filter((l) => l.sources.some((s) => s.kind === 'controller' && s.device !== 'er-br13'))
+      .filter((l) =>
+        l.sources.some((s) => s.kind === 'controller' && /^u(cg|dm)-/.test(s.device ?? '')),
+      )
       .map((l) => `${l.a.node} ${l.a.interface ?? ''} | ${l.b.node} ${l.b.interface ?? ''}`)
       .sort();
     expect(cables).toEqual([

@@ -673,6 +673,129 @@
       "unknown": 2
     }
   },
+  "MX-BR14": {
+    "os": "meraki",
+    "interfaces": {
+      "WAN 1": "wan1",
+      "WAN 2": "wan2",
+      "Uffici": "Uffici",
+      "Voce": "Voce",
+      "Ospiti": "Ospiti",
+      "Gestione": "Gestione",
+      "Fornitore-gestionale": "Fornitore-gesti"
+    },
+    "items": {
+      "interface": {
+        "translated": 7,
+        "skipped": 10,
+        "unsupported": 2
+      },
+      "zone": {
+        "translated": 2,
+        "review": 1
+      },
+      "address": {
+        "translated": 16
+      },
+      "address-group": {
+        "translated": 1
+      },
+      "service": {
+        "translated": 10
+      },
+      "policy": {
+        "unsupported": 6,
+        "translated": 24,
+        "review": 2
+      },
+      "nat": {
+        "translated": 8
+      },
+      "route": {
+        "translated": 4,
+        "unsupported": 2
+      },
+      "vpn": {
+        "review": 1
+      },
+      "routing": {
+        "translated": 1
+      }
+    },
+    "policies": 52,
+    "vips": [
+      "VIP-Portale-(WAN-1): 192.0.2.210 → 10.35.40.10",
+      "VIP-Portale-(WAN-2): 192.0.2.218 → 10.35.40.10",
+      "VIP-Assistenza-gestionale: 192.0.2.210 → 10.35.40.10",
+      "VIP-Centralino: 192.0.2.212 → 10.35.20.10",
+      "VIP-Posta: 192.0.2.213 → 10.35.40.11",
+      "VIP-Webmail: 192.0.2.213 → 10.35.40.11"
+    ],
+    "pools": [
+      "POOL-192.0.2.212: 192.0.2.212-192.0.2.212"
+    ],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 31,
+      "same": 17,
+      "different": 0,
+      "expected": 8,
+      "unknown": 6
+    }
+  },
+  "MX-BR15": {
+    "os": "meraki",
+    "interfaces": {
+      "WAN 1": "wan1",
+      "WAN 2": "wan2",
+      "LAN": "port1"
+    },
+    "items": {
+      "interface": {
+        "review": 1,
+        "translated": 2,
+        "unsupported": 1
+      },
+      "zone": {
+        "translated": 1
+      },
+      "address": {
+        "translated": 1
+      },
+      "service": {
+        "translated": 5
+      },
+      "policy": {
+        "unsupported": 4,
+        "translated": 6,
+        "review": 1
+      },
+      "nat": {
+        "translated": 1
+      },
+      "route": {
+        "translated": 1,
+        "unsupported": 5
+      }
+    },
+    "policies": 6,
+    "vips": [],
+    "pools": [],
+    "reread": {
+      "unknown": 0,
+      "missing": 0
+    },
+    "verification": {
+      "total": 5,
+      "same": 5,
+      "different": 0,
+      "expected": 0,
+      "unknown": 0
+    }
+  },
   "UCG-BR11": {
     "os": "unifi",
     "interfaces": {

@@ -438,6 +438,22 @@ class ExtrasBuilder {
         ]);
         return;
       }
+      const targets: string[] = [];
+      // What is inside goes as the other routes say: a route that stops before this one.
+      if (pr.defaultOnly && dst.prefixes.length === 0 && dst.objects.every((x) => x === 'all')) {
+        const stop = this.out.policyRoutes.length + 1;
+        this.out.policyRoutes.push({
+          id: stop,
+          inputDevices: inputs as string[],
+          src: src.prefixes,
+          srcaddr: src.objects.filter((x) => x !== 'all'),
+          dst: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'].map((p) => parsePrefix(p)!),
+          dstaddr: [],
+          action: 'deny',
+          comments: `${this.h.host}: ${label}`,
+        });
+        targets.push(String(stop));
+      }
       const id = this.out.policyRoutes.length + 1;
       this.out.policyRoutes.push({
         id,
@@ -453,7 +469,7 @@ class ExtrasBuilder {
         ...(pr.enabled === false ? { disabled: true } : {}),
         comments: `${this.h.host}: ${label}${pr.comment ? ` - ${pr.comment}` : ''}`,
       });
-      this.h.item('routing', key, label, pr.src, [String(id)], 'translated', reasons);
+      this.h.item('routing', key, label, pr.src, [...targets, String(id)], 'translated', reasons);
     });
   }
 

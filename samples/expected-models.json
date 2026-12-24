@@ -2863,6 +2863,216 @@
       "unknown": 3
     }
   },
+  "meraki/filiale-14_api.txt": {
+    "hostname": "MX-BR14",
+    "model": "MX85",
+    "version": "18.2.11",
+    "management": "10.35.99.1 Gestione",
+    "features": [
+      "autovpn",
+      "ha",
+      "ipsec",
+      "meraki-ap",
+      "meraki-switch",
+      "nat",
+      "pbr",
+      "static-routes",
+      "svi"
+    ],
+    "warnings": [
+      "policy-no-log default 333",
+      "policy-no-log default 353",
+      "policy-no-log default 373"
+    ],
+    "interfaces": {
+      "kinds": {
+        "physical": 12,
+        "svi": 4,
+        "tunnel": 3
+      },
+      "byContext": {
+        "": 19
+      },
+      "shutdown": 7,
+      "lags": [],
+      "layer3": [
+        "WAN 1 192.0.2.210/29 192.0.2.211/29",
+        "WAN 2 192.0.2.218/29 192.0.2.219/29",
+        "Uffici 10.35.10.1/24",
+        "Voce 10.35.20.1/24",
+        "Ospiti 10.35.30.1/24",
+        "Gestione 10.35.99.1/24"
+      ],
+      "vlans": [
+        "Uffici 10",
+        "Voce 20",
+        "Ospiti 30",
+        "Gestione 99"
+      ]
+    },
+    "contexts": [
+      {
+        "name": "default",
+        "zones": [
+          "LAN: Uffici Voce Ospiti Gestione",
+          "WAN: WAN 1 WAN 2",
+          "VPN: AutoVPN Filiale 15 AutoVPN Filiale 16 Fornitore-gestionale"
+        ],
+        "addresses": "29 + 0 built in",
+        "addressGroups": [
+          "Server 2"
+        ],
+        "services": "15 + 0 built in",
+        "serviceGroups": [],
+        "policies": [
+          "1. #1 Il DNS interno si > Ospiti net>10.35.40.10/32 udp/53 accept log disable",
+          "2. #2 Ospiti: Local LAN > Ospiti net>10.0.0.0/8,172.16.0.0/12,192.168.0.0/16 any deny log disable",
+          "3. #3 Default rule > Ospiti net>any any accept log disable",
+          "4. #4 Ospiti lontani dai server > 10.35.30.0/24>10.35.40.0/24 any deny log disable",
+          "5. #5 Niente telnet ai server > any>10.35.40.0/24 tcp/23 deny log disable",
+          "6. #6 Default rule > any>any any accept log disable",
+          "7. #7 ICMP unrestricted WAN> any>any icmp accept log disable",
+          "8. #8 web restricted WAN> 198.51.100.10>any tcp/80,443 accept log disable",
+          "9. #9 web restricted WAN> any>any tcp/80,443 deny log disable",
+          "10. #10 SNMP blocked WAN> any>any udp/161 deny log disable",
+          "11. #11 Portale (WAN 1) WAN 1> any>any any accept log disable",
+          "12. #12 Portale (WAN 2) WAN 2> any>any any accept log disable",
+          "13. #13 Assistenza gestionale WAN 1> 198.51.100.20>any any accept log disable",
+          "14. #14 Centralino WAN 1> 203.0.113.50/32>any udp/5060,10000-10100 accept log disable",
+          "15. #15 Posta WAN 1> any>any any accept log disable",
+          "16. #16 Webmail WAN 1> any>any any accept log disable",
+          "17. #17 Default rule WAN> any>any any deny log disable",
+          "18. #18 From the VPN VPN> any>any any accept log disable",
+          "19. #19 Niente condivisioni verso le filiali piccole >VPN any>10.36.0.0/16,10.37.0.0/16 tcp/445 deny log all",
+          "20. #20 Default rule >VPN any>any any accept log disable",
+          "21. #21 L7 2 > any>203.0.113.128/25 any deny log disable",
+          "22. #22 Ospiti L7 1 Ospiti> any>any tcp_udp/6881 deny log disable",
+          "23. #23 Niente reti interne Ospiti> any>10.0.0.0/8 any deny log disable",
+          "24. #24 Niente posta Ospiti> any>any tcp/25 deny log disable",
+          "25. #25 Ospiti (Ospiti) Ospiti> any>any any accept log disable",
+          "26. #26 Stampa dai server LAN> Server>Uffici net tcp/9100 accept log disable",
+          "27. #27 Niente telnet LAN> any>any tcp/23 deny log all",
+          "28. #28 Aggiornamenti dei telefoni LAN> Voce net>Aggiornamenti tcp/80,443 accept log disable",
+          "29. #29 I telefoni non escono LAN> Voce net>any any deny log all",
+          "30. #30 Telnet del vecchio magazzino LAN> 10.35.10.0/24>10.35.40.99/32 tcp/23 accept log disable",
+          "31. #31 Default rule LAN> any>any any accept log disable"
+        ],
+        "vips": [],
+        "ippools": [],
+        "routing": {
+          "statics": [
+            "0.0.0.0/0 WAN 1 192.0.2.209 ad 1",
+            "0.0.0.0/0 WAN 2 192.0.2.217 ad 2",
+            "10.35.40.0/24 10.35.99.2",
+            "10.36.10.0/24 AutoVPN Filiale 15",
+            "10.37.10.0/24 AutoVPN Filiale 16",
+            "172.30.14.0/24 Fornitore-gestionale"
+          ],
+          "policyRoutes": [
+            "10.35.30.0/24 -> any via 192.0.2.217 WAN 2"
+          ],
+          "ospf": [],
+          "bgp": null,
+          "routeMaps": [],
+          "prefixLists": []
+        },
+        "ipsec": [
+          "AutoVPN Filiale 15 autovpn ike2 phase2 0",
+          "AutoVPN Filiale 16 autovpn ike2 phase2 0",
+          "Fornitore-gestionale static ike2 WAN 1 198.51.100.77 phase2 4"
+        ],
+        "sdwan": null
+      }
+    ],
+    "references": 0,
+    "coverage": {
+      "total": 8292,
+      "understood": 2484,
+      "ignored": 5808,
+      "unknown": 0
+    }
+  },
+  "meraki/filiale-15_api.txt": {
+    "hostname": "MX-BR15",
+    "model": "MX67W",
+    "version": "18.2.11",
+    "management": "10.36.10.1 LAN",
+    "features": [
+      "autovpn",
+      "meraki-switch",
+      "nat",
+      "static-routes"
+    ],
+    "warnings": [],
+    "interfaces": {
+      "kinds": {
+        "physical": 2,
+        "tunnel": 1,
+        "virtual": 1
+      },
+      "byContext": {
+        "": 4
+      },
+      "shutdown": 1,
+      "lags": [],
+      "layer3": [
+        "LAN 10.36.10.1/24"
+      ],
+      "vlans": []
+    },
+    "contexts": [
+      {
+        "name": "default",
+        "zones": [
+          "WAN: WAN 1 WAN 2"
+        ],
+        "addresses": "4 + 0 built in",
+        "addressGroups": [],
+        "services": "6 + 0 built in",
+        "serviceGroups": [],
+        "policies": [
+          "1. #1 Default rule > any>any any accept log disable",
+          "2. #2 ICMP unrestricted WAN> any>any icmp accept log disable",
+          "3. #3 web blocked WAN> any>any tcp/80,443 deny log disable",
+          "4. #4 SNMP blocked WAN> any>any udp/161 deny log disable",
+          "5. #5 Default rule WAN> any>any any deny log disable",
+          "6. #6 From the VPN AutoVPN Filiale 14> any>any any accept log disable",
+          "7. #7 Niente condivisioni verso le filiali piccole >AutoVPN Filiale 14 any>10.36.0.0/16,10.37.0.0/16 tcp/445 deny log all",
+          "8. #8 Default rule >AutoVPN Filiale 14 any>any any accept log disable",
+          "9. #9 Niente telnet LAN> any>any tcp/23 deny log disable",
+          "10. #10 Default rule LAN> any>any any accept log disable"
+        ],
+        "vips": [],
+        "ippools": [],
+        "routing": {
+          "statics": [
+            "0.0.0.0/0 WAN 1 ad 1",
+            "10.35.10.0/24 AutoVPN Filiale 14",
+            "10.35.20.0/24 AutoVPN Filiale 14",
+            "10.35.99.0/24 AutoVPN Filiale 14",
+            "10.35.40.0/24 AutoVPN Filiale 14",
+            "10.37.10.0/24 AutoVPN Filiale 14"
+          ],
+          "policyRoutes": [],
+          "ospf": [],
+          "bgp": null,
+          "routeMaps": [],
+          "prefixLists": []
+        },
+        "ipsec": [
+          "AutoVPN Filiale 14 autovpn ike2 phase2 0"
+        ],
+        "sdwan": null
+      }
+    ],
+    "references": 0,
+    "coverage": {
+      "total": 1404,
+      "understood": 495,
+      "ignored": 909,
+      "unknown": 0
+    }
+  },
   "omada/er-br13_api.txt": {
     "hostname": "ER-BR13",
     "model": "ER7206",

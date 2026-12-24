@@ -51,7 +51,7 @@ const NOT_TRUSTED = /CERT|UNABLE_TO_|ISSUER|SIGNATURE/;
 
 const CLOSING = 5000;
 
-/** How many times, and how long at most, a service can ask to wait (#114). */
+/** How many times for each call, and how long at most, a service can ask to wait (#114). */
 const WAITS = 5;
 const LONGEST_WAIT = 90;
 
@@ -59,7 +59,6 @@ const LONGEST_WAIT = 90;
 export class Api {
   private readonly times: LiveTimes;
   private deadline: number;
-  private waits = WAITS;
 
   private constructor(
     private readonly target: ApiTarget,
@@ -89,11 +88,11 @@ export class Api {
 
   /** A GET that waits when it is told there were too many. */
   async get(path: string, headers: Record<string, string>): Promise<ApiAnswer> {
-    for (;;) {
+    for (let waits = WAITS; ; waits--) {
       const answer = await this.send({ method: 'GET', path, headers });
       if (answer.status !== 429) return answer;
       const seconds = Number(answer.headers['retry-after'] ?? 10);
-      if (this.waits-- <= 0 || !(seconds >= 0 && seconds <= LONGEST_WAIT)) {
+      if (waits <= 0 || !(seconds >= 0 && seconds <= LONGEST_WAIT)) {
         throw new LiveError('too-many-requests');
       }
       await wait(seconds * 1000, undefined, { signal: this.options.signal });

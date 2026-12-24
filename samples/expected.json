@@ -474,6 +474,39 @@
       90
     ]
   },
+  "meraki/filiale-14_api.txt": {
+    "kind": "config",
+    "vendor": "cisco",
+    "os": "meraki",
+    "version": "18.2.11",
+    "model": "MX85",
+    "hostname": "MX-BR14",
+    "commands": [
+      "GET devices/availabilities",
+      "GET appliance/uplink/statuses",
+      "GET appliance/vpn/statuses",
+      "GET devices/switch/ports/statuses",
+      "GET devices/lldpCdp",
+      "GET wireless/ssids/statuses/byDevice",
+      "GET networks/clients"
+    ]
+  },
+  "meraki/filiale-15_api.txt": {
+    "kind": "config",
+    "vendor": "cisco",
+    "os": "meraki",
+    "version": "18.2.11",
+    "model": "MX67W",
+    "hostname": "MX-BR15",
+    "commands": [
+      "GET devices/availabilities",
+      "GET appliance/uplink/statuses",
+      "GET appliance/vpn/statuses",
+      "GET devices/switch/ports/statuses",
+      "GET devices/lldpCdp",
+      "GET networks/clients"
+    ]
+  },
   "omada/er-br13_api.txt": {
     "kind": "config",
     "vendor": "tplink",
