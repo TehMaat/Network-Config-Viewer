@@ -26,6 +26,7 @@ import {
   IconArrowDown,
   IconArrowsExchange,
   IconArrowUp,
+  IconDeviceMobile,
   IconDownload,
   IconExternalLink,
   IconFileImport,
@@ -53,8 +54,6 @@ import {
   rackProblems,
   linkedPorts,
   portKey,
-  socketProblems,
-  socketProposals,
   withRack,
   type DeviceModel,
   type DeviceState,
@@ -81,12 +80,18 @@ import { safeFileName, saveBlob } from '../export/download';
 import { elementPicture } from '../export/picture';
 import { DeviceFront, PatchPanelFront, type SocketLook } from './Front';
 import { ImportSockets } from './ImportSockets';
-import { panelName, socketLooks, SocketPanel, SocketsSurvey, type SocketTools } from './Sockets';
+import {
+  NO_SITE,
+  panelName,
+  rackable,
+  socketLooks,
+  SocketPanel,
+  SocketsSurvey,
+  socketTools,
+} from './Sockets';
 
 /** Height of a unit in the drawing, in pixels. */
 const UH = 40;
-/** The site of the devices without one: a rack needs the name of a site. */
-export const NO_SITE = '-';
 
 type Change = (file: RackFile) => RackFile;
 
@@ -111,6 +116,8 @@ export interface RackViewProps {
   onOpenDevice(key: string, port?: string): void;
   /** The cabling of the switch that takes the place of one (#98). */
   onPlanSwitch(key: string): void;
+  /** The survey of the sockets in front of the rack (#127), in a client. */
+  onSurvey?(): void;
   /** Only the racks of this site, by name: the page of the site (#56). */
   site?: string;
   /** Inside another page, which has the title and scrolls. */
@@ -118,7 +125,7 @@ export interface RackViewProps {
 }
 
 /** Where the racks are: in the client, being written, or only in this tab. */
-function SaveState({ state }: { state: SaveStateValue }) {
+export function RackSaveState({ state }: { state: SaveStateValue }) {
   const { t } = useTranslation();
   const color = {
     tab: 'orange',
@@ -148,9 +155,6 @@ function position(t: TFunction, item: RackItem) {
     : t('rack.positionRange', { from: item.unit, to: itemTop(item), height: item.height });
 }
 
-/** The virtual controller of a cluster is one of its access points: it is in no rack (#85). */
-const rackable = (d: InfraDevice) => d.type !== 'wireless';
-
 export default function RackView({
   infra,
   modelOf,
@@ -161,6 +165,7 @@ export default function RackView({
   exportName,
   onOpenDevice,
   onPlanSwitch,
+  onSurvey,
   site: onlySite,
   embedded = false,
 }: RackViewProps) {
@@ -236,38 +241,7 @@ export default function RackView({
     : [];
 
   // The sockets of the patch panels (#32): proposals from the devices of the site of the rack.
-  const portsOf = (hostname: string) => {
-    const device = byKey.get(hostKey(hostname));
-    const model = device ? modelOf(device.key) : null;
-    return model ? model.interfaces.map((i) => i.name) : null;
-  };
-  const allSocketProblems = socketProblems(racks, portsOf);
-  const proposalsCache = new Map<string, ReturnType<typeof socketProposals>>();
-  const tools: SocketTools | null = rack
-    ? {
-        file: racks,
-        rack,
-        siteDevices: infra.devices
-          .filter((d) => rackable(d) && siteName(d.site) === rack.site)
-          .flatMap((d) => {
-            const model = modelOf(d.key);
-            return model ? [{ hostname: d.hostname, model }] : [];
-          }),
-        devices: infra.devices,
-        byKey,
-        modelOf,
-        stateOf,
-        problems: allSocketProblems,
-        proposals(panel) {
-          let cached = proposalsCache.get(panel.id);
-          if (!cached) {
-            cached = socketProposals(racks, rack, panel, this.siteDevices);
-            proposalsCache.set(panel.id, cached);
-          }
-          return cached;
-        },
-      }
-    : null;
+  const tools = rack ? socketTools({ infra, modelOf, stateOf }, racks, rack) : null;
   /** The socket in front of a port, for the title of the port in the drawing. */
   const linked = linkedPorts(racks);
   const socketOfPort = (device: string, port: string) =>
@@ -305,7 +279,7 @@ export default function RackView({
             })}
           </Text>
         </Box>
-        <SaveState state={saveState} />
+        <RackSaveState state={saveState} />
       </Group>
       {sites.length === 0 ? (
         <Text c="dimmed" data-testid="rack-no-sites">
@@ -366,6 +340,17 @@ export default function RackView({
                   data-testid="btn-sockets-import"
                 >
                   {t('rack.import.button')}
+                </Button>
+              )}
+              {onSurvey && (
+                <Button
+                  size="xs"
+                  variant="light"
+                  leftSection={<IconDeviceMobile size={14} />}
+                  onClick={onSurvey}
+                  data-testid="btn-rack-survey"
+                >
+                  {t('survey.button')}
                 </Button>
               )}
               {rack && (
@@ -486,7 +471,7 @@ export default function RackView({
                         (d) => rackable(d) && siteName(d.site) === rack.site,
                       )}
                       problems={problems}
-                      socketProblems={allSocketProblems
+                      socketProblems={tools!.problems
                         .filter((p) => p.rack === rack.id)
                         .map((p) => {
                           const panel = rack.items.find((i) => i.id === p.item);

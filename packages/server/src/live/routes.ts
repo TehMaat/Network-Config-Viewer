@@ -1,5 +1,5 @@
 // The devices of a client read over SSH (#108) or with their API (#112): who may change the client
-// starts a reading, asks how it is going, stops it. The passwords and the tokens arrive here and
+// starts a reading, asks how it is going, stops it; or follows its ports (#127). The passwords and the tokens arrive here and
 // go to the device: no answer has them.
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -11,11 +11,13 @@ import type { Device } from './devices.js';
 import type { Readings } from './readings.js';
 import type { LiveFile } from './read.js';
 import type { Credentials } from './ssh.js';
+import type { Watches } from './watches.js';
 
 interface LiveDeps {
   archive: Archive;
   vault: Vault;
   readings: Readings;
+  watches: Watches;
   now: () => number;
   record(request: FastifyRequest, id: string, action: HistoryAction, what: string[]): Promise<void>;
 }
@@ -23,6 +25,7 @@ interface LiveDeps {
 type Params = { id: string };
 type DeviceParams = Params & { deviceId: string };
 type ReadingParams = Params & { readingId: string };
+type WatchParams = Params & { watchId: string };
 
 interface ReadBody {
   user?: unknown;
@@ -87,9 +90,11 @@ export function logName(
 }
 
 export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
-  const { archive, vault, readings } = deps;
+  const { archive, vault, readings, watches } = deps;
   const editor = { config: { access: 'editor' as const } };
-  app.addHook('onClose', () => readings.close());
+  app.addHook('onClose', async () => {
+    await Promise.all([readings.close(), watches.close()]);
+  });
 
   const devicesOf = async (id: string): Promise<Device[]> =>
     (await archive.readDocument(id, 'device')).doc.devices ?? [];
@@ -97,6 +102,22 @@ export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
     const device = (await devicesOf(id)).find((d) => d.id === deviceId);
     if (!device) throw new ArchiveError(404, 'not-found');
     return device;
+  };
+
+  /** What was typed to get in, and what gets in: the same, or what is saved. */
+  const wayIn = async (id: string, device: Device, body: ReadBody) => {
+    const given = typed(body, isApi(device.kind));
+    const credentials = given ?? (await vault.open(archive.clientDir(id), id, device));
+    const wrong = tokenOnly(device.kind) && credentials?.user;
+    if (!credentials || wrong) throw new ArchiveError(400, 'credentials-needed');
+    return {
+      credentials,
+      /** Once the device has let in: only then they are known to be good. */
+      async save() {
+        if (!given || body.save !== true) return;
+        await vault.save(archive.clientDir(id), id, device, given);
+      },
+    };
   };
 
   // Which devices have a password saved, and for which user: never the password.
@@ -127,11 +148,7 @@ export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
       const { id } = request.params;
       const device = await find(request.params);
       const body = request.body ?? {};
-      const dir = archive.clientDir(id);
-      const given = typed(body, isApi(device.kind));
-      const credentials = given ?? (await vault.open(dir, id, device));
-      const wrong = tokenOnly(device.kind) && credentials?.user;
-      if (!credentials || wrong) throw new ArchiveError(400, 'credentials-needed');
+      const { credentials, save } = await wayIn(id, device, body);
       const time = deps.now();
       const reading = readings.start(
         id,
@@ -142,8 +159,7 @@ export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
           return (await archive.addFile(id, data, path, undefined, device.id)).record;
         },
         async () => {
-          // Only now they are known to be good.
-          if (given && body.save === true) await vault.save(dir, id, device, given);
+          await save();
           await deps.record(request, id, 'file-read', [device.name]);
         },
       );
@@ -162,6 +178,34 @@ export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
     editor,
     async (request, reply) => {
       await readings.stop(request.params.id, request.params.readingId);
+      return reply.code(204).send();
+    },
+  );
+
+  app.post<{ Params: DeviceParams; Body: ReadBody | null }>(
+    '/api/clients/:id/devices/:deviceId/watch',
+    editor,
+    async (request, reply) => {
+      const { id } = request.params;
+      const device = await find(request.params);
+      const { credentials, save } = await wayIn(id, device, request.body ?? {});
+      const owner = request.user?.id ?? '';
+      return reply.code(202).send(await watches.start(id, device, credentials, owner, save));
+    },
+  );
+
+  app.get<{ Params: WatchParams; Querystring: { after?: string } }>(
+    '/api/clients/:id/watches/:watchId',
+    editor,
+    async (request) =>
+      watches.get(request.params.id, request.params.watchId, Number(request.query.after ?? 0)),
+  );
+
+  app.delete<{ Params: WatchParams }>(
+    '/api/clients/:id/watches/:watchId',
+    editor,
+    async (request, reply) => {
+      await watches.stop(request.params.id, request.params.watchId);
       return reply.code(204).send();
     },
   );

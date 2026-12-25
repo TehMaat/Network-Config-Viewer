@@ -4,6 +4,13 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-25
+
+### New
+
+- **Socket survey on a phone** (#127): a page for the narrow screen, one patch panel and one socket at a time, that fills the same sockets as the Racks view. On the server for a team a QR code opens it on the phone.
+- **Find the ports by unplugging cables** (#127): during the survey the app follows the state of the ports of the chosen devices, over SSH or with the API of FortiGate, UniFi and Omada, and proposes the port that goes down. It only reads, with one session for each device, closed when the page is; a refused password is never tried again.
+
 ## [0.47.0] - 2026-12-24
 
 ### New

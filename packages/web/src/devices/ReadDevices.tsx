@@ -34,6 +34,7 @@ import type { DevicesDocument } from '../archive/useDevices';
 import type { FileEntry } from '../state/files';
 import type { DeviceGroup } from '../state/groups';
 import { DeviceForm } from './DeviceForm';
+import { Failure } from './Failure';
 import { suggestedDevices } from './suggest';
 import { useReadings, type Progress } from './useReadings';
 
@@ -458,21 +459,7 @@ function Status({
     );
   }
   return (
-    <Stack gap={4} align="flex-start" data-testid="live-error" data-error={p.error}>
-      <Text size="xs" c={p.error === 'host-key-new' ? 'orange' : 'red'}>
-        {t(`live.error.${p.error}`, { defaultValue: t('live.error.generic') })}
-      </Text>
-      {p.choices && p.choices.length > 0 && (
-        <Text size="xs" style={{ overflowWrap: 'anywhere' }} data-testid="live-choices">
-          {t('live.choices', { names: p.choices.join(', ') })}
-        </Text>
-      )}
-      {p.hostKey && (
-        <Text size="xs" ff="monospace" style={{ overflowWrap: 'anywhere' }}>
-          {p.hostKey.type === 'certificate' ? t('live.certificate') : p.hostKey.type}{' '}
-          {p.hostKey.fingerprint}
-        </Text>
-      )}
+    <Failure error={p.error} hostKey={p.hostKey} choices={p.choices}>
       {canConfirm && (
         <Button
           size="compact-xs"
@@ -484,6 +471,6 @@ function Status({
           {t('live.confirm')}
         </Button>
       )}
-    </Stack>
+    </Failure>
   );
 }

@@ -37,7 +37,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ModelOf } from '../map/details';
 import { ExternalForm, type EditMap } from '../map/editing';
-import { NO_SITE } from '../rack/RackView';
+import { NO_SITE } from '../rack/Sockets';
 import { withDeviceSite } from '../state/mapEdits';
 import { DataTable } from '../views/DataTable';
 import { problemsSummary, SEVERITY_COLOR } from '../views/problems';

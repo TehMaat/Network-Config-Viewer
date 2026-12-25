@@ -2825,6 +2825,51 @@
       "confirm_other": "Importa {{count}} prese"
     }
   },
+  "survey": {
+    "title": "Rilievo delle prese",
+    "navDescription": "Davanti al rack, anche dal telefono",
+    "button": "Rilievo sul posto",
+    "frame": "Inquadra il codice con il telefono: dopo l'accesso si apre il rilievo di questo cliente.",
+    "qr": "Codice QR con l'indirizzo del rilievo",
+    "here": "Apri su questo dispositivo",
+    "noPanels": "Nei rack di questo cliente non c'è un patch panel: aggiungine uno dalla vista Rack.",
+    "panel": "Patch panel",
+    "sockets": "Prese del patch panel",
+    "progress": "{{done}} prese rilevate su {{count}}",
+    "last": "Presa {{n}}: {{what}}. Torna a correggerla",
+    "unplug": "Stacca il cavo dalla presa {{n}}: la porta che si spegne compare qui dopo qualche secondo. Se non succede niente, il cavo non arriva a un apparato seguito, o la porta era già spenta.",
+    "again": "Sono cambiate più porte. Riattacca il cavo, aspetta che la porta torni attiva e staccalo di nuovo: quella giusta cambia ancora.",
+    "wentDown": "Si è spenta ora",
+    "wentUp": "È tornata attiva",
+    "times_one": "cambiata {{count}} volta",
+    "times_other": "cambiata {{count}} volte",
+    "moreChanges_one": "e un'altra porta",
+    "moreChanges_other": "e altre {{count}} porte",
+    "elsewhere": "Risulta già alla presa {{n}} di {{panel}}.",
+    "this": "È questa",
+    "lost": "Un apparato non risponde più. Se hai appena staccato un cavo, forse è quello che porta all'apparato: riattaccalo. L'app riprova da sola.",
+    "assist": {
+      "button": "Riconosci le porte staccando i cavi",
+      "title": "Riconosci le porte",
+      "text": "Il server legge lo stato delle porte degli apparati scelti ogni pochi secondi, finché questa pagina è aperta. Quando stacchi un cavo, qui compare la porta che è cambiata. Sono solo letture.",
+      "warning": "Staccare un cavo interrompe chi lo sta usando. Scegli un momento adatto e avvisa chi lavora.",
+      "devices": "Apparati da seguire",
+      "empty": "Nell'elenco non c'è un apparato di cui seguire le porte. Aggiungilo in «Leggi dagli apparati»: vanno bene quelli letti via SSH, FortiGate, UniFi e Omada. Non Meraki e Aruba Central, che danno lo stato in ritardo.",
+      "missing": "Scrivi come entrare in tutti gli apparati scelti.",
+      "list": "Elenco degli apparati…",
+      "start": "Inizia",
+      "change": "Cambia",
+      "stop": "Ferma",
+      "unknown": "Non tra le configurazioni del cliente: {{names}}",
+      "state": {
+        "waiting": "in attesa",
+        "starting": "connessione…",
+        "watching": "porte seguite",
+        "lost": "non risponde, riprovo",
+        "failed": "non seguito"
+      }
+    }
+  },
   "nat": {
     "interface": "IP dell'interfaccia",
     "identity": "uguale (identity)",
@@ -3922,7 +3967,9 @@
       "organization-not-found": "Questa chiave non vede un'organizzazione con questo nome.",
       "network-not-found": "Nell'organizzazione non c'è una rete con questo nome.",
       "no-open-api": "Questo controller non ha la Open API: serve la versione 5.12 o successiva. Un gateway che fa da controller da solo non ce l'ha.",
-      "application-refused": "Client ID o Client secret rifiutati. Controlla che l'applicazione sia del posto giusto: per Omada di questo controller e in modalità Client, per Aruba Central un client creato in HPE GreenLake e non scaduto."
+      "application-refused": "Client ID o Client secret rifiutati. Controlla che l'applicazione sia del posto giusto: per Omada di questo controller e in modalità Client, per Aruba Central un client creato in HPE GreenLake e non scaduto.",
+      "no-ports": "Non dà lo stato delle porte: l'utente non può leggerlo, o questo modello non ce l'ha.",
+      "replaced": "Lo stai seguendo da un'altra pagina."
     }
   }
 }

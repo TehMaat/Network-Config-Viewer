@@ -193,6 +193,23 @@ The window then has the box *Save the password*. Each saved password:
 
 On the server, anyone who can edit that customer can use it, without seeing it. If you lose the key, the saved passwords cannot be read any more: type them again.
 
+## Finding the ports by unplugging cables
+
+During the [socket survey](usage.md), on a phone or on a PC, the app can follow the state of the ports of some devices: unplug a cable from the patch panel, and the port that goes down is proposed for that socket.
+
+> [!WARNING]
+> Unplugging a cable cuts off whoever is using it. Choose a suitable time and tell the people at work.
+
+1. Open the survey, choose the patch panel and press *Find the ports by unplugging cables*.
+2. Choose the devices to follow and fill in how to get in, as for a reading. The list, the fingerprints and the saved passwords are the same.
+3. Unplug the cable of the socket shown. When the port appears confirm it with *This is it*: the app moves to the next socket. Then plug the cable back in.
+
+- **More than one port changed**: plug the cable back in, wait for the port to come up and unplug it again. The right port changes once more and goes to the top.
+- **Nothing happens**: the cable does not go to a followed device, or the port was already down.
+- **The device no longer answers**: you may have unplugged the cable that leads to the device. Plug it back in: the app tries again by itself, but never after a refused password.
+
+It works with the devices read over SSH, except Check Point, Aruba Instant and UniFi gateways, and with the API of FortiGate, UniFi and Omada. Meraki and Aruba Central are left out, because they report the state late, and so is FortiManager. The app uses only one of the reading commands listed above, the one for the state of the ports, every two or three seconds and always in the same session. The session closes when you press *Stop* or, by itself, 30 seconds after the page is closed or the phone is locked. With the API of UniFi and Omada it is the controller that knows when a port went down: it can take longer.
+
 ## If it does not work
 
 | Message | What to check |
@@ -205,6 +222,7 @@ On the server, anyone who can edit that customer can use it, without seeing it. 
 | It logged in, but the device does not show the prompt | Check that the right system is chosen in the editing of the device |
 | It answers, but not as the API of this system | Port and chosen system, and that HTTPS is allowed on the interface |
 | User, password or token refused (API) | Token or password, the trusted hosts of the administrator, and *JSON API Access* on the FortiManager |
+| It does not give the state of the ports | During the survey: that the user is allowed to run the command for the state of the ports, and the chosen system |
 | Only the state was read | The token cannot download the configuration: see [the token](#fortigate-and-fortimanager-with-the-api) |
 | This user needs a one-time code (UniFi) | A local administrator is needed, without a second factor |
 | The API key was refused (UniFi) | That the key is right and has not expired. On the controller, try a local read-only administrator |

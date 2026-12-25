@@ -106,7 +106,7 @@ Gli amministratori gestiscono gli utenti dal menu con il loro nome, in alto a de
 | | Sola lettura | Modifica | Amministratore |
 |---|---|---|---|
 | Vedere i clienti, cercare, provare flussi, esportare | sì | sì | sì |
-| Creare clienti, caricare ed eliminare file, [leggere gli apparati](devices.md), cambiare mappa, rack e migrazioni | no | sì | sì |
+| Creare clienti, caricare ed eliminare file, [leggere gli apparati](devices.md), cambiare mappa, rack e migrazioni, rilevare le prese dal telefono | no | sì | sì |
 | Eliminare clienti, scegliere chi li vede, gestire gli utenti, copiare e ripristinare l'archivio | no | no | sì |
 
 - **Sola lettura**: chi guarda può comunque spostare apparati sulla mappa o provare una conversione, ma i cambi restano nella sua pagina e non si salvano. L'app lo dice.

@@ -106,7 +106,7 @@ Administrators manage the users from the menu with their name, at the top right.
 | | Viewer | Editor | Administrator |
 |---|---|---|---|
 | See the customers, search, try flows, export | yes | yes | yes |
-| Create customers, load and delete files, [read the devices](devices.md), change map, racks and migrations | no | yes | yes |
+| Create customers, load and delete files, [read the devices](devices.md), change map, racks and migrations, survey the sockets on a phone | no | yes | yes |
 | Delete customers, choose who sees them, manage the users, copy and restore the archive | no | no | yes |
 
 - **Viewer**: a viewer can still move devices on the map or try a conversion, but the changes stay in their page and are not saved. The app says so.

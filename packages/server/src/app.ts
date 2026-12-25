@@ -26,8 +26,9 @@ import { backup, removeLeftovers, restore } from './backup.js';
 import { changedParts, History, MAX_ENTRIES, type HistoryAction } from './history.js';
 import { Vault } from './live/credentials.js';
 import { MAX_DEVICES_BYTES } from './live/devices.js';
-import { Readings } from './live/readings.js';
+import { Places, Readings, type LiveSettings } from './live/readings.js';
 import { liveRoutes } from './live/routes.js';
+import { Watches } from './live/watches.js';
 import { MAX_MAP_BYTES } from './map.js';
 import { MAX_MIGRATION_BYTES } from './migration.js';
 import { MAX_RACK_BYTES } from './rack.js';
@@ -48,7 +49,9 @@ export interface AppOptions {
   /** Encrypts the passwords of the devices that someone saves (#108). */
   credentialsKey?: Buffer;
   /** The readings over SSH: shorter times, and devices on this computer (tests). */
-  live?: ConstructorParameters<typeof Readings>[0];
+  live?: LiveSettings;
+  /** How long a device is followed without anyone asking (tests). */
+  watchLease?: number;
   /** The clock of the sessions and of the codes (tests). */
   now?: () => number;
 }
@@ -350,10 +353,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   document('/api/clients/:id/migrations', 'migration', MAX_MIGRATION_BYTES);
 
   // The devices read over SSH (#108): where they are, and the readings.
+  const places = new Places();
   const live = liveRoutes(app, {
     archive,
     vault: new Vault(options.credentialsKey ?? null),
-    readings: new Readings(options.live),
+    readings: new Readings(options.live, places),
+    watches: new Watches(options.live, places, options.watchLease),
     now: options.now ?? Date.now,
     record: (request, id, action, what) => record(request, id, action, what),
   });

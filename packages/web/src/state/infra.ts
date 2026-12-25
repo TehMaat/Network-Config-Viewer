@@ -24,6 +24,8 @@ export const MAP_ID = '#map';
 export const VPN_ID = '#vpn';
 /** Selection of the racks of the client (#31). */
 export const RACK_ID = '#rack';
+/** Id of the survey of the sockets, for the phone (#127). */
+export const SURVEY_ID = '#survey';
 
 /** The page of a site of the client (#56), by the id of the site. */
 export const siteViewId = (site: string) => `#site:${site}`;

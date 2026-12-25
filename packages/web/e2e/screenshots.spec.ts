@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadFiles, openApp, samplePath, selectFile } from './helpers';
+import { addDevice, setPort, switchBr1 } from './live';
 
 // Screenshots for the documentation, made only from the synthetic samples: the example client
 // of samples/, imported in an empty archive. They empty the archive of the server, so they run
@@ -601,6 +602,30 @@ for (const [lang, locale, colorScheme] of [
         .click();
       await expect(page.getByTestId('rack-port-mac')).toHaveCount(2);
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/sockets-${theme}.png`, style });
+    });
+
+    test('survey of the sockets on a phone', async ({ page, request }) => {
+      const device = await switchBr1();
+      await exampleClient(page, request);
+      await addDevice(page, 'SW-BR1-ACC', device);
+      await page.keyboard.press('Escape');
+      await page.getByTestId('nav-survey').click();
+      await page.setViewportSize({ width: 390, height: 900 });
+      await page.getByTestId('survey-panel').click();
+      await page.getByRole('option', { name: /^PP-F1/ }).click();
+      await page.getByTestId('btn-assist').click();
+      await page.getByTestId('input-assist-user').fill(device.user);
+      await page.getByTestId('input-assist-password').fill(device.password);
+      await page.getByTestId('btn-assist-start').click();
+      await page.getByTestId('btn-assist-confirm').click();
+      await expect(page.getByTestId('assist-watched')).toHaveAttribute('data-state', 'watching');
+      // The cable of the socket 5 is unplugged.
+      setPort(device, 'Gi1/0/5', false);
+      await expect(page.getByTestId('survey-change')).toBeVisible({ timeout: 15_000 });
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/survey-${theme}.png`, style });
+      // The page leaves the switch first: until then its server has a session open.
+      await page.getByTestId('btn-assist-stop').click();
+      await device.close();
     });
 
     test('sockets from a file', async ({ page, request }) => {

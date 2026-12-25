@@ -10,10 +10,10 @@
 import type { Device } from './devices.js';
 import { isCloud } from './devices.js';
 import { Api, type ApiAnswer } from './https.js';
-import { Log, parse, plain, promptName, record, string, type Json } from './log.js';
+import { Log, parse, pick, plain, promptName, record, string, type Json } from './log.js';
 import type { Keep } from './read.js';
 import { chosenSites, type Site } from './sites.js';
-import { LiveError, type Credentials, type LiveOptions } from './ssh.js';
+import { LiveError, pause, type Credentials, type LiveOptions, type Seen } from './ssh.js';
 
 /**
  * A list has the same call in the newer and in the older versions: the first that answers is used.
@@ -92,20 +92,15 @@ const TOKEN_REFUSED = new Set([-44112, -44113]);
 /** The pieces of the paths: the IDs come from the answers. */
 const PIECE = /^\w[\w.:-]{0,79}$/;
 
-export async function readOmada(
-  target: Device,
-  { user, password }: Credentials,
-  options: LiveOptions,
-  keep: Keep,
-): Promise<string[]> {
+/** Gets into the controller, and finds the sites to read. */
+async function enterOmada(target: Device, { user, password }: Credentials, options: LiveOptions) {
   const cloud = isCloud(target.kind);
   const api = await Api.open({ ...target, ...(cloud ? { cloud } : {}) }, options);
-  let done = 0;
-  let total = 3;
+  const calls = { done: 0, total: 3 };
   const get = async (path: string, headers: Record<string, string> = {}): Promise<ApiAnswer> => {
-    options.progress?.(`GET ${path}`, done, Math.max(total, done + 1));
+    options.progress?.(`GET ${path}`, calls.done, Math.max(calls.total, calls.done + 1));
     const answer = await api.get(path, headers);
-    done++;
+    calls.done++;
     return answer;
   };
 
@@ -150,7 +145,7 @@ export async function readOmada(
       if (status !== 200 || answer?.errorCode !== 0) {
         const lost = status === 401 || TOKEN_REFUSED.has(Number(answer?.errorCode));
         // The permission has gone while it was reading: the rest would be refused as well.
-        if (lost && done > 3) throw new LiveError('closed');
+        if (lost && calls.done > 3) throw new LiveError('closed');
         return 'refused';
       }
       const { items, all } = itemsOf(answer.result);
@@ -167,6 +162,66 @@ export async function readOmada(
   }
   const sites = chosenSites(sitesOf(first.flatMap((p) => p.items)), target.site);
 
+  /** A call of a site, in the first version that has it. */
+  const ofSite = async (
+    site: Site,
+    versions: string,
+    tail: string,
+    whole = false,
+  ): ReturnType<typeof pages> => {
+    for (const [n, version] of versions.split(' ').entries()) {
+      const path = `/openapi/${version}/${omada}/sites/${site.name}/${tail}`;
+      // The newest versions have one path, and the number in a header.
+      const newest = n > 0 ? { 'api-version': versions.split(' ')[0]! } : {};
+      const got = await pages(path, whole, newest);
+      if (got !== 'missing') return got;
+    }
+    return 'missing';
+  };
+  return { sites, ofSite, calls };
+}
+
+/** What tells the ports of the switches, out of the answers with everything (#127). */
+const WATCHED = {
+  devices: ['name', 'mac', 'type', 'sn'],
+  stacks: ['id', 'name', 'member', 'masterMac'],
+  ports: ['switchMac', 'stackId', 'port', 'portId', 'standardPort', 'portStatus'],
+} as const;
+
+/** The state of the ports of the switches, again and again until it is stopped (#127). */
+export async function watchOmada(
+  target: Device,
+  credentials: Credentials,
+  options: LiveOptions,
+  seen: Seen,
+): Promise<never> {
+  const { sites, ofSite } = await enterOmada(target, credentials, options);
+  const all = async (what: keyof typeof WATCHED, call: string) => {
+    const [versions, tail] = OMADA_CALLS.site.find(([, path]) => path === call)!;
+    const out: Json[] = [];
+    let refused = 0;
+    for (const site of sites) {
+      const got = await ofSite(site, versions, tail, WITHOUT_PAGES.has(tail));
+      if (typeof got === 'string') refused++;
+      else out.push(...got.flatMap((p) => p.items).map((item) => pick(item, WATCHED[what])));
+    }
+    if (what === 'ports' && refused === sites.length) throw new LiveError('no-ports');
+    return out;
+  };
+  const names = { devices: await all('devices', 'devices'), stacks: await all('stacks', 'stacks') };
+  for (;;) {
+    seen({ omada: { ...names, ports: await all('ports', 'switches/ports/overview') } });
+    await pause(options);
+  }
+}
+
+export async function readOmada(
+  target: Device,
+  credentials: Credentials,
+  options: LiveOptions,
+  keep: Keep,
+): Promise<string[]> {
+  const { sites, ofSite, calls: counted } = await enterOmada(target, credentials, options);
   const refused: string[] = [];
   const answers: { site: string; path: string; body: Buffer }[] = [];
   let name = '';
@@ -176,14 +231,7 @@ export async function readOmada(
     if (Object.values(of).some((v) => !PIECE.test(v))) return found;
     for (const [versions, call] of calls) {
       const tail = call.replace(/\{(\w+)\}/g, (_, key: string) => encodeURIComponent(of[key]!));
-      let got: Awaited<ReturnType<typeof pages>> = 'missing';
-      for (const [n, version] of versions.split(' ').entries()) {
-        const path = `/openapi/${version}/${omada}/sites/${site.name}/${tail}`;
-        // The newest versions have one path, and the number in a header.
-        const newest = n > 0 ? { 'api-version': versions.split(' ')[0]! } : {};
-        got = await pages(path, WITHOUT_PAGES.has(call), newest);
-        if (got !== 'missing') break;
-      }
+      const got = await ofSite(site, versions, tail, WITHOUT_PAGES.has(call));
       if (typeof got === 'string') {
         if (got === 'refused') refused.push(`${site.label}: ${tail}`);
         continue;
@@ -196,7 +244,8 @@ export async function readOmada(
     return found;
   };
 
-  total = done + sites.length * (OMADA_CALLS.site.length + OMADA_CALLS.gateway.length);
+  counted.total =
+    counted.done + sites.length * (OMADA_CALLS.site.length + OMADA_CALLS.gateway.length);
   for (const site of sites) {
     const found = await ask(site, OMADA_CALLS.site);
     const devices = found.get('devices') ?? [];
@@ -210,8 +259,8 @@ export async function readOmada(
     );
     const switches = ofType('switch').filter((d) => !members.has(string(d.mac)));
     const networks = (found.get('lan-networks') ?? []).filter((n) => typeof n.vlan === 'number');
-    total =
-      done +
+    counted.total =
+      counted.done +
       (gateway ? OMADA_CALLS.gateway.length : 0) +
       networks.length +
       switches.length * OMADA_CALLS.switch.length +

@@ -20,10 +20,10 @@ import {
 import { IconNetwork } from '@tabler/icons-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { encode } from 'uqr';
 import { ArchiveRequestError, sessionApi } from '../archive/api';
 import { ColorSchemeSwitch } from '../components/ColorSchemeSwitch';
 import { LanguageSwitch } from '../components/LanguageSwitch';
+import { QrCode } from '../components/QrCode';
 import {
   LOCAL_SESSION,
   onLoginNeeded,
@@ -402,7 +402,7 @@ function CodeForm({ onDone }: { onDone(info: SessionInfo): void }) {
         <Text size="sm">{t('session.codeStep')}</Text>
         {setup && (
           <Stack align="center" gap="xs">
-            <QrCode text={setup.uri} label={t('session.qr')} />
+            <QrCode text={setup.uri} label={t('session.qr')} testId="totp-qr" />
             <Text size="xs" c="dimmed">
               {t('session.secret')}
             </Text>
@@ -421,30 +421,5 @@ function CodeForm({ onDone }: { onDone(info: SessionInfo): void }) {
         </Button>
       </Stack>
     </form>
-  );
-}
-
-function QrCode({ text, label }: { text: string; label: string }) {
-  const { size, path } = useMemo(() => {
-    const { data, size } = encode(text, { border: 2 });
-    const path = data
-      .flatMap((row, y) => row.flatMap((dark, x) => (dark ? [`M${x} ${y}h1v1h-1z`] : [])))
-      .join('');
-    return { size, path };
-  }, [text]);
-  // Always dark on white, also with the dark theme: many phones do not read it otherwise.
-  return (
-    <svg
-      viewBox={`0 0 ${size} ${size}`}
-      width={220}
-      height={220}
-      role="img"
-      aria-label={label}
-      shapeRendering="crispEdges"
-      className="ncv-qr"
-      data-testid="totp-qr"
-    >
-      <path d={path} />
-    </svg>
   );
 }

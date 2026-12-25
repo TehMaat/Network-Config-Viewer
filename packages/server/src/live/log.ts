@@ -8,6 +8,10 @@ export const record = (value: unknown): Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Json) : {};
 export const string = (value: unknown): string => (typeof value === 'string' ? value : '');
 
+/** Only these fields, where they are. */
+export const pick = (from: Json, fields: readonly string[]): Json =>
+  Object.fromEntries(fields.flatMap((f) => (from[f] === undefined ? [] : [[f, from[f]]])));
+
 /** On one line, for a prompt or a list. */
 export const plain = (text: string) =>
   // eslint-disable-next-line no-control-regex

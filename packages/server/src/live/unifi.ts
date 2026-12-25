@@ -10,10 +10,21 @@
 
 import type { Device } from './devices.js';
 import { Api, type ApiAnswer } from './https.js';
-import { Log, parse, parseAny, plain, promptName, record, same, string, type Json } from './log.js';
+import {
+  Log,
+  parse,
+  parseAny,
+  pick,
+  plain,
+  promptName,
+  record,
+  same,
+  string,
+  type Json,
+} from './log.js';
 import type { Keep } from './read.js';
 import { chosenSites, type Site } from './sites.js';
-import { LiveError, type Credentials, type LiveOptions } from './ssh.js';
+import { LiveError, pause, type Credentials, type LiveOptions, type Seen } from './ssh.js';
 
 export const UNIFI_CALLS = {
   /** Which of the two applications answers. */
@@ -84,13 +95,7 @@ export async function readUnifi(
     ? await throughCloud(target.console, credentials, get)
     : await atHome(api, credentials, get);
   try {
-    const list = await get(session.base + UNIFI_CALLS.sites, session.headers, UNIFI_CALLS.sites);
-    if (list.status === 401 || list.status === 403) {
-      throw new LiveError(credentials.user ? 'api-refused' : 'key-refused');
-    }
-    const found = list.status === 200 ? parse(list.body)?.data : null;
-    if (!Array.isArray(found)) throw new LiveError(cloud ? 'console-offline' : 'no-api');
-    const sites = chosenSites(sitesOf(found.map(record)), target.site);
+    const sites = await sitesToRead(session, credentials, target, get);
     total = done + sites.length * UNIFI_CALLS.site.length;
 
     const refused: string[] = [];
@@ -117,12 +122,76 @@ export async function readUnifi(
     await keep(log.file());
     return refused;
   } finally {
-    // Whatever happened, the session does not stay open; if it cannot be closed, it expires.
-    if (session.close) {
-      api.closing();
-      await session.close().catch(() => undefined);
-    }
+    await goodbye(api, session);
   }
+}
+
+/** What tells the ports of a device, out of an answer with everything (#127). */
+const WATCHED = ['name', 'mac', 'type', 'state'] as const;
+const WATCHED_PORT = ['port_idx', 'up', 'enable'] as const;
+
+/** The state of the ports of the network, again and again until it is stopped (#127). */
+export async function watchUnifi(
+  target: Device,
+  credentials: Credentials,
+  options: LiveOptions,
+  seen: Seen,
+): Promise<never> {
+  const cloud = target.kind === 'unifi-cloud';
+  const api = await Api.open({ ...target, ...(cloud ? { cloud } : {}) }, options);
+  const get: Get = (path, headers) => api.get(path, headers);
+  const session = cloud
+    ? await throughCloud(target.console, credentials, get)
+    : await atHome(api, credentials, get);
+  try {
+    const sites = await sitesToRead(session, credentials, target, get);
+    const [, call] = UNIFI_CALLS.site;
+    for (let first = true; ; first = false) {
+      const devices: Json[] = [];
+      for (const site of sites) {
+        const path = session.base + call.replace('{site}', () => site.name);
+        const { status, body } = await get(path, session.headers);
+        // What let in has expired: who watches comes in again.
+        if (status === 401 && !first) throw new LiveError('closed');
+        const items = status === 200 ? itemsOf(parseAny(body)) : null;
+        if (!items) throw new LiveError(first ? 'api-refused' : 'closed');
+        for (const d of items) {
+          if (!Array.isArray(d.port_table)) continue;
+          const ports = d.port_table.map((p) => pick(record(p), WATCHED_PORT));
+          devices.push({ ...pick(d, WATCHED), port_table: ports });
+        }
+      }
+      seen({ unifi: devices });
+      await pause(options);
+    }
+  } finally {
+    await goodbye(api, session);
+  }
+}
+
+/** The sites of the application, or the one asked for. */
+async function sitesToRead(
+  session: Session,
+  credentials: Credentials,
+  target: Device,
+  get: (path: string, headers: Record<string, string>, shown?: string) => Promise<ApiAnswer>,
+): Promise<readonly Site[]> {
+  const list = await get(session.base + UNIFI_CALLS.sites, session.headers, UNIFI_CALLS.sites);
+  if (list.status === 401 || list.status === 403) {
+    throw new LiveError(credentials.user ? 'api-refused' : 'key-refused');
+  }
+  const found = list.status === 200 ? parse(list.body)?.data : null;
+  if (!Array.isArray(found)) {
+    throw new LiveError(target.kind === 'unifi-cloud' ? 'console-offline' : 'no-api');
+  }
+  return chosenSites(sitesOf(found.map(record)), target.site);
+}
+
+/** Whatever happened, the session does not stay open; if it cannot be closed, it expires. */
+async function goodbye(api: Api, session: Session): Promise<void> {
+  if (!session.close) return;
+  api.closing();
+  await session.close().catch(() => undefined);
 }
 
 type Get = (path: string, headers: Record<string, string>) => Promise<ApiAnswer>;

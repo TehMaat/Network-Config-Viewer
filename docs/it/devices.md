@@ -193,6 +193,23 @@ Nella finestra compare la casella *Salva la password*. Ogni password salvata:
 
 Sul server la può usare, senza vederla, chiunque possa modificare quel cliente. Se perdi la chiave, le password salvate non si leggono più: si scrivono di nuovo.
 
+## Riconoscere le porte staccando i cavi
+
+Durante il [rilievo delle prese](usage.md), dal telefono o dal PC, l'app può seguire lo stato delle porte di alcuni apparati: stacchi un cavo dal patch panel e la porta che si spegne viene proposta per quella presa.
+
+> [!WARNING]
+> Staccare un cavo interrompe chi lo sta usando. Scegli un momento adatto e avvisa chi lavora.
+
+1. Apri il rilievo, scegli il patch panel e premi *Riconosci le porte staccando i cavi*.
+2. Scegli gli apparati da seguire e scrivi come entrare, come per una lettura. L'elenco, le impronte e le password salvate sono gli stessi.
+3. Stacca il cavo della presa indicata. Quando compare la porta conferma con *È questa*: l'app passa alla prossima presa. Poi riattacca il cavo.
+
+- **Più porte cambiate insieme**: riattacca il cavo, aspetta che la porta torni attiva e staccalo di nuovo. La porta giusta cambia ancora e va in cima.
+- **Non succede niente**: il cavo non arriva a un apparato seguito, oppure la porta era già spenta.
+- **L'apparato non risponde più**: forse hai staccato il cavo che porta all'apparato. Riattaccalo: l'app riprova da sola, ma mai dopo una password rifiutata.
+
+Funziona con gli apparati letti via SSH, tranne Check Point, Aruba Instant e gateway UniFi, e con le API di FortiGate, UniFi e Omada. Restano fuori Meraki e Aruba Central, che danno lo stato in ritardo, e il FortiManager. L'app usa uno solo dei comandi di lettura dell'elenco sopra, quello dello stato delle porte, ogni due o tre secondi e sempre nella stessa sessione. La sessione si chiude quando premi *Ferma* o, da sola, dopo 30 secondi che la pagina è chiusa o il telefono è bloccato. Con le API di UniFi e Omada è il controller a sapere dopo quanto una porta si è spenta: può volerci di più.
+
 ## Se non funziona
 
 | Messaggio | Cosa controllare |
@@ -205,6 +222,7 @@ Sul server la può usare, senza vederla, chiunque possa modificare quel cliente.
 | È entrata, ma l'apparato non mostra il prompt | Controlla di aver scelto il sistema giusto nella modifica dell'apparato |
 | Risponde, ma non come l'API di questo sistema | Porta e sistema scelto, e che sull'interfaccia sia permesso HTTPS |
 | Utente, password o token rifiutati (API) | Token o password, host fidati dell'amministratore, e *JSON API Access* sul FortiManager |
+| Non dà lo stato delle porte | Durante il rilievo: che l'utente possa usare il comando dello stato delle porte, e il sistema scelto |
 | Letto solo lo stato | Il token non può scaricare la configurazione: vedi [il token](#fortigate-e-fortimanager-con-lapi) |
 | Questo utente chiede il codice a tempo (UniFi) | Serve un amministratore locale, senza secondo fattore |
 | La chiave API è stata rifiutata (UniFi) | Che la chiave sia giusta e non scaduta. Sul controller prova con un amministratore locale in sola lettura |

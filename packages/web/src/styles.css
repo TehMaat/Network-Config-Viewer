@@ -1181,3 +1181,41 @@ body {
   margin: 0 4px;
   vertical-align: -1px;
 }
+
+/* The survey of the sockets, on a phone (#127): one column, and what can be touched is large. */
+.ncv-survey {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--mantine-spacing-sm);
+}
+
+.ncv-survey-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.ncv-survey-socket {
+  height: 40px;
+  text-align: center;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  border: 2px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-orange-light);
+  color: var(--mantine-color-orange-light-color);
+}
+
+.ncv-survey-socket[data-status='linked'] {
+  background: var(--mantine-color-teal-light);
+  color: var(--mantine-color-teal-light-color);
+}
+
+.ncv-survey-socket[data-status='free'] {
+  background: var(--mantine-color-gray-light);
+  color: var(--mantine-color-gray-light-color);
+}
+
+.ncv-survey-socket[aria-pressed='true'] {
+  border-color: var(--mantine-primary-color-filled);
+}
