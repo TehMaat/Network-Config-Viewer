@@ -3179,11 +3179,12 @@
     }
   },
   "switchMigration": {
-    "intro": "The configuration of this switch rewritten for a Catalyst 9200/9300 or an Aruba CX, alone or in a stack: ports, VLANs, aggregates, addresses, routes and ACLs. Several switches can go together on the same stack. Every element says whether it is translated, to review or not supported, and why. The loaded configuration does not change: the result is a new file.",
+    "intro": "The configuration of this switch rewritten for a Catalyst 9200/9300, an Aruba CX or a Meraki MS, alone or in a stack: ports, VLANs, aggregates, addresses, routes and ACLs. Several switches can go together on the same stack. Every element says whether it is translated, to review or not supported, and why. The loaded configuration does not change: the result is a new file.",
     "os": "System",
     "osName": {
       "ios-xe": "Cisco IOS-XE",
-      "aos-cx": "Aruba AOS-CX"
+      "aos-cx": "Aruba AOS-CX",
+      "meraki": "Meraki MS"
     },
     "version": "Version",
     "hostname": "Name",
@@ -3206,9 +3207,14 @@
       "stack-mixed": "Different series cannot be in the same stack: {{names}}.",
       "stack-size": "A stack of this series has at most {{names}} switches.",
       "no-stack": "It cannot be stacked: {{names}}.",
-      "stack-links": "The links of the stack (VSF) are not in the configuration: choose their ports and keep them free.",
+      "stack-links": "The links of the stack are not in the configuration: choose their ports and keep them free.",
       "vsx-model": "This switch was in a pair, but the chosen model does not do VSX: {{names}}.",
-      "no-module": "Without a network module there are no uplinks: switch {{names}}."
+      "no-module": "Without a network module there are no uplinks: switch {{names}}.",
+      "layer3-check": "The Meraki documentation does not say whether this model routes: {{names}}. Check it before you choose it.",
+      "layer3-limit": "This series has at most {{names}} interfaces and {{names}} static routes: here there are more.",
+      "no-gateway": "On a Meraki the first interface needs a default gateway, and there is none here: add it to the call.",
+      "acl-limit": "A Meraki network has at most {{names}} ACL rows.",
+      "acl-vlan": "This model does not look at the VLAN of the ACL rows: {{names}}. Do not load them as they are."
     },
     "section": {
       "ports": "Ports",
@@ -3269,7 +3275,7 @@
       "voice-access": "Tagged VLAN as the voice VLAN",
       "description-cut": "Description too long, cut",
       "acl-extended": "Standard list written as an extended one",
-      "group-inline": "Its ports are written in the rules that use it",
+      "group-inline": "Its content is written in the rules that use it",
       "acl-permit": "The original let the rest pass: a last rule was added",
       "dynamic-mode": "The mode was negotiated with the other side: written fixed as it looks",
       "multi-untagged": "Several untagged VLANs on the same port: these are not carried",
@@ -3323,7 +3329,38 @@
       "no-members": "No port carried",
       "empty": "Empty",
       "pair-merged": "The two switches of the pair are one",
-      "route-peer": "It went through the other switch"
+      "route-peer": "It went through the other switch",
+      "vlan-list": "Meraki switches have no list of VLANs: the number is on the ports, the name is not written",
+      "edge-auto": "STP edge port: a Meraki has no option to write",
+      "mtu-network": "On a Meraki the MTU belongs to the network, 9578 by default",
+      "port-empty": "No VLAN and no address: written as off",
+      "cloud-address": "It becomes the management address: it needs the DNS servers, or the one there stays",
+      "gateway-warm-spare": "The virtual gateway becomes the address of the switch; to have two of them turn on the warm spare on the Dashboard",
+      "secondary-lost": "One address for each VLAN: these are not carried",
+      "speed-auto": "Fixed speed not carried: choose it on the Dashboard",
+      "dot1x-policy": "It needs an access policy made on the Dashboard, with its RADIUS servers",
+      "security-list": "Port security written as a list of allowed addresses: check the addresses and the limit",
+      "security-lost": "Not carried, because on a Meraki it is only for access ports and one for each port",
+      "lag-lacp": "Meraki aggregates are active LACP only: check the other side",
+      "lag-limit": "An aggregate has at most 8 ports: these stay out",
+      "acl-network": "Rows of the only ACL of the network, which holds for all its switches and is stateless: check DHCP and the replies",
+      "acl-out": "There is no equal for the outgoing direction",
+      "acl-port": "On a Meraki a port has no ACL",
+      "distance-lost": "On a Meraki a route has no distance",
+      "ospf-network": "On a Meraki OSPF holds for the whole network and the router ID cannot be chosen",
+      "routed-port": "On a Meraki a port has no address: written as off. This link needs a VLAN",
+      "lag-single": "Only one port is left: a Meraki aggregate needs two",
+      "no-loopback": "A Meraki has no loopbacks",
+      "no-vrf": "A Meraki has no VRFs",
+      "no-ospf": "This model does not do OSPF",
+      "cloud-management": "A Meraki is managed through its normal ports: give it the address on the Dashboard",
+      "svi-dhcp": "On a Meraki an interface that routes does not get its address with DHCP",
+      "acl-cloud": "It protected the management address: a Meraki has no equal",
+      "route-gateway": "The gateway is not in a network of the interfaces carried",
+      "route-distance": "There is already a route for this network, and a Meraki has no backup one",
+      "route-blackhole": "A Meraki has no routes that discard",
+      "svi-off": "Off: a Meraki cannot turn an interface off, so it is not there",
+      "acl-unbound": "It was not applied to anything that is carried"
     },
     "verify": {
       "help": "The generated configuration is read again as a backup and every port is compared with the original one; VLANs, addresses, routes and ACLs with what they were meant to be.",
@@ -3351,7 +3388,9 @@
         "speed": "Speed",
         "mtu": "MTU",
         "acl": "ACL"
-      }
+      },
+      "callsHelp": "The calls are applied to an empty network, which is read again as a Meraki network. Every port is compared with the original one; addresses, routes and ACLs with what they were meant to be.",
+      "callsOk": "Read again as {{os}}: all {{calls}} calls understood."
     },
     "report": {
       "sources": "Source switches",
@@ -3477,6 +3516,11 @@
       "done": "The racks of the client have the new switch since {{date}}. The ports and the places of the plan are fixed; the sockets are changed in the Rack view. Load the configuration of the new switch too, and the rack shows its ports.",
       "fileName": "cabling-check",
       "lockedHelp": "The racks already have the new switch: click a socket to see it"
+    },
+    "calls": {
+      "help": "A Meraki has no configuration file: these are the calls of its Dashboard API, in order. The app does not run them. The script does, with Python 3 and nothing else to install.",
+      "steps": "Without options the script only shows the calls. With --apply it checks the network, saves what is there, asks you to confirm and stops at the first error. The API key is not in the script: it asks for it.",
+      "script": "Download the script"
     }
   },
   "hits": {

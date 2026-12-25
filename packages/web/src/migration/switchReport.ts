@@ -129,7 +129,7 @@ function parts(
         ]),
         [
           t('migration.report.targetDevice'),
-          `${target.hostname} · ${t(`switchMigration.osName.${target.os}`)} ${target.version}`,
+          `${target.hostname} · ${t(`switchMigration.osName.${target.os}`)} ${target.version}`.trim(),
         ],
         ...target.members.map((m) => [
           t('switchMigration.member', { n: m.member }),

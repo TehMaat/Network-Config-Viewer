@@ -1,5 +1,5 @@
-// Conversion of a switch, or of more of them on a new stack, to a Catalyst 9200/9300 (IOS-XE) or
-// to an Aruba CX (AOS-CX) (#76, part 9: #96). The choices of the user are a plan: the models of
+// Conversion of a switch, or of more of them on a new stack, to a Catalyst 9200/9300 (IOS-XE), to
+// an Aruba CX (AOS-CX) (#76, part 9: #96) or to a Meraki MS (#124). The choices of the user are a plan: the models of
 // the new switch and where each port goes. The result is the new configuration, with the state of
 // every element of the old one and why.
 
@@ -7,24 +7,32 @@ import type { DeviceModel, Src, VlanSet } from '../model/types';
 import type { RackFile } from '../rack';
 import type { SwitchCabling } from './cabling';
 
-export const SWITCH_TARGETS = ['ios-xe', 'aos-cx'] as const;
+export const SWITCH_TARGETS = ['ios-xe', 'aos-cx', 'meraki'] as const;
 export type SwitchTargetOs = (typeof SWITCH_TARGETS)[number];
 
-/** The releases a configuration can be written for: the first line of the file says it. */
+/**
+ * The releases a configuration can be written for: the first line of the file says it. A Meraki
+ * takes its release from the Dashboard.
+ */
 export const SWITCH_VERSIONS: Record<SwitchTargetOs, readonly string[]> = {
   'ios-xe': ['17.9', '17.12', '17.15'],
   'aos-cx': ['10.10', '10.13', '10.16'],
+  meraki: [],
 };
 export const DEFAULT_SWITCH_VERSION: Record<SwitchTargetOs, string> = {
   'ios-xe': '17.12',
   'aos-cx': '10.13',
+  meraki: '',
 };
 
 /** A member of the new stack, or the new switch alone. */
 export interface NewMember {
   /** Part number in the device library: "C9300-48P", "JL661A". */
   model: string;
-  /** Network module of a Catalyst ("C9300-NM-8X"): the library does not have its ports. */
+  /**
+   * Network module of a Catalyst ("C9300-NM-8X") or of an MS390 ("MA-MOD-8X10G"): the library
+   * does not have its ports.
+   */
   module?: string;
   /** Where it goes (#98): the id of a rack and the lowest unit; absent: where the old one was. */
   rack?: string;
@@ -110,7 +118,13 @@ export type SwitchIssueCode =
   | 'no-stack'
   | 'stack-links'
   | 'vsx-model'
-  | 'no-module';
+  | 'no-module'
+  // Meraki (#124)
+  | 'layer3-check'
+  | 'layer3-limit'
+  | 'no-gateway'
+  | 'acl-limit'
+  | 'acl-vlan';
 
 /** Something to know about the new switch itself, before its configuration. */
 export interface SwitchIssue {
@@ -183,6 +197,10 @@ export const SWITCH_REASONS = {
   'acl-extended': 'translated',
   'group-inline': 'translated',
   'acl-permit': 'translated',
+  'vlan-list': 'translated',
+  'edge-auto': 'translated',
+  'mtu-network': 'translated',
+  'port-empty': 'translated',
   // to review
   'dynamic-mode': 'review',
   'multi-untagged': 'review',
@@ -214,6 +232,20 @@ export const SWITCH_REASONS = {
   'acl-binding': 'review',
   'ospf-check': 'review',
   redistribute: 'review',
+  'cloud-address': 'review',
+  'gateway-warm-spare': 'review',
+  'secondary-lost': 'review',
+  'speed-auto': 'review',
+  'dot1x-policy': 'review',
+  'security-list': 'review',
+  'security-lost': 'review',
+  'lag-lacp': 'review',
+  'lag-limit': 'review',
+  'acl-network': 'review',
+  'acl-out': 'review',
+  'acl-port': 'review',
+  'distance-lost': 'review',
+  'ospf-network': 'review',
   // not in the new configuration
   'vlan-reserved': 'unsupported',
   'no-port': 'unsupported',
@@ -231,6 +263,17 @@ export const SWITCH_REASONS = {
   'route-device': 'unsupported',
   'route-merged': 'unsupported',
   'not-carried': 'unsupported',
+  'routed-port': 'unsupported',
+  'lag-single': 'unsupported',
+  'no-loopback': 'unsupported',
+  'no-vrf': 'unsupported',
+  'no-ospf': 'unsupported',
+  'cloud-management': 'unsupported',
+  'svi-dhcp': 'unsupported',
+  'acl-cloud': 'unsupported',
+  'route-gateway': 'unsupported',
+  'route-distance': 'unsupported',
+  'route-blackhole': 'unsupported',
   // left out
   user: 'skipped',
   unused: 'skipped',
@@ -239,6 +282,8 @@ export const SWITCH_REASONS = {
   empty: 'skipped',
   'pair-merged': 'skipped',
   'route-peer': 'skipped',
+  'svi-off': 'skipped',
+  'acl-unbound': 'skipped',
 } as const satisfies Record<string, SwitchItemStatus>;
 
 export type SwitchReasonCode = keyof typeof SWITCH_REASONS;
@@ -406,6 +451,42 @@ export interface NewPair {
   keepalive?: { destination: string; source?: string; vrf?: string };
 }
 
+/** The address a Meraki switch without routing answers at (#124). */
+export interface NewCloudAddress {
+  vlan: number;
+  /** Absent: from a DHCP server. */
+  address?: { ip: string; prefix: number };
+  gateway?: string;
+}
+
+/** A row of the only access list of the switches of a Meraki network (#124). */
+export interface NewNetworkRule {
+  comment: string;
+  policy: 'allow' | 'deny';
+  ipVersion: 'ipv4';
+  protocol: 'any' | 'tcp' | 'udp';
+  srcCidr: string;
+  srcPort: string;
+  dstCidr: string;
+  dstPort: string;
+  /** The VLAN the traffic comes in from. */
+  vlan: string;
+}
+
+/** A call of the Dashboard API (#124): the user runs it, never the app. */
+export interface MerakiCall {
+  method: 'PUT' | 'POST';
+  /** With names in braces for what only the user knows: "/devices/{serial1}/switch/ports/5". */
+  path: string;
+  body: Record<string, unknown>;
+  /** What it does, for who reads the list. */
+  note: string;
+  /** What the answer gives to the calls after it: the name, and the field it is in. */
+  gives?: { name: string; field: string };
+  /** Left out when one of its names has no value: the others stop the script. */
+  optional?: boolean;
+}
+
 /** The new switch, before it is written in the words of its system. */
 export interface NewSwitchConfig {
   target: SwitchTargetInfo;
@@ -427,6 +508,11 @@ export interface NewSwitchConfig {
   lineAcl?: string;
   routes: NewRoute[];
   ospf: NewOspf[];
+  /** Meraki (#124). */
+  cloud?: NewCloudAddress;
+  rules?: NewNetworkRule[];
+  /** The entries of the access lists that could not be said, as written, by VLAN. */
+  lostRules?: { vlan: number; text: string }[];
 }
 
 export interface SwitchConversion {
@@ -440,6 +526,8 @@ export interface SwitchConversion {
   /** The new switch in its rack and the cables of the sockets, when the racks are known (#98). */
   cabling?: SwitchCabling;
   config: string;
+  /** Meraki (#124): the calls "config" shows. */
+  calls?: MerakiCall[];
   items: SwitchItem[];
   next: NewSwitchConfig;
 }

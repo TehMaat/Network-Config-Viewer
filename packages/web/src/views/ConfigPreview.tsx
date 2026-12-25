@@ -2,7 +2,7 @@
 // a proposed version; and the badge that says whether the choices are saved.
 
 import { Badge, Box, Button, Code, Group, ScrollArea, Stack, Tooltip } from '@mantine/core';
-import { IconCopy, IconDownload, IconVersions } from '@tabler/icons-react';
+import { IconBrandPython, IconCopy, IconDownload, IconVersions } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SaveState } from '../archive/useSavedDocument';
@@ -30,10 +30,16 @@ export function ConfigPreview({
   text,
   fileName,
   onPropose,
+  script,
 }: {
   text: string;
   fileName: string;
   onPropose?(name: string, text: string): Promise<boolean>;
+  /**
+   * The program that makes it, for what is not a configuration (#124): there is no version of a file
+   * to propose then.
+   */
+  script?: { text: string; fileName: string };
 }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -66,25 +72,38 @@ export function ConfigPreview({
         >
           {t('migration.download')}
         </Button>
-        <Tooltip
-          multiline
-          w={320}
-          label={onPropose ? t('migration.proposeHelp') : t('migration.noClient')}
-        >
+        {script ? (
           <Button
             size="compact-xs"
-            variant="light"
-            leftSection={<IconVersions size={14} />}
-            disabled={!onPropose || proposed === text}
-            onClick={() => {
-              if (!onPropose) return;
-              void onPropose(fileName, text).then((ok) => ok && setProposed(text));
-            }}
-            data-testid="migration-propose"
+            leftSection={<IconBrandPython size={14} />}
+            onClick={() =>
+              saveBlob(new Blob([script.text], { type: 'text/x-python' }), script.fileName)
+            }
+            data-testid="migration-script"
           >
-            {proposed === text ? t('migration.proposed') : t('migration.propose')}
+            {t('switchMigration.calls.script')}
           </Button>
-        </Tooltip>
+        ) : (
+          <Tooltip
+            multiline
+            w={320}
+            label={onPropose ? t('migration.proposeHelp') : t('migration.noClient')}
+          >
+            <Button
+              size="compact-xs"
+              variant="light"
+              leftSection={<IconVersions size={14} />}
+              disabled={!onPropose || proposed === text}
+              onClick={() => {
+                if (!onPropose) return;
+                void onPropose(fileName, text).then((ok) => ok && setProposed(text));
+              }}
+              data-testid="migration-propose"
+            >
+              {proposed === text ? t('migration.proposed') : t('migration.propose')}
+            </Button>
+          </Tooltip>
+        )}
       </Group>
       <Box className="ncv-migration-config">
         <ScrollArea h="calc(100vh - 400px)" type="auto">

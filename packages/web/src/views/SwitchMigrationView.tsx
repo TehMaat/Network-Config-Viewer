@@ -1,5 +1,5 @@
-// The conversion of a switch, or of more of them on one stack, to a Catalyst or to an Aruba CX
-// (#96): the new switch and its members, where every port goes (in a table and on the fronts),
+// The conversion of a switch, or of more of them on one stack, to a Catalyst, to an Aruba CX (#96)
+// or to a Meraki (#124): the new switch and its members, where every port goes (in a table and on the fronts),
 // every element with its state and why, the configuration, and what comes out when it is read
 // again, port by port; then the patch list, and the check once the cables are moved (#100).
 
@@ -35,6 +35,7 @@ import {
   donePlan,
   internalPorts,
   isSwitchConvertible,
+  merakiScript,
   mergeStates,
   portId,
   racksAfter,
@@ -254,16 +255,18 @@ export function SwitchMigrationView({
             }}
             data-testid="switch-os"
           />
-          <Select
-            size="xs"
-            w={100}
-            label={t('switchMigration.version')}
-            data={[...SWITCH_VERSIONS[target.os]]}
-            value={target.version ?? DEFAULT_SWITCH_VERSION[target.os]}
-            allowDeselect={false}
-            onChange={(v) => v && change({ target: { ...target, version: v } })}
-            data-testid="switch-version"
-          />
+          {SWITCH_VERSIONS[target.os].length > 0 && (
+            <Select
+              size="xs"
+              w={100}
+              label={t('switchMigration.version')}
+              data={[...SWITCH_VERSIONS[target.os]]}
+              value={target.version ?? DEFAULT_SWITCH_VERSION[target.os]}
+              allowDeselect={false}
+              onChange={(v) => v && change({ target: { ...target, version: v } })}
+              data-testid="switch-version"
+            />
+          )}
           <TextInput
             size="xs"
             w={180}
@@ -434,7 +437,23 @@ export function SwitchMigrationView({
             />
           )}
           {section === 'items' && <ItemsSection result={work.result} own={key} />}
-          {section === 'config' && (
+          {section === 'config' && work.result.calls && (
+            <>
+              <Alert color="blue" variant="light" p="xs" data-testid="switch-calls-help">
+                <Text size="sm">{t('switchMigration.calls.help')}</Text>
+                <Text size="sm">{t('switchMigration.calls.steps')}</Text>
+              </Alert>
+              <ConfigPreview
+                text={work.result.config}
+                fileName={`${work.result.target.hostname}.txt`}
+                script={{
+                  text: merakiScript(work.result),
+                  fileName: `${work.result.target.hostname}.py`,
+                }}
+              />
+            </>
+          )}
+          {section === 'config' && !work.result.calls && (
             <ConfigPreview
               text={work.result.config}
               fileName={`${work.result.target.hostname}.txt`}
@@ -1115,7 +1134,7 @@ function VerifySection({
   return (
     <Stack gap="xs" data-testid="switch-verification">
       <Text size="xs" c="dimmed" maw={760}>
-        {t('switchMigration.verify.help')}
+        {t(`switchMigration.verify.${result.calls ? 'callsHelp' : 'help'}`)}
       </Text>
       <Alert
         color={clean ? 'teal' : 'red'}
@@ -1127,7 +1146,9 @@ function VerifySection({
         {!v.recognized
           ? t('switchMigration.verify.notRecognized', { os })
           : clean
-            ? t('switchMigration.verify.rereadOk', { os, lines: v.lines })
+            ? result.calls
+              ? t('switchMigration.verify.callsOk', { os, calls: result.calls.length })
+              : t('switchMigration.verify.rereadOk', { os, lines: v.lines })
             : t('migration.verify.unknownLines', { lines: v.unknownLines.slice(0, 20).join(', ') })}
       </Alert>
       <Group gap="xs" justify="space-between">

@@ -144,7 +144,7 @@ function services(
 
 /** AOS-CX takes one port at a time and has no "neq". */
 const splitPort = (port: AclPort | undefined, os: SwitchTargetOs): (AclPort | undefined)[] => {
-  if (!port || os === 'ios-xe') return [port];
+  if (!port || os !== 'aos-cx') return [port];
   if (port.op === 'eq') return port.ports.map((p) => ({ op: 'eq', ports: [p] }));
   if (port.op === 'neq') {
     const p = port.ports[0]!;

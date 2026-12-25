@@ -24,6 +24,7 @@ export {
 } from './arrival';
 export { patchList, type PatchGroup, type PatchKind, type PatchRow } from './patch';
 export { convertSwitch, emptySwitchPlan, isSwitchConvertible, mergedPeers } from './convert';
+export { merakiScript } from './meraki-script';
 export { cleanSwitchPlan, donePlan, internalPorts, switchPlanOf, withSwitchPlan } from './plan';
 export { switchTargets, uplinkModules } from './targets';
 export {

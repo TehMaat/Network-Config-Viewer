@@ -12,12 +12,14 @@ import {
   isEmptyMigrations,
   isSwitchConvertible,
   managedSwitchModel,
+  merakiScript,
   mergedPeers,
   mergeMigrations,
   migrationFile,
   modelHints,
   portId,
   splitLines,
+  SWITCH_TARGETS,
   switchPlanOf,
   switchTargets,
   uplinkModules,
@@ -35,8 +37,8 @@ import {
 import { aclLines, convertAcl, rangeToPrefixes } from '../src/convert-switch/acl';
 import { readSampleText, sampleClient, SAMPLES_DIR, sampleModel } from './helpers';
 
-// The conversion of every switch of the samples to a Catalyst and to an Aruba CX (#96), in a
-// compact form that can be read and checked by hand. After a deliberate change, rewrite it with
+// The conversion of every switch of the samples to a Catalyst, to an Aruba CX (#96) and to a Meraki
+// (#124), in a compact form that can be read and checked by hand. After a deliberate change, rewrite it with
 // NCV_UPDATE_EXPECTED=1 npx vitest run test/convert-switch.test.ts and review the diff.
 const EXPECTED = join(SAMPLES_DIR, 'expected-switch-conversion.json');
 const update = process.env.NCV_UPDATE_EXPECTED === '1';
@@ -89,6 +91,7 @@ const convert = (
 const C9300: NewMember = { model: 'C9300-48P', module: 'C9300-NM-8X' };
 const CX6300: NewMember = { model: 'JL661A' };
 const CX8360: NewMember = { model: 'JL704C' };
+const MS250: NewMember = { model: 'MS250-48FP' };
 
 const item = (r: SwitchConversion, kind: string, name: string, device?: string) =>
   r.items.find((i) => i.kind === kind && i.source === name && (!device || i.device === device))!;
@@ -134,15 +137,16 @@ function summary(r: SwitchConversion, sources: SwitchSource[]) {
 describe('conversion of the switches of the samples', () => {
   const actual: Record<string, Record<string, ReturnType<typeof summary>>> = {};
   for (const path of SAMPLES) {
-    it(`converts ${path} to IOS-XE and to AOS-CX and reads it again`, () => {
+    it(`converts ${path} to every system and reads it again`, () => {
       const s = sample(path);
       expect(isSwitchConvertible(s.model)).toBe(true);
       const members = new Set(
         s.model.interfaces.flatMap((i) => (i.kind === 'physical' ? [i.position?.member ?? 1] : [])),
       ).size;
       const out: Record<string, ReturnType<typeof summary>> = {};
-      for (const os of ['ios-xe', 'aos-cx'] as const) {
-        const model = os === 'ios-xe' ? C9300 : s.model.pair ? CX8360 : CX6300;
+      for (const os of SWITCH_TARGETS) {
+        const model =
+          os === 'ios-xe' ? C9300 : os === 'meraki' ? MS250 : s.model.pair ? CX8360 : CX6300;
         const r = convert(
           [s],
           os,
@@ -174,8 +178,11 @@ describe('conversion of the switches of the samples', () => {
       const secrets = [...text.matchAll(/(?:secret|password|key|community)\s+(?:\d+\s+)?(\S{8,})/g)]
         .map((m) => m[1]!)
         .filter((x) => /esempio|example/i.test(x));
-      const r = convert([sample(path)], 'ios-xe', [C9300]);
-      for (const x of secrets) expect(r.config).not.toContain(x);
+      for (const r of [
+        convert([sample(path)], 'ios-xe', [C9300]),
+        convert([sample(path)], 'meraki', [MS250]),
+      ])
+        for (const x of secrets) expect(r.config + merakiScript(r)).not.toContain(x);
     }
   });
 });
@@ -448,6 +455,7 @@ describe('what a port does', () => {
         for (const [os, member] of [
           ['ios-xe', C9300],
           ['aos-cx', CX6300],
+          ['meraki', MS250],
         ] as const) {
           const v = verifySwitch(convert([s], os, [member]), [s]);
           expect(v.unknownLines).toEqual([]);
@@ -531,6 +539,388 @@ describe('access lists', () => {
     expect(block(r.config, 'ip access-list extended ACL-3040').at(-1)).toMatch(
       /permit ip any any$/,
     );
+  });
+});
+
+describe('a Meraki, that has calls in place of a configuration', () => {
+  const call = (r: SwitchConversion, path: string | RegExp) =>
+    r.calls!.filter((c) => (typeof path === 'string' ? c.path === path : path.test(c.path)));
+  const port = (r: SwitchConversion, n: number | string, member = 1) =>
+    call(r, `/devices/{serial${member}}/switch/ports/${n}`)[0]!.body;
+  const ios = (...lines: string[]) =>
+    read(
+      [
+        'version 17.9',
+        'hostname SW-PROVA',
+        'ip routing',
+        'vlan 10',
+        ' name UFFICI',
+        'vlan 20',
+        ' name TELEFONI',
+        'vlan 30',
+        ' name STAMPANTI',
+        ...lines,
+        'end',
+      ].join('\n'),
+    );
+  const same = (r: SwitchConversion, s: SwitchSource) => {
+    const v = verifySwitch(r, [s]);
+    expect(v.recognized).toBe(true);
+    expect(v.unknownLines).toEqual([]);
+    expect(v.summary.different).toBe(0);
+  };
+
+  it('a trunk, a computer with a phone, a port that is off', () => {
+    const s = ios(
+      'interface GigabitEthernet1/0/1',
+      ' description PC-01',
+      ' switchport mode access',
+      ' switchport access vlan 10',
+      ' switchport voice vlan 20',
+      ' spanning-tree portfast',
+      ' spanning-tree bpduguard enable',
+      'interface GigabitEthernet1/0/2',
+      ' switchport trunk native vlan 30',
+      ' switchport trunk allowed vlan 10,20,30',
+      ' switchport mode trunk',
+      ' spanning-tree portfast trunk',
+      'interface GigabitEthernet1/0/3',
+      ' switchport trunk native vlan 999',
+      ' switchport trunk allowed vlan 10-20',
+      ' switchport mode trunk',
+      ' power inline never',
+      'interface GigabitEthernet1/0/4',
+      ' description VECCHIA',
+      ' switchport mode access',
+      ' switchport access vlan 30',
+      ' shutdown',
+    );
+    const r = convert([s], 'meraki', [MS250]);
+    expect(port(r, 1)).toEqual({
+      name: 'PC-01',
+      enabled: true,
+      type: 'access',
+      vlan: 10,
+      voiceVlan: 20,
+      poeEnabled: true,
+      rstpEnabled: true,
+      stpGuard: 'bpdu guard',
+      accessPolicyType: 'Open',
+    });
+    expect(port(r, 2)).toMatchObject({
+      type: 'trunk',
+      vlan: 30,
+      allowedVlans: '10,20,30',
+      stpPortFastTrunk: true,
+    });
+    // The native VLAN did not pass: nothing without a tag passes.
+    expect(port(r, 3)).toMatchObject({ vlan: null, allowedVlans: '10-20', poeEnabled: false });
+    expect(port(r, 4)).toMatchObject({ enabled: false, vlan: 30 });
+    expect(codes(r, 'port', 'GigabitEthernet1/0/1')).toEqual(['edge-auto']);
+    same(r, s);
+  });
+
+  it('802.1X waits for its policy, and port security is a list of addresses', () => {
+    const s = ios(
+      'interface GigabitEthernet1/0/1',
+      ' switchport mode access',
+      ' switchport access vlan 10',
+      ' authentication port-control auto',
+      ' mab',
+      ' dot1x pae authenticator',
+      'interface GigabitEthernet1/0/2',
+      ' switchport mode access',
+      ' switchport access vlan 10',
+      ' switchport port-security maximum 2',
+      ' switchport port-security mac-address sticky',
+      ' switchport port-security mac-address sticky 0200.5e00.5301',
+      ' switchport port-security',
+      'interface GigabitEthernet1/0/3',
+      ' switchport mode access',
+      ' switchport access vlan 10',
+      ' switchport port-security mac-address 0200.5e00.5302',
+      ' switchport port-security',
+      'interface GigabitEthernet1/0/4',
+      ' switchport trunk allowed vlan 10,20',
+      ' switchport mode trunk',
+      ' switchport port-security maximum 5',
+      ' switchport port-security',
+    );
+    const r = convert([s], 'meraki', [MS250]);
+    expect(port(r, 1)).toMatchObject({
+      accessPolicyType: 'Custom access policy',
+      accessPolicyNumber: '{policyHybrid}',
+    });
+    expect(r.config).toContain('{policyHybrid}: the number of the access policy');
+    expect(port(r, 2)).toMatchObject({
+      accessPolicyType: 'Sticky MAC allow list',
+      stickyMacAllowList: ['02:00:5e:00:53:01'],
+      stickyMacAllowListLimit: 2,
+    });
+    expect(port(r, 3)).toMatchObject({
+      accessPolicyType: 'MAC allow list',
+      macAllowList: ['02:00:5e:00:53:02'],
+    });
+    expect(port(r, 4)).not.toHaveProperty('accessPolicyType');
+    expect(codes(r, 'port', 'GigabitEthernet1/0/4')).toContain('security-lost');
+    same(r, s);
+  });
+
+  it('an access switch has the address where it is managed, and nothing to route', () => {
+    const s = sample('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt');
+    const r = convert([s], 'meraki', [{ model: 'MS120-24P' }]);
+    expect(r.issues).toEqual([]);
+    expect(call(r, /routing/)).toEqual([]);
+    const last = r.calls!.at(-1)!;
+    expect(last).toMatchObject({ path: '/devices/{serial1}/managementInterface', optional: true });
+    expect(last.body).toEqual({
+      wan1: {
+        usingStaticIp: true,
+        staticIp: '10.10.99.12',
+        staticSubnetMask: '255.255.255.0',
+        staticGatewayIp: '10.10.99.250',
+        staticDns: ['{dns}'],
+        vlan: 99,
+      },
+    });
+    expect(item(r, 'svi', 'Vlan99')).toMatchObject({ target: 'Management', status: 'review' });
+  });
+
+  it('a core: the interface of the default gateway first, then the others, relays and routes', () => {
+    const s = ios(
+      'interface Loopback0',
+      ' ip address 10.0.255.1 255.255.255.255',
+      'interface GigabitEthernet1/0/1',
+      ' no switchport',
+      ' ip address 10.0.250.1 255.255.255.252',
+      'interface Vlan10',
+      ' ip address 10.0.10.1 255.255.255.0',
+      ' ip address 10.0.11.1 255.255.255.0 secondary',
+      ' ip helper-address 10.0.30.5',
+      'interface Vlan20',
+      ' ip address 10.0.20.1 255.255.255.0',
+      ' shutdown',
+      'interface Vlan30',
+      ' ip address 10.0.30.1 255.255.255.0',
+      'router ospf 1',
+      ' network 10.0.0.0 0.0.255.255 area 0.0.0.10',
+      'ip route 0.0.0.0 0.0.0.0 10.0.30.254',
+      'ip route 0.0.0.0 0.0.0.0 10.0.10.254 200',
+      'ip route 10.9.0.0 255.255.0.0 10.0.30.9',
+      'ip route 10.8.0.0 255.255.0.0 10.0.250.2',
+      'ip route 10.7.0.0 255.255.0.0 Null0',
+    );
+    const r = convert([s], 'meraki', [MS250]);
+    const own = call(r, /routing/).map((c) => [c.path.replace(/^.*routing\//, ''), c.body]);
+    expect(own).toEqual([
+      [
+        'ospf',
+        { enabled: true, areas: [{ areaId: '10', areaName: 'Area 10', areaType: 'normal' }] },
+      ],
+      [
+        'interfaces',
+        {
+          name: 'STAMPANTI',
+          subnet: '10.0.30.0/24',
+          interfaceIp: '10.0.30.1',
+          vlanId: 30,
+          defaultGateway: '10.0.30.254',
+          ospfSettings: { area: '10', isPassiveEnabled: false },
+        },
+      ],
+      [
+        'interfaces',
+        {
+          name: 'UFFICI',
+          subnet: '10.0.10.0/24',
+          interfaceIp: '10.0.10.1',
+          vlanId: 10,
+          ospfSettings: { area: '10', isPassiveEnabled: false },
+        },
+      ],
+      ['interfaces/{vlan10}/dhcp', { dhcpMode: 'dhcpRelay', dhcpRelayServerIps: ['10.0.30.5'] }],
+      [
+        'staticRoutes',
+        {
+          name: '10.9.0.0/16',
+          subnet: '10.9.0.0/16',
+          nextHopIp: '10.0.30.9',
+          advertiseViaOspfEnabled: false,
+        },
+      ],
+    ]);
+    // A port with an address is closed: on a Meraki it would be born a trunk with every VLAN.
+    expect(port(r, 1)).toMatchObject({ enabled: false, type: 'access' });
+    expect(codes(r, 'port', 'GigabitEthernet1/0/1')).toContain('routed-port');
+    expect(codes(r, 'svi', 'Vlan10')).toEqual(['secondary-lost']);
+    expect(codes(r, 'svi', 'Vlan20')).toEqual(['svi-off']);
+    expect(codes(r, 'loopback', 'Loopback0')).toEqual(['no-loopback']);
+    expect(codes(r, 'route', '10.8.0.0/16')).toEqual(['route-gateway']);
+    expect(codes(r, 'route', '10.7.0.0/16')).toEqual(['route-blackhole']);
+    expect(
+      r.items.filter((i) => i.source === '0.0.0.0/0').map((i) => i.reasons.map((x) => x.code)),
+    ).toEqual([[], ['route-distance']]);
+    same(r, s);
+
+    // Below the MS250 there is no OSPF; of the smallest models nobody says whether they route.
+    const small = convert([s], 'meraki', [{ model: 'MS210-24P' }]);
+    expect(codes(small, 'routing', 'OSPF 1')).toEqual(['no-ospf']);
+    expect(JSON.stringify(small.calls)).not.toContain('ospf');
+    same(small, s);
+    const least = convert([s], 'meraki', [{ model: 'MS130-24P' }]);
+    expect(least.issues.map((i) => i.code)).toEqual(['layer3-check']);
+  });
+
+  it('the access lists of the VLANs, in the only list of the network', () => {
+    const s = ios(
+      'interface GigabitEthernet1/0/1',
+      ' switchport mode access',
+      ' switchport access vlan 10',
+      ' ip access-group PORTA in',
+      'interface Vlan10',
+      ' ip address 10.0.10.1 255.255.255.0',
+      ' ip access-group UFFICI in',
+      ' ip access-group USCITA out',
+      'interface Vlan20',
+      ' ip address 10.0.20.1 255.255.255.0',
+      'ip route 0.0.0.0 0.0.0.0 10.0.20.254',
+      'ip access-list extended UFFICI',
+      ' remark Posta',
+      ' permit tcp any host 10.0.30.5 eq 25 465',
+      ' permit tcp any host 10.0.30.6 range 5000 5002',
+      ' permit icmp any any',
+      ' permit tcp any any established',
+      ' deny   udp any any range 1000 9000',
+      'ip access-list extended USCITA',
+      ' permit ip any any',
+      'ip access-list extended PORTA',
+      ' permit ip any any',
+      'ip access-list extended NESSUNO',
+      ' permit ip any any',
+    );
+    const r = convert([s], 'meraki', [{ model: 'MS390-24UX' }]);
+    const [list] = call(r, /accessControlLists/);
+    const rules = list!.body['rules'] as Record<string, string>[];
+    expect(rules.every((x) => x.vlan === '10')).toBe(true);
+    expect(
+      rules.map((x) => `${x.policy} ${x.protocol} ${x.srcCidr} ${x.dstCidr} ${x.dstPort}`),
+    ).toEqual([
+      // The list was on the address: it did not see what stays in the VLAN.
+      'allow any 10.0.10.0/24 10.0.10.0/24 any',
+      'allow tcp any 10.0.30.5/32 25',
+      'allow tcp any 10.0.30.5/32 465',
+      'allow tcp any 10.0.30.6/32 5000',
+      'allow tcp any 10.0.30.6/32 5001',
+      'allow tcp any 10.0.30.6/32 5002',
+      'deny any any any any',
+    ]);
+    expect(rules[1]!.comment).toBe('Posta');
+    expect(item(r, 'acl', 'UFFICI')).toMatchObject({ target: 'VLAN 10', status: 'review' });
+    expect(item(r, 'acl', 'UFFICI').reasons).toEqual([
+      { code: 'acl-network' },
+      {
+        code: 'acl-entry',
+        names: [
+          'permit icmp any any',
+          'permit tcp any any established',
+          'deny   udp any any range 1000 9000',
+        ],
+      },
+    ]);
+    expect(r.config).toContain('#    not converted, VLAN 10: permit icmp any any');
+    expect(codes(r, 'acl', 'USCITA')).toEqual(['acl-out']);
+    expect(codes(r, 'acl', 'PORTA')).toEqual(['acl-port']);
+    expect(codes(r, 'port', 'GigabitEthernet1/0/1')).toEqual(['acl-port']);
+    expect(codes(r, 'acl', 'NESSUNO')).toEqual(['acl-unbound']);
+    // An MS390 does not look at the VLAN of a rule.
+    expect(r.issues.map((i) => i.code)).toEqual(['no-module', 'acl-vlan']);
+    same(r, s);
+  });
+
+  it('a list on the address where the switch is managed is not for the whole VLAN', () => {
+    const s = ios(
+      'interface Vlan10',
+      ' ip address 10.0.10.2 255.255.255.0',
+      ' ip access-group GESTIONE in',
+      'ip route 0.0.0.0 0.0.0.0 10.0.10.1',
+      'interface GigabitEthernet1/0/1',
+      ' switchport mode access',
+      ' switchport access vlan 10',
+      'ip access-list standard GESTIONE',
+      ' permit 10.0.99.0 0.0.0.255',
+    );
+    const r = convert([s], 'meraki', [MS250]);
+    expect(call(r, /accessControlLists/)).toEqual([]);
+    expect(codes(r, 'acl', 'GESTIONE')).toEqual(['acl-cloud']);
+    expect(r.next.cloud).toEqual({
+      vlan: 10,
+      address: { ip: '10.0.10.2', prefix: 24 },
+      gateway: '10.0.10.1',
+    });
+  });
+
+  it('aggregates only with LACP, of two to eight ports, across the members of a stack', () => {
+    const member = (n: string, group: number, mode: string) => [
+      `interface GigabitEthernet${n}`,
+      ' switchport mode trunk',
+      ` channel-group ${group} mode ${mode}`,
+    ];
+    const s = ios(
+      ...[5, 6, 7].flatMap((g) => [`interface Port-channel${g}`, ' switchport mode trunk']),
+      ...member('1/0/1', 5, 'on'),
+      ...member('2/0/1', 5, 'on'),
+      ...member('1/0/2', 6, 'active'),
+      ...Array.from({ length: 9 }, (_, n) => member(`1/0/${n + 10}`, 7, 'active')).flat(),
+    );
+    const r = convert([s], 'meraki', [MS250, MS250]);
+    const [one, two] = call(r, /linkAggregations/).map(
+      (c) => c.body['switchPorts'] as { serial: string; portId: string }[],
+    );
+    expect(one).toEqual([
+      { serial: '{serial1}', portId: '1' },
+      { serial: '{serial2}', portId: '1' },
+    ]);
+    expect(two).toHaveLength(8);
+    expect(codes(r, 'lag', 'Port-channel5')).toEqual(['lag-lacp']);
+    expect(item(r, 'lag', 'Port-channel6')).toMatchObject({ status: 'unsupported' });
+    expect(codes(r, 'lag', 'Port-channel6')).toEqual(['lag-single']);
+    expect(item(r, 'lag', 'Port-channel7').reasons).toEqual([
+      { code: 'lag-limit', names: ['Port 1/18'] },
+    ]);
+    expect(place(r, 'sw-prova', 'GigabitEthernet2/0/1')).toEqual({ port: 'Port 2/1' });
+    expect(call(r, '/networks/{network}/switch/stacks')[0]!.gives).toEqual({
+      name: 'stack',
+      field: 'id',
+    });
+    same(r, s);
+  });
+
+  it('knows which models stack, and the ports of the modules of an MS390', () => {
+    const s = sample('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt');
+    const issues = (...models: string[]) =>
+      convert(
+        [s],
+        'meraki',
+        models.map((model) => ({ model })),
+      ).issues.map((i) => i.code);
+    expect(issues('MS210-24P', 'MS225-24P')).toEqual([]);
+    expect(issues('MS250-24P', 'MS350-24P')).toEqual(['stack-mixed']);
+    expect(issues('MS120-24P', 'MS120-24P')).toEqual(['no-stack']);
+    expect(issues('MS425-16', 'MS425-16')).toEqual(['stack-links']);
+    expect(issues(...Array<string>(9).fill('MS250-24P'))).toEqual(['stack-size']);
+    const r = convert([s], 'meraki', [{ model: 'MS390-24UX', module: 'MA-MOD-8X10G' }]);
+    expect(place(r, 'sw-hq-acc2', 'GigabitEthernet1/1/1')).toEqual({
+      port: 'Port 1_MA-MOD-8X10G_1',
+    });
+    expect(call(r, /linkAggregations/)[0]!.body['switchPorts']).toEqual([
+      { serial: '{serial1}', portId: '1_MA-MOD-8X10G_1' },
+      { serial: '{serial1}', portId: '1_MA-MOD-8X10G_2' },
+    ]);
+    same(r, s);
+    const models = switchTargets('meraki').map((m) => m.key);
+    expect(models).toContain('MS150-48FP-4X');
+    expect(models.some((m) => /^MS220|^MR|^MX/.test(m))).toBe(false);
+    expect(merakiScript(convert([s], 'ios-xe', [C9300]))).toBe('');
   });
 });
 

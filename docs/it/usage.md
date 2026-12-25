@@ -87,8 +87,8 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - la **verifica** rilegge la config generata come un backup FortiOS (ogni riga capita, nessun nome mancante) e prova gli stessi flussi, presi da ogni regola, sul firewall di origine e sul FortiGate: decisione, NAT di destinazione e di origine uguali, o diversi per un motivo già nella lista; i flussi delle VPN si seguono dentro i tunnel;
   - la config si copia, si scarica o si salva nel cliente come **versione proposta** dell'apparato, che non diventa mai attuale da sola; le scelte si salvano nel cliente (`migration.json`, anche nell'esportazione); il report va in Excel e in una pagina HTML;
   - per **FortiManager** la stessa config esce in due script CLI: uno per «Policy Package o ADOM Database» (oggetti, servizi, VIP, pool, policy, central NAT) e uno per «Device Database» (interfacce, zone, SD-WAN, VPN, rotte, routing, local-in).
-- **Converte uno switch verso un Catalyst 9200/9300 (IOS-XE) o un Aruba CX (AOS-CX)**, nella scheda Migrazione di ogni switch, di qualsiasi marca, compresi i FortiSwitch e gli switch UniFi, Omada e Meraki, che stanno nel file del loro gateway:
-  - si scelgono il sistema, la versione (IOS-XE dalla 17.9 alla 17.15, AOS-CX dalla 10.10 alla 10.16), il nome e i **membri dello stack**, ognuno con il suo modello della NetBox devicetype-library e, per un Catalyst, il modulo di rete;
+- **Converte uno switch verso un Catalyst 9200/9300 (IOS-XE), un Aruba CX (AOS-CX) o un Meraki MS**, nella scheda Migrazione di ogni switch, di qualsiasi marca, compresi i FortiSwitch e gli switch UniFi, Omada e Meraki, che stanno nel file del loro gateway:
+  - si scelgono il sistema, la versione (IOS-XE dalla 17.9 alla 17.15, AOS-CX dalla 10.10 alla 10.16), il nome e i **membri dello stack**, ognuno con il suo modello della NetBox devicetype-library e, per un Catalyst o un MS390, il modulo di rete;
   - **più switch vanno sullo stesso nuovo**: si aggiungono dal cliente, e le loro porte vanno dopo quelle del primo. I cavi tra loro, noti dalla mappa, non si portano, perché non servono più. VLAN, ACL e rotte uguali si uniscono; un secondo indirizzo sulla stessa VLAN si segnala e non si porta;
   - l'app **propone dove va ogni porta**: lo stesso numero, gli uplink sugli uplink, quelle non usate per ultime. Una porta si sposta **trascinandola sui frontali**, cliccando prima lei e poi il suo nuovo posto, o dalla tabella; se il nuovo posto è occupato, le due porte si scambiano. Una porta si può anche non portare;
   - nella sezione **Cablaggio**, anche dal pulsante *Pianifica la sostituzione* di uno switch nel suo rack, il nuovo switch **prende il posto del vecchio nel rack** e si vedono i cavi delle prese rilevate sui patch panel, oggi e dopo la migrazione. Le porte possono tenere il loro numero, seguire la **colonna della presa**, così i cavi sono dritti, o essere raggruppate **per VLAN**; la configurazione segue sempre la presa. Si vedono gli incroci prima e dopo e quanti cavi servono per ogni lunghezza. Il rack e l'unità di ogni nuovo switch si possono cambiare, e una presa si sposta trascinandola su un'altra porta o dal suo pannello, che mostra la configurazione della porta nuova. Le lunghezze sono **stimate** dalle unità e dalle colonne, senza il giro nei passacavi; un cavo verso un altro rack non ne ha. Quello "dopo" è un'anteprima: i rack del cliente cambiano solo quando lo dici tu, a lavoro finito;
@@ -99,7 +99,8 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - una **coppia vPC o VSX** può diventare una coppia VSX, uno switch alla volta su un Aruba CX che la supporta, con il ruolo e gli indirizzi presi dall'altra metà; oppure i due vanno **su uno stack solo**, dove gli aggregati tornano interi e il gateway virtuale diventa l'indirizzo dello stack;
   - ogni elemento è **tradotto**, **da rivedere**, **non supportato** o **non portato**, sempre con il motivo. Utenti, password, chiavi RADIUS, SNMP, NTP, QoS, spanning tree globale, BGP e route-map non si scrivono: sono nella lista, da rifare a mano;
   - la **verifica** rilegge la config generata come un backup e confronta ogni porta con quella di origine, campo per campo; ciò che cambia per un motivo già nella lista è segnato come spiegato;
-  - la config si copia, si scarica o si salva nel cliente come **versione proposta**, le scelte restano nel cliente e il report va in Excel e in una pagina HTML, come per i firewall. La config è stata controllata solo rileggendola con l'app, non su switch veri: provala su quello nuovo prima del cambio.
+  - la config si copia, si scarica o si salva nel cliente come **versione proposta**, le scelte restano nel cliente e il report va in Excel e in una pagina HTML, come per i firewall. La config è stata controllata solo rileggendola con l'app, non su switch veri: provala su quello nuovo prima del cambio;
+  - verso un **Meraki** non c'è una config ma le **chiamate della Dashboard API**, in ordine, e uno script Python che le esegue: vedi [Verso un Meraki](#verso-un-meraki).
 - **Legge i template CLI di FortiManager**: un template esportato si riconosce dalle variabili `$(nome)`, si legge come una config FortiOS parziale e le righe con le variabili sono segnate nel riepilogo.
 - **Legge un FortiManager** ([con l'API](devices.md#fortigate-e-fortimanager-con-lapi)), un ADOM alla volta:
   - la scheda *FortiManager* mostra gli apparati gestiti, con il collegamento e se la configurazione è sincronizzata, i pacchetti di policy e dove sono installati, i template CLI con i comandi, quelli di sistema e SD-WAN, le interfacce normalizzate e i valori diversi per apparato;
@@ -183,6 +184,40 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
 - **Segnala i file che non si possono leggere**: binari, vuoti, archivi danneggiati o protetti da password, backup FortiGate cifrati.
 - Interfaccia in **italiano e inglese**, a scelta.
 - Tema **chiaro, scuro o come il sistema**, a scelta. La scelta resta salvata nel browser.
+
+## Verso un Meraki
+
+Uno switch Meraki non ha un file di configurazione: tutto sta sul pannello. Se come nuovo switch scegli *Meraki MS*, la sezione *Configurazione* mostra le **chiamate della Dashboard API**, nell'ordine in cui servono: nomi, stack, porte, aggregati, interfacce, rotte, ACL, indirizzo di gestione. **L'app non le esegue**: *Scarica lo script* dà un file Python 3, senza altro da installare, che lanci dal tuo computer.
+
+1. Sul pannello metti il nuovo switch nella sua rete. Se ci sono porte con 802.1X crea anche le **policy di accesso**, con i loro server RADIUS: lo script ha bisogno del loro numero e senza non parte, così una porta protetta non resta aperta.
+2. Lancia lo script senza opzioni: **mostra** soltanto le chiamate e non parla con nessuno.
+3. Lancialo con `--apply`. La chiave API deve poter scrivere; si digita quando lo script la chiede, o si legge da `MERAKI_DASHBOARD_API_KEY`. Non è mai nello script, in ciò che stampa o nei file che salva.
+
+```bash
+python3 SW-ESEMPIO.py --apply --network L_1234 --serial Q2XX-XXXX-XXXX
+```
+
+| Opzione | A cosa serve |
+|---|---|
+| `--serial` | Il numero di serie dello switch; in uno stack una volta per ogni membro, in ordine |
+| `--set NOME=VALORE` | Gli altri nomi tra parentesi graffe, per esempio `--set policyDot1x=1` o `--set dns=192.0.2.53` |
+| `--region` | `canada`, `china`, `india` o `us-gov`; senza, la Dashboard mondiale |
+| `--replace` | Sostituisce l'ACL e le impostazioni OSPF che la rete ha già. Senza, lo script si ferma, perché valgono per tutti gli switch della rete |
+| `--start N` | Riprende da una chiamata, dopo un errore |
+| `--yes` | Non chiede conferma prima di scrivere |
+
+Prima di scrivere lo script controlla che modelli e porte siano quelli giusti, e salva com'era in un file `before-….json`. Si ferma al primo errore e dice come riprendere.
+
+Ciò che un Meraki non ha è nella sezione *Elementi* con il motivo: nomi delle VLAN, VRF, loopback, porte con un indirizzo, distanza delle rotte, rotte che scartano, ACL in uscita e sulle porte, velocità fissa. Alcune cose funzionano in un altro modo:
+
+- **ACL**: ce n'è una per tutta la rete, per il traffico in ingresso, e **non tiene lo stato**. Le liste in ingresso delle VLAN diventano le sue righe, ognuna con la sua VLAN; controlla le risposte e il DHCP prima di caricarla. MS390 e Catalyst gestiti da Meraki non guardano la VLAN di una riga;
+- **indirizzi**: uno switch che instrada ha le sue interfacce VLAN, a partire da quella del gateway predefinito; uno solo gestito ha l'indirizzo di gestione, nell'ultima chiamata. Quella chiamata si salta senza `--set dns=…`, e allora resta l'indirizzo che c'è;
+- **aggregati**: solo LACP, da 2 a 8 porte. Se quello vecchio era statico, cambia anche l'altro capo;
+- **modelli piccoli**: la documentazione non dice se MS120, MS125 e MS130 instradano. L'app avvisa: controlla prima di sceglierne uno.
+
+Per la verifica **dopo il cambio** carica la lettura della rete Meraki ([con l'API](devices.md#meraki-con-lapi)): il nuovo switch è tra i file da scegliere.
+
+Le chiamate sono state controllate applicandole a una rete vuota e rileggendola con l'app, e lo script contro un server finto, non su una Dashboard vera: provali prima su una rete di prova.
 
 ## Schermate
 
@@ -337,6 +372,13 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/switch-patch-phone-dark.png">
     <img src="../img/screenshot/it/switch-patch-phone-light.png" width="300" alt="La patch list sul telefono: due cavi su 41 già fatti, poi ogni presa con la sua etichetta, la porta di oggi, quella nuova, la lunghezza e la VLAN">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/switch-meraki-dark.png">
+    <img src="../img/screenshot/it/switch-meraki-light.png" width="720" alt="La conversione di un Catalyst verso un Meraki MS: che cosa fa lo script e le chiamate della Dashboard API, porta per porta">
   </picture>
 </p>
 

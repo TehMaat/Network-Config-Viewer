@@ -87,8 +87,8 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - the **verification** reads the generated config again as a FortiOS backup (every line understood, no name missing) and tries the same flows, taken from every rule, on the source firewall and on the FortiGate: same decision, destination and source NAT, or different for a reason already in the list; the flows of the VPNs are followed inside the tunnels;
   - the config can be copied, downloaded or saved in the client as a **proposed version** of the device, which never becomes the current one by itself; the choices are saved in the client (`migration.json`, in the export too); the report goes to Excel and to an HTML page;
   - for **FortiManager** the same config comes out as two CLI scripts: one for "Policy Package or ADOM Database" (objects, services, VIPs, pools, policies, central NAT) and one for "Device Database" (interfaces, zones, SD-WAN, VPN, routes, routing, local-in).
-- **Converts a switch to a Catalyst 9200/9300 (IOS-XE) or to an Aruba CX (AOS-CX)**, in the Migration tab of every switch, whatever its vendor, FortiSwitches included, and UniFi, Omada and Meraki switches, which are in the file of their gateway:
-  - you choose the system, its version (IOS-XE 17.9 to 17.15, AOS-CX 10.10 to 10.16), the name and the **members of the stack**, each with its model from the NetBox devicetype-library and, for a Catalyst, its network module;
+- **Converts a switch to a Catalyst 9200/9300 (IOS-XE), to an Aruba CX (AOS-CX) or to a Meraki MS**, in the Migration tab of every switch, whatever its vendor, FortiSwitches included, and UniFi, Omada and Meraki switches, which are in the file of their gateway:
+  - you choose the system, its version (IOS-XE 17.9 to 17.15, AOS-CX 10.10 to 10.16), the name and the **members of the stack**, each with its model from the NetBox devicetype-library and, for a Catalyst or an MS390, its network module;
   - **several switches go on the same new one**: you add them from the client, and their ports go after those of the first. The cables between them, known from the map, are not carried, because they are not needed any more. VLANs, access lists and routes that are the same are merged; a second address on the same VLAN is reported and not carried;
   - the app **proposes where every port goes**: the same number, uplinks on uplinks, the unused ones last. A port is moved by **dragging it on the fronts**, by clicking it and then its new place, or from the table; if the new place is taken, the two ports are swapped. A port can also be left out;
   - in the **Cabling** section, also from the *Plan the replacement* button of a switch in its rack, the new switch **takes the place of the old one in the rack** and the cables of the sockets surveyed on the patch panels are drawn, today and after the migration. The ports can keep their number, follow the **column of the socket** so that the cables are straight, or be grouped **by VLAN**; the configuration follows the socket in every case. You see the crossings before and after and how many cables of each length are needed. The rack and the unit of every new switch can be changed, and a socket is moved by dragging it onto another port or from its panel, which shows the configuration of the new port. The lengths are **estimates** from the units and the columns, without the way through the cable managers; a cable to another rack has none. The one "after" is a preview: the racks of the client change only when you say so, when the work is done;
@@ -99,7 +99,8 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - a **vPC or VSX pair** can become a VSX pair, one switch at a time on an Aruba CX that supports it, with the role and the addresses taken from the other half; or the two go **on a single stack**, where the aggregates are whole again and the virtual gateway becomes the address of the stack;
   - every element is **translated**, **to review**, **not supported** or **left out**, always with the reason. Users, passwords, RADIUS keys, SNMP, NTP, QoS, global spanning tree, BGP and route-maps are not written: they are in the list, to redo by hand;
   - the **verification** reads the generated config again as a backup and compares every port with the original one, field by field; what differs for a reason already in the list is marked as explained;
-  - the config can be copied, downloaded or saved in the client as a **proposed version**, the choices stay in the client, and the report goes to Excel and to an HTML page, as for the firewalls. The config has been checked only by reading it again with the app, not on real switches: try it on the new one before the change.
+  - the config can be copied, downloaded or saved in the client as a **proposed version**, the choices stay in the client, and the report goes to Excel and to an HTML page, as for the firewalls. The config has been checked only by reading it again with the app, not on real switches: try it on the new one before the change;
+  - to a **Meraki** there is no config, but the **calls of the Dashboard API**, in order, and a Python script that runs them: see [To a Meraki](#to-a-meraki).
 - **Reads the CLI templates of FortiManager**: an exported template is recognised by its `$(name)` variables, read as a partial FortiOS config, and the lines with variables are marked in the summary.
 - **Reads a FortiManager** ([with the API](devices.md#fortigate-and-fortimanager-with-the-api)), one ADOM at a time:
   - the *FortiManager* tab shows the managed devices, with their connection and whether their configuration is in sync, the policy packages and where they are installed, the CLI templates with their commands, the system and SD-WAN ones, the normalized interfaces and the values that change per device;
@@ -183,6 +184,40 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
 - **Reports the files that can't be read**: binaries, empty files, damaged or password-protected archives, encrypted FortiGate backups.
 - Interface in **Italian and English**, as you choose.
 - **Light, dark or system** theme, as you choose. The choice stays saved in the browser.
+
+## To a Meraki
+
+A Meraki switch has no configuration file: everything is in the Dashboard. When you choose *Meraki MS* as the new switch, the *Configuration* section shows the **calls of the Dashboard API**, in the order they are needed: names, stack, ports, aggregates, interfaces, routes, access list, management address. **The app does not run them**: *Download the script* gives a Python 3 file, with nothing else to install, that you run on your computer.
+
+1. In the Dashboard put the new switch in its network. If ports have 802.1X, make the **access policies** too, with their RADIUS servers: the script needs their numbers, and does not start without them, so that a protected port is not left open.
+2. Run the script without options: it only **shows** the calls, and talks to nobody.
+3. Run it with `--apply`. The API key needs permission to write; it is typed when the script asks for it, or read from `MERAKI_DASHBOARD_API_KEY`. It is never in the script, in what it prints or in the files it saves.
+
+```bash
+python3 SW-EXAMPLE.py --apply --network L_1234 --serial Q2XX-XXXX-XXXX
+```
+
+| Option | What it is for |
+|---|---|
+| `--serial` | The serial number of the switch; in a stack once for each member, in order |
+| `--set NAME=VALUE` | The other names in braces, for example `--set policyDot1x=1` or `--set dns=192.0.2.53` |
+| `--region` | `canada`, `china`, `india` or `us-gov`; without it, the worldwide Dashboard |
+| `--replace` | Replaces the access list and the OSPF settings that the network already has. Without it the script stops, because they hold for all the switches of the network |
+| `--start N` | Goes on from a call, after an error |
+| `--yes` | Does not ask before writing |
+
+Before it writes, the script checks that models and ports are the right ones, and saves how things were in a `before-….json` file. It stops at the first error and says how to go on.
+
+What a Meraki does not have is in the *Elements* section with the reason: names of the VLANs, VRFs, loopbacks, ports with an address, distances of the routes, routes that discard, outgoing ACLs and ACLs on a port, fixed speeds. Some things work in another way:
+
+- **ACLs**: there is one for the whole network, for the traffic that comes in, and it is **stateless**. The incoming lists of the VLANs become its rows, each with its VLAN; check the replies and DHCP before you load it. MS390 and Catalyst managed by Meraki do not look at the VLAN of a row;
+- **addresses**: a switch that routes gets its VLAN interfaces, starting from the one of the default gateway; one that is only managed gets its management address, in the last call. That call is skipped without `--set dns=…`, and then the address there stays;
+- **aggregates**: LACP only, from 2 to 8 ports. If the old one was static, change the other side too;
+- **small models**: the documentation does not say whether MS120, MS125 and MS130 route. The app warns you, check before you choose one.
+
+For the check **after the change** load the reading of the Meraki network ([with the API](devices.md#meraki-with-the-api)): the new switch is among the files to choose.
+
+The calls have been checked by applying them to an empty network and reading it again with the app, and the script against a pretend server, not on a real Dashboard: try them on a test network first.
 
 ## Screenshots
 
@@ -337,6 +372,13 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/switch-patch-phone-dark.png">
     <img src="../img/screenshot/en/switch-patch-phone-light.png" width="300" alt="The patch list on the phone: two cables of 41 already done, then every socket with its label, the port of today, the new one, the length and the VLAN">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/switch-meraki-dark.png">
+    <img src="../img/screenshot/en/switch-meraki-light.png" width="720" alt="The conversion of a Catalyst to a Meraki MS: what the script does and the calls of the Dashboard API, port by port">
   </picture>
 </p>
 

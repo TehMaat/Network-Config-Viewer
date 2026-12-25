@@ -3179,11 +3179,12 @@
     }
   },
   "switchMigration": {
-    "intro": "La configurazione di questo switch riscritta per un Catalyst 9200/9300 o un Aruba CX, da solo o in stack: porte, VLAN, aggregati, indirizzi, rotte e ACL. Anche più switch insieme sullo stesso stack. Ogni elemento dice se è tradotto, da rivedere o non supportato e perché. La configurazione caricata non cambia: il risultato è un file nuovo.",
+    "intro": "La configurazione di questo switch riscritta per un Catalyst 9200/9300, un Aruba CX o un Meraki MS, da solo o in stack: porte, VLAN, aggregati, indirizzi, rotte e ACL. Anche più switch insieme sullo stesso stack. Ogni elemento dice se è tradotto, da rivedere o non supportato e perché. La configurazione caricata non cambia: il risultato è un file nuovo.",
     "os": "Sistema",
     "osName": {
       "ios-xe": "Cisco IOS-XE",
-      "aos-cx": "Aruba AOS-CX"
+      "aos-cx": "Aruba AOS-CX",
+      "meraki": "Meraki MS"
     },
     "version": "Versione",
     "hostname": "Nome",
@@ -3206,9 +3207,14 @@
       "stack-mixed": "Serie diverse non stanno nello stesso stack: {{names}}.",
       "stack-size": "Uno stack di questa serie arriva a {{names}} switch.",
       "no-stack": "Non si mette in stack: {{names}}.",
-      "stack-links": "I collegamenti dello stack (VSF) non sono nella configurazione: scegli le porte e tienile libere.",
+      "stack-links": "I collegamenti dello stack non sono nella configurazione: scegli le porte e tienile libere.",
       "vsx-model": "Questo switch era in coppia, ma il modello scelto non fa VSX: {{names}}.",
-      "no-module": "Senza modulo di rete non ci sono uplink: switch {{names}}."
+      "no-module": "Senza modulo di rete non ci sono uplink: switch {{names}}.",
+      "layer3-check": "La documentazione di Meraki non dice se questo modello instrada: {{names}}. Controllalo prima di sceglierlo.",
+      "layer3-limit": "Questa serie ha al massimo {{names}} interfacce e {{names}} rotte statiche: qui sono di più.",
+      "no-gateway": "Su Meraki la prima interfaccia vuole un gateway predefinito, e qui manca: aggiungilo alla chiamata.",
+      "acl-limit": "Una rete Meraki ha al massimo {{names}} righe di ACL.",
+      "acl-vlan": "Questo modello non guarda la VLAN delle righe delle ACL: {{names}}. Non caricarle così."
     },
     "section": {
       "ports": "Porte",
@@ -3269,7 +3275,7 @@
       "voice-access": "VLAN con il tag come VLAN voce",
       "description-cut": "Descrizione troppo lunga, accorciata",
       "acl-extended": "Lista standard scritta come estesa",
-      "group-inline": "Le sue porte sono scritte nelle regole che lo usano",
+      "group-inline": "Il suo contenuto è scritto nelle regole che lo usano",
       "acl-permit": "L'originale lasciava passare il resto: aggiunta una regola finale",
       "dynamic-mode": "La modalità si negoziava con l'altro capo: scritta fissa come appare",
       "multi-untagged": "Più VLAN senza tag sulla stessa porta: queste non sono portate",
@@ -3323,7 +3329,38 @@
       "no-members": "Nessuna porta portata",
       "empty": "Vuoto",
       "pair-merged": "I due switch della coppia sono uno solo",
-      "route-peer": "Passava dall'altro switch"
+      "route-peer": "Passava dall'altro switch",
+      "vlan-list": "Su Meraki gli switch non hanno un elenco delle VLAN: il numero è sulle porte, il nome non si scrive",
+      "edge-auto": "Porta di accesso STP: su Meraki non c'è un'opzione da scrivere",
+      "mtu-network": "Su Meraki l'MTU è della rete, di base 9578",
+      "port-empty": "Senza VLAN né indirizzo: scritta spenta",
+      "cloud-address": "Diventa l'indirizzo di gestione: servono i DNS, altrimenti resta quello che c'è",
+      "gateway-warm-spare": "Il gateway virtuale diventa l'indirizzo dello switch; per averne due serve il warm spare, da attivare sul pannello",
+      "secondary-lost": "Un solo indirizzo per VLAN: questi non sono portati",
+      "speed-auto": "Velocità fissa non portata: da scegliere sul pannello",
+      "dot1x-policy": "Serve una policy di accesso creata sul pannello, con i suoi server RADIUS",
+      "security-list": "Port security scritta come elenco di indirizzi ammessi: controlla indirizzi e limite",
+      "security-lost": "Non portata, perché su Meraki vale solo sulle porte di accesso e una per porta",
+      "lag-lacp": "Su Meraki gli aggregati sono solo LACP attivo: controlla l'altro capo",
+      "lag-limit": "Un aggregato ha al massimo 8 porte: queste restano fuori",
+      "acl-network": "Righe nell'unica ACL della rete, che vale per tutti i suoi switch e non tiene lo stato: controlla DHCP e risposte",
+      "acl-out": "In uscita non c'è un equivalente",
+      "acl-port": "Su Meraki una porta non ha una ACL",
+      "distance-lost": "Su Meraki una rotta non ha una distanza",
+      "ospf-network": "Su Meraki OSPF vale per tutta la rete e il router ID non si sceglie",
+      "routed-port": "Su Meraki una porta non ha un indirizzo: scritta spenta. Serve una VLAN per questo collegamento",
+      "lag-single": "Resta una porta sola: su Meraki un aggregato ne vuole due",
+      "no-loopback": "Su Meraki non ci sono loopback",
+      "no-vrf": "Su Meraki non ci sono VRF",
+      "no-ospf": "Questo modello non fa OSPF",
+      "cloud-management": "Su Meraki la gestione passa dalle porte normali: l'indirizzo si dà sul pannello",
+      "svi-dhcp": "Su Meraki un'interfaccia che instrada non prende l'indirizzo con DHCP",
+      "acl-cloud": "Proteggeva l'indirizzo di gestione: su Meraki non c'è un equivalente",
+      "route-gateway": "Il gateway non è in una rete delle interfacce portate",
+      "route-distance": "C'è già una rotta per questa rete, e su Meraki non c'è quella di riserva",
+      "route-blackhole": "Su Meraki non ci sono rotte che scartano",
+      "svi-off": "Spenta: su Meraki un'interfaccia non si spegne, quindi non c'è",
+      "acl-unbound": "Non era applicata a niente che sia stato portato"
     },
     "verify": {
       "help": "La configurazione generata è riletta come un backup e ogni porta è confrontata con quella di origine; VLAN, indirizzi, rotte e ACL con ciò che dovevano essere.",
@@ -3351,7 +3388,9 @@
         "speed": "Velocità",
         "mtu": "MTU",
         "acl": "ACL"
-      }
+      },
+      "callsHelp": "Le chiamate sono applicate a una rete vuota, che è riletta come una rete Meraki. Ogni porta è confrontata con quella di origine; indirizzi, rotte e ACL con ciò che dovevano essere.",
+      "callsOk": "Rilette come {{os}}: tutte le {{calls}} chiamate capite."
     },
     "report": {
       "sources": "Switch di origine",
@@ -3477,6 +3516,11 @@
       "done": "I rack del cliente hanno il nuovo switch dal {{date}}. Porte e posti del piano sono fissi; le prese si cambiano nella vista Rack. Carica anche la configurazione del nuovo switch, così il rack ne mostra le porte.",
       "fileName": "verifica-cablaggio",
       "lockedHelp": "I rack hanno già il nuovo switch: clicca una presa per vederla"
+    },
+    "calls": {
+      "help": "Un Meraki non ha un file di configurazione: queste sono le chiamate della sua Dashboard API, in ordine. L'app non le esegue. Le esegue lo script, con Python 3 e senza installare altro.",
+      "steps": "Senza opzioni lo script mostra soltanto le chiamate. Con --apply controlla la rete, salva com'era, chiede conferma e si ferma al primo errore. La chiave API non è nello script: la chiede lui.",
+      "script": "Scarica lo script"
     }
   },
   "hits": {

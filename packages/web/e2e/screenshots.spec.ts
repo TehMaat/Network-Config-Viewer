@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { openApp, samplePath, selectFile } from './helpers';
+import { loadFiles, openApp, samplePath, selectFile } from './helpers';
 
 // Screenshots for the documentation, made only from the synthetic samples: the example client
 // of samples/, imported in an empty archive. They empty the archive of the server, so they run
@@ -95,6 +95,29 @@ for (const [lang, locale, colorScheme] of [
       await page.getByTestId('row-switch-ports').nth(5).scrollIntoViewIfNeeded();
       await page.screenshot({
         path: `${DOCS_IMG}screenshot/${lang}/switch-migration-${theme}.png`,
+        style,
+      });
+    });
+
+    test('Calls of the conversion to a Meraki', async ({ page }) => {
+      await openApp(page);
+      await loadFiles(page, [samplePath('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt')], 1);
+      await page.getByTestId('tab-migration').click();
+      await page.getByTestId('switch-os').click();
+      await page.getByRole('option', { name: 'Meraki MS' }).click();
+      const model = page.getByTestId('switch-model');
+      await model.click();
+      await model.fill('MS250-48FP');
+      await page.getByRole('option', { name: '(MS250-48FP)' }).click();
+      await page
+        .getByTestId('migration-section')
+        .getByText(lang === 'it' ? 'Configurazione' : 'Configuration')
+        .click();
+      await expect(page.getByTestId('migration-config')).toBeVisible();
+      // The mark of the chosen section slides to its place.
+      await page.waitForTimeout(500);
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/switch-meraki-${theme}.png`,
         style,
       });
     });

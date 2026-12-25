@@ -546,16 +546,30 @@ export function App() {
   );
   // For the check of a switch that changed (#100): every file of shows, and the state of a device
   // without those of the switch that took its place.
+  // A Meraki has no shows: its state is in the reading of its network (#124).
   const showFiles = useMemo(
-    () =>
-      state.files.flatMap((f) => {
+    () => [
+      ...state.files.flatMap((f) => {
         const show = f.type === 'text' ? contentStore.get(f.id)?.show : undefined;
         if (!show || f.type !== 'text') return [];
         const hostname =
           f.overrides.hostname?.trim() || show.hostname || f.detection.hostname?.value;
         return [{ id: f.id, name: f.name, state: show.state, ...(hostname ? { hostname } : {}) }];
       }),
-    [state.files],
+      ...[...managedInputs].flatMap(([id, { file, hostname, model, state: own }]) => {
+        if (model.os !== 'meraki-switch' || !own) return [];
+        const entry = state.files.find((f) => f.id === file);
+        return [
+          {
+            id,
+            name: `${hostname} (${entry?.type === 'text' ? entry.name : ''})`,
+            state: own,
+            hostname,
+          },
+        ];
+      }),
+    ],
+    [state.files, managedInputs],
   );
   const stateWithout = useCallback(
     (key: string, files: ReadonlySet<string>) => {
