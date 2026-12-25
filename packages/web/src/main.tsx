@@ -6,6 +6,7 @@ import { createTheme, MantineProvider } from '@mantine/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { EncryptionGate } from './encryption/EncryptionGate';
 import { SessionGate } from './session/SessionGate';
 import { colorSchemeManager, DEFAULT_COLOR_SCHEME } from './theme/colorScheme';
 
@@ -27,7 +28,9 @@ createRoot(document.getElementById('root')!).render(
       defaultColorScheme={DEFAULT_COLOR_SCHEME}
     >
       <SessionGate>
-        <App />
+        <EncryptionGate>
+          <App />
+        </EncryptionGate>
       </SessionGate>
     </MantineProvider>
   </StrictMode>,

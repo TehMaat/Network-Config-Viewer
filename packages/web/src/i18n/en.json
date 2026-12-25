@@ -3833,18 +3833,25 @@
       "deleted": "deleted the client {{what}}",
       "backup": "downloaded a copy of the archive",
       "file-read": "read from the device {{what}}",
-      "device": "changed the devices to read: {{what}}"
+      "device": "changed the devices to read: {{what}}",
+      "encrypted": "turned on the encryption of the archive",
+      "decrypted": "removed the encryption of the archive",
+      "archive-password": "changed the password of the archive",
+      "recovery-key": "made a new recovery key"
     }
   },
   "backup": {
     "menu": "Copy of the archive…",
     "title": "Copy of the archive",
     "text": "One file with every client: original files, maps, racks and conversions. It holds the configurations: keep it encrypted, somewhere else.",
+    "textSealed": "One file with every client: original files, maps, racks and conversions. It is encrypted like the archive: it opens with the password or the recovery key of now.",
     "noUsers": "The users are not in it: to have them, use the command described in the guide.",
     "download": "Download the copy",
     "restore": "Restore",
     "restoreText": "Brings back the clients of the copy that are missing here. Those that are here do not change: to go back to the version of the copy, delete them first.",
     "choose": "Restore from a copy…",
+    "locked": "The copy {{name}} is encrypted: type the password or the recovery key of when it was made.",
+    "lockedPlain": "This archive is not encrypted: the clients of the copy will not be either.",
     "restored": "Restored: {{names}}",
     "kept": "Already here, left as they are: {{names}}",
     "damaged": "Damaged in the copy, not restored: {{names}}",
@@ -3854,7 +3861,61 @@
       "generic": "The restore did not work and nothing has changed. Try again.",
       "invalid-backup": "The file is not a whole copy made by this app: nothing was restored.",
       "too-large": "The copy has a file that is too large: nothing was restored.",
-      "unreachable": "The server does not answer. For very large copies use the command described in the guide."
+      "unreachable": "The server does not answer. For very large copies use the command described in the guide.",
+      "wrong-password": "The password or the recovery key does not open this copy.",
+      "too-many-tries": "Too many tries: try again in 15 minutes.",
+      "archive-busy": "The archive is being encrypted or decrypted: try again when it is over."
+    }
+  },
+  "encryption": {
+    "menu": "Encryption of the archive…",
+    "title": "Encryption of the archive",
+    "text": "The files of the clients, their names, maps, racks and history are encrypted on the disk with a password. After every start the app shows the clients only when someone types it. The copies of the archive will be encrypted too.",
+    "warning": "If you lose both the password and the recovery key, the data is lost: nobody can get it back.",
+    "copyTitle": "1. A copy, first",
+    "copyText": "If there are clients in the archive already, download a copy. This one is not encrypted yet: keep it safe until the encryption is over, then delete it.",
+    "passwordTitle": "2. The password of the archive",
+    "passwordHelp": "At least 12 characters: a few words are fine. Do not use the one you log in to the app with.",
+    "aware": "I understand: without the password and without the recovery key the archive cannot be opened again",
+    "turnOn": "Encrypt the archive",
+    "recoveryTitle": "The recovery key",
+    "recoveryText": "It is shown only now. It opens the archive in place of the password: keep it away from this computer, for example in a password manager or printed.",
+    "recoveryKept": "I have saved it",
+    "done": "Done",
+    "encrypting": "Encrypting",
+    "decrypting": "Removing the encryption",
+    "converting": "You can go on using the app and close this window. If the server stops, it goes on from where it was when you open the archive again. The copies of the archive have to wait for the end.",
+    "stopped": "It stopped halfway, for example because the disk is full. Nothing was lost: free some space and resume.",
+    "resume": "Resume",
+    "on": "The archive is encrypted, and so are the copies you download. The export of a single client is not.",
+    "fromFile": "The server opens the archive by itself, with the password written in a file. If you change the password, change it in that file too.",
+    "changed": "Password changed. The copies made before still open with the old one.",
+    "action": {
+      "password": "Change password",
+      "recovery": "New recovery key",
+      "off": "Remove the encryption"
+    },
+    "actionText": {
+      "password": "The recovery key does not change. If you have forgotten the password, you can use that key here.",
+      "recovery": "The app makes a new one and shows it only once. The one before no longer opens this archive, but it still opens the copies made so far.",
+      "off": "The files of the clients can be read on the disk again, and the copies of the archive are no longer encrypted."
+    },
+    "secret": "Password of the archive, or recovery key",
+    "closed": "The archive is closed",
+    "closedText": "The data of the clients is encrypted. To open it, type the password of the archive or the recovery key: it is needed after every start of the server.",
+    "closedOthers": "The data of the clients is encrypted, and after a restart an administrator opens it with the password of the archive. This page goes on by itself as soon as it is open.",
+    "open": "Open the archive",
+    "error": {
+      "generic": "It did not work. Try again.",
+      "unreachable": "The server does not answer: check that it is running.",
+      "wrong-password": "The password or the recovery key is wrong.",
+      "too-many-tries": "Too many tries: try again in 15 minutes.",
+      "weak-password": "The password is too weak: at least 12 characters, not all the same.",
+      "same-password": "The new password is the same as the current one.",
+      "archive-busy": "The archive is busy with a copy, a restore or another change. Try again in a moment.",
+      "already-encrypted": "The archive is already encrypted: close this window and open it again.",
+      "not-encrypted": "The archive is not encrypted: close this window and open it again.",
+      "not-allowed": "Your role does not allow this."
     }
   },
   "live": {

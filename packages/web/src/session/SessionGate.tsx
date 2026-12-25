@@ -88,7 +88,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
   );
 }
 
-function Page({ children }: { children: ReactNode }) {
+/** A page before the app: the access, or an archive to open. */
+export function Page({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
     <Center mih="100dvh" p="md">

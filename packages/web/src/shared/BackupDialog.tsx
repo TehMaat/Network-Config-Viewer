@@ -1,5 +1,6 @@
 // The copy of the whole archive (#106): one file to keep elsewhere, and the clients that are
-// missing brought back from it.
+// missing brought back from it. With the encryption (#139) the copy is encrypted too, and the one
+// of another archive asks for its password.
 
 import {
   Alert,
@@ -13,14 +14,17 @@ import {
   Title,
 } from '@mantine/core';
 import { IconDownload, IconUpload } from '@tabler/icons-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   archiveApi,
   ArchiveRequestError,
+  encryptionApi,
   type HistoryEntry,
   type RestoreResult,
 } from '../archive/api';
+import { backupKeyId, type EncryptionInfo } from '../encryption/encryption';
+import { SecretInput } from '../encryption/EncryptionGate';
 import { useSession } from '../session/session';
 import { HistoryTable } from './HistoryDialog';
 import { listed } from './names';
@@ -51,7 +55,21 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
   const [result, setResult] = useState<RestoreResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activity, setActivity] = useState<HistoryEntry[]>([]);
+  const [encryption, setEncryption] = useState<EncryptionInfo | null>(null);
+  /** An encrypted copy that waits for its password. */
+  const [locked, setLocked] = useState<File | null>(null);
+  const [secret, setSecret] = useState('');
   const reset = useRef<() => void>(null);
+  useEffect(() => {
+    let alive = true;
+    encryptionApi.info().then(
+      (info) => alive && setEncryption(info),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(() => {
     if (!team) return;
     let alive = true;
@@ -63,20 +81,39 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
       alive = false;
     };
   }, [team, result]);
-  const restore = async (file: File | null) => {
-    if (!file) return;
+  const restore = async (file: File, given?: string) => {
     setBusy(true);
     setError(null);
     setResult(null);
     try {
-      setResult(await archiveApi.restore(file));
+      setResult(await archiveApi.restore(file, given));
+      setLocked(null);
       onRestored();
     } catch (e) {
-      setError(e instanceof ArchiveRequestError ? e.code : 'generic');
+      const code = e instanceof ArchiveRequestError ? e.code : 'generic';
+      if (code === 'key-needed') setLocked(file);
+      else setError(code);
     } finally {
       setBusy(false);
       reset.current?.();
     }
+  };
+  const choose = async (file: File | null) => {
+    if (!file) return;
+    setLocked(null);
+    setSecret('');
+    const key = await backupKeyId(file);
+    // Asked before a large file is sent: the server would only refuse it.
+    if (key !== null && key !== encryption?.id) {
+      setError(null);
+      setResult(null);
+      setLocked(file);
+      reset.current?.();
+    } else await restore(file);
+  };
+  const unlock = (event: FormEvent) => {
+    event.preventDefault();
+    if (locked && secret && !busy) void restore(locked, secret);
   };
   const parts = result
     ? (['restored', 'kept', 'damaged'] as const).filter((k) => result[k].length > 0)
@@ -84,7 +121,8 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
   return (
     <Stack data-testid="backup-dialog">
       <Text size="sm">
-        {t('backup.text')} {team && t('backup.noUsers')}
+        {t(encryption?.state === 'open' ? 'backup.textSealed' : 'backup.text')}{' '}
+        {team && t('backup.noUsers')}
       </Text>
       <Group>
         <Button
@@ -104,7 +142,7 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
       <Text size="sm">{t('backup.restoreText')}</Text>
       <Group>
         <FileButton
-          onChange={(file) => void restore(file)}
+          onChange={(file) => void choose(file)}
           accept=".gz,.tgz,application/gzip"
           resetRef={reset}
           inputProps={{ 'data-testid': 'input-restore' } as object}
@@ -122,6 +160,29 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
           )}
         </FileButton>
       </Group>
+      {locked && (
+        <form onSubmit={unlock} data-testid="backup-locked">
+          <Stack gap="xs">
+            <Text size="sm">{t('backup.locked', { name: locked.name })}</Text>
+            {encryption?.state === 'off' && (
+              <Text size="sm" c="dimmed">
+                {t('backup.lockedPlain')}
+              </Text>
+            )}
+            <SecretInput value={secret} onChange={setSecret} autoFocus />
+            <Group>
+              <Button
+                type="submit"
+                loading={busy}
+                disabled={!secret}
+                data-testid="btn-restore-locked"
+              >
+                {t('backup.restore')}
+              </Button>
+            </Group>
+          </Stack>
+        </form>
+      )}
       {error && (
         <Alert color="red" variant="light" p="xs" data-testid="restore-error" data-error={error}>
           <Text size="sm">

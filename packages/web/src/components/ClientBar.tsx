@@ -53,7 +53,7 @@ interface BarProps {
    * Who changed what in the client open, or the copy of the whole archive (#106); the devices
    * read over SSH (#108); the report of the client (#135).
    */
-  onRead(what: 'history' | 'backup' | 'devices' | 'report'): void;
+  onRead(what: 'history' | 'backup' | 'encryption' | 'devices' | 'report'): void;
 }
 
 /** The client open in the app, with the actions on the clients of the archive (#10). */
@@ -193,13 +193,22 @@ export function ClientBar({
                 {t('clients.import')}
               </Menu.Item>
               {isAdmin && (
-                <Menu.Item
-                  leftSection={<IconArchive size={14} />}
-                  onClick={() => onRead('backup')}
-                  data-testid="btn-backup"
-                >
-                  {t('backup.menu')}
-                </Menu.Item>
+                <>
+                  <Menu.Item
+                    leftSection={<IconArchive size={14} />}
+                    onClick={() => onRead('backup')}
+                    data-testid="btn-backup"
+                  >
+                    {t('backup.menu')}
+                  </Menu.Item>
+                  <Menu.Item
+                    leftSection={<IconLock size={14} />}
+                    onClick={() => onRead('encryption')}
+                    data-testid="btn-encryption"
+                  >
+                    {t('encryption.menu')}
+                  </Menu.Item>
+                </>
               )}
               <Menu.Divider />
             </>

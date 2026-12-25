@@ -62,12 +62,12 @@ export type Upload = string[] | { name: string; mimeType: string; buffer: Buffer
  * navigation to start; if it is lost, the page is loaded again, now without a change of
  * process. Every check of the tests stays as it is.
  */
-export async function gotoApp(page: Page) {
+export async function gotoApp(page: Page, url = '/') {
   try {
-    return await page.goto('/', { waitUntil: 'commit', timeout: 15_000 });
+    return await page.goto(url, { waitUntil: 'commit', timeout: 15_000 });
   } catch (error) {
     if (!(error instanceof Error) || !error.message.includes('Timeout')) throw error;
-    return page.goto('/', { waitUntil: 'commit' });
+    return page.goto(url, { waitUntil: 'commit' });
   }
 }
 

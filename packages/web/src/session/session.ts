@@ -2,6 +2,7 @@
 // one's own computer there are no users, and everything is allowed.
 
 import { createContext, useContext } from 'react';
+import { createPause } from './pause';
 
 export const ROLES = ['viewer', 'editor', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
@@ -56,27 +57,10 @@ export const sessionValue = (user: SessionUser): SessionValue => ({
 export const SessionContext = createContext<SessionValue>(LOCAL_SESSION);
 export const useSession = () => useContext(SessionContext);
 
-// A session can end while someone works: the call that finds out waits here for a new access,
-// and is then made again. The page, with what is on it, stays as it is.
-let askLogin: (() => Promise<void>) | null = null;
-let asking: Promise<void> | null = null;
-
-export function onLoginNeeded(ask: () => Promise<void>): () => void {
-  askLogin = ask;
-  return () => {
-    askLogin = null;
-  };
-}
-
-/** Waits for a new access; false when nobody can ask for it. */
-export async function loginAgain(): Promise<boolean> {
-  if (!askLogin) return false;
-  asking ??= askLogin().finally(() => {
-    asking = null;
-  });
-  await asking;
-  return true;
-}
+/** A session can end while someone works: the call that finds out waits for a new access. */
+const login = createPause();
+export const onLoginNeeded = login.on;
+export const loginAgain = login.wait;
 
 // What is still to be written, before the session is closed.
 const writers = new Set<() => Promise<unknown>>();

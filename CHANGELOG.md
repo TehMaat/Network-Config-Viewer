@@ -4,6 +4,21 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-25
+
+### New
+
+- **Encryption of the archive with a password** (#139): off by default, from the menu of the client or the start page. The files of the clients, their names, maps, racks, conversions and history are encrypted on the disk (AES-256-GCM), and so are the copies of the archive. After every start the app asks for the password; a recovery key, shown only once, opens the archive in its place. An archive already there is encrypted in place, one file at a time, and goes on from where it was if it stops. See [Encryption of the archive](docs/en/encryption.md): **if both the password and the recovery key are lost, the data is lost**.
+- On a server for a team, `NCV_ARCHIVE_PASSWORD_FILE` opens the encrypted archive at the start with the password in a file, for who accepts that it is less protected (#139).
+
+### Fixed
+
+- A map, racks or conversions that cannot be read on the disk are no longer shown as empty, and nothing is written over them (#139).
+
+### Upgrade notes
+
+- Nothing changes until the encryption is turned on. With an encrypted archive, do not go back to a version before this one: it would not see any client. Remove the encryption first (#139).
+
 ## [0.53.0] - 2026-12-25
 
 ### New

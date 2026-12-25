@@ -3833,18 +3833,25 @@
       "deleted": "ha eliminato il cliente {{what}}",
       "backup": "ha scaricato una copia dell'archivio",
       "file-read": "ha letto dall'apparato {{what}}",
-      "device": "ha cambiato gli apparati da leggere: {{what}}"
+      "device": "ha cambiato gli apparati da leggere: {{what}}",
+      "encrypted": "ha attivato la cifratura dell'archivio",
+      "decrypted": "ha tolto la cifratura dell'archivio",
+      "archive-password": "ha cambiato la password dell'archivio",
+      "recovery-key": "ha creato una nuova chiave di recupero"
     }
   },
   "backup": {
     "menu": "Copia dell'archivio…",
     "title": "Copia dell'archivio",
     "text": "Un solo file con tutti i clienti: file originali, mappe, rack e conversioni. Contiene le config: conservalo cifrato, in un posto diverso da questo.",
+    "textSealed": "Un solo file con tutti i clienti: file originali, mappe, rack e conversioni. È cifrato come l'archivio: si apre con la password o con la chiave di recupero di adesso.",
     "noUsers": "Gli utenti non ci sono: per averli, usa il comando descritto nella guida.",
     "download": "Scarica la copia",
     "restore": "Ripristina",
     "restoreText": "Riporta i clienti della copia che qui mancano. Quelli che ci sono non cambiano: per tornare alla versione della copia, prima eliminali.",
     "choose": "Ripristina da una copia…",
+    "locked": "La copia {{name}} è cifrata: scrivi la password o la chiave di recupero di quando è stata fatta.",
+    "lockedPlain": "Questo archivio non è cifrato: i clienti della copia ci andranno in chiaro.",
     "restored": "Ripristinati: {{names}}",
     "kept": "Già presenti, non toccati: {{names}}",
     "damaged": "Rovinati nella copia, non ripristinati: {{names}}",
@@ -3854,7 +3861,61 @@
       "generic": "Il ripristino non è riuscito e non è cambiato niente. Riprova.",
       "invalid-backup": "Il file non è una copia intera fatta da questa app: non è stato ripristinato niente.",
       "too-large": "La copia contiene un file troppo grande: non è stato ripristinato niente.",
-      "unreachable": "Il server non risponde. Per le copie molto grandi usa il comando descritto nella guida."
+      "unreachable": "Il server non risponde. Per le copie molto grandi usa il comando descritto nella guida.",
+      "wrong-password": "La password o la chiave di recupero non apre questa copia.",
+      "too-many-tries": "Troppi tentativi: riprova tra 15 minuti.",
+      "archive-busy": "L'archivio si sta cifrando o decifrando: riprova alla fine."
+    }
+  },
+  "encryption": {
+    "menu": "Cifratura dell'archivio…",
+    "title": "Cifratura dell'archivio",
+    "text": "I file dei clienti, i nomi, le mappe, i rack e la cronologia si cifrano sul disco con una password. Dopo ogni avvio l'app mostra i clienti solo quando qualcuno la scrive. Anche le copie dell'archivio saranno cifrate.",
+    "warning": "Se perdi la password e la chiave di recupero, i dati sono persi: nessuno li può recuperare.",
+    "copyTitle": "1. Una copia, prima",
+    "copyText": "Se nell'archivio ci sono già dei clienti, scarica una copia. Questa è ancora in chiaro: conservala al sicuro finché la cifratura non è finita, poi eliminala.",
+    "passwordTitle": "2. La password dell'archivio",
+    "passwordHelp": "Almeno 12 caratteri: vanno bene anche più parole. Non usare quella con cui entri nell'app.",
+    "aware": "Ho capito: senza la password e senza la chiave di recupero l'archivio non si apre più",
+    "turnOn": "Cifra l'archivio",
+    "recoveryTitle": "La chiave di recupero",
+    "recoveryText": "Si vede solo ora. Apre l'archivio al posto della password: conservala lontano da questo computer, per esempio in un gestore di password o stampata.",
+    "recoveryKept": "L'ho conservata",
+    "done": "Fatto",
+    "encrypting": "Cifratura in corso",
+    "decrypting": "Ritorno in chiaro in corso",
+    "converting": "Puoi continuare a usare l'app e chiudere questa finestra. Se il server si ferma, riprende da dove era quando apri di nuovo l'archivio. Le copie dell'archivio si fanno alla fine.",
+    "stopped": "Si è fermata a metà, per esempio perché il disco è pieno. Non si è perso niente: libera spazio e riprendi.",
+    "resume": "Riprendi",
+    "on": "L'archivio è cifrato, e così le copie che scarichi. L'esportazione di un solo cliente resta in chiaro.",
+    "fromFile": "Il server apre l'archivio da solo, con la password scritta in un file. Se cambi la password, cambiala anche in quel file.",
+    "changed": "Password cambiata. Le copie fatte prima si aprono ancora con quella vecchia.",
+    "action": {
+      "password": "Cambia password",
+      "recovery": "Nuova chiave di recupero",
+      "off": "Togli la cifratura"
+    },
+    "actionText": {
+      "password": "La chiave di recupero non cambia. Se hai dimenticato la password, qui puoi usare quella.",
+      "recovery": "L'app ne crea una nuova e la mostra una volta sola. Quella di prima non apre più questo archivio, ma apre ancora le copie fatte finora.",
+      "off": "I file dei clienti tornano leggibili sul disco, e le copie dell'archivio tornano in chiaro."
+    },
+    "secret": "Password dell'archivio o chiave di recupero",
+    "closed": "L'archivio è chiuso",
+    "closedText": "I dati dei clienti sono cifrati. Per aprirli scrivi la password dell'archivio, o la chiave di recupero: serve dopo ogni avvio del server.",
+    "closedOthers": "I dati dei clienti sono cifrati, e dopo un riavvio li apre un amministratore con la password dell'archivio. Appena è aperto, questa pagina prosegue da sola.",
+    "open": "Apri l'archivio",
+    "error": {
+      "generic": "L'operazione non è riuscita. Riprova.",
+      "unreachable": "Il server non risponde: controlla che sia avviato.",
+      "wrong-password": "La password o la chiave di recupero è sbagliata.",
+      "too-many-tries": "Troppi tentativi: riprova tra 15 minuti.",
+      "weak-password": "Password troppo debole: almeno 12 caratteri, non tutti uguali.",
+      "same-password": "La nuova password è uguale a quella attuale.",
+      "archive-busy": "L'archivio è occupato da una copia, un ripristino o un'altra modifica. Riprova tra poco.",
+      "already-encrypted": "L'archivio è già cifrato: chiudi e riapri questa finestra.",
+      "not-encrypted": "L'archivio non è cifrato: chiudi e riapri questa finestra.",
+      "not-allowed": "Il tuo ruolo non permette questa operazione."
     }
   },
   "live": {

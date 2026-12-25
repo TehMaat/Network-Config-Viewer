@@ -14,7 +14,7 @@ import { pipeline } from 'node:stream/promises';
 import { Archive, ArchiveError } from './archive.js';
 import { backup, restore } from './backup.js';
 import { openKeyring } from './cipher.js';
-import { archivePassword } from './settings.js';
+import { archivePassword, SettingsError } from './settings.js';
 
 const USAGE = `Usage:
   archive-cli.js backup  > backup.tar.gz    every client, and the users
@@ -111,6 +111,13 @@ if (process.argv[1]?.endsWith('archive-cli.js')) {
   // The messages apart from the backup, which goes to the standard output.
   const print = (line: string) => console.error(line);
   const args = process.argv.slice(2);
-  const password = archivePassword(process.env);
-  process.exitCode = await run(args, archive, process.stdin, process.stdout, print, password);
+  try {
+    // A copy is made without the password, also when its file is not there.
+    const password = args[0] === 'restore' ? archivePassword(process.env) : null;
+    process.exitCode = await run(args, archive, process.stdin, process.stdout, print, password);
+  } catch (error) {
+    if (!(error instanceof SettingsError)) throw error;
+    print(error.message);
+    process.exitCode = 1;
+  }
 }

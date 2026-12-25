@@ -34,6 +34,7 @@ interface Props {
   onImport(): void;
   /** The copy of the whole archive (#106): to bring it back into an empty one. */
   onBackup(): void;
+  onEncryption(): void;
   /** The devices of the client read over SSH (#108). */
   onDevices(): void;
 }
@@ -42,7 +43,15 @@ interface Props {
  * Shown when no file is loaded: everything can be dropped anywhere in the window. Without a
  * client open, the clients of the archive are listed below.
  */
-export function EmptyState({ onChoose, archive, onDialog, onImport, onBackup, onDevices }: Props) {
+export function EmptyState({
+  onChoose,
+  archive,
+  onDialog,
+  onImport,
+  onBackup,
+  onEncryption,
+  onDevices,
+}: Props) {
   const { t } = useTranslation();
   const { team, canEdit, isAdmin } = useSession();
   const { available, current, clients } = archive.state;
@@ -110,15 +119,26 @@ export function EmptyState({ onChoose, archive, onDialog, onImport, onBackup, on
               {canEdit && (
                 <Group gap="xs">
                   {isAdmin && (
-                    <Button
-                      size="xs"
-                      variant="subtle"
-                      leftSection={<IconArchive size={14} />}
-                      onClick={onBackup}
-                      data-testid="btn-start-backup"
-                    >
-                      {t('backup.menu')}
-                    </Button>
+                    <>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        leftSection={<IconArchive size={14} />}
+                        onClick={onBackup}
+                        data-testid="btn-start-backup"
+                      >
+                        {t('backup.menu')}
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        leftSection={<IconLock size={14} />}
+                        onClick={onEncryption}
+                        data-testid="btn-start-encryption"
+                      >
+                        {t('encryption.menu')}
+                      </Button>
+                    </>
                   )}
                   <Button
                     size="xs"
