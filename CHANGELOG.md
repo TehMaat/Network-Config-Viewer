@@ -4,6 +4,17 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-25
+
+### New
+
+- **Conversion of a switch to a FortiSwitch** (#136): next to Catalyst, Aruba CX and Meraki, a FortiSwitch on its own with FortiSwitchOS 7.6. It writes VLANs, ports, trunks, the voice VLAN with LLDP-MED, 802.1X, port security, addresses, DHCP relay, VRRP, VRFs and static routes, and reads the result again to compare it. It says what the chosen model cannot do or needs a licence for; access lists and OSPF are to redo by hand.
+- **More from the backups of a FortiSwitch** (#136): STP edge ports and BPDU guard, 802.1X, port security, the voice VLAN, DHCP relay, secondary addresses, VRRP, VRFs and loopbacks are now read.
+
+### Fixed
+
+- The MTU of the ports of a FortiSwitch was shown with the header of the frame in it, 18 bytes too large (#136).
+
 ## [0.52.0] - 2026-12-25
 
 ### New

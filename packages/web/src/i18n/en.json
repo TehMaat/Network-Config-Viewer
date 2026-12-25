@@ -3286,12 +3286,13 @@
     }
   },
   "switchMigration": {
-    "intro": "The configuration of this switch rewritten for a Catalyst 9200/9300, an Aruba CX or a Meraki MS, alone or in a stack: ports, VLANs, aggregates, addresses, routes and ACLs. Several switches can go together on the same stack. Every element says whether it is translated, to review or not supported, and why. The loaded configuration does not change: the result is a new file.",
+    "intro": "The configuration of this switch rewritten for a Catalyst 9200/9300, an Aruba CX, a Meraki MS or a FortiSwitch, alone or in a stack: ports, VLANs, aggregates, addresses, routes and ACLs. Several switches can go together on the same stack. Every element says whether it is translated, to review or not supported, and why. The loaded configuration does not change: the result is a new file.",
     "os": "System",
     "osName": {
       "ios-xe": "Cisco IOS-XE",
       "aos-cx": "Aruba AOS-CX",
-      "meraki": "Meraki MS"
+      "meraki": "Meraki MS",
+      "fortiswitchos": "FortiSwitch"
     },
     "version": "Version",
     "hostname": "Name",
@@ -3321,7 +3322,9 @@
       "layer3-limit": "This series has at most {{names}} interfaces and {{names}} static routes: here there are more.",
       "no-gateway": "On a Meraki the first interface needs a default gateway, and there is none here: add it to the call.",
       "acl-limit": "A Meraki network has at most {{names}} ACL rows.",
-      "acl-vlan": "This model does not look at the VLAN of the ACL rows: {{names}}. Do not load them as they are."
+      "acl-vlan": "This model does not look at the VLAN of the ACL rows: {{names}}. Do not load them as they are.",
+      "software-routing": "This model routes with its processor only, so slowly: {{names}}. Fine for the management, not for the traffic between the VLANs.",
+      "advanced-license": "The Advanced Features licence is needed for: {{names}}."
     },
     "section": {
       "ports": "Ports",
@@ -3386,7 +3389,7 @@
       "acl-permit": "The original let the rest pass: a last rule was added",
       "dynamic-mode": "The mode was negotiated with the other side: written fixed as it looks",
       "multi-untagged": "Several untagged VLANs on the same port: these are not carried",
-      "native-tagged": "VLAN 1 passed with the tag: on a Cisco trunk it has none",
+      "native-tagged": "VLAN 1 went through with its tag: on the new trunk it has none",
       "vlan-name": "Different names for the same VLAN",
       "dot1x-radius": "RADIUS servers and keys to write by hand",
       "dot1x-roles": "Roles and fallback VLANs to redo by hand",
@@ -3414,7 +3417,7 @@
       "acl-binding": "To apply by hand",
       "ospf-check": "Authentication, timers and point-to-point networks to check",
       "redistribute": "Redistribution to check",
-      "vlan-reserved": "Number reserved by IOS",
+      "vlan-reserved": "Number reserved by the new system",
       "no-port": "No free port on the new switch",
       "port-twice": "Port already chosen for another one",
       "no-mgmt": "The new switch has no management port",
@@ -3455,10 +3458,10 @@
       "acl-port": "On a Meraki a port has no ACL",
       "distance-lost": "On a Meraki a route has no distance",
       "ospf-network": "On a Meraki OSPF holds for the whole network and the router ID cannot be chosen",
-      "routed-port": "On a Meraki a port has no address: written as off. This link needs a VLAN",
+      "routed-port": "On the new switch this port cannot have an address: written as off. This link needs a VLAN",
       "lag-single": "Only one port is left: a Meraki aggregate needs two",
       "no-loopback": "A Meraki has no loopbacks",
-      "no-vrf": "A Meraki has no VRFs",
+      "no-vrf": "The new switch has no VRF: {{names}} is not carried",
       "no-ospf": "This model does not do OSPF",
       "cloud-management": "A Meraki is managed through its normal ports: give it the address on the Dashboard",
       "svi-dhcp": "On a Meraki an interface that routes does not get its address with DHCP",
@@ -3467,7 +3470,16 @@
       "route-distance": "There is already a route for this network, and a Meraki has no backup one",
       "route-blackhole": "A Meraki has no routes that discard",
       "svi-off": "Off: a Meraki cannot turn an interface off, so it is not there",
-      "acl-unbound": "It was not applied to anything that is carried"
+      "acl-unbound": "It was not applied to anything that is carried",
+      "mtu-switch": "One size for the whole switch: the largest is used",
+      "lag-off": "A trunk cannot be turned off: its ports are",
+      "management-access": "The switch is managed from here, with HTTPS and SSH",
+      "mac-limit": "Limit of MAC addresses on the port: the ones over it are dropped, and the port stays on",
+      "management-route": "The management port uses the same table as the others: check this gateway",
+      "gateway-group": "A VRRP group has a single address: these are not carried",
+      "no-vrrp": "This series has no VRRP: virtual gateway not carried",
+      "acl-ports": "The ACLs of a FortiSwitch work in another way and are on the ports: to redo by hand",
+      "ospf-license": "OSPF needs a licence and interfaces chosen by hand: to redo"
     },
     "verify": {
       "help": "The generated configuration is read again as a backup and every port is compared with the original one; VLANs, addresses, routes and ACLs with what they were meant to be.",

@@ -83,7 +83,7 @@ export function detectFortiosSyntax(lines: string[]): Detection | null {
 
 /** "FS124FFP" (platform of the header) → "FortiSwitch 124F-FPOE". */
 export function fortiswitchPlatformModel(platform: string): string {
-  const m = /^FS(\d{3,4}[A-Z])(FP|P)?/i.exec(platform);
+  const m = /^FS(T?\d{3,4}[A-Z])(FP|P)?/i.exec(platform);
   if (!m) return platform;
   const poe = m[2]?.toUpperCase() === 'FP' ? '-FPOE' : m[2] ? '-POE' : '';
   return `FortiSwitch ${m[1]!.toUpperCase()}${poe}`;

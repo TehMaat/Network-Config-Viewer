@@ -70,6 +70,8 @@ const ISSUES = Object.keys({
   'no-gateway': 1,
   'acl-limit': 1,
   'acl-vlan': 1,
+  'software-routing': 1,
+  'advanced-license': 1,
 } satisfies Record<SwitchIssueCode, 1>);
 
 describe('report of the conversion of a switch (#96)', () => {

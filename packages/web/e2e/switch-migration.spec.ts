@@ -358,6 +358,25 @@ test('gives the patch list, checks the cables after the change and updates the r
   await expect(page.locator('[data-testid="rack-item"][data-id="i32"]')).toHaveCount(0);
 });
 
+test('converts a Catalyst to a FortiSwitch, and saves it as a proposal', async ({ page }) => {
+  await openApp(page);
+  await loadFiles(page, [samplePath('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt')], 1);
+  await openMigration(page);
+  await page.getByTestId('switch-os').click();
+  await page.getByRole('option', { name: 'FortiSwitch' }).click();
+  await expect(page.getByTestId('switch-version')).toHaveValue('7.6');
+  await chooseModel(page, 0, 'FS-148F-FPOE');
+  await expect(from(page, 'sw-hq-acc2|GigabitEthernet1/0/5')).toHaveAttribute(
+    'data-target',
+    'port5',
+  );
+  await page.getByTestId('migration-section').getByText('Configurazione').click();
+  await expect(page.getByTestId('migration-config')).toContainText('#config-version=FS148FFP-7.6');
+  await expect(page.getByTestId('migration-script')).toHaveCount(0);
+  await page.getByTestId('migration-section').getByText('Verifica', { exact: true }).click();
+  await expect(page.getByTestId('switch-verify-summary')).toContainText(', 0 diverse.');
+});
+
 test('converts a Catalyst to a Meraki: the calls, their script and the check', async ({ page }) => {
   await openApp(page);
   await loadFiles(

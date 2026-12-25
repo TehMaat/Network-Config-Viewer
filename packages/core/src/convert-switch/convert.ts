@@ -1,8 +1,15 @@
-// Conversion of the switches to a Catalyst, to an Aruba CX (#96) or to a Meraki (#124): every element of the old
-// configurations is carried to the new one, or is in the list with the reason why it is not.
+// Conversion of the switches to a Catalyst, to an Aruba CX (#96), to a Meraki (#124) or to a
+// FortiSwitch (#136): every element of the old configurations is carried to the new one, or is in the list with the reason why it is not.
 // The result is first a switch without a vendor (NewSwitchConfig), then the text of its system.
 
-import type { DeviceModel, Interface, LogicalContext, Src, VirtualIp } from '../model/types';
+import type {
+  DeviceModel,
+  Interface,
+  LogicalContext,
+  Src,
+  StaticRoute,
+  VirtualIp,
+} from '../model/types';
 import { formatPrefix, ipToInt, networkOf, prefixContains } from '../model/ip';
 import { speedClass } from '../model/names';
 import { vlanSetHas } from '../model/vlans';
@@ -16,11 +23,18 @@ import {
   planCabling,
   type SwitchCabling,
 } from './cabling';
+import { writeFortiswitch } from './fortiswitch';
 import { writeIosxe } from './iosxe';
 import { fixedSpeed, isAccess, layer2, switchportOf } from './layer2';
 import { merakiCalls, networkRules, writeMeraki } from './meraki';
 import { proposePorts, sourcePorts } from './ports';
-import { makesVsx, MERAKI_STATIC_LIMIT, merakiRouting, switchTargetInfo } from './targets';
+import {
+  fortiswitchSeries,
+  makesVsx,
+  MERAKI_STATIC_LIMIT,
+  merakiRouting,
+  switchTargetInfo,
+} from './targets';
 import {
   portId,
   SWITCH_REASONS,
@@ -80,14 +94,31 @@ const MANAGEMENT_VRF: Record<SwitchTargetOs, string> = {
   'ios-xe': 'Mgmt-vrf',
   'aos-cx': 'mgmt',
   meraki: 'management',
+  // Not a VRF: the port is in the table of the others (see routes).
+  fortiswitchos: 'mgmt',
 };
 /** The rows of the access list of a Meraki network, and the ports of an aggregate of it. */
 const MERAKI_RULES = 128;
 const MERAKI_LAG_PORTS = 8;
 const MANAGEMENT_VRFS = /^(?:management|mgmt|mgmt-vrf|mgmt-intf|_*oobm)$/i;
 const WORST: SwitchItemStatus[] = ['skipped', 'unsupported', 'review', 'translated'];
-/** IOS keeps these numbers for itself. */
-const RESERVED_VLANS = { from: 1002, to: 1005 };
+/** The numbers a system keeps for itself. */
+const RESERVED_VLANS: Partial<Record<SwitchTargetOs, { from: number; to: number }>> = {
+  'ios-xe': { from: 1002, to: 1005 },
+  fortiswitchos: { from: 4094, to: 4094 },
+};
+const DESCRIPTION_LIMIT: Record<SwitchTargetOs, number> = {
+  'ios-xe': 200,
+  'aos-cx': 64,
+  meraki: 200,
+  fortiswitchos: 63,
+};
+const LAG_NAME: Record<SwitchTargetOs, string> = {
+  'ios-xe': 'Port-channel',
+  'aos-cx': 'lag',
+  meraki: 'LAG ',
+  fortiswitchos: 'LAG',
+};
 
 type ReasonInput = SwitchReasonCode | SwitchReason;
 
@@ -136,6 +167,9 @@ const vlansOf = (l2: NewLayer2 | undefined) =>
 class Converter {
   private readonly os: SwitchTargetOs;
   private readonly meraki: boolean;
+  private readonly fortiswitch: boolean;
+  /** No VRF on the new switch: what was in one does not go with the rest. */
+  private readonly noVrf: boolean;
   private readonly sources: readonly SwitchSource[];
   private readonly items: SwitchItem[] = [];
   private readonly next: NewSwitchConfig;
@@ -158,6 +192,9 @@ class Converter {
     const first = input.sources[0]!;
     this.os = input.plan.target.os;
     this.meraki = this.os === 'meraki';
+    this.fortiswitch = this.os === 'fortiswitchos';
+    const series = fortiswitchSeries(input.plan.target.members[0]?.model ?? '');
+    this.noVrf = this.meraki || (this.fortiswitch && !series.vrf);
     const { info, issues } = switchTargetInfo(input.plan.target, first.model, first.key);
     this.issues = issues;
     if (input.missing?.length)
@@ -209,7 +246,9 @@ class Converter {
         : {}),
       lldp:
         models.some((m) => m.discovery?.lldp) ||
-        models.some((m) => m.discovery?.defaults?.includes('lldp') && this.os === 'aos-cx'),
+        models.some((m) => m.discovery?.defaults?.includes('lldp') && this.os === 'aos-cx') ||
+        // It gives the phones their VLAN, and is on unless someone turns it off.
+        (this.fortiswitch && !models.every((m) => m.discovery?.lldp === false)),
       cdp: !models.some((m) => m.vendor === 'cisco' && m.discovery?.cdp === false),
       routing: false,
       vrfs: [],
@@ -275,6 +314,7 @@ class Converter {
     if (this.meraki) this.networkRules();
     this.leftovers();
     this.next.vrfs = [...this.vrfs];
+    if (this.fortiswitch) this.fortiswitchLimits();
     const calls = this.meraki ? merakiCalls(this.next) : undefined;
     return {
       sources: this.sources.map((s) => ({
@@ -292,7 +332,9 @@ class Converter {
         ? writeMeraki(this.next, calls)
         : this.os === 'ios-xe'
           ? writeIosxe(this.next)
-          : writeAoscx(this.next),
+          : this.fortiswitch
+            ? writeFortiswitch(this.next)
+            : writeAoscx(this.next),
       ...(calls ? { calls } : {}),
       items: this.items,
       next: this.next,
@@ -301,10 +343,9 @@ class Converter {
 
   // ---- names on the new switch --------------------------------------------------------
 
-  private readonly lagName = (id: number) =>
-    this.meraki ? `LAG ${id}` : this.os === 'ios-xe' ? `Port-channel${id}` : `lag${id}`;
+  private readonly lagName = (id: number) => `${LAG_NAME[this.os]}${id}`;
   private readonly sviName = (vlan: number) =>
-    this.os === 'aos-cx' ? `vlan${vlan}` : `Vlan${vlan}`;
+    this.os === 'aos-cx' || this.fortiswitch ? `vlan${vlan}` : `Vlan${vlan}`;
   private readonly loopbackName = (n: number) =>
     this.os === 'ios-xe' ? `Loopback${n}` : `loopback${n}`;
 
@@ -321,7 +362,7 @@ class Converter {
 
   private description(text: string | undefined, reasons: ReasonInput[]): { description?: string } {
     if (!text) return {};
-    const max = this.os === 'aos-cx' ? 64 : 200;
+    const max = DESCRIPTION_LIMIT[this.os];
     if (text.length > max) reasons.push('description-cut');
     return { description: text.slice(0, max).trim() };
   }
@@ -333,6 +374,9 @@ class Converter {
       if (!reasons.includes('mtu-network')) reasons.push('mtu-network');
       return {};
     }
+    // Written once for the switch, on the series that have one size for every port.
+    if (this.fortiswitch && fortiswitchSeries(this.next.target.members[0]!.model).oneFrameSize)
+      reasons.push('mtu-switch');
     if (value > MAX_MTU)
       reasons.push({ code: 'mtu-capped', names: [String(value), String(MAX_MTU)] });
     return { mtu: Math.min(value, MAX_MTU) };
@@ -354,6 +398,10 @@ class Converter {
 
   private objects() {
     if (this.meraki) return;
+    if (this.fortiswitch) {
+      this.portRules();
+      return;
+    }
     const taken = new Map<string, string>();
     /** The name on the new switch: another list or group with it gets a number. */
     const place = (name: string, body: string): { name: string; found: boolean } => {
@@ -443,6 +491,26 @@ class Converter {
         if (elsewhere.length > 0) reasons.push({ code: 'acl-binding', names: elsewhere });
         this.add('acl', s.key, acl.name, name, reasons, acl.src);
       }
+    }
+  }
+
+  /**
+   * The rules of a FortiSwitch are of its ports, let through what they do not name, and go by
+   * groups: a list is not carried line by line, and says it.
+   */
+  private portRules() {
+    for (const s of this.sources) {
+      for (const g of this.context(s)?.objectGroups ?? [])
+        this.add('object-group', s.key, g.name, undefined, ['acl-ports'], g.src);
+      for (const a of this.context(s)?.acls ?? [])
+        this.add(
+          'acl',
+          s.key,
+          a.name,
+          undefined,
+          [a.bindings.length > 0 ? 'acl-ports' : 'acl-unbound'],
+          a.src,
+        );
     }
   }
 
@@ -580,6 +648,7 @@ class Converter {
       if (mclag && this.vsx && String(id) !== i.mclag?.id)
         reasons.push({ code: 'mclag-number', names: [String(id)] });
       if (i.trunkRole === 'fortilink') reasons.push('fortilink');
+      if (this.fortiswitch && i.shutdown) reasons.push('lag-off');
       const own = {
         ...i,
         // What some systems write only on the members.
@@ -624,10 +693,12 @@ class Converter {
     const vlans = this.layer2(s, i, reasons);
     const routed = switchportOf(s.model, i)?.switchport?.mode === 'routed';
     const addressed = i.ipv4.length > 0 || !!i.dhcpClient;
-    // A port of a Meraki has no address: without VLANs either, nothing has to pass.
-    const closed = this.meraki && !vlans;
+    // A port of a Meraki has no address, and few FortiSwitches have one that does: without VLANs
+    // either, nothing has to pass.
+    const switched = this.meraki || this.fortiswitch;
+    const closed = switched && !vlans;
     if (closed) reasons.push(addressed ? 'routed-port' : 'port-empty');
-    const l3 = routed && !this.meraki ? this.address(s, i, reasons) : undefined;
+    const l3 = routed && !switched ? this.address(s, i, reasons) : undefined;
     return {
       name,
       ...this.description(i.description, reasons),
@@ -649,13 +720,15 @@ class Converter {
       reasons.push('dynamic-mode');
     if (own.others.length > 0)
       reasons.push({ code: 'multi-untagged', names: own.others.map(String) });
-    if (own.untagged === undefined && vlanSetHas(own.tagged, 1) && this.os === 'ios-xe')
+    const native = this.os === 'ios-xe' || this.fortiswitch;
+    if (own.untagged === undefined && vlanSetHas(own.tagged, 1) && native)
       reasons.push('native-tagged');
     const access = isAccess(s.model, i, own);
     const voice = typeof access === 'number' ? access : undefined;
     const wasAccess = switchportOf(s.model, i)?.switchport?.mode !== 'trunk';
-    if (voice !== undefined && this.os === 'aos-cx' && wasAccess) reasons.push('voice-tagged');
-    if (voice !== undefined && this.os !== 'aos-cx' && !wasAccess) reasons.push('voice-access');
+    const trunks = this.os === 'aos-cx' || this.fortiswitch;
+    if (voice !== undefined && trunks && wasAccess) reasons.push('voice-tagged');
+    if (voice !== undefined && !trunks && !wasAccess) reasons.push('voice-access');
     return {
       access: access !== false,
       ...(own.untagged !== undefined ? { untagged: own.untagged } : {}),
@@ -746,6 +819,7 @@ class Converter {
         sticky: ps.sticky,
         macs: ps.macs.map((m) => ({ ...m })),
       };
+    if (this.fortiswitch && port.security) reasons.push('mac-limit');
     if (!this.meraki) return;
     const lost: string[] = [];
     // One protection for a port, and only where there is one VLAN.
@@ -798,6 +872,7 @@ class Converter {
         names: [ip, ...i.ipv4.map((a) => a.ip).filter((a) => a !== ip)],
       });
     } else gateways = virtual.map((v) => this.gateway(s, i, v, reasons));
+    if (this.fortiswitch && gateways.length > 0) gateways = this.groups(gateways, reasons);
     if (this.meraki && addresses.length > 1) {
       const [first, ...others] = [...addresses].sort(
         (a, b) => Number(!!a.secondary) - Number(!!b.secondary),
@@ -811,7 +886,7 @@ class Converter {
       ...(i.dhcpClient ? { dhcp: true } : {}),
       gateways,
       helpers: [...(i.helperAddresses ?? [])],
-      ...(ospf?.at?.area !== undefined
+      ...(ospf?.at?.area !== undefined && !this.fortiswitch
         ? {
             ospf: {
               process: this.process(ospf.o.process),
@@ -822,6 +897,21 @@ class Converter {
           }
         : {}),
     };
+  }
+
+  /** A VRRP group of a FortiSwitch has one address, and the series 100 has no VRRP at all. */
+  private groups(gateways: NewGateway[], reasons: ReasonInput[]): NewGateway[] {
+    const ips = gateways.map((g) => g.ip);
+    if (fortiswitchSeries(this.next.target.members[0]!.model).softwareRouting) {
+      reasons.push({ code: 'no-vrrp', names: ips });
+      return [];
+    }
+    const own = [...gateways]
+      .sort((a, b) => Number(!!a.secondary) - Number(!!b.secondary))
+      .filter((g, n, all) => all.findIndex((x) => x.group === g.group) === n);
+    const lost = gateways.filter((g) => !own.includes(g));
+    if (lost.length > 0) reasons.push({ code: 'gateway-group', names: lost.map((g) => g.ip) });
+    return own;
   }
 
   /** "0.0.0.10" is 10 on a Meraki. */
@@ -884,9 +974,9 @@ class Converter {
         const reasons: ReasonInput[] = [];
         if (i.kind === 'svi' && i.vlanId !== undefined) {
           const vlan = i.vlanId;
-          if (this.meraki && (i.ipv4.length > 0 || i.dhcpClient)) {
-            const vrf = this.vrf(i.vrf);
-            if (vrf || i.shutdown) {
+          if (this.noVrf && (i.ipv4.length > 0 || i.dhcpClient)) {
+            const vrf = this.lostVrf(i.vrf);
+            if (vrf || (this.meraki && i.shutdown)) {
               this.add(
                 'svi',
                 s.key,
@@ -943,8 +1033,15 @@ class Converter {
             this.add('loopback', s.key, i.name, undefined, ['empty'], i.src);
             continue;
           }
-          if (this.meraki) {
-            this.add('loopback', s.key, i.name, undefined, ['no-loopback'], i.src);
+          if (this.meraki || (this.noVrf && this.lostVrf(i.vrf))) {
+            this.add(
+              'loopback',
+              s.key,
+              i.name,
+              undefined,
+              [this.meraki ? 'no-loopback' : { code: 'no-vrf', names: [i.vrf!] }],
+              i.src,
+            );
             continue;
           }
           let n = numberOf(i.name);
@@ -988,15 +1085,15 @@ class Converter {
             );
             continue;
           }
-          const vrf = MANAGEMENT_VRF[this.os];
-          this.vrfs.add(vrf);
+          const vrf = this.fortiswitch ? undefined : MANAGEMENT_VRF[this.os];
+          if (vrf) this.vrfs.add(vrf);
           this.names.set(portId(s.key, i.name), mgmt.name);
           this.next.management = {
             name: mgmt.name,
             ...this.description(i.description, reasons),
             shutdown: i.shutdown,
             l3: {
-              vrf,
+              ...(vrf ? { vrf } : {}),
               addresses: i.shutdown ? [] : i.ipv4.slice(0, 1).map((a) => ({ ...a })),
               ...(i.dhcpClient && !i.shutdown ? { dhcp: true } : {}),
               gateways: [],
@@ -1013,6 +1110,12 @@ class Converter {
       }
     }
     this.next.svis.sort((a, b) => a.vlan - b.vlan);
+  }
+
+  /** The VRF of an interface, when the new switch cannot keep it apart from the others. */
+  private lostVrf(name: string | undefined): string | undefined {
+    if (!name || name === 'default' || name === 'global') return undefined;
+    return this.meraki || !MANAGEMENT_VRFS.test(name) ? name : undefined;
   }
 
   // ---- VLANs ------------------------------------------------------------------------------
@@ -1032,7 +1135,8 @@ class Converter {
       for (const v of s.model.vlans) {
         if (v.voice) voice.add(v.id);
         const reasons: ReasonInput[] = [];
-        if (this.os === 'ios-xe' && v.id >= RESERVED_VLANS.from && v.id <= RESERVED_VLANS.to) {
+        const reserved = RESERVED_VLANS[this.os];
+        if (reserved && v.id >= reserved.from && v.id <= reserved.to) {
           this.add('vlan', s.key, String(v.id), undefined, ['vlan-reserved'], v.src);
           continue;
         }
@@ -1198,6 +1302,10 @@ class Converter {
           say([{ code: 'route-device', names: device ? [device] : [] }]);
           continue;
         }
+        if (this.fortiswitch && this.noVrf && this.lostVrf(r.vrf)) {
+          say([{ code: 'no-vrf', names: [r.vrf!] }]);
+          continue;
+        }
         let vrf = this.vrf(r.vrf);
         // The gateway of a management port without a VRF of its own goes with the port.
         if (
@@ -1208,6 +1316,10 @@ class Converter {
           !this.next.svis.some((i) => i.l3!.addresses.some((a) => inside(a, r.gateway!)))
         )
           vrf = MANAGEMENT_VRF[this.os];
+        if (this.fortiswitch && vrf === MANAGEMENT_VRF[this.os]) {
+          this.managementRoute(r, say, label);
+          continue;
+        }
         const there = this.next.routes.filter(
           (x) => x.ip === r.dst.ip && x.prefix === r.dst.prefix && x.vrf === vrf,
         );
@@ -1252,8 +1364,77 @@ class Converter {
       this.next.routes.some((r) => !r.vrf && r.prefix > 0);
   }
 
+  /** The management port of a FortiSwitch is in the same table as the rest: its route says so. */
+  private managementRoute(
+    r: StaticRoute,
+    say: (reasons: ReasonInput[], target?: string) => void,
+    label: string,
+  ) {
+    const port = this.next.management;
+    if (!port || port.shutdown || !r.gateway) say(['no-mgmt']);
+    else if (this.next.routes.some((x) => x.device === port.name && x.gateway === r.gateway))
+      say(['merged'], label);
+    else {
+      this.next.routes.push({
+        ip: r.dst.ip,
+        prefix: r.dst.prefix,
+        gateway: r.gateway,
+        device: port.name,
+        ...(r.name ? { name: cleanName(r.name, 50) } : {}),
+      });
+      say([{ code: 'management-route', names: [r.gateway] }], label);
+    }
+  }
+
+  /** What the model cannot do, or does with a licence; and where the switch is managed from. */
+  private fortiswitchLimits() {
+    const { next } = this;
+    next.vrfs = next.vrfs.filter((v) => v !== MANAGEMENT_VRF.fortiswitchos);
+    const at = next.management?.name;
+    for (const i of next.svis) if (i.l3!.vrf === MANAGEMENT_VRF.fortiswitchos) delete i.l3!.vrf;
+    // Next to a route of the network, that of the management port is the second choice.
+    for (const r of next.routes)
+      if (
+        at &&
+        r.device === at &&
+        next.routes.some((x) => x !== r && x.ip === r.ip && x.prefix === r.prefix && !x.vrf)
+      )
+        r.distance = 200;
+    const model = next.target.members[0]?.model ?? '';
+    const routed = next.svis.filter((i) => !i.shutdown).length > 1;
+    if (routed && fortiswitchSeries(model).softwareRouting)
+      this.issues.push({ code: 'software-routing', names: [model] });
+    const licensed = [
+      ...(next.svis.some((i) => i.l3!.gateways.length > 0) ? ['VRRP'] : []),
+      ...(next.vrfs.length > 0 ? ['VRF'] : []),
+    ];
+    if (licensed.length > 0) this.issues.push({ code: 'advanced-license', names: licensed });
+
+    // The other systems answer on every address: here it is written one by one.
+    const old = this.sources[0]!;
+    const name = old.model.management?.interface;
+    const own = name && this.names.get(portId(old.key, name));
+    const managed =
+      next.management && !next.management.shutdown
+        ? next.management
+        : (next.svis.find((i) => i.name === own) ?? next.svis.find((i) => !i.shutdown));
+    if (!managed) return;
+    managed.manage = true;
+    this.more(
+      this.items.find(
+        (i) => (i.kind === 'svi' || i.kind === 'management') && i.target === managed.name,
+      ),
+      { code: 'management-access' },
+    );
+  }
+
   private ospf(s: SwitchSource) {
     for (const o of this.context(s)?.routing.ospf ?? []) {
+      if (this.fortiswitch) {
+        const label = `OSPF ${o.process ?? ''}`.trim();
+        this.add('routing', s.key, label, undefined, ['ospf-license'], o.src);
+        continue;
+      }
       const reasons: ReasonInput[] = ['ospf-check'];
       const process = this.process(o.process);
       const vrf = o.interfaces
