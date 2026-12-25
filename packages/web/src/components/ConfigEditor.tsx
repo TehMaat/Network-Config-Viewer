@@ -23,11 +23,17 @@ import {
   keymap,
   lineNumbers,
 } from '@codemirror/view';
-import { eolSeparator, type Eol, type Reference, type SyntaxFamily } from '@ncv/core';
+import {
+  eolSeparator,
+  type Eol,
+  type Reference,
+  type SecretRange,
+  type SyntaxFamily,
+} from '@ncv/core';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { languageFor } from '../codemirror/languages';
-import { referencesExtension, unknownLinesExtension } from '../codemirror/model';
+import { referencesExtension, secretsExtension, unknownLinesExtension } from '../codemirror/model';
 import { editorTheme, foldsExtension, highlightStyle, phrasesExtension } from '../codemirror/setup';
 
 export interface EditorHandle {
@@ -53,6 +59,8 @@ interface Props {
   highlightUnknown?: boolean;
   /** Names that point to their definition. */
   references?: readonly Reference[];
+  /** What is covered, until it is clicked (#134). */
+  secrets?: readonly SecretRange[];
   /** Called with the number of positions to go back to, after following a link. */
   onHistoryChange?(depth: number): void;
   ref?: Ref<EditorHandle>;
@@ -67,6 +75,7 @@ export function ConfigEditor({
   unknownLines,
   highlightUnknown = true,
   references,
+  secrets,
   onHistoryChange,
   ref,
 }: Props) {
@@ -84,6 +93,7 @@ export function ConfigEditor({
     phrases: new Compartment(),
     unknown: new Compartment(),
     references: new Compartment(),
+    secrets: new Compartment(),
   });
 
   // Created once per file: the parent remounts this component when the file changes.
@@ -115,6 +125,7 @@ export function ConfigEditor({
         c.phrases.of([]),
         c.unknown.of([]),
         c.references.of([]),
+        c.secrets.of([]),
         EditorView.contentAttributes.of({ 'data-testid': 'config-editor' }),
       ],
     });
@@ -163,6 +174,21 @@ export function ConfigEditor({
       ),
     });
   }, [references, text, t]);
+
+  useEffect(() => {
+    const v = view.current;
+    if (!v) return;
+    v.dispatch({
+      effects: compartments.current.secrets.reconfigure(
+        secrets
+          ? secretsExtension(v.state.doc, secrets, {
+              uncover: t('secrets.uncover'),
+              cover: t('secrets.cover'),
+            })
+          : [],
+      ),
+    });
+  }, [secrets, text, t]);
 
   useEffect(() => {
     const phrases = t('codemirror', { returnObjects: true }) as Record<string, string>;

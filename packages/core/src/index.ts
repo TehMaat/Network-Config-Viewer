@@ -35,3 +35,4 @@ export { PSK_PLACEHOLDER, writeFortios, type FortigateConfig } from './generate/
 export { fortimanagerScripts, type FortimanagerScripts } from './generate/fortimanager';
 export * from './live';
 export * from './merge';
+export { findSecrets, type SecretRange } from './secrets';

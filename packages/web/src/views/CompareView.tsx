@@ -27,12 +27,14 @@ import {
   type DeviceModel,
   type DiffLine,
   type ModelChange,
+  type SecretRange,
   type Src,
 } from '@ncv/core';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SecretsSwitch, SecretText } from '../components/Secrets';
 import { contentStore } from '../state/content';
 import type { TextEntry } from '../state/files';
 import { fileDate } from '../state/groups';
@@ -368,12 +370,21 @@ const CELL_BG = {
   added: 'var(--mantine-color-teal-light)',
 } as const;
 
+function secretsByLine(secrets: readonly SecretRange[]): Map<number, SecretRange[]> {
+  const out = new Map<number, SecretRange[]>();
+  for (const s of secrets) out.set(s.line, [...(out.get(s.line) ?? []), s]);
+  return out;
+}
+const secretsOf = (entry: TextEntry) => contentStore.get(entry.id)?.secrets ?? [];
+
 function TextDiffView({ a, b }: { a: TextEntry; b: TextEntry }) {
   const { t } = useTranslation();
   const linesA = useMemo(() => splitLines(contentStore.get(a.id)?.text ?? ''), [a]);
   const linesB = useMemo(() => splitLines(contentStore.get(b.id)?.text ?? ''), [b]);
   const diff = useMemo(() => diffLines(linesA, linesB), [linesA, linesB]);
   const hunks = useMemo(() => diffHunks(diff, 3), [diff]);
+  const secretsA = useMemo(() => secretsByLine(secretsOf(a)), [a]);
+  const secretsB = useMemo(() => secretsByLine(secretsOf(b)), [b]);
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   const [index, setIndex] = useState(0);
   const go = (i: number) => {
@@ -389,8 +400,12 @@ function TextDiffView({ a, b }: { a: TextEntry; b: TextEntry }) {
       </Text>
     );
   }
-  const cell = (lines: string[], c: SideRow['left'] | SideRow['right']) => {
-    const text = c ? lines[c.line - 1] : '';
+  const cell = (
+    lines: string[],
+    secrets: Map<number, SecretRange[]>,
+    c: SideRow['left'] | SideRow['right'],
+  ) => {
+    const text = c ? lines[c.line - 1]! : '';
     return (
       <>
         <td className="ncv-diff-num">{c?.line ?? ''}</td>
@@ -399,7 +414,7 @@ function TextDiffView({ a, b }: { a: TextEntry; b: TextEntry }) {
           style={{ background: c ? CELL_BG[c.kind] : undefined }}
           data-kind={c?.kind}
         >
-          {text}
+          <SecretText text={text} secrets={c && secrets.get(c.line)} />
         </td>
       </>
     );
@@ -435,6 +450,7 @@ function TextDiffView({ a, b }: { a: TextEntry; b: TextEntry }) {
         <Text size="xs" c="dimmed" data-testid="compare-counter">
           {t('compare.counter', { current: index + 1, total: hunks.length })}
         </Text>
+        <SecretsSwitch count={secretsOf(a).length + secretsOf(b).length} />
       </Group>
       {diff.truncated && (
         <Alert color="orange" variant="light" p="xs">
@@ -468,8 +484,8 @@ function TextDiffView({ a, b }: { a: TextEntry; b: TextEntry }) {
                   </tr>
                   {sideRows(diff.lines.slice(h.from, h.to)).map((r, k) => (
                     <tr key={k} data-testid="compare-row">
-                      {cell(linesA, r.left)}
-                      {cell(linesB, r.right)}
+                      {cell(linesA, secretsA, r.left)}
+                      {cell(linesB, secretsB, r.right)}
                     </tr>
                   ))}
                 </Fragment>

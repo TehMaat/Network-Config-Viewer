@@ -1,8 +1,10 @@
-import type { CleanupReport, DeviceModel, Outline, ShowFile } from '@ncv/core';
+import type { CleanupReport, DeviceModel, Outline, SecretRange, ShowFile } from '@ncv/core';
 
 /** The heavy data of a file, kept outside React state to avoid copying it around. */
 export interface FileContent {
   text: string;
+  /** Where the secrets of the text are (#134). */
+  secrets: readonly SecretRange[];
   bytes: Uint8Array;
   folds: Int32Array;
   outline: Outline;

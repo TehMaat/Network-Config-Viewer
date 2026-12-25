@@ -8,6 +8,7 @@ import type {
   ModelHints,
   OsId,
   Outline,
+  SecretRange,
   SyntaxDiagnostic,
   ShowFile,
   SyntaxFamily,
@@ -74,6 +75,8 @@ export interface TextFileMessage {
   name: string;
   size: number;
   text: string;
+  /** Where its passwords, keys and communities are, to cover them (#134). */
+  secrets: SecretRange[];
   /** The original bytes, for "download the original". */
   bytes: ArrayBuffer;
   encoding: TextEncodingName;
