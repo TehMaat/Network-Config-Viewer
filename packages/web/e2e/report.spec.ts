@@ -49,7 +49,8 @@ test('makes the report of the client, with the sites and the sections chosen', a
   await page.getByTestId('report-section-live').check();
   await page.getByTestId('report-section-rules').uncheck();
   const [file] = await Promise.all([page.waitForEvent('download'), create.click()]);
-  expect(file.suggestedFilename()).toMatch(/^Report .*-report\.html$/);
+  // WebKit writes the spaces of a name as underscores.
+  expect(file.suggestedFilename().replace(/_/g, ' ')).toMatch(/^Report .*-report\.html$/);
   await expect(page.getByTestId('report-dialog')).toHaveCount(0);
 
   // The file opens on its own, without asking anything to anyone.

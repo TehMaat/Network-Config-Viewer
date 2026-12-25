@@ -99,8 +99,10 @@ test('a socket of a branch: MAC table, PoE and the proposals confirmed', async (
   );
   await expect(page.getByTestId('btn-survey-confirm-descriptions')).toHaveCount(0);
 
-  // Kept in the client.
+  // Kept in the client. The list on the left moves until every file is back: a click before that
+  // can land on something else.
   await page.reload();
+  await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(83);
   await page.getByTestId('nav-rack').click();
   await page.locator('[data-testid="rack-site"][data-site="Filiale 1"]').click();
   await expect(socket(page, 'PP-F1', 24)).toHaveAttribute('data-state', 'linked');
