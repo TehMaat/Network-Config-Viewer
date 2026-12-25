@@ -74,7 +74,6 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { DevicesDocument } from '../archive/useDevices';
 import type { SaveState as SaveStateValue } from '../archive/useSavedDocument';
@@ -83,6 +82,7 @@ import { elementPicture } from '../export/picture';
 import { DeviceFront, PatchPanelFront, type SocketLook } from './Front';
 import { ImportNetbox } from './ImportNetbox';
 import { ImportSockets } from './ImportSockets';
+import { itemName, membersOf } from './itemName';
 import { position } from './position';
 import {
   NO_SITE,
@@ -150,9 +150,6 @@ export function RackSaveState({ state }: { state: SaveStateValue }) {
 }
 
 /** Units of a stack: one member when the configuration has no stack. */
-/** The units of a stack; the modules and the fabric extenders of a Nexus are not (#77). */
-const membersOf = (model: DeviceModel | null) =>
-  Math.max(model?.stack.filter((s) => !s.kind).length ?? 0, 1);
 
 export default function RackView({
   infra,
@@ -624,30 +621,6 @@ export default function RackView({
       />
     </>
   );
-}
-
-/** The name of an item and the line under it. */
-function itemName(
-  t: TFunction,
-  item: RackItem,
-  device: InfraDevice | undefined,
-  modelOf: (key: string) => DeviceModel | null,
-): { name: string; detail: string } {
-  if (item.kind === 'device') {
-    const model = device ? modelOf(device.key) : null;
-    const stacked = membersOf(model) > 1 || item.member !== undefined;
-    const host = device?.hostname ?? item.device ?? '';
-    const name = stacked ? `${host} · ${item.member ?? 1}` : host;
-    const detail = device
-      ? [device.model, item.label].filter(Boolean).join(' · ')
-      : t('rack.missingDevice');
-    return { name, detail };
-  }
-  const kind = t(`rack.kind.${item.kind}`);
-  const ports = item.kind === 'patch-panel' ? t('rack.sockets', { count: item.ports ?? 24 }) : '';
-  return item.label
-    ? { name: item.label, detail: item.note ?? kind }
-    : { name: kind, detail: item.note ?? ports };
 }
 
 interface DrawingProps {

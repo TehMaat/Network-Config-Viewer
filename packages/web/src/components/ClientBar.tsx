@@ -19,6 +19,7 @@ import {
   IconDoorExit,
   IconFileExport,
   IconFileImport,
+  IconFileTypeHtml,
   IconHistory,
   IconLock,
   IconPencil,
@@ -50,9 +51,9 @@ interface BarProps {
   onAccess(client: ClientSummary): void;
   /**
    * Who changed what in the client open, or the copy of the whole archive (#106); the devices
-   * read over SSH (#108).
+   * read over SSH (#108); the report of the client (#135).
    */
-  onRead(what: 'history' | 'backup' | 'devices'): void;
+  onRead(what: 'history' | 'backup' | 'devices' | 'report'): void;
 }
 
 /** The client open in the app, with the actions on the clients of the archive (#10). */
@@ -121,6 +122,13 @@ export function ClientBar({
                   {t('live.menu')}
                 </Menu.Item>
               )}
+              <Menu.Item
+                leftSection={<IconFileTypeHtml size={14} />}
+                onClick={() => onRead('report')}
+                data-testid="btn-client-report"
+              >
+                {t('report.menu')}
+              </Menu.Item>
               <Menu.Item
                 component="a"
                 href={archiveApi.exportUrl(state.current.id)}

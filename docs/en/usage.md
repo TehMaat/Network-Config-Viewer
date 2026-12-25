@@ -179,6 +179,10 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
 - **Exports to Excel**, with the file created in the browser:
   - every device, with a sheet for each view: ports, VLANs, ACLs, routing and MACs of the switches; interfaces and VLANs of the FortiGate, and policies, objects, routing, VPN and SD-WAN of each VDOM. With the shows there's also the real state;
   - every table, as it is filtered and sorted, with the button next to the filter.
+- **Makes the report of the customer**, from the menu of the customer: a single HTML page to hand over, or to print as a PDF from the browser (A4 landscape), which can be read without the app:
+  - you choose the sites and the sections: map of the whole network and of every site, hardware, links and VPN, racks and sockets, views of every device, rules. The state read from the devices and the problems are added only if you ask for them;
+  - the tables are those of the Excel file of every device; passwords, keys and communities are not in it. It still describes the network of the customer: treat it like its configs;
+  - with many devices and all the rules it is long: for the example customer, with 19 sites, it is almost 200 pages.
 - **Shows the default values**: what the config doesn't write but the device uses is in italics, and defaults still to be confirmed on real devices are marked "to check".
 - **Shows the original config** with highlighting, foldable blocks, line numbers, search and a navigable structure: `config` blocks, VDOMs, interfaces, banners… For the devices that are read, names lead to their definition, lines not interpreted are highlighted and from every element of the views you jump to its lines.
 - **Covers the secrets on the screen**, for when you share it: passwords, keys and SNMP communities, also when encrypted, are dots in the config and in the comparison of the text. A click uncovers one, *Show secrets* uncovers them all until you reload the page. Only what you see changes: copying from the config, or downloading it, always gives the original. A format the app does not know can slip through: have a look before you share the screen.
@@ -524,6 +528,13 @@ The calls have been checked by applying them to an empty network and reading it 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/fortiswitch-own-dark.png">
     <img src="../img/screenshot/en/fortiswitch-own-light.png" width="720" alt="The same FortiSwitch with the configuration taken on the switch loaded too: the file beside the switch of the FortiGate, and the ports the two set differently among its problems, with the lines of both files">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/report-dark.png">
+    <img src="../img/screenshot/en/report-light.png" width="720" alt="The window of the customer report: the sections to put in the page, with the state read from the devices and the problems not ticked, and the sites">
   </picture>
 </p>
 

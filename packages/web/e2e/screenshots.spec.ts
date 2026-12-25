@@ -649,6 +649,17 @@ for (const [lang, locale, colorScheme] of [
       });
     });
 
+    test('client report', async ({ page, request }) => {
+      await page.setViewportSize({ width: 1200, height: 900 });
+      await exampleClient(page, request);
+      await page.getByTestId('client-menu').click();
+      await page.getByTestId('btn-client-report').click();
+      await expect(page.getByTestId('btn-report-create')).toBeVisible();
+      // The menu and the window end their move.
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/report-${theme}.png`, style });
+    });
+
     test('racks and sockets from NetBox', async ({ page, request }) => {
       await page.setViewportSize({ width: 1280, height: 1420 });
       const fake = await fakeApi(netbox(), { host: '0.0.0.0' });

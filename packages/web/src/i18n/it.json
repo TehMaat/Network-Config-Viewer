@@ -2991,7 +2991,6 @@
     "hw": {
       "title": "Hardware del sito",
       "help": "Apparati, switch e access point gestiti, nodi aggiunti a mano ed elementi dei rack. Il clic su un apparato lo apre; si spuntano per spostarli in un altro sito.",
-      "managed": "Gestito dal FortiGate",
       "select": "Scegli {{name}}",
       "col": {
         "name": "Nome",
@@ -4036,6 +4035,63 @@
       "replaced": "Lo stai seguendo da un'altra pagina.",
       "tenant-not-found": "Questo tenant non ha rack in NetBox.",
       "no-racks": "NetBox non ha rack da leggere."
+    }
+  },
+  "report": {
+    "menu": "Report del cliente…",
+    "title": "Rete di {{client}}",
+    "help": "Una pagina HTML con la rete del cliente, da consegnare o da stampare in PDF dal browser. Si crea qui, senza passare da altri siti, e non contiene password né chiavi.",
+    "dialogTitle": "Report del cliente",
+    "sections": "Cosa mettere nel report",
+    "sites": "Siti",
+    "allSites": "Tutti",
+    "noSites": "Nessuno",
+    "create": "Crea il report",
+    "empty": "Il cliente non ha ancora apparati: carica le loro config.",
+    "failed": "Il report non è stato creato. Riprova.",
+    "fileName": "report",
+    "generated": "Creato il {{date}} con Network Config Viewer {{version}}, dalle configurazioni degli apparati.",
+    "configOf": "configurazione del {{date}}",
+    "index": "Indice",
+    "site": "Sito",
+    "count": {
+      "firewall": "Firewall",
+      "switch": "Switch",
+      "wireless": "Wi-Fi"
+    },
+    "wholeMap": "Tutta la rete",
+    "links": "Collegamenti",
+    "siteNode_one": "{{count}} apparato",
+    "siteNode_other": "{{count}} apparati",
+    "section": {
+      "map": "Mappa",
+      "sites": "Siti e hardware",
+      "links": "Collegamenti e VPN",
+      "racks": "Rack e prese",
+      "devices": "Apparati",
+      "rules": "Regole",
+      "live": "Stato letto dagli apparati",
+      "problems": "Problemi"
+    },
+    "about": {
+      "map": "Il disegno di tutta la rete e di ogni sito",
+      "sites": "Modello, sistema, seriale e posto nel rack di ogni apparato",
+      "links": "Cavi, tunnel, BGP e OSPF tra gli apparati",
+      "racks": "Il disegno dei rack e le prese dei patch panel",
+      "devices": "Porte, VLAN, interfacce, routing, VPN e Wi-Fi",
+      "rules": "Policy, NAT, oggetti e ACL",
+      "live": "Porte collegate, MAC, client Wi-Fi e rotte reali, dagli show",
+      "problems": "Ciò che non torna tra gli apparati, con il rimedio"
+    },
+    "socket": {
+      "panel": "Patch panel",
+      "socket": "Presa",
+      "label": "Nome",
+      "device": "Apparato",
+      "port": "Porta",
+      "vlan": "VLAN",
+      "description": "Descrizione",
+      "note": "Note"
     }
   }
 }

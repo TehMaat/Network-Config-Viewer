@@ -59,7 +59,7 @@ import {
   SeverityBadge,
 } from '../views/problems';
 import { DeviceViewContext, type DeviceViewApi } from '../views/source';
-import { endLabel, kindLabel, linkTitle, side, type ModelOf } from './details';
+import { endLabel, kindLabel, linkTitle, side, type ModelOf, edgeLabel } from './details';
 import {
   DiscardedLinks,
   ExternalForm,
@@ -180,28 +180,6 @@ function savedLayers(): Set<Layer> {
     // No storage, or something else in it: the default layers.
   }
   return new Set(DEFAULT_LAYERS);
-}
-
-/** Short labels on the links that need one: tunnels, AS numbers, WAN interfaces, cables of a LAG. */
-function edgeLabel(link: Link, t: ReturnType<typeof useTranslation>['t']): string | undefined {
-  switch (link.kind) {
-    case 'lag':
-      return t('map.edge.lag', { count: Math.max(link.cables?.length ?? 0, 1) });
-    case 'wan':
-      return t('map.kind.wan');
-    case 'fortilink':
-      return t('map.kind.fortilink');
-    case 'ipsec':
-      return [link.a.tunnel, link.b.tunnel].filter(Boolean).join(' ↔ ') || undefined;
-    case 'bgp':
-      return link.ibgp ? `iBGP ${link.a.asn ?? ''}`.trim() : `eBGP ${link.b.asn ?? ''}`.trim();
-    case 'internet':
-      return link.a.interface;
-    case 'shortcut':
-      return 'ADVPN';
-    default:
-      return undefined;
-  }
 }
 
 function Canvas({

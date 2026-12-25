@@ -179,6 +179,10 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
 - **Esporta in Excel**, con il file creato nel browser:
   - ogni apparato, con un foglio per vista: porte, VLAN, ACL, routing e MAC degli switch; interfacce e VLAN del FortiGate, e policy, oggetti, routing, VPN e SD-WAN di ogni VDOM. Con gli show c'è anche lo stato reale;
   - ogni tabella, così come è filtrata e ordinata, con il pulsante accanto al filtro.
+- **Crea il report del cliente**, dal menu del cliente: una sola pagina HTML da consegnare, o da stampare in PDF dal browser (A4 orizzontale), senza bisogno dell'app per leggerla:
+  - si scelgono i siti e le sezioni: mappa di tutta la rete e di ogni sito, hardware, collegamenti e VPN, rack e prese, viste di ogni apparato, regole. Lo stato letto dagli apparati e i problemi si aggiungono solo se li chiedi;
+  - le tabelle sono quelle dell'Excel di ogni apparato; password, chiavi e community non ci sono. Descrive comunque la rete del cliente: trattalo come le sue config;
+  - con molti apparati e tutte le regole è lungo: per il cliente di esempio, con 19 siti, sono quasi 200 pagine.
 - **Indica i valori di default**: quello che la config non scrive ma l'apparato usa è in corsivo, e i default ancora da confermare su apparati reali sono segnati "da verificare".
 - **Mostra la config originale** con evidenziazione, blocchi piegabili, numeri di riga, ricerca e una struttura navigabile: blocchi `config`, VDOM, interfacce, banner… Per gli apparati letti, i nomi portano alla loro definizione, le righe non interpretate sono evidenziate e da ogni elemento delle viste si salta alle sue righe.
 - **Copre i segreti a schermo**, per quando lo condividi: password, chiavi e community SNMP, anche cifrate, sono dei pallini nella config e nel confronto nel testo. Un clic ne scopre uno, *Mostra segreti* li scopre tutti finché non ricarichi la pagina. Cambia solo ciò che si vede: copiando dalla config, o scaricandola, hai sempre l'originale. Un formato che l'app non conosce può sfuggire: prima di condividere lo schermo dai un'occhiata.
@@ -524,6 +528,13 @@ Le chiamate sono state controllate applicandole a una rete vuota e rileggendola 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/fortiswitch-own-dark.png">
     <img src="../img/screenshot/it/fortiswitch-own-light.png" width="720" alt="Lo stesso FortiSwitch con caricata anche la config presa sullo switch: il file accanto allo switch del FortiGate, e le porte impostate in modo diverso tra i suoi problemi, con le righe dei due file">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/report-dark.png">
+    <img src="../img/screenshot/it/report-light.png" width="720" alt="La finestra del report del cliente: le sezioni da mettere nella pagina, con lo stato letto dagli apparati e i problemi non spuntati, e i siti">
   </picture>
 </p>
 

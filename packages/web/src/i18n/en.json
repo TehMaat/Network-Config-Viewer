@@ -2991,7 +2991,6 @@
     "hw": {
       "title": "Hardware of the site",
       "help": "Devices, managed switches and access points, nodes added by hand and the items of the racks. A click on a device opens it; tick them to move them to another site.",
-      "managed": "Managed by the FortiGate",
       "select": "Choose {{name}}",
       "col": {
         "name": "Name",
@@ -4036,6 +4035,63 @@
       "replaced": "You are following it from another page.",
       "tenant-not-found": "This tenant has no racks in NetBox.",
       "no-racks": "NetBox has no racks to read."
+    }
+  },
+  "report": {
+    "menu": "Client report…",
+    "title": "Network of {{client}}",
+    "help": "An HTML page with the network of the client, to hand over or to print as a PDF from the browser. It is made here, without going through other sites, and has no passwords or keys in it.",
+    "dialogTitle": "Client report",
+    "sections": "What goes in the report",
+    "sites": "Sites",
+    "allSites": "All",
+    "noSites": "None",
+    "create": "Create the report",
+    "empty": "The client has no devices yet: load their configs.",
+    "failed": "The report was not created. Try again.",
+    "fileName": "report",
+    "generated": "Created on {{date}} with Network Config Viewer {{version}}, from the configurations of the devices.",
+    "configOf": "configuration of {{date}}",
+    "index": "Contents",
+    "site": "Site",
+    "count": {
+      "firewall": "Firewalls",
+      "switch": "Switches",
+      "wireless": "Wi-Fi"
+    },
+    "wholeMap": "The whole network",
+    "links": "Links",
+    "siteNode_one": "{{count}} device",
+    "siteNode_other": "{{count}} devices",
+    "section": {
+      "map": "Map",
+      "sites": "Sites and hardware",
+      "links": "Links and VPN",
+      "racks": "Racks and sockets",
+      "devices": "Devices",
+      "rules": "Rules",
+      "live": "State read from the devices",
+      "problems": "Problems"
+    },
+    "about": {
+      "map": "The drawing of the whole network and of every site",
+      "sites": "Model, system, serial number and place in the rack of every device",
+      "links": "Cables, tunnels, BGP and OSPF between the devices",
+      "racks": "The drawing of the racks and the sockets of the patch panels",
+      "devices": "Ports, VLANs, interfaces, routing, VPN and Wi-Fi",
+      "rules": "Policies, NAT, objects and ACLs",
+      "live": "Connected ports, MACs, Wi-Fi clients and real routes, from the shows",
+      "problems": "What does not agree between the devices, with the fix"
+    },
+    "socket": {
+      "panel": "Patch panel",
+      "socket": "Socket",
+      "label": "Name",
+      "device": "Device",
+      "port": "Port",
+      "vlan": "VLAN",
+      "description": "Description",
+      "note": "Notes"
     }
   }
 }

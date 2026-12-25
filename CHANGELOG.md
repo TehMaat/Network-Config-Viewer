@@ -4,6 +4,16 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-25
+
+### New
+
+- **Client report** (#135): from the menu of the client, one HTML page with its network, to hand over or to print as a PDF from the browser. It has the map of the whole network and of every site, the hardware, the links and the VPNs, the racks with their sockets, and the tables of every device; the sites and the sections are chosen before making it. It is made in the browser, stands on its own and has no passwords or keys in it.
+
+### Fixed
+
+- In the hardware of a site, the switches managed by a UniFi gateway, an Omada controller or a Meraki network are no longer described as managed by a FortiGate (#135).
+
 ## [0.51.0] - 2026-12-25
 
 ### New
