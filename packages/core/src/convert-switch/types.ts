@@ -1,13 +1,13 @@
 // Conversion of a switch, or of more of them on a new stack, to a Catalyst 9200/9300 (IOS-XE), to
-// an Aruba CX (AOS-CX) (#76, part 9: #96) or to a Meraki MS (#124). The choices of the user are a plan: the models of
-// the new switch and where each port goes. The result is the new configuration, with the state of
+// an Aruba CX (AOS-CX) (#76, part 9: #96), to a Meraki MS (#124) or to a FortiSwitch (#136). The
+// choices of the user are a plan: the models of the new switch and where each port goes. The result is the new configuration, with the state of
 // every element of the old one and why.
 
 import type { DeviceModel, Src, VlanSet } from '../model/types';
 import type { RackFile } from '../rack';
 import type { SwitchCabling } from './cabling';
 
-export const SWITCH_TARGETS = ['ios-xe', 'aos-cx', 'meraki'] as const;
+export const SWITCH_TARGETS = ['ios-xe', 'aos-cx', 'meraki', 'fortiswitchos'] as const;
 export type SwitchTargetOs = (typeof SWITCH_TARGETS)[number];
 
 /**
@@ -18,11 +18,14 @@ export const SWITCH_VERSIONS: Record<SwitchTargetOs, readonly string[]> = {
   'ios-xe': ['17.9', '17.12', '17.15'],
   'aos-cx': ['10.10', '10.13', '10.16'],
   meraki: [],
+  // The one its reader is written for.
+  fortiswitchos: ['7.6'],
 };
 export const DEFAULT_SWITCH_VERSION: Record<SwitchTargetOs, string> = {
   'ios-xe': '17.12',
   'aos-cx': '10.13',
   meraki: '',
+  fortiswitchos: '7.6',
 };
 
 /** A member of the new stack, or the new switch alone. */
@@ -124,7 +127,10 @@ export type SwitchIssueCode =
   | 'layer3-limit'
   | 'no-gateway'
   | 'acl-limit'
-  | 'acl-vlan';
+  | 'acl-vlan'
+  // FortiSwitch (#136)
+  | 'software-routing'
+  | 'advanced-license';
 
 /** Something to know about the new switch itself, before its configuration. */
 export interface SwitchIssue {
@@ -201,6 +207,9 @@ export const SWITCH_REASONS = {
   'edge-auto': 'translated',
   'mtu-network': 'translated',
   'port-empty': 'translated',
+  'mtu-switch': 'translated',
+  'lag-off': 'translated',
+  'management-access': 'translated',
   // to review
   'dynamic-mode': 'review',
   'multi-untagged': 'review',
@@ -246,6 +255,10 @@ export const SWITCH_REASONS = {
   'acl-port': 'review',
   'distance-lost': 'review',
   'ospf-network': 'review',
+  'mac-limit': 'review',
+  'management-route': 'review',
+  'gateway-group': 'review',
+  'no-vrrp': 'review',
   // not in the new configuration
   'vlan-reserved': 'unsupported',
   'no-port': 'unsupported',
@@ -274,6 +287,8 @@ export const SWITCH_REASONS = {
   'route-gateway': 'unsupported',
   'route-distance': 'unsupported',
   'route-blackhole': 'unsupported',
+  'acl-ports': 'unsupported',
+  'ospf-license': 'unsupported',
   // left out
   user: 'skipped',
   unused: 'skipped',
@@ -358,6 +373,8 @@ export interface NewInterface {
   aclOut?: string;
   edge?: boolean;
   bpduguard?: boolean;
+  /** Who manages the switch comes in from here (FortiSwitch). */
+  manage?: boolean;
 }
 
 export interface NewPort extends NewInterface {

@@ -98,13 +98,13 @@ const EXPLAINED: Partial<Record<PortField, readonly SwitchReasonCode[]>> = {
   untagged: ['multi-untagged', 'native-tagged', 'lag-differs', 'routed-port', 'port-empty'],
   tagged: ['multi-untagged', 'native-tagged', 'lag-differs', 'routed-port', 'port-empty'],
   poe: ['poe-lost'],
-  mtu: ['mtu-capped', 'mtu-network'],
+  mtu: ['mtu-capped', 'mtu-network', 'mtu-switch'],
   acl: ['acl-binding', 'acl-port'],
-  state: ['routed-port', 'port-empty'],
+  state: ['routed-port', 'port-empty', 'lag-off'],
   lag: ['lag-lacp', 'lag-limit', 'lag-single'],
   edge: ['edge-auto', 'lag-single'],
   dot1x: ['dot1x-policy', 'security-lost'],
-  security: ['security-list', 'security-lost'],
+  security: ['security-list', 'security-lost', 'mac-limit'],
   speed: ['speed-auto'],
 };
 
@@ -374,7 +374,7 @@ function compareRest(
     blackhole?: boolean | undefined;
     distance?: number | undefined;
   }) =>
-    `${r.blackhole ? 'blackhole' : (r.gateway ?? r.device ?? '')}${r.vrf ? ` vrf ${r.vrf}` : ''}${r.distance !== undefined ? ` ${r.distance}` : ''}`;
+    `${r.blackhole ? 'blackhole' : (r.gateway ?? r.device ?? '')}${r.vrf ? ` vrf ${r.vrf}` : ''}${r.distance !== undefined && r.distance !== 1 ? ` ${r.distance}` : ''}`;
   for (const r of c.routes) {
     const meant = route(r);
     const found = ctx.routing.statics

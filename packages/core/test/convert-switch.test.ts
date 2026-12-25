@@ -35,10 +35,12 @@ import {
   type SwitchTargetOs,
 } from '../src';
 import { aclLines, convertAcl, rangeToPrefixes } from '../src/convert-switch/acl';
+import { switchTargetTypes } from '../src/rack/devicetypes';
 import { readSampleText, sampleClient, SAMPLES_DIR, sampleModel } from './helpers';
 
-// The conversion of every switch of the samples to a Catalyst, to an Aruba CX (#96) and to a Meraki
-// (#124), in a compact form that can be read and checked by hand. After a deliberate change, rewrite it with
+// The conversion of every switch of the samples to a Catalyst, to an Aruba CX (#96), to a Meraki
+// (#124) and to a FortiSwitch (#136), in a compact form that can be read and checked by hand. After
+// a deliberate change, rewrite it with
 // NCV_UPDATE_EXPECTED=1 npx vitest run test/convert-switch.test.ts and review the diff.
 const EXPECTED = join(SAMPLES_DIR, 'expected-switch-conversion.json');
 const update = process.env.NCV_UPDATE_EXPECTED === '1';
@@ -92,6 +94,9 @@ const C9300: NewMember = { model: 'C9300-48P', module: 'C9300-NM-8X' };
 const CX6300: NewMember = { model: 'JL661A' };
 const CX8360: NewMember = { model: 'JL704C' };
 const MS250: NewMember = { model: 'MS250-48FP' };
+const FS448: NewMember = { model: 'FS-448E-FPOE' };
+const FS548: NewMember = { model: 'FS-548D-FPOE' };
+const FS124: NewMember = { model: 'FS-124F-FPOE' };
 
 const item = (r: SwitchConversion, kind: string, name: string, device?: string) =>
   r.items.find((i) => i.kind === kind && i.source === name && (!device || i.device === device))!;
@@ -145,12 +150,17 @@ describe('conversion of the switches of the samples', () => {
       ).size;
       const out: Record<string, ReturnType<typeof summary>> = {};
       for (const os of SWITCH_TARGETS) {
-        const model =
-          os === 'ios-xe' ? C9300 : os === 'meraki' ? MS250 : s.model.pair ? CX8360 : CX6300;
+        const model = {
+          'ios-xe': C9300,
+          'aos-cx': s.model.pair ? CX8360 : CX6300,
+          meraki: MS250,
+          fortiswitchos: FS448,
+        }[os];
         const r = convert(
           [s],
           os,
-          Array.from({ length: members }, () => model),
+          // A FortiSwitch is never in a stack.
+          Array.from({ length: os === 'fortiswitchos' ? 1 : members }, () => model),
         );
         const v = verifySwitch(r, [s]);
         expect(v.recognized).toBe(true);
@@ -181,8 +191,10 @@ describe('conversion of the switches of the samples', () => {
       for (const r of [
         convert([sample(path)], 'ios-xe', [C9300]),
         convert([sample(path)], 'meraki', [MS250]),
+        convert([sample(path)], 'fortiswitchos', [FS448]),
       ])
-        for (const x of secrets) expect(r.config + merakiScript(r)).not.toContain(x);
+        for (const x of secrets)
+          expect(r.config + (r.calls ? merakiScript(r) : '')).not.toContain(x);
     }
   });
 });
@@ -456,6 +468,7 @@ describe('what a port does', () => {
           ['ios-xe', C9300],
           ['aos-cx', CX6300],
           ['meraki', MS250],
+          ['fortiswitchos', FS448],
         ] as const) {
           const v = verifySwitch(convert([s], os, [member]), [s]);
           expect(v.unknownLines).toEqual([]);
@@ -921,6 +934,219 @@ describe('a Meraki, that has calls in place of a configuration', () => {
     expect(models).toContain('MS150-48FP-4X');
     expect(models.some((m) => /^MS220|^MR|^MX/.test(m))).toBe(false);
     expect(merakiScript(convert([s], 'ios-xe', [C9300]))).toBe('');
+  });
+});
+
+describe('a FortiSwitch on its own', () => {
+  const ios = (text: string) => read(`version 17.9\nhostname SW-A\n${text}end\n`);
+  /** The lines of an entry of a table, without the indentation. */
+  const edit = (config: string, table: string, name: string) => {
+    const lines = config.split('\n');
+    const top = lines.indexOf(`config ${table}`);
+    expect(top, table).toBeGreaterThanOrEqual(0);
+    const from = lines.indexOf(`    edit ${name}`, top);
+    expect(from, name).toBeGreaterThan(top);
+    return lines.slice(from + 1, lines.indexOf('    next', from)).map((l) => l.trim());
+  };
+  const clean = (r: SwitchConversion, s: SwitchSource) => {
+    const v = verifySwitch(r, [s]);
+    expect(v.unknownLines).toEqual([]);
+    expect(v.ports.filter((p) => p.outcome === 'different')).toEqual([]);
+    expect(v.checks.filter((c) => !c.same)).toEqual([]);
+  };
+
+  it('its first line is that of a backup, for every model of the library', () => {
+    const models = switchTargetTypes('fortiswitchos').map((x) => x.key);
+    expect(models).toContain('FS-124F-FPOE');
+    expect(models).toContain('FS-T1024E');
+    const s = ios('interface GigabitEthernet1/0/1\n switchport access vlan 10\n');
+    for (const model of models) {
+      const text = convert([s], 'fortiswitchos', [{ model }]).config;
+      const d = analyzeText(text).detection;
+      expect([d.vendor?.value, d.os?.value], model).toEqual(['fortinet', 'fortiswitchos']);
+      // A backup does not say which way the air goes, or that the ports are of fibre.
+      expect(d.model?.value, model).toBe(
+        model.replace('FS-', 'FortiSwitch ').replace(/-(?:FIBER|B2F)$/, ''),
+      );
+    }
+  });
+
+  it('a computer with a phone, a trunk, a port without VLANs and one that is off', () => {
+    const s = ios(
+      'interface GigabitEthernet1/0/1\n switchport mode access\n switchport access vlan 10\n' +
+        ' switchport voice vlan 20\n spanning-tree portfast\n spanning-tree bpduguard enable\n' +
+        'interface GigabitEthernet1/0/2\n description "Verso l\'altro"\n switchport mode trunk\n' +
+        ' switchport trunk native vlan 999\n switchport trunk allowed vlan 10-12\n mtu 9000\n' +
+        'interface GigabitEthernet1/0/3\n switchport mode trunk\n shutdown\n speed 100\n duplex half\n' +
+        'interface GigabitEthernet1/0/4\n switchport mode access\n switchport access vlan 30\n power inline never\n',
+    );
+    const r = convert([s], 'fortiswitchos', [FS448]);
+    expect(edit(r.config, 'switch interface', '"port1"')).toEqual([
+      'set native-vlan 10',
+      'set allowed-vlans 10,20',
+      'set edge-port enabled',
+      'set stp-bpdu-guard enabled',
+    ]);
+    expect(edit(r.config, 'switch physical-port', '"port1"')).toEqual([
+      'set lldp-profile "voice-20"',
+    ]);
+    expect(edit(r.config, 'switch lldp profile', '"voice-20"')).toContain(
+      'set med-tlvs inventory-management network-policy',
+    );
+    // A native VLAN that does not pass: nothing without a tag goes in.
+    expect(edit(r.config, 'switch interface', '"port2"')).toEqual([
+      'set discard-mode all-untagged',
+      'set allowed-vlans 10-12',
+    ]);
+    expect(edit(r.config, 'switch physical-port', '"port2"')).toEqual([
+      'set description "\\"Verso l\'altro\\""',
+      'set max-frame-size 9018',
+    ]);
+    expect(edit(r.config, 'switch interface', '"port3"')).toEqual([
+      'set native-vlan 1',
+      'set allowed-vlans 1-4094',
+    ]);
+    expect(edit(r.config, 'switch physical-port', '"port3"')).toEqual([
+      'set status down',
+      'set speed 100half',
+    ]);
+    expect(edit(r.config, 'switch physical-port', '"port4"')).toEqual(['set poe-status disable']);
+    clean(r, s);
+  });
+
+  it('802.1X by address, and port security as a limit', () => {
+    const s = ios(
+      'interface GigabitEthernet1/0/1\n switchport mode access\n switchport access vlan 10\n' +
+        ' authentication port-control auto\n mab\n dot1x pae authenticator\n' +
+        'interface GigabitEthernet1/0/2\n switchport mode access\n switchport access vlan 10\n' +
+        ' mab\n' +
+        'interface GigabitEthernet1/0/3\n switchport mode access\n switchport access vlan 10\n' +
+        ' switchport port-security maximum 2\n switchport port-security mac-address sticky\n' +
+        ' switchport port-security mac-address sticky 0000.5e00.5301\n switchport port-security\n',
+    );
+    const r = convert([s], 'fortiswitchos', [FS448]);
+    const first = edit(r.config, 'switch interface', '"port1"');
+    expect(first).toContain('set port-security-mode 802.1X-mac-based');
+    expect(first).toContain('set mac-auth-bypass enable');
+    expect(first).not.toContain('set auth-order MAB');
+    expect(edit(r.config, 'switch interface', '"port2"')).toContain('set auth-order MAB');
+    expect(edit(r.config, 'user radius', '"RADIUS"')).toEqual([
+      'set server "CHANGE-ME"',
+      'set secret CHANGE-ME',
+    ]);
+    expect(edit(r.config, 'switch interface', '"port3"')).toEqual([
+      'set native-vlan 10',
+      'set learning-limit 2',
+      'set sticky-mac enable',
+    ]);
+    expect(edit(r.config, 'switch static-mac', '1')).toEqual([
+      'set interface "port3"',
+      'set mac 00:00:5e:00:53:01',
+      'set type sticky',
+      'set vlan-id 10',
+    ]);
+    expect(codes(r, 'port', 'GigabitEthernet1/0/3')).toEqual(['mac-limit']);
+    clean(r, s);
+  });
+
+  const core =
+    'vrf definition BACKUP\n address-family ipv4\n' +
+    'interface GigabitEthernet1/0/1\n no switchport\n ip address 192.0.2.1 255.255.255.252\n' +
+    'interface Vlan10\n ip address 198.51.100.2 255.255.255.0\n ip helper-address 203.0.113.5\n' +
+    ' standby 10 ip 198.51.100.1\n standby 10 ip 198.51.100.9 secondary\n' +
+    ' standby 10 priority 120\n standby 10 preempt\n' +
+    'interface Vlan20\n vrf forwarding BACKUP\n ip address 203.0.113.1 255.255.255.0\n' +
+    'router ospf 1\n network 198.51.100.0 0.0.0.255 area 0\n' +
+    'ip route 0.0.0.0 0.0.0.0 198.51.100.254\n' +
+    'ip route 0.0.0.0 0.0.0.0 198.51.100.253 250\n' +
+    'ip route vrf BACKUP 0.0.0.0 0.0.0.0 203.0.113.254\n';
+
+  it('a core: relays, VRRP, a VRF, and two gateways with their distances', () => {
+    const s = ios(core);
+    const r = convert([s], 'fortiswitchos', [FS548]);
+    expect(edit(r.config, 'system interface', '"vlan10"')).toEqual([
+      'set ip 198.51.100.2 255.255.255.0',
+      'set allowaccess ping https ssh',
+      'set interface "internal"',
+      'set vlanid 10',
+      'set dhcp-relay-service enable',
+      'set dhcp-relay-ip "203.0.113.5"',
+      'config vrrp',
+      'edit 10',
+      'set vrip 198.51.100.1',
+      'set priority 120',
+      'set preempt enable',
+      'next',
+      'end',
+    ]);
+    expect(edit(r.config, 'system interface', '"vlan20"').slice(0, 3)).toEqual([
+      'set vrf "BACKUP"',
+      'set ip 203.0.113.1 255.255.255.0',
+      'set allowaccess ping',
+    ]);
+    // Without a word a route has a distance of 10 here: next to another one it is written.
+    expect(edit(r.config, 'router static', '1')).toEqual([
+      'set device "vlan10"',
+      'set gateway 198.51.100.254',
+      'set distance 1',
+    ]);
+    expect(edit(r.config, 'router static', '3')).toEqual([
+      'set vrf "BACKUP"',
+      'set device "vlan20"',
+      'set gateway 203.0.113.254',
+    ]);
+    expect(codes(r, 'svi', 'Vlan10')).toEqual(
+      expect.arrayContaining(['gateway-group', 'management-access']),
+    );
+    expect(codes(r, 'port', 'GigabitEthernet1/0/1')).toContain('routed-port');
+    expect(edit(r.config, 'switch physical-port', '"port1"')).toContain('set status down');
+    expect(codes(r, 'routing', 'OSPF 1')).toEqual(['ospf-license']);
+    expect(r.issues).toEqual([{ code: 'advanced-license', names: ['VRRP', 'VRF'] }]);
+    clean(r, s);
+  });
+
+  it('an entry-level model has no VRRP and no VRF, and routes slowly', () => {
+    const s = ios(
+      `${core}interface Vlan30\n ip address 192.0.2.129 255.255.255.128\n` +
+        'interface GigabitEthernet1/0/2\n switchport mode access\n mtu 9000\n',
+    );
+    const r = convert([s], 'fortiswitchos', [FS124]);
+    expect(r.issues).toEqual([{ code: 'software-routing', names: ['FS-124F-FPOE'] }]);
+    expect(codes(r, 'svi', 'Vlan10')).toContain('no-vrrp');
+    expect(item(r, 'svi', 'Vlan20')).toMatchObject({
+      status: 'unsupported',
+      reasons: [{ code: 'no-vrf', names: ['BACKUP'] }],
+    });
+    expect(r.config).not.toMatch(/config vrrp|vrf/);
+    expect(r.items.filter((i) => i.kind === 'route').map((i) => i.status)).toContain('unsupported');
+    expect(r.config).toContain('config switch global\n    set max-frame-size 9018\nend');
+    expect(codes(r, 'port', 'GigabitEthernet1/0/2')).toContain('mtu-switch');
+    clean(r, s);
+  });
+
+  it('a trunk that is off turns off its ports', () => {
+    const s = ios(
+      'interface Port-channel1\n switchport mode trunk\n shutdown\n' +
+        'interface GigabitEthernet1/0/1\n switchport mode trunk\n channel-group 1 mode active\n' +
+        'interface GigabitEthernet1/0/2\n switchport mode trunk\n channel-group 1 mode active\n',
+    );
+    const r = convert([s], 'fortiswitchos', [FS448]);
+    expect(edit(r.config, 'switch trunk', '"LAG1"')).toEqual([
+      'set mode lacp-active',
+      'set members "port1" "port2"',
+    ]);
+    expect(edit(r.config, 'switch physical-port', '"port1"')).toEqual(['set status down']);
+    expect(codes(r, 'lag', 'Port-channel1')).toEqual(['lag-off']);
+    // The VLANs are of the trunk, not of its ports.
+    expect(edit(r.config, 'switch interface', '"LAG1"')).toContain('set allowed-vlans 1-4094');
+    expect(r.config.slice(r.config.indexOf('config switch interface'))).not.toContain('"port1"');
+    clean(r, s);
+  });
+
+  it('is never in a stack', () => {
+    const s = ios('interface GigabitEthernet1/0/1\n switchport access vlan 10\n');
+    const r = convert([s], 'fortiswitchos', [FS448, FS448]);
+    expect(r.issues.map((x) => x.code)).toContain('no-stack');
   });
 });
 

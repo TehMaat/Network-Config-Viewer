@@ -10,7 +10,9 @@ import {
   type DeviceModel,
   type FeatureCode,
   type Interface,
+  type PortSecurityMac,
   type StaticRoute,
+  type VirtualIp,
   type Vlan,
   type VlanRange,
 } from '../model/types';
@@ -44,8 +46,13 @@ function vlanList(values: readonly string[]): VlanRange[] {
   return out;
 }
 
+/** The Ethernet header and the checksum: what a frame has around the MTU. */
+export const FRAME_OVERHEAD = 18;
+
 interface PortVlans {
   native?: number;
+  /** "discard-mode all-untagged": what comes in without a tag is dropped. */
+  noUntagged: boolean;
   allowed: VlanRange[];
   untagged: VlanRange[];
   all: boolean;
@@ -62,6 +69,10 @@ class FortiswitchReader {
   private readonly trunks: { entry: Entry; iface: Interface; mode?: string }[] = [];
   private readonly statics: StaticRoute[] = [];
   private readonly features = new Set<FeatureCode>();
+  /** The VLANs an LLDP profile gives to the phones, by the name of the profile. */
+  private readonly voice = new Map<string, number>();
+  private readonly access = new Map<string, Pick<Interface, 'stp' | 'dot1x' | 'portSecurity'>>();
+  private readonly macs = new Map<string, PortSecurityMac[]>();
   private readonly sections = new Map<number, string>();
   private hostname?: string;
   private location?: DeviceModel['location'];
@@ -156,11 +167,17 @@ class FortiswitchReader {
       'system snmp sysinfo': () => this.readSysinfo(node),
       'system interface': () => this.readSystemInterfaces(node),
       'system admin': () => this.ctx.ignoredAll(node),
+      'user radius': () => this.ctx.ignoredAll(node),
+      'user group': () => this.ctx.ignoredAll(node),
       'switch vlan': () => this.readVlans(node),
       'switch physical-port': () => this.readPhysicalPorts(node),
       'switch interface': () => this.readSwitchInterfaces(node),
       'switch trunk': () => this.readTrunks(node),
       'switch lldp settings': () => this.readLldp(node),
+      'switch lldp profile': () => this.readLldpProfiles(node),
+      'switch static-mac': () => this.readStaticMacs(node),
+      'switch global': () => this.readSwitchGlobal(node),
+      'router vrf': () => this.readVrfs(node),
       'router static': () => this.readStatics(node),
     };
     handlers[path]?.();
@@ -202,6 +219,59 @@ class FortiswitchReader {
     };
   }
 
+  /** The VLAN of the phones is in the profile of their ports, announced with LLDP-MED (#136). */
+  private readLldpProfiles(node: SyntaxNode) {
+    this.structure(node);
+    for (const e of this.entries(node)) {
+      this.begin(e);
+      this.get(e, 'med-tlvs');
+      const policies = e.configs.get('med-network-policy');
+      if (!policies) continue;
+      this.structure(policies);
+      for (const p of this.entries(policies)) {
+        this.begin(p);
+        const on = this.one(p, 'status') === 'enable';
+        const vlan = Number(this.one(p, 'vlan') ?? 0);
+        for (const key of ['assign-vlan', 'dscp', 'priority']) this.get(p, key);
+        if (on && p.name === 'voice' && vlan > 0) this.voice.set(e.name, vlan);
+      }
+    }
+  }
+
+  /** The addresses written for a port: "sticky" are those it learned and keeps. */
+  private readStaticMacs(node: SyntaxNode) {
+    this.structure(node);
+    for (const e of this.entries(node)) {
+      this.begin(e);
+      const port = this.one(e, 'interface');
+      this.refs(e, 'interface');
+      const mac = this.one(e, 'mac');
+      const vlan = this.one(e, 'vlan-id');
+      const sticky = this.one(e, 'type') === 'sticky';
+      const drop = this.one(e, 'action') === 'drop';
+      this.get(e, 'description');
+      if (!port || !mac || drop) continue;
+      this.macs.set(port, [
+        ...(this.macs.get(port) ?? []),
+        { mac, sticky, ...(vlan ? { vlan: Number(vlan) } : {}) },
+      ]);
+    }
+  }
+
+  /** The series 100 has one size of the frames for the whole switch. */
+  private readSwitchGlobal(node: SyntaxNode) {
+    this.structure(node);
+    this.get(new Entry(node, '', this.reader), 'max-frame-size');
+  }
+
+  private readVrfs(node: SyntaxNode) {
+    this.structure(node);
+    for (const e of this.entries(node)) {
+      this.begin(e);
+      this.get(e, 'vrfid');
+    }
+  }
+
   /**
    * The interfaces of the system: the out-of-band management port, the "internal" interface
    * towards the switch and the VLAN interfaces with the addresses of the switch.
@@ -218,7 +288,14 @@ class FortiswitchReader {
       const access = this.get(e, 'allowaccess');
       const description = this.one(e, 'description');
       const mode = this.one(e, 'mode');
-      for (const key of ['type', 'snmp-index', 'alias', 'defaultgw']) this.get(e, key);
+      const type = this.one(e, 'type');
+      const vrf = this.one(e, 'vrf');
+      const relay = this.one(e, 'dhcp-relay-service') === 'enable';
+      const helpers = this.get(e, 'dhcp-relay-ip') ?? [];
+      const secondary = this.one(e, 'secondary-IP') === 'enable';
+      for (const key of ['snmp-index', 'alias', 'defaultgw', 'vrrp-virtual-mac']) this.get(e, key);
+      const others = this.secondaryAddresses(e);
+      const virtualIps = this.virtualAddresses(e);
       const kind =
         vlanId !== undefined
           ? 'svi'
@@ -226,13 +303,21 @@ class FortiswitchReader {
             ? 'management'
             : e.name === 'internal'
               ? 'virtual'
-              : 'other';
+              : type === 'loopback'
+                ? 'loopback'
+                : 'other';
       this.system.set(e.name, {
         name: e.name,
         kind,
         shutdown: this.one(e, 'status') === 'down',
-        ipv4: prefix && prefix.ip !== '0.0.0.0' ? [prefix] : [],
+        ipv4: [
+          ...(prefix && prefix.ip !== '0.0.0.0' ? [prefix] : []),
+          ...(secondary ? others.map((a) => ({ ...a, secondary: true })) : []),
+        ],
         src: nodeSrc(e.node),
+        ...(vrf ? { vrf } : {}),
+        ...(relay && helpers.length > 0 ? { helperAddresses: helpers } : {}),
+        ...(virtualIps.length > 0 ? { virtualIps } : {}),
         ...(mode === 'dhcp' ? { dhcpClient: true } : {}),
         ...(description ? { description } : {}),
         ...(vlanId !== undefined ? { vlanId: Number(vlanId) } : {}),
@@ -240,6 +325,44 @@ class FortiswitchReader {
         ...(access ? { allowAccess: access } : {}),
       });
     }
+  }
+
+  private secondaryAddresses(e: Entry) {
+    const node = e.configs.get('secondaryip');
+    if (!node) return [];
+    this.structure(node);
+    return this.entries(node).flatMap((s) => {
+      this.begin(s);
+      const prefix = parsePrefix((this.get(s, 'ip') ?? []).join(' '));
+      this.get(s, 'allowaccess');
+      return prefix ? [prefix] : [];
+    });
+  }
+
+  private virtualAddresses(e: Entry): VirtualIp[] {
+    const node = e.configs.get('vrrp');
+    if (!node) return [];
+    this.structure(node);
+    return this.entries(node).flatMap((v): VirtualIp[] => {
+      this.begin(v);
+      const ip = this.one(v, 'vrip');
+      const priority = this.one(v, 'priority');
+      const preempt = this.one(v, 'preempt') !== 'disable';
+      const off = this.one(v, 'status') === 'disable';
+      for (const key of ['adv-interval', 'version', 'vrgrp', 'start-time', 'vrdst'])
+        this.get(v, key);
+      if (!ip || off) return [];
+      return [
+        {
+          protocol: 'vrrp',
+          group: Number(v.name),
+          ip,
+          ...(priority ? { priority: Number(priority) } : {}),
+          ...(preempt ? { preempt } : {}),
+          src: nodeSrc(v.node),
+        },
+      ];
+    });
   }
 
   private readVlans(node: SyntaxNode) {
@@ -278,6 +401,8 @@ class FortiswitchReader {
     return p;
   }
 
+  private readonly profileOf = new Map<string, string>();
+
   /** Physical settings of the ports: state, speed, description, PoE, LLDP. */
   private readPhysicalPorts(node: SyntaxNode) {
     this.structure(node);
@@ -303,7 +428,9 @@ class FortiswitchReader {
         };
       }
       const mtu = this.one(e, 'max-frame-size');
-      if (mtu) p.mtu = Number(mtu);
+      if (mtu) p.mtu = Number(mtu) - FRAME_OVERHEAD;
+      const voice = this.one(e, 'lldp-profile');
+      if (voice) this.profileOf.set(e.name, voice);
       for (const key of ['flow-control', 'medium', 'poe-priority', 'poe-port-mode', 'eee'])
         this.get(e, key);
     }
@@ -318,11 +445,11 @@ class FortiswitchReader {
       const allowed = this.get(e, 'allowed-vlans');
       const untagged = this.get(e, 'untagged-vlans');
       const all = this.one(e, 'allowed-vlans-all') === 'enable';
+      const noUntagged = this.one(e, 'discard-mode') === 'all-untagged';
+      this.access.set(e.name, this.readAccess(e));
       for (const key of [
         'stp-state',
-        'edge-port',
         'loop-guard',
-        'stp-bpdu-guard',
         'lldp-profile',
         'snmp-index',
         'type',
@@ -331,8 +458,7 @@ class FortiswitchReader {
         'arp-inspection-trust',
         'igmp-snooping-flood-reports',
         'mcast-snooping-flood-traffic',
-        'learning-limit',
-        'sticky-mac',
+        'learning-limit-action',
         'security-groups',
       ])
         this.get(e, key);
@@ -341,9 +467,43 @@ class FortiswitchReader {
         allowed: vlanList(allowed ?? []),
         untagged: vlanList(untagged ?? []),
         all,
+        noUntagged,
         src: e,
       });
     }
+  }
+
+  /** Who can use a port: the edge of the spanning tree, 802.1X and MAC, how many addresses. */
+  private readAccess(e: Entry): Pick<Interface, 'stp' | 'dot1x' | 'portSecurity'> {
+    const portfast = this.one(e, 'edge-port') === 'enabled';
+    const bpduguard = this.one(e, 'stp-bpdu-guard') === 'enabled';
+    const maximum = Number(this.one(e, 'learning-limit') ?? 0);
+    const sticky = this.one(e, 'sticky-mac') === 'enable';
+    const node = e.configs.get('port-security');
+    let dot1x: Interface['dot1x'];
+    if (node) {
+      this.structure(node);
+      const s = new Entry(node, '', this.reader);
+      const mode = this.one(s, 'port-security-mode') ?? 'none';
+      const mab = this.one(s, 'mac-auth-bypass') === 'enable';
+      const only = this.one(s, 'auth-order') === 'MAB';
+      for (const key of s.sets.keys()) this.get(s, key);
+      if (mode !== 'none') dot1x = { dot1x: !(mab && only), mab };
+    }
+    return {
+      ...(portfast || bpduguard
+        ? {
+            stp: {
+              ...(portfast ? { portfast } : {}),
+              ...(bpduguard ? { bpduguard } : {}),
+            },
+          }
+        : {}),
+      ...(dot1x ? { dot1x } : {}),
+      ...(maximum > 0 || sticky
+        ? { portSecurity: { enabled: true, ...(maximum ? { maximum } : {}), sticky, macs: [] } }
+        : {}),
+    };
   }
 
   /** Trunks: link aggregations, the inter-chassis link of MCLAG, the FortiLink. */
@@ -400,8 +560,11 @@ class FortiswitchReader {
       this.refs(e, 'device');
       const distance = this.one(e, 'distance');
       const blackhole = this.one(e, 'blackhole') === 'enable';
-      this.get(e, 'comment');
+      const name = this.one(e, 'comment');
+      const vrf = this.one(e, 'vrf');
       this.statics.push({
+        ...(name ? { name } : {}),
+        ...(vrf ? { vrf } : {}),
         dst: (dst && parsePrefix(dst.join(' '))) || { ip: '0.0.0.0', prefix: 0 },
         enabled: this.one(e, 'status') !== 'disable',
         kind: 'route',
@@ -443,7 +606,14 @@ class FortiswitchReader {
       const v = this.vlanOf.get(iface.name);
       if (v) iface.src.push(...nodeSrc(v.src.node));
       iface.switchport = switchport(v);
+      Object.assign(iface, this.access.get(iface.name));
+      const macs = this.macs.get(iface.name);
+      if (macs && iface.portSecurity) iface.portSecurity.macs = macs;
       this.implicitVlans(iface);
+    }
+    for (const [port, profile] of this.profileOf) {
+      const vlan = this.vlans.get(this.voice.get(profile) ?? 0);
+      if (vlan && this.ports.has(port)) vlan.voice = true;
     }
     const ordered = [...this.ports.values()].sort(
       (a, b) => (a.position?.port ?? 0) - (b.position?.port ?? 0),
@@ -477,10 +647,10 @@ function switchport(v: PortVlans | undefined): Interface['switchport'] {
   const others = [...(v?.allowed ?? []), ...(v?.untagged ?? [])].some(
     (r) => r.from !== native || r.to !== native,
   );
-  if (!v || (!v.all && !others)) return { mode: 'access', accessVlan: native };
+  if (!v || (!v.all && !others && !v.noUntagged)) return { mode: 'access', accessVlan: native };
   return {
     mode: 'trunk',
-    nativeVlan: native,
+    ...(v.noUntagged ? {} : { nativeVlan: native }),
     allowed: v.all ? { all: true, ranges: [] } : vlanSetFrom(v.allowed),
     ...(v.untagged.length > 0 ? { untagged: vlanSetFrom(v.untagged) } : {}),
   };

@@ -1,7 +1,8 @@
 // The switches a configuration can be written for (#96): the Catalyst 9200 and 9300, the Aruba CX
-// and the Meraki MS (#124) of the device library, with the network modules of the Catalysts and of
+// the Meraki MS (#124) and the FortiSwitches (#136) of the device library, with the network modules of the Catalysts and of
 // the MS390, which the library does not have (from the data sheets of the families).
 
+import { fortiswitchDownlinks } from '../drivers/fortiswitch';
 import { deviceType, switchTargetTypes } from '../rack/devicetypes';
 import type { DeviceModel } from '../model/types';
 import {
@@ -111,7 +112,12 @@ function memberPorts(
   if (!type) return [];
   const out: TargetSwitchPort[] = [];
   const count = { front: 0, uplink: 0 };
-  const top = front(type.ports.filter((p) => !p.mgmt).length);
+  const fortiswitch = os === 'fortiswitchos';
+  // Not a stack: a second one would have the same names again.
+  if (fortiswitch && member > 1) return [];
+  const top = fortiswitch
+    ? fortiswitchDownlinks(type.name)
+    : front(type.ports.filter((p) => !p.mgmt).length);
   const first = type.ports.find((p) => !p.mgmt)?.medium;
   let n = 0;
   const add = (
@@ -143,7 +149,8 @@ function memberPorts(
       continue;
     }
     n++;
-    if (os === 'aos-cx') add(p.name.replace(/^\d+/, String(member)), n > top, look);
+    if (fortiswitch) add(p.name, n > top, look);
+    else if (os === 'aos-cx') add(p.name.replace(/^\d+/, String(member)), n > top, look);
     else {
       // The library writes some of them long.
       const name = p.name
@@ -185,6 +192,22 @@ export function merakiRouting(info: SwitchTargetInfo): 'ospf' | 'static' | 'unkn
   return /^MS(?:150|210|225)/.test(model) ? 'static' : 'unknown';
 }
 export const MERAKI_STATIC_LIMIT = 16;
+
+/** What a FortiSwitch does, by its series: from the Feature Matrix of FortiSwitchOS 7.6.4. */
+export function fortiswitchSeries(model: string): {
+  /** Routing in the processor only, and no VRRP. */
+  softwareRouting: boolean;
+  vrf: boolean;
+  /** The size of the frames is one for the whole switch. */
+  oneFrameSize: boolean;
+} {
+  const entryLevel = /^FS-1\d{2}[A-Z]/.test(model);
+  return {
+    softwareRouting: entryLevel,
+    vrf: /^FS-(?:[56]\d{2}[A-Z]|T?\d{4})/.test(model),
+    oneFrameSize: /^FS-1(?:\d{2}[EF]|10G)/.test(model),
+  };
+}
 
 /** The new switch: its members, its ports, and what does not add up in them. */
 export function switchTargetInfo(
