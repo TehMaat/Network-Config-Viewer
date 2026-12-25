@@ -11,8 +11,21 @@ type Doc = Record<string, unknown>;
 
 const CALL = /^([\w.-]+) # GET \/api\/v1\/([\w.:/-]+)(?:\?\S*)?$/;
 
-/** What comes before the name of a call, the name it goes by here, and the field its ID goes in. */
-const PLACES: [RegExp, string, string?][] = [
+/** What comes before the name of a call, the name it goes by here, and the fields its IDs go in. */
+const PLACES: [RegExp, string, ...string[]][] = [
+  // The DHCP of an interface (#125).
+  [
+    /^networks\/[^/]+\/switch\/stacks\/([^/]+)\/routing\/interfaces\/([^/]+)\//,
+    'switch/routing/interfaces/',
+    'stackId',
+    'interfaceId',
+  ],
+  [
+    /^devices\/([^/]+)\/switch\/routing\/interfaces\/([^/]+)\//,
+    'switch/routing/interfaces/',
+    'serial',
+    'interfaceId',
+  ],
   [/^networks\/[^/]+\/switch\/stacks\/([^/]+)\/routing\//, 'switch/routing/', 'stackId'],
   [/^devices\/([^/]+)\/switch\/routing\//, 'switch/routing/', 'serial'],
   [/^networks\/[^/]+\/wireless\/ssids\/(\d+)\/firewall\//, 'wireless/ssids/', 'number'],
@@ -67,13 +80,15 @@ export function renderMerakiApi(text: string): string | null {
     const path = call[2]!;
     const place = PLACES.find(([re]) => re.test(path));
     if (!place) return;
-    const [re, prefix, field] = place;
+    const [re, prefix, ...fields] = place;
     const key = path.replace(re, prefix);
     const docs = documents(body.join('\n'), INSIDE[key]);
     if (!docs) return;
     name ||= call[1]!;
-    const id = re.exec(path)?.[1];
-    const own: Doc = field ? { [field]: field === 'number' ? Number(id) : id } : {};
+    const ids = re.exec(path)!;
+    const own: Doc = Object.fromEntries(
+      fields.map((field, i) => [field, field === 'number' ? Number(ids[i + 1]) : ids[i + 1]]),
+    );
     const list = key in state ? state[key]! : (collections[key] ??= []);
     list.push(...docs.map((d) => ({ ...own, ...d, ...own })));
   };

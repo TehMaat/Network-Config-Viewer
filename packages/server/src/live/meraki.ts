@@ -78,6 +78,9 @@ export const MERAKI_CALLS = {
     'networks/{network}/switch/stacks/{stack}/routing/interfaces',
     'networks/{network}/switch/stacks/{stack}/routing/staticRoutes',
   ],
+  /** Where an interface sends who asks for an address (#125): it is not among its other settings. */
+  dhcp: 'devices/{device}/switch/routing/interfaces/{interface}/dhcp',
+  stackDhcp: 'networks/{network}/switch/stacks/{stack}/routing/interfaces/{interface}/dhcp',
   wireless: [
     'networks/{network}/wireless/ssids',
     'organizations/{organization}/wireless/ssids/statuses/byDevice?networkIds%5B%5D={network}&perPage=500',
@@ -88,7 +91,7 @@ export const MERAKI_CALLS = {
 
 /** What a network or a model may not have: then the answer is a 400 or a 404, and no refusal. */
 const OPTIONAL =
-  /\/(?:appliance\/(?:vlans|singleLan|ssids|ports|vpn\/bgp|warmSpare|firewall\/inboundFirewallRules)|switch\/(?:.+\/)?routing\/\w+|switch\/warmSpare|lldpCdp)$/;
+  /\/(?:appliance\/(?:vlans|singleLan|ssids|ports|vpn\/bgp|warmSpare|firewall\/inboundFirewallRules)|switch\/(?:.+\/)?routing\/(?:\w+|interfaces\/[\w-]+\/dhcp)|switch\/warmSpare|lldpCdp)$/;
 
 const BASE = '/api/v1/';
 /** The products that are read; cameras, sensors and phones are not. */
@@ -172,9 +175,11 @@ export async function readMeraki(
 }
 
 /** "{network}" alone is not a name: "appliance/ports", without what comes before it. */
-const shown = (call: string) =>
-  call.replace(/\?.*/, '').replace(/^(?:organizations|networks|devices)\/\{\w+\}\/?/, '') ||
-  'network';
+const shown = (call: string, of: Record<string, string> = {}) =>
+  call
+    .replace(/\?.*/, '')
+    .replace(/^(?:organizations|networks|devices)\/\{\w+\}\/?/, '')
+    .replace(/\{(\w+)\}/g, (_, key: string) => of[key] ?? '') || 'network';
 
 /** The organization of the key; with more than one, the one that was written. */
 async function theOrganization(dashboard: Dashboard, wanted: string | undefined): Promise<string> {
@@ -208,9 +213,8 @@ async function readNetwork(
     if (Object.values(of).some((v) => !PIECE.test(v))) return [];
     const got = await dashboard.all(call, { organization, network: network.name, ...of });
     if (typeof got === 'string') {
-      const about = of.device ?? of.ssid;
       if (got === 'refused')
-        refused.push(`${network.label}: ${about ? `${about} ` : ''}${shown(call)}`);
+        refused.push(`${network.label}: ${of.device ? `${of.device} ` : ''}${shown(call, of)}`);
       return [];
     }
     answers.push(...got.answers);
@@ -220,6 +224,11 @@ async function readNetwork(
     const out: Json[][] = [];
     for (const call of calls) out.push(await ask(call, of));
     return out;
+  };
+
+  const relays = async (call: string, of: Record<string, string>, interfaces: Json[]) => {
+    dashboard.expect(interfaces.length);
+    for (const i of interfaces) await ask(call, { ...of, interface: string(i.interfaceId) });
   };
 
   const devices = await ask(MERAKI_CALLS.devices);
@@ -257,9 +266,15 @@ async function readNetwork(
     );
     for (const device of switches) {
       await each(MERAKI_CALLS.switchDevice, { device });
-      if (!members.has(device)) await each(MERAKI_CALLS.switchAlone, { device });
+      if (members.has(device)) continue;
+      const [interfaces] = (await each(MERAKI_CALLS.switchAlone, { device })) as [Json[]];
+      await relays(MERAKI_CALLS.dhcp, { device }, interfaces);
     }
-    for (const stack of stacks) await each(MERAKI_CALLS.stack, { stack: string(stack.id) });
+    for (const { id } of stacks) {
+      const of = { stack: string(id) };
+      const [interfaces] = (await each(MERAKI_CALLS.stack, of)) as [Json[]];
+      await relays(MERAKI_CALLS.stackDhcp, of, interfaces);
+    }
   }
   if (has('wireless')) {
     const [ssids] = (await each(MERAKI_CALLS.wireless)) as [Json[]];
