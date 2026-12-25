@@ -313,6 +313,39 @@ test('an editor reads a device, and its password is saved for the others', async
   await device.close();
 });
 
+test('the survey of the sockets opens on the phone from its code', async ({ page, browser }) => {
+  test.slow();
+  await login(page, 'elio');
+  await openClient(page);
+  await expect(page.getByTestId('nav-survey')).toHaveCount(0);
+  await page.getByTestId('nav-rack').click();
+  await page.getByTestId('btn-rack-new').click();
+  await page.getByTestId('rack-new-name').fill('Armadio');
+  await page.getByTestId('btn-rack-create').click();
+  await page.getByTestId('rack-add-label').fill('PP-T');
+  await page.getByTestId('btn-rack-add').click();
+  await expect(page.getByTestId('rack-save-state')).toHaveAttribute('data-state', 'saved');
+  await page.getByTestId('btn-rack-survey').click();
+  await expect(page.getByTestId('survey-qr')).toBeVisible();
+  const address = await page.getByTestId('survey-qr-dialog').getByRole('link').innerText();
+  expect(address).toMatch(/^https:.*\/#survey=[\w-]+$/);
+
+  // On the phone: first the login, then the survey of that client. A viewer follows no device.
+  const { context, page: phone } = await other(browser);
+  await phone.setViewportSize({ width: 390, height: 780 });
+  const vera = people.get('vera')!;
+  await phone.goto(address, { waitUntil: 'commit' });
+  await typeLogin(phone, 'vera', vera.password);
+  await phone.getByTestId('input-login-code').fill(await nextCode(vera));
+  await phone.getByTestId('btn-login').click();
+  await expect(phone.getByTestId('survey-card')).toHaveAttribute('data-n', '1');
+  await expect(phone.getByTestId('btn-assist')).toHaveCount(0);
+  await expect(phone.getByTestId('rack-save-state')).toHaveAttribute('data-state', 'readonly');
+  await context.close();
+  await page.getByTestId('btn-survey-here').click();
+  await expect(page.getByTestId('btn-assist')).toBeVisible();
+});
+
 test('the administrator reserves a client and closes a user out', async ({ page, browser }) => {
   await login(page, 'anna');
   const vera = await other(browser);

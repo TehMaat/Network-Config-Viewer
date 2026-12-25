@@ -20,6 +20,7 @@ import {
   IconLockAccess,
   IconPin,
   IconPinnedOff,
+  IconPlug,
   IconServer,
   IconServer2,
   IconSitemap,
@@ -54,6 +55,9 @@ interface Props {
   /** The racks of the client are open (#31), and how many there are. */
   rackOpen: boolean;
   onOpenRack(): void;
+  /** The survey of the sockets (#127), in a client with patch panels. */
+  onOpenSurvey?(): void;
+  surveyOpen?: boolean;
   rackCount: number;
   /** The page of a site that is open, by id (#56). */
   siteOpen: string | null;
@@ -87,6 +91,8 @@ export function FileList({
   onOpenVpn,
   rackOpen,
   onOpenRack,
+  onOpenSurvey,
+  surveyOpen = false,
   rackCount,
   siteOpen,
   onOpenSite,
@@ -269,6 +275,22 @@ export function FileList({
             })}
             leftSection={<IconServer size={18} />}
             data-testid="nav-rack"
+          />
+        )}
+        {onOpenSurvey && (
+          <NavLink
+            component="button"
+            type="button"
+            active={surveyOpen}
+            onClick={onOpenSurvey}
+            label={
+              <Text size="sm" fw={600}>
+                {t('survey.title')}
+              </Text>
+            }
+            description={t('survey.navDescription')}
+            leftSection={<IconPlug size={18} />}
+            data-testid="nav-survey"
           />
         )}
         {sections.map((section) => (

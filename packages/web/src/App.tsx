@@ -73,12 +73,15 @@ import {
   siteViewId,
   parseManagedViewId,
   RACK_ID,
+  SURVEY_ID,
   VPN_ID,
   type MapFocus,
 } from './state/infra';
 import { EMPTY_EDITS, structuralEdits } from './state/mapEdits';
 import { PathVersionsContext, type PathVersions } from './map/pathVersions';
 import { AnalyzerClient } from './worker/client';
+import { OpenOnPhone } from './survey/OpenOnPhone';
+import { showInAddress, surveyInAddress } from './survey/link';
 import type { PolicyLinks, WorkerMessage } from './worker/protocol';
 
 let localIssueCounter = 0;
@@ -89,6 +92,8 @@ const MapView = lazy(() => import('./map/MapView'));
 const ClientVpnView = lazy(() => import('./map/ClientVpnView'));
 /** The racks of the client (#31). */
 const RackView = lazy(() => import('./rack/RackView'));
+/** The survey of the sockets in front of the rack, on a phone (#127). */
+const SurveyView = lazy(() => import('./survey/SurveyView'));
 /** The page of a site: its map, racks, hardware and problems (#56). */
 const SiteView = lazy(() => import('./site/SiteView'));
 
@@ -139,7 +144,7 @@ export function App() {
   const devices = useDevices(archive.state.current?.id ?? null, tabDevices);
   const { take, save } = archive;
   // Who may only look (#104) tries the views as they like: nothing goes to the client open.
-  const { canEdit } = useSession();
+  const { canEdit, team } = useSession();
   const canAdd = canEdit || archive.state.current === null;
   const [reserving, setReserving] = useState<ClientSummary | null>(null);
   // The others on the same client (#106): what they change, who they are, what they did.
@@ -358,6 +363,38 @@ export function App() {
     setGoToCabling(null);
     closeNav();
   };
+
+  // The survey has an address of its own (#127): the phone opens it from the QR code, and finds it
+  // again when the browser loads the page once more.
+  const surveyWanted = useRef(surveyInAddress(location.hash));
+  const [onPhone, setOnPhone] = useState(false);
+  const surveyOpen = state.selectedId === SURVEY_ID;
+  useEffect(() => {
+    if (clientOpenId && surveyWanted.current) {
+      const wanted = surveyWanted.current === clientOpenId;
+      surveyWanted.current = null;
+      if (wanted) {
+        dispatch({ type: 'select', id: SURVEY_ID });
+        return;
+      }
+    }
+    if (!surveyWanted.current) showInAddress(surveyOpen ? clientOpenId : null);
+  }, [clientOpenId, surveyOpen]);
+  const { open: openClient } = archive;
+  useEffect(() => {
+    const changed = () => {
+      const wanted = surveyInAddress(location.hash);
+      if (!wanted) return;
+      if (wanted === clientOpenId) return dispatch({ type: 'select', id: SURVEY_ID });
+      surveyWanted.current = wanted;
+      void openClient(wanted);
+    };
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, [clientOpenId, openClient]);
+  const hasPanels = (racks.racks.racks ?? []).some((r) =>
+    r.items.some((i) => i.kind === 'patch-panel'),
+  );
 
   // The map opens on a link or a device when a problem elsewhere asks for it.
   const [mapFocus, setMapFocus] = useState<MapFocus | null>(null);
@@ -721,6 +758,9 @@ export function App() {
                 onOpenVpn={() => select(VPN_ID)}
                 rackOpen={rackOpen}
                 onOpenRack={() => select(RACK_ID)}
+                {...(clientOpen && hasPanels
+                  ? { onOpenSurvey: () => select(SURVEY_ID), surveyOpen }
+                  : {})}
                 rackCount={(racks.racks.racks ?? []).length}
                 siteOpen={siteOpen}
                 onOpenSite={(id) => select(siteViewId(id))}
@@ -824,6 +864,31 @@ export function App() {
                 exportName={archive.state.current?.name ?? t('rack.exportName')}
                 onOpenDevice={openDevice}
                 onPlanSwitch={planSwitch}
+                {...(clientOpen && hasPanels
+                  ? { onSurvey: () => (team ? setOnPhone(true) : select(SURVEY_ID)) }
+                  : {})}
+              />
+            </Suspense>
+          ) : surveyOpen && clientOpenId ? (
+            <Suspense
+              fallback={
+                <Center h={200}>
+                  <Loader />
+                </Center>
+              }
+            >
+              <SurveyView
+                key={clientOpenId}
+                client={clientOpenId}
+                infra={infra}
+                modelOf={modelOf}
+                stateOf={stateOf}
+                racks={racks.racks}
+                onChange={racks.update}
+                saveState={racks.state}
+                devices={devices}
+                canEdit={canEdit}
+                onDevices={() => setReading('devices')}
               />
             </Suspense>
           ) : managedSwitch && managedModel && managedInput && managedFortigate?.type === 'text' ? (
@@ -897,6 +962,17 @@ export function App() {
           opened={reading === 'devices'}
           onClose={() => setReading(null)}
           onRead={archive.bring}
+        />
+      )}
+      {clientOpenId && team && (
+        <OpenOnPhone
+          client={clientOpenId}
+          opened={onPhone}
+          onClose={() => setOnPhone(false)}
+          onOpenHere={() => {
+            setOnPhone(false);
+            select(SURVEY_ID);
+          }}
         />
       )}
       <ConflictDialog documents={shared} />

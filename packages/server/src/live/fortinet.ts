@@ -11,7 +11,7 @@ import { vdomNames } from './commands.js';
 import { Api, type ApiAnswer, type ApiTarget } from './https.js';
 import { Log, parse, promptName, record, string, type Json } from './log.js';
 import type { Keep } from './read.js';
-import { LiveError, type Credentials, type LiveOptions } from './ssh.js';
+import { LiveError, pause, type Credentials, type LiveOptions, type Seen } from './ssh.js';
 
 // ---- FortiGate --------------------------------------------------------------------------
 
@@ -19,6 +19,8 @@ const BACKUP = '/api/v2/monitor/system/config/backup';
 const BACKUP_OPTIONS = { destination: 'file', scope: 'global' };
 /** The backup is a POST from this version. */
 const BACKUP_POST = [7, 6] as const;
+
+const SWITCHES = '/api/v2/monitor/switch-controller/managed-switch/status';
 
 export const FORTIGATE_CALLS = {
   status: '/api/v2/monitor/system/status',
@@ -35,7 +37,7 @@ export const FORTIGATE_CALLS = {
     '/api/v2/monitor/vpn/ipsec',
     '/api/v2/monitor/virtual-wan/health-check',
     '/api/v2/monitor/network/arp',
-    '/api/v2/monitor/switch-controller/managed-switch/status',
+    SWITCHES,
     '/api/v2/monitor/switch-controller/detected-device',
   ],
 } as const;
@@ -135,6 +137,41 @@ export async function readFortigate(
   if (read === 0 && refused.includes(BACKUP)) throw new LiveError('api-refused');
   await keep(log.file());
   return refused;
+}
+
+/** The state of the ports, and of those of its FortiSwitches, until it is stopped (#127). */
+export async function watchFortigate(
+  target: ApiTarget,
+  credentials: Credentials,
+  options: LiveOptions,
+  seen: Seen,
+): Promise<never> {
+  const api = await Api.open(target, options);
+  const headers = { Authorization: `Bearer ${credentials.password}` };
+  const get = (path: string) => api.send({ method: 'GET', path, headers });
+  const status = await get(FORTIGATE_CALLS.status);
+  if (status.status === 401 || status.status === 403) throw new LiveError('login-refused');
+  const about = status.status === 200 ? parse(status.body) : null;
+  if (!about || !('results' in about)) throw new LiveError('no-api');
+  const name = promptName(string(record(about.results).hostname), target.host);
+  const vdoms = await get(FORTIGATE_CALLS.vdoms);
+  const { results } = (vdoms.status === 200 && parse(vdoms.body)) || {};
+  const whole = Array.isArray(results) && results.length > 1;
+  const [interfaces] = FORTIGATE_CALLS.device;
+  const paths = [whole ? withQuery(interfaces, { global: '1' }) : interfaces, SWITCHES];
+  for (;;) {
+    const log = new Log(name);
+    let read = 0;
+    for (const path of paths) {
+      const answer = await get(path);
+      if (answer.status !== 200 || !parse(answer.body)) continue;
+      read++;
+      log.add(null, `GET ${path}`, answer.body);
+    }
+    if (read === 0) throw new LiveError('no-ports');
+    seen({ log: log.file().data.toString('utf8') });
+    await pause(options);
+  }
 }
 
 // ---- FortiManager -----------------------------------------------------------------------

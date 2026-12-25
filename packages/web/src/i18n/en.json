@@ -2825,6 +2825,51 @@
       "confirm_other": "Import {{count}} sockets"
     }
   },
+  "survey": {
+    "title": "Socket survey",
+    "navDescription": "In front of the rack, on a phone too",
+    "button": "Survey on site",
+    "frame": "Scan the code with your phone: after the login, the survey of this client opens.",
+    "qr": "QR code with the address of the survey",
+    "here": "Open on this device",
+    "noPanels": "The racks of this client have no patch panel: add one in the Racks view.",
+    "panel": "Patch panel",
+    "sockets": "Sockets of the patch panel",
+    "progress": "{{done}} of {{count}} sockets surveyed",
+    "last": "Socket {{n}}: {{what}}. Go back and correct it",
+    "unplug": "Unplug the cable from socket {{n}}: the port that goes down appears here after a few seconds. If nothing happens, the cable does not go to a followed device, or the port was already down.",
+    "again": "More than one port has changed. Plug the cable back in, wait for the port to come up and unplug it again: the right one changes once more.",
+    "wentDown": "It has just gone down",
+    "wentUp": "It is up again",
+    "times_one": "changed {{count}} time",
+    "times_other": "changed {{count}} times",
+    "moreChanges_one": "and another port",
+    "moreChanges_other": "and {{count}} more ports",
+    "elsewhere": "Already linked to socket {{n}} of {{panel}}.",
+    "this": "This is it",
+    "lost": "A device no longer answers. If you have just unplugged a cable, it may be the one that leads to the device: plug it back in. The app tries again by itself.",
+    "assist": {
+      "button": "Find the ports by unplugging cables",
+      "title": "Find the ports",
+      "text": "The server reads the state of the ports of the chosen devices every few seconds, as long as this page is open. When you unplug a cable, the port that has changed appears here. It only reads.",
+      "warning": "Unplugging a cable cuts off whoever is using it. Choose a suitable time and tell the people at work.",
+      "devices": "Devices to follow",
+      "empty": "The list has no device whose ports can be followed. Add it in “Read from devices”: those read over SSH, FortiGate, UniFi and Omada will do. Not Meraki and Aruba Central, which report the state late.",
+      "missing": "Fill in how to get into all the chosen devices.",
+      "list": "List of the devices…",
+      "start": "Start",
+      "change": "Change",
+      "stop": "Stop",
+      "unknown": "Not among the configurations of the client: {{names}}",
+      "state": {
+        "waiting": "waiting",
+        "starting": "connecting…",
+        "watching": "ports followed",
+        "lost": "no answer, trying again",
+        "failed": "not followed"
+      }
+    }
+  },
   "nat": {
     "interface": "interface IP",
     "identity": "same (identity)",
@@ -3922,7 +3967,9 @@
       "organization-not-found": "This key does not see an organization with this name.",
       "network-not-found": "There is no network with this name in the organization.",
       "no-open-api": "This controller has no Open API: version 5.12 or later is needed. A gateway that is its own controller does not have it.",
-      "application-refused": "Client ID or Client secret refused. Check that the application is of the right place: for Omada, of this controller and in Client mode; for Aruba Central, a client created in HPE GreenLake that has not expired."
+      "application-refused": "Client ID or Client secret refused. Check that the application is of the right place: for Omada, of this controller and in Client mode; for Aruba Central, a client created in HPE GreenLake that has not expired.",
+      "no-ports": "It does not give the state of the ports: the user is not allowed to read it, or this model does not have it.",
+      "replaced": "You are following it from another page."
     }
   }
 }

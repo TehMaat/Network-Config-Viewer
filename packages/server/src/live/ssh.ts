@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { BlockList, isIP } from 'node:net';
+import { setTimeout as wait } from 'node:timers/promises';
 import ssh2, { type AuthHandlerMiddleware, type ClientChannel, type ConnectConfig } from 'ssh2';
 import { namesOf, recipeOf, stepsOf, type SshKind, type Recipe, type Step } from './commands.js';
 import { Terminal } from './terminal.js';
@@ -25,6 +26,8 @@ export const LIVE_ERRORS = [
   'enable-refused',
   'no-prompt',
   'config-refused',
+  // Of the ports to watch (#127).
+  'no-ports',
   'timeout',
   'closed',
   'too-large',
@@ -95,6 +98,10 @@ export interface LiveTimes {
   settle: number;
   /** Between a call and the next, where the service counts them (#118). */
   pace: number;
+  /** Between the state of the ports and the next one, while they are watched (#127). */
+  every: number;
+  /** For how long the ports of a device can be watched. */
+  watch: number;
 }
 export const TIMES: LiveTimes = {
   connect: 20_000,
@@ -102,6 +109,8 @@ export const TIMES: LiveTimes = {
   total: 15 * 60_000,
   settle: 400,
   pace: 125,
+  every: 2500,
+  watch: 4 * 60 * 60_000,
 };
 
 /** What a device can say in one reading. */
@@ -201,11 +210,51 @@ export const REFUSED = new RegExp(
   'im',
 );
 
-export async function readDevice(
+export const readDevice = (
   target: LiveTarget,
   credentials: Credentials,
   options: LiveOptions = {},
-): Promise<LiveResult> {
+): Promise<LiveResult> =>
+  converse(target, credentials, options, (session) =>
+    session.read(stepsOf(target.kind), options.progress),
+  );
+
+/**
+ * Stays in the device and gives the state of its ports again and again (#127), each time as in a
+ * log of a session, until it is stopped.
+ */
+export function watchDevice(
+  target: LiveTarget,
+  credentials: Credentials,
+  options: LiveOptions,
+  seen: Seen,
+): Promise<never> {
+  const times = { ...TIMES, ...options.times };
+  const longer = { ...options, times: { ...times, total: times.watch } };
+  return converse(target, credentials, longer, (session) => session.watch(seen));
+}
+
+/**
+ * The state of the ports, as the device or its controller says it (#127): what it means is for the
+ * app, that knows how each of them names its ports. Of the answers of a controller, which are large,
+ * only what tells the ports.
+ */
+export type Watched = { log: string } | { unifi: Json[] } | { omada: Record<string, Json[]> };
+export type Seen = (now: Watched) => void;
+type Json = Record<string, unknown>;
+
+/** Between the state of the ports and the next one, with an API; it ends at once when stopped. */
+export async function pause({ times, signal }: LiveOptions): Promise<void> {
+  await wait(times?.every ?? TIMES.every, undefined, { signal });
+}
+
+/** Lets itself in, has one conversation with the device, and closes whatever happens. */
+async function converse<T>(
+  target: LiveTarget,
+  credentials: Credentials,
+  options: LiveOptions,
+  talk: (session: Session) => Promise<T>,
+): Promise<T> {
   const times = { ...TIMES, ...options.times };
   const address = await resolveHost(target.host, options.allowLoopback ?? false);
   options.signal?.throwIfAborted();
@@ -296,7 +345,8 @@ export async function readDevice(
       times,
       options.maxBytes ?? MAX_BYTES,
     );
-    return await session.read(stepsOf(target.kind), credentials, passwordSent, options.progress);
+    await session.enter(credentials, passwordSent);
+    return await talk(session);
   } finally {
     clearTimeout(total);
     options.signal?.removeEventListener('abort', stop);
@@ -307,10 +357,17 @@ export async function readDevice(
   }
 }
 
+/** Some devices write "\r\r\n" or "\n\r" at the end of a line: in a terminal it is one end. */
+const lines = (text: string) =>
+  text.replace(/\n\r(?![\r\n])/g, '\r\n').replace(/\r{2,}\n/g, '\r\n');
+
 /** The conversation with the device, one command at a time. */
 class Session {
   private readonly terminal = new Terminal();
   private received = 0;
+  /** Once inside: the name in the prompt, and the prompt as it is now. */
+  private name = '';
+  private prompt = '';
   private arrived: () => void = () => undefined;
 
   constructor(
@@ -446,20 +503,51 @@ class Session {
     return this.terminal.take();
   }
 
-  async read(
-    steps: readonly Step[],
-    credentials: Credentials,
-    passwordSent: boolean,
-    progress: LiveOptions['progress'],
-  ): Promise<LiveResult> {
+  /** Up to the prompt of who may read, with the session that writes in one piece. */
+  async enter(credentials: Credentials, passwordSent: boolean): Promise<void> {
     const { recipe } = this;
-    let prompt = await this.login(credentials, passwordSent);
-    const name = this.nameIn(prompt)!;
-    if (recipe.enable && prompt.trimEnd().endsWith('>')) {
-      prompt = await this.enable(name, credentials);
+    this.prompt = await this.login(credentials, passwordSent);
+    this.name = this.nameIn(this.prompt)!;
+    if (recipe.enable && this.prompt.trimEnd().endsWith('>')) {
+      this.prompt = await this.enable(this.name, credentials);
     }
-    for (const command of recipe.terminal) prompt = (await this.run(name, command)).line;
+    for (const command of recipe.terminal) {
+      this.prompt = (await this.run(this.name, command)).line;
+    }
+  }
 
+  /** The state of the ports, now and after every pause; it ends only with the connection. */
+  async watch(seen: Seen): Promise<never> {
+    const { recipe, name } = this;
+    if (!recipe.ports) throw new LiveError('no-ports');
+    let entered = false;
+    for (;;) {
+      this.received = 0;
+      const { text, line } = await this.run(name, recipe.ports);
+      if (
+        REFUSED.test(
+          text
+            .slice(text.search(/[\r\n]/))
+            .trimStart()
+            .slice(0, 400),
+        )
+      ) {
+        // With VDOMs the ports are of the whole device, one step inside.
+        if (!recipe.domains || entered) throw new LiveError('no-ports');
+        entered = true;
+        this.prompt = (await this.run(name, recipe.domains.enter)).line;
+        continue;
+      }
+      seen({ log: lines(`${this.prompt}${text}`) });
+      this.prompt = line;
+      // Until then only the end of the connection matters.
+      await Promise.race([wait(this.times.every), this.ended]);
+    }
+  }
+
+  async read(steps: readonly Step[], progress: LiveOptions['progress']): Promise<LiveResult> {
+    const { recipe, name } = this;
+    let { prompt } = this;
     const refused: string[] = [];
     let log = '';
     /** Runs a command, with the first of its names that works; its output, or null. */
@@ -505,8 +593,7 @@ class Session {
     if (inside.length > 0) await this.run(name, domains!.leave);
     progress?.(namesOf(steps.at(-1)!)[0]!, steps.length, steps.length);
     this.channel.end('exit\r');
-    // Some devices write "\r\r\n" or "\n\r" at the end of a line: in a terminal it is one end.
-    log = `${log}${prompt}`.replace(/\n\r(?![\r\n])/g, '\r\n').replace(/\r{2,}\n/g, '\r\n');
+    log = lines(`${log}${prompt}`);
     // "FW-01/pri/act": the name without the state of the pair.
     return { name: name.replace(/[(/].*$/, ''), log: Buffer.from(log, 'latin1'), refused };
   }

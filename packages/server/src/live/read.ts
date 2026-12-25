@@ -2,13 +2,21 @@
 // time: a FortiManager has the configurations of all its FortiGates.
 
 import { readCentral } from './central.js';
-import { isApi } from './commands.js';
+import { canWatch, isApi, type DeviceKind } from './commands.js';
 import type { Device } from './devices.js';
-import { readFortigate, readFortimanager } from './fortinet.js';
+import { readFortigate, readFortimanager, watchFortigate } from './fortinet.js';
 import { readMeraki } from './meraki.js';
-import { readOmada } from './omada.js';
-import { readUnifi } from './unifi.js';
-import { readDevice, type Credentials, type LiveOptions } from './ssh.js';
+import { readOmada, watchOmada } from './omada.js';
+import { readUnifi, watchUnifi } from './unifi.js';
+import {
+  LiveError,
+  readDevice,
+  TIMES,
+  watchDevice,
+  type Credentials,
+  type LiveOptions,
+  type Seen,
+} from './ssh.js';
 
 export interface LiveFile {
   /** The name of the device, for the name of the file. */
@@ -44,3 +52,20 @@ export async function read(
   await keep({ name, extension: 'txt', data: log });
   return refused;
 }
+
+/** Follows the state of the ports of a device until it is stopped (#127). */
+export async function watch(
+  device: Device,
+  credentials: Credentials,
+  options: LiveOptions,
+  seen: Seen,
+): Promise<never> {
+  const { kind } = device;
+  if (!canWatch(kind)) throw new LiveError('no-ports');
+  if (!isApi(kind)) return watchDevice({ ...device, kind }, credentials, options, seen);
+  // The limit of a reading is for all of its calls: here they go on.
+  const times = { ...options.times, total: options.times?.watch ?? TIMES.watch };
+  const how = kind === 'fortigate-api' ? watchFortigate : isOmada(kind) ? watchOmada : watchUnifi;
+  return how(device, credentials, { ...options, times }, seen);
+}
+const isOmada = (kind: DeviceKind) => kind === 'omada-api' || kind === 'omada-cloud';

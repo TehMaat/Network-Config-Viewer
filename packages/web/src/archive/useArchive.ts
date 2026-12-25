@@ -15,6 +15,7 @@ import { contentStore } from '../state/content';
 import type { FileEntry, FilesAction, Overrides, TextEntry } from '../state/files';
 import { mapFile, mergeEdits } from '../state/mapEdits';
 import { useSession } from '../session/session';
+import { surveyInAddress } from '../survey/link';
 import type { AnalyzerClient } from '../worker/client';
 import {
   archiveApi,
@@ -229,10 +230,11 @@ export function useArchive({
         fail(error);
         return [];
       });
-      const last = lastClient();
-      if (alive && last && clients.some((c) => c.id === last) && !current.current) {
-        await open(last);
-      }
+      // The address of a survey (#127) says which client; otherwise, the one of the last time.
+      const first = [surveyInAddress(location.hash), lastClient()].find((id) =>
+        clients.some((c) => c.id === id),
+      );
+      if (alive && first && !current.current) await open(first);
     })();
     return () => {
       alive = false;

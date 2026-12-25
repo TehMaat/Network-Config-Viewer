@@ -31,6 +31,20 @@ export async function switchBr1(more: Partial<FakeOptions> = {}) {
   return { ...device, outputs, address: address() };
 }
 
+/** What the switch says of a port from now on. */
+export function setPort(device: { outputs: Record<string, string> }, name: string, up: boolean) {
+  const command = 'show interfaces status';
+  const line = new RegExp(
+    `^(${name.replaceAll('/', '\\/')}\\s.*?)(connected   |notconnect  )`,
+    'm',
+  );
+  expect(device.outputs[command]).toMatch(line);
+  device.outputs[command] = device.outputs[command]!.replace(
+    line,
+    (_, start: string) => start + (up ? 'connected   ' : 'notconnect  '),
+  );
+}
+
 /** Opens the devices of the client and adds one. */
 export async function addDevice(
   page: Page,

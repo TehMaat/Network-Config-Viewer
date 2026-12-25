@@ -49,6 +49,20 @@ export interface ReadingState {
   refused?: string[];
 }
 
+/** The ports of a device, followed while the sockets are surveyed (#127). */
+export interface WatchState {
+  id: string;
+  device: string;
+  state: 'starting' | 'watching' | 'failed';
+  error?: string;
+  hostKey?: { type: string; fingerprint: string };
+  choices?: string[];
+  /** How many times the ports were seen different from before. */
+  seq: number;
+  /** The ports now, when they are not those already seen. */
+  ports?: unknown;
+}
+
 export interface DeviceCredentials {
   /** Empty with the token of an API, which goes in the password. */
   user: string;
@@ -264,6 +278,20 @@ export const archiveApi = {
 
   stopReading: (id: string, reading: string) =>
     call<void>(`clients/${id}/readings/${reading}`, { method: 'DELETE', headers: CHANGE }),
+
+  /** Starts to follow the ports of a device; without credentials, with those saved. */
+  watchPorts: (id: string, device: string, credentials: DeviceCredentials | null, save: boolean) =>
+    call<WatchState>(
+      `clients/${id}/devices/${device}/watch`,
+      json('POST', { ...credentials, ...(credentials && save ? { save } : {}) }),
+    ),
+
+  /** How it is going, with the ports when they are not those of "after". */
+  watchedPorts: (id: string, watch: string, after: number) =>
+    call<WatchState>(`clients/${id}/watches/${watch}?after=${after}`),
+
+  stopWatching: (id: string, watch: string) =>
+    call<void>(`clients/${id}/watches/${watch}`, { method: 'DELETE', headers: CHANGE }),
 
   /** What the others are doing on the client (#106); it never asks for a new access. */
   state: async (id: string) =>

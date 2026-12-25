@@ -240,6 +240,19 @@ const READERS: Record<FortigateApiCall, (answer: Answer) => void> = {
         statusText: [text(s['state']), status].filter(Boolean).join('/'),
         src: at(s),
       });
+      for (const [, p] of items(s['ports'])) {
+        const [name, link] = [text(p['interface']), text(p['status'])];
+        if (!name || (link !== 'up' && link !== 'down')) continue;
+        const speed = link === 'up' ? number(p['speed']) : undefined;
+        state.switchPorts.push({
+          switch: serial,
+          name,
+          status: link,
+          statusText: link,
+          ...(speed ? { speed: String(speed) } : {}),
+          src: at(p),
+        });
+      }
     }
   },
   'GET /api/v2/monitor/switch-controller/detected-device': ({ results, state, at }) => {

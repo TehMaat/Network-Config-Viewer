@@ -500,3 +500,4 @@ export function moveItem(file: RackFile, rackId: string, itemId: string, unit: n
 export * from './devicetypes';
 export * from './sockets';
 export * from './import';
+export * from './watch';

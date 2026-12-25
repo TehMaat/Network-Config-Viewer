@@ -17,6 +17,7 @@ import {
   Text,
   TextInput,
   Title,
+  type MantineSize,
 } from '@mantine/core';
 import {
   IconAlertTriangle,
@@ -31,12 +32,15 @@ import {
   portLive,
   sequenceLabels,
   socketOf,
+  socketProblems,
+  socketProposals,
   socketStatus,
   withSocket,
   withSockets,
   type DeviceModel,
   type DeviceState,
   type InfraDevice,
+  type Infrastructure,
   type PanelSocket,
   type Rack,
   type RackFile,
@@ -65,6 +69,56 @@ export interface SocketTools {
   stateOf(key: string): DeviceState | null;
   problems: SocketProblem[];
   proposals(item: RackItem): Map<number, SocketProposal[]>;
+}
+
+/** The site of the devices without one: a rack needs the name of a site. */
+export const NO_SITE = '-';
+/** The virtual controller of a cluster is one of its access points: it is in no rack (#85). */
+export const rackable = (d: InfraDevice) => d.type !== 'wireless';
+
+/** What the client has, for its sockets. */
+export interface SocketSource {
+  infra: Infrastructure;
+  modelOf(key: string): DeviceModel | null;
+  stateOf(key: string): DeviceState | null;
+}
+
+export function socketTools(
+  { infra, modelOf, stateOf }: SocketSource,
+  file: RackFile,
+  rack: Rack,
+): SocketTools {
+  const byKey = new Map(infra.devices.map((d) => [d.key, d]));
+  const siteName = (id: string) => infra.sites.find((s) => s.id === id)?.name || NO_SITE;
+  const siteDevices = infra.devices
+    .filter((d) => rackable(d) && siteName(d.site) === rack.site)
+    .flatMap((d) => {
+      const model = modelOf(d.key);
+      return model ? [{ hostname: d.hostname, model }] : [];
+    });
+  const cache = new Map<string, ReturnType<typeof socketProposals>>();
+  return {
+    file,
+    rack,
+    siteDevices,
+    devices: infra.devices,
+    byKey,
+    modelOf,
+    stateOf,
+    problems: socketProblems(file, (hostname) => {
+      const device = byKey.get(hostKey(hostname));
+      const model = device ? modelOf(device.key) : null;
+      return model ? model.interfaces.map((i) => i.name) : null;
+    }),
+    proposals(panel) {
+      let cached = cache.get(panel.id);
+      if (!cached) {
+        cached = socketProposals(file, rack, panel, siteDevices);
+        cache.set(panel.id, cached);
+      }
+      return cached;
+    },
+  };
 }
 
 /** The name of a patch panel: its label, or "Patch panel". */
@@ -118,11 +172,14 @@ export function PortOnSite({
   device,
   port,
   compact = false,
+  withStatus = true,
 }: {
   tools: SocketTools;
   device: string;
   port: string;
   compact?: boolean;
+  /** Not where the port is followed now: the shows say how it was. */
+  withStatus?: boolean;
 }) {
   const { t } = useTranslation();
   const known = tools.byKey.get(hostKey(device));
@@ -157,7 +214,7 @@ export function PortOnSite({
   const parts = [
     iface.description,
     vlan,
-    live.status ? live.status.statusText : '',
+    withStatus && live.status ? live.status.statusText : '',
     live.macs.length > 0 ? t('rack.socket.macs', { count: live.macs.length }) : '',
     ...live.neighbors.map((n) => [n.device, n.platform].filter(Boolean).join(' · ')),
     live.poe?.watts ? t('rack.socket.poe', { watts: live.poe.watts }) : '',
@@ -218,6 +275,57 @@ export function PortOnSite({
   );
 }
 
+/** Any port of the client, by device: those of the site first. */
+export function PortSelect({
+  tools,
+  socket,
+  size,
+  onChange,
+}: {
+  tools: SocketTools;
+  socket: PanelSocket;
+  size: MantineSize;
+  onChange(port: { device: string; port: string } | null): void;
+}) {
+  const { t } = useTranslation();
+  const siteKeys = new Set(tools.siteDevices.map((d) => hostKey(d.hostname)));
+  const data = [...tools.devices]
+    .sort((a, b) => Number(!siteKeys.has(a.key)) - Number(!siteKeys.has(b.key)))
+    .flatMap((d) => {
+      const model = tools.modelOf(d.key);
+      const items = (model?.interfaces ?? [])
+        .filter((i) => i.kind === 'physical' || i.kind === 'management')
+        .map((i) => ({
+          value: optionOf(d.hostname, i.name),
+          label: i.description ? `${i.name} · ${i.description}` : i.name,
+        }));
+      return items.length > 0 ? [{ group: d.hostname, items }] : [];
+    });
+  const value = socketStatus(socket) === 'linked' ? optionOf(socket.device!, socket.port!) : null;
+  return (
+    <Select
+      key={value ?? ''}
+      size={size}
+      label={t('rack.socket.port')}
+      placeholder={t('rack.socket.choosePort')}
+      data={data}
+      value={value}
+      searchable
+      clearable
+      limit={300}
+      nothingFoundMessage={t('rack.socket.noPort')}
+      onChange={(v) => {
+        if (!v) return onChange(null);
+        const [key, ...rest] = v.split('|');
+        const device = tools.byKey.get(key!);
+        if (device) onChange({ device: device.hostname, port: rest.join('|') });
+      }}
+      data-testid="rack-socket-port"
+      comboboxProps={{ withinPortal: true }}
+    />
+  );
+}
+
 /** One socket: its label, the port behind it or free, the proposals, what is on the port. */
 export function SocketPanel({
   tools,
@@ -246,22 +354,6 @@ export function SocketPanel({
   const link = (device: string, port: string) => change({ device, port, free: undefined });
   const linked = status === 'linked' ? tools.byKey.get(hostKey(socket.device!)) : undefined;
   const problems = problemsOf(tools, item, n);
-
-  // The ports of the client: those of the site first, by device.
-  const siteKeys = new Set(tools.siteDevices.map((d) => hostKey(d.hostname)));
-  const data = [...tools.devices]
-    .sort((a, b) => Number(!siteKeys.has(a.key)) - Number(!siteKeys.has(b.key)))
-    .flatMap((d) => {
-      const model = tools.modelOf(d.key);
-      const items = (model?.interfaces ?? [])
-        .filter((i) => i.kind === 'physical' || i.kind === 'management')
-        .map((i) => ({
-          value: optionOf(d.hostname, i.name),
-          label: i.description ? `${i.name} · ${i.description}` : i.name,
-        }));
-      return items.length > 0 ? [{ group: d.hostname, items }] : [];
-    });
-  const value = status === 'linked' ? optionOf(socket.device!, socket.port!) : null;
 
   return (
     <Stack gap="sm" data-testid="rack-socket-panel" data-n={n} data-status={status}>
@@ -313,25 +405,14 @@ export function SocketPanel({
         onChange={(e) => change({ label: e.currentTarget.value })}
         data-testid="rack-socket-label"
       />
-      <Select
-        key={`port-${n}-${value ?? ''}`}
+      <PortSelect
+        key={`port-${n}`}
         size="xs"
-        label={t('rack.socket.port')}
-        placeholder={t('rack.socket.choosePort')}
-        data={data}
-        value={value}
-        searchable
-        clearable
-        limit={300}
-        nothingFoundMessage={t('rack.socket.noPort')}
-        onChange={(v) => {
-          if (!v) return change({ device: undefined, port: undefined });
-          const [key, ...rest] = v.split('|');
-          const device = tools.byKey.get(key!);
-          if (device) link(device.hostname, rest.join('|'));
-        }}
-        data-testid="rack-socket-port"
-        comboboxProps={{ withinPortal: true }}
+        tools={tools}
+        socket={socket}
+        onChange={(port) =>
+          port ? link(port.device, port.port) : change({ device: undefined, port: undefined })
+        }
       />
       <Group gap={6}>
         <Button

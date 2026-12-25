@@ -18,6 +18,8 @@ export interface Recipe {
   /** The model and the version come first, then the configuration, then the state. */
   before: readonly Step[];
   after: readonly Step[];
+  /** The state of the ports, asked again and again while the sockets are surveyed (#127). */
+  ports?: string;
   domains?: Domains;
 }
 
@@ -66,6 +68,7 @@ export const RECIPES = {
     terminal: ['terminal length 0', 'terminal width 511'],
     before: ['show version'],
     config: 'show running-config',
+    ports: 'show interfaces status',
     after: [
       'show inventory',
       'show interfaces status',
@@ -85,6 +88,7 @@ export const RECIPES = {
     terminal: ['terminal length 0', 'terminal width 511'],
     before: ['show version'],
     config: 'show running-config',
+    ports: 'show interface status',
     after: [
       'show inventory',
       'show vpc',
@@ -103,6 +107,7 @@ export const RECIPES = {
     terminal: ['terminal datadump', 'terminal width 0'],
     before: ['show version'],
     config: 'show running-config',
+    ports: 'show interfaces status',
     after: [
       'show inventory',
       'show interfaces status',
@@ -118,6 +123,7 @@ export const RECIPES = {
     terminal: ['terminal pager 0'],
     before: ['show version'],
     config: 'show running-config',
+    ports: 'show interface ip brief',
     after: ['show interface ip brief', 'show route', 'show crypto ipsec sa', 'show arp'],
   },
   // To write without pages FortiOS wants its configuration changed: the pages are turned.
@@ -127,6 +133,7 @@ export const RECIPES = {
     terminal: [],
     before: ['get system status'],
     config: 'show',
+    ports: 'get system interface physical',
     after: [
       'get system interface physical',
       'get vpn ipsec tunnel summary',
@@ -155,6 +162,7 @@ export const RECIPES = {
     terminal: [],
     before: ['get system status'],
     config: 'show',
+    ports: 'diagnose switch physical-ports summary',
     after: [
       'diagnose switch physical-ports summary',
       'diagnose switch mac-address list',
@@ -168,6 +176,7 @@ export const RECIPES = {
     terminal: ['no page'],
     before: ['show version', 'show system'],
     config: 'show running-config',
+    ports: 'show interface brief',
     after: [
       'show vsf',
       'show vsx brief',
@@ -187,6 +196,7 @@ export const RECIPES = {
     terminal: ['no page', 'terminal width 511'],
     before: ['show version', 'show system'],
     config: 'show running-config',
+    ports: 'show interfaces brief',
     after: [
       'show vsf',
       'show stacking',
@@ -207,6 +217,7 @@ export const RECIPES = {
     terminal: ['screen-length disable'],
     before: ['display version', 'display device manuinfo'],
     config: 'display current-configuration',
+    ports: 'display interface brief',
     after: [
       'display irf',
       'display interface brief',
@@ -241,6 +252,7 @@ export const RECIPES = {
     terminal: ['terminal length 0'],
     before: ['show system-info'],
     config: 'show running-config',
+    ports: 'show interface status',
     after: [
       'show interface status',
       'show vlan',
@@ -258,6 +270,7 @@ export const RECIPES = {
     terminal: ['terminal length 0'],
     before: ['show version', 'show sysinfo'],
     config: 'show running-config',
+    ports: 'show interfaces status all',
     after: [
       'show interfaces status all',
       'show vlan',
@@ -274,6 +287,7 @@ export const RECIPES = {
     terminal: ['terminal length 0', 'terminal width 512'],
     before: ['show version'],
     config: 'show configuration commands',
+    ports: 'show interfaces',
     after: ['show interfaces', 'show ip route', 'show vpn ipsec sa', 'show arp'],
   },
   junos: {
@@ -287,6 +301,7 @@ export const RECIPES = {
     ],
     before: ['show version'],
     config: 'show configuration | display set',
+    ports: 'show interfaces terse',
     after: [
       'show chassis hardware',
       'show interfaces terse',
@@ -313,6 +328,7 @@ export const RECIPES = {
     terminal: [],
     before: ['cat /etc/version'],
     config: 'cat /conf/config.xml',
+    ports: 'ifconfig',
     after: FREEBSD,
   },
   opnsense: {
@@ -321,6 +337,7 @@ export const RECIPES = {
     terminal: [],
     before: ['opnsense-version'],
     config: 'cat /conf/config.xml',
+    ports: 'ifconfig',
     after: FREEBSD,
   },
   // What the gateway runs; its configuration is in the backup of the Network application (#61).
@@ -355,6 +372,12 @@ export const isApi = (kind: DeviceKind): kind is ApiKind =>
 /** Only a token or a key gets in: a password would be sent as one. */
 export const tokenOnly = (kind: DeviceKind): boolean =>
   kind === 'fortigate-api' || kind === 'unifi-cloud' || kind === 'meraki';
+
+/** Read with their API, and quick to say which port has changed: the other clouds take minutes. */
+const WATCHED_APIS = ['fortigate-api', 'unifi-api', 'unifi-cloud', 'omada-api', 'omada-cloud'];
+/** The state of its ports can be followed while the sockets are surveyed (#127). */
+export const canWatch = (kind: DeviceKind): boolean =>
+  isApi(kind) ? WATCHED_APIS.includes(kind) : recipeOf(kind).ports !== undefined;
 
 export const recipeOf = (kind: SshKind): Recipe => RECIPES[kind];
 
