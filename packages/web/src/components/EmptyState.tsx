@@ -136,7 +136,7 @@ export function EmptyState({
                         onClick={onEncryption}
                         data-testid="btn-start-encryption"
                       >
-                        {t('encryption.menu')}
+                        {t('encryption.short')}
                       </Button>
                     </>
                   )}

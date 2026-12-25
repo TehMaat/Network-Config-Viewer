@@ -9,7 +9,7 @@ Di base i file dei clienti stanno in chiaro nel volume dei dati. Se vuoi, l'app 
 
 ## Attivarla
 
-Dal menu del cliente o dalla pagina iniziale, *Cifratura dell'archivio…*. Sul [server per il team](server.md) la vedono solo gli amministratori.
+Dal menu del cliente, *Cifratura dell'archivio…*, o dalla pagina iniziale, *Cifratura…*. Sul [server per il team](server.md) la vedono solo gli amministratori.
 
 1. Se ci sono già dei clienti, **scarica una copia** dell'archivio. Questa è ancora in chiaro: eliminala quando la cifratura è finita.
 2. Scegli una password di almeno 12 caratteri, diversa da quella con cui entri nell'app.

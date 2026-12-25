@@ -9,7 +9,7 @@ By default the files of the customers are not encrypted in the volume of the dat
 
 ## Turning it on
 
-From the menu of the customer or from the start page, *Encryption of the archive…*. On the [server for a team](server.md) only the administrators see it.
+From the menu of the customer, *Encryption of the archive…*, or from the start page, *Encryption…*. On the [server for a team](server.md) only the administrators see it.
 
 1. If there are customers already, **download a copy** of the archive. This one is not encrypted yet: delete it when the encryption is over.
 2. Choose a password of at least 12 characters, different from the one you log in to the app with.

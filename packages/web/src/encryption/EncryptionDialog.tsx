@@ -28,6 +28,7 @@ import {
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { archiveApi, ArchiveRequestError, encryptionApi } from '../archive/api';
+import { useSession } from '../session/session';
 import { useSend } from '../session/SessionGate';
 import type { EncryptionInfo } from './encryption';
 import { EncryptionError, SecretInput } from './EncryptionGate';
@@ -254,11 +255,12 @@ function NewPassword({
   onAgain(value: string): void;
 }) {
   const { t } = useTranslation();
+  const { team } = useSession();
   return (
     <>
       <PasswordInput
         label={t('session.newPassword')}
-        description={t('encryption.passwordHelp')}
+        description={`${t('encryption.passwordHelp')}${team ? ` ${t('encryption.passwordTeam')}` : ''}`}
         value={password}
         onChange={(e) => onPassword(e.currentTarget.value)}
         autoComplete="new-password"

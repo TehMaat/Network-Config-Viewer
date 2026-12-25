@@ -216,3 +216,20 @@ test('removes the encryption with the password', async ({ page, baseURL }) => {
   await expect(page.getByTestId('btn-encrypt')).toBeVisible();
   expect(server.has('Cliente Cifrato')).toBe(true);
 });
+
+test('who is not an administrator waits, and goes on when the archive is open', async ({
+  page,
+}) => {
+  let state = 'closed';
+  await page.route('**/api/session', (r) =>
+    r.fulfill({
+      json: { mode: 'server', user: { id: 'u1', name: 'elio', role: 'editor' }, pending: [] },
+    }),
+  );
+  await page.route('**/api/encryption', (r) => r.fulfill({ json: { state } }));
+  await gotoApp(page);
+  await expect(page.getByTestId('archive-closed')).toHaveAttribute('data-role', 'other');
+  await expect(page.getByTestId('input-archive-secret')).toHaveCount(0);
+  state = 'open';
+  await expect(page.getByTestId('empty-state')).toBeVisible();
+});
