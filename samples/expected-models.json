@@ -3029,8 +3029,8 @@
     ],
     "references": 0,
     "coverage": {
-      "total": 8292,
-      "understood": 2484,
+      "total": 8307,
+      "understood": 2499,
       "ignored": 5808,
       "unknown": 0
     }

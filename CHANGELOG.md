@@ -4,6 +4,16 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-25
+
+### New
+
+- **DHCP relay of Meraki switches** (#125): the reading of a network now asks where each VLAN interface of a switch, or of a stack, sends the DHCP requests. The relay is shown with the interface, and the conversion of a Meraki switch to a Catalyst or to an Aruba CX keeps it.
+
+### Upgrade notes
+
+- Read the Meraki networks again to see the DHCP relay: the readings saved before do not have it.
+
 ## [0.49.0] - 2026-12-25
 
 ### New

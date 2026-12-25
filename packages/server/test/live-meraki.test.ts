@@ -239,6 +239,29 @@ describe('the cloud of Meraki', () => {
     expect(logs['Filiale-15']).not.toContain('Forbidden');
   });
 
+  it('asks where each interface of a switch sends who wants an address', async () => {
+    const routing = `${BASE}/devices/Q2ES-BR15-0002/switch/routing/interfaces`;
+    const routes = (relay: Answer) =>
+      dashboard((path) =>
+        path === routing
+          ? ok([{ interfaceId: '11', vlanId: 10 }, { interfaceId: '12/..' }])
+          : path === `${routing}/11/dhcp`
+            ? relay
+            : undefined,
+      );
+    const site = { site: 'Filiale 15' };
+    const target = await cloud(routes(ok({ dhcpMode: 'dhcpRelay' })), site);
+    const { logs, refused } = await reading(target);
+    expect(logs['Filiale-15']).toContain(`# GET ${routing}/11/dhcp\n{"dhcpMode":"dhcpRelay"}`);
+    // What is not an ID is never put in a call.
+    expect(target.fake.asked.filter((a) => a.path.endsWith('/dhcp'))).toHaveLength(1);
+    expect(refused).toEqual([]);
+    expect((await reading(await cloud(routes(no(404)), site))).refused).toEqual([]);
+    expect((await reading(await cloud(routes(no(403)), site))).refused).toEqual([
+      'Filiale 15: Q2ES-BR15-0002 switch/routing/interfaces/11/dhcp',
+    ]);
+  });
+
   it('keeps the networks already read when it stops', async () => {
     let calls = 0;
     const stops = dashboard((path) => {

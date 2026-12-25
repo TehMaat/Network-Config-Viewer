@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeText,
   buildModel,
+  convertSwitch,
   convertToFortigate,
   correlate,
   deviceType,
   emptyPlan,
+  emptySwitchPlan,
   hasMacTable,
   type MigrationPlan,
   loadFiles,
@@ -264,11 +266,26 @@ describe('the switches and the access points of a Meraki network', () => {
     const own = managedSwitchModel(model, sw('SW-BR14-CORE'));
     expect(own).toMatchObject({ vendor: 'cisco', os: 'meraki-switch' });
     expect(own.interfaces.filter((i) => i.kind === 'svi')).toMatchObject([
-      { name: 'Vlan99', ipv4: [{ ip: '10.35.99.2' }] },
+      { name: 'Vlan99', ipv4: [{ ip: '10.35.99.2' }], helperAddresses: ['10.35.40.10'] },
       { name: 'Vlan40', ipv4: [{ ip: '10.35.40.1' }] },
     ]);
+    // It gives no addresses there, and sends nobody elsewhere (#125).
+    expect(own.interfaces.find((i) => i.name === 'Vlan40')!.helperAddresses).toBeUndefined();
     // Written twice, as the gateway of the interface and as a route: it is one.
     expect(own.contexts[0]!.routing.statics).toMatchObject([{ gateway: '10.35.99.1' }]);
+  });
+
+  it('keep their DHCP relay in a Catalyst and in an Aruba CX', () => {
+    const own = managedSwitchModel(model, sw('SW-BR14-CORE'));
+    for (const [os, member, line] of [
+      ['ios-xe', 'C9300-48P', ' ip helper-address 10.35.40.10'],
+      ['aos-cx', 'JL661A', '    ip helper-address 10.35.40.10'],
+    ] as const) {
+      const plan = emptySwitchPlan(os);
+      plan.target.members = [{ model: member }, { model: member }];
+      const { config } = convertSwitch({ sources: [{ key: 'core', model: own }], plan });
+      expect(config.split('\n').filter((l) => l.includes('helper'))).toEqual([line]);
+    }
   });
 
   it('have their state', () => {
