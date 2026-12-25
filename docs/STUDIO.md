@@ -980,7 +980,7 @@ Issue [#20](https://github.com/TehMaat/Network-Config-Viewer/issues/20), in sei 
   1. **Segreti coperti a schermo** ([#134](https://github.com/TehMaat/Network-Config-Viewer/issues/134), versione 0.51.0): password, chiavi e community coperte nella config e nel confronto, in ogni sintassi, e scoperte con un clic;
   2. **Report del cliente** ([#135](https://github.com/TehMaat/Network-Config-Viewer/issues/135), versione 0.52.0): una pagina HTML da consegnare o da stampare in PDF, con i siti e le sezioni a scelta;
   3. **FortiSwitch come destinazione** della conversione degli switch ([#136](https://github.com/TehMaat/Network-Config-Viewer/issues/136), versione 0.53.0): uno switch da solo con FortiSwitchOS 7.6, e il lettore FortiSwitch che capisce porte di accesso, 802.1X, VLAN voce, relay, VRRP e VRF;
-  4. **Cifratura dell'archivio** con una password, a scelta: si parte solo dopo l'okay sulle scelte, perché perdere la password vuol dire perdere i dati.
+  4. **Cifratura dell'archivio** con una password, a scelta ([#139](https://github.com/TehMaat/Network-Config-Viewer/issues/139)): si parte solo dopo l'okay sulle scelte, perché perdere la password vuol dire perdere i dati.
 - **Risultato**: si condivide lo schermo senza mostrare le chiavi, e la documentazione di un cliente si consegna in un file.
 
 ## 12. Domande aperte
