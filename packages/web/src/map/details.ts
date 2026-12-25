@@ -430,6 +430,28 @@ export function linkRows(
     .map(([key, x, y]) => ({ key, label: t(`map.row.${key}`), a: x, b: y }));
 }
 
+/** Short labels on the links that need one: tunnels, AS numbers, WAN interfaces, cables of a LAG. */
+export function edgeLabel(link: Link, t: TFunction): string | undefined {
+  switch (link.kind) {
+    case 'lag':
+      return t('map.edge.lag', { count: Math.max(link.cables?.length ?? 0, 1) });
+    case 'wan':
+      return t('map.kind.wan');
+    case 'fortilink':
+      return t('map.kind.fortilink');
+    case 'ipsec':
+      return [link.a.tunnel, link.b.tunnel].filter(Boolean).join(' ↔ ') || undefined;
+    case 'bgp':
+      return link.ibgp ? `iBGP ${link.a.asn ?? ''}`.trim() : `eBGP ${link.b.asn ?? ''}`.trim();
+    case 'internet':
+      return link.a.interface;
+    case 'shortcut':
+      return 'ADVPN';
+    default:
+      return undefined;
+  }
+}
+
 /** The words of a kind of link, for titles, tables and exports. */
 export function kindLabel(kind: LinkKind, t: TFunction): string {
   return t(`map.kind.${kind}`);

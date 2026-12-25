@@ -150,6 +150,7 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
     const counted = (state?.aclHits.length ?? 0) > 0;
     sheets.push({
       name: t('export.sheet.acls'),
+      about: 'rules',
       columns: [
         t('acls.col.name'),
         t('acls.col.type'),
@@ -193,6 +194,7 @@ function switchSheets(model: DeviceModel, state: DeviceState | null, t: TFunctio
   if (macs) {
     sheets.push({
       name: t('export.sheet.macs'),
+      about: 'live',
       columns: [
         t('ports.col.port'),
         t('ports.col.description'),
@@ -284,6 +286,7 @@ function clusterSheets(model: DeviceModel, state: DeviceState | null, t: TFuncti
   if (state && state.wifiClients.length > 0)
     sheets.push({
       name: t('export.sheet.wifiClients'),
+      about: 'live',
       columns: [
         'MAC',
         t('wifi.col.client'),
@@ -495,6 +498,7 @@ function policiesSheet(
   if (context.layers?.length) {
     return {
       name: t('export.sheet.policies') + suffix,
+      about: 'rules',
       columns: [
         t('policies.col.order'),
         t('policies.col.number'),
@@ -537,6 +541,7 @@ function policiesSheet(
   const sections = context.policies.some((p) => p.section);
   return {
     name: t('export.sheet.policies') + suffix,
+    about: 'rules',
     columns: [
       t('policies.col.order'),
       'ID',
@@ -586,6 +591,7 @@ function natSheet(context: LogicalContext, t: TFunction, suffix: string): Sheet 
   const oneList = context.natOneRule === true;
   return {
     name: t('export.sheet.nat') + suffix,
+    about: 'rules',
     columns: [
       t('nat.col.order'),
       ...(named ? [t('nat.col.name')] : []),
@@ -618,6 +624,7 @@ function natSheet(context: LogicalContext, t: TFunction, suffix: string): Sheet 
 function objectsSheet(context: LogicalContext, t: TFunction, suffix: string): Sheet {
   return {
     name: t('export.sheet.objects') + suffix,
+    about: 'rules',
     columns: [
       t('export.col.category'),
       t('objects.col.name'),
@@ -676,6 +683,7 @@ function liveRoutesSheet(
   if (routes.length === 0) return null;
   return {
     name: t('export.sheet.liveRoutes') + suffix,
+    about: 'live',
     columns: [
       t('routing.col.code'),
       t('routing.col.prefix'),

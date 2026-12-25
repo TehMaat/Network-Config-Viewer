@@ -12,6 +12,8 @@ export interface Sheet {
   rows: Cell[][];
   /** Columns, from 0, that Excel must keep as text: it takes the port "1/1/2" for a day (#94). */
   text?: number[];
+  /** What the sheet is about, for the report of the client (#135): the rules, or what the shows say. */
+  about?: 'rules' | 'live';
 }
 
 export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

@@ -7,7 +7,7 @@ import type { ExternalNode, InfraDevice, Infrastructure, Link, LinkKind } from '
 import { deviceNodeId, externalNodeId, type MapLayout } from './layout';
 
 /** How every kind of link is drawn in draw.io: the colours of the map in the light theme. */
-const EDGE: Record<LinkKind, { color: string; width: number; dash?: string }> = {
+export const LINK_LOOK: Record<LinkKind, { color: string; width: number; dash?: string }> = {
   cable: { color: '#6b7280', width: 2 },
   lag: { color: '#6b7280', width: 4 },
   wan: { color: '#64748b', width: 2.5, dash: '12 4' },
@@ -24,7 +24,8 @@ const EDGE: Record<LinkKind, { color: string; width: number; dash?: string }> = 
   bgp: { color: '#7c3aed', width: 2, dash: '1 4' },
   ospf: { color: '#2563eb', width: 2, dash: '1 4' },
 };
-const DOWN = '#dc2626';
+/** A link that the shows see down. */
+export const DOWN = '#dc2626';
 
 /** Text for an attribute of XML. */
 const xml = (text: string) =>
@@ -134,7 +135,7 @@ export function drawioXml(input: DrawioInput): string {
     const source = ids.get(deviceOrExternal(infra, link.a.node));
     const target = ids.get(deviceOrExternal(infra, link.b.node));
     if (!source || !target) continue;
-    const look = EDGE[link.kind];
+    const look = LINK_LOOK[link.kind];
     const down = [link.state?.a?.status, link.state?.b?.status].includes('down');
     const style =
       `endArrow=none;startArrow=none;html=1;rounded=0;strokeColor=${down ? DOWN : look.color};` +

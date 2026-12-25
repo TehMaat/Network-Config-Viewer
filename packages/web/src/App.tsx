@@ -62,7 +62,7 @@ import {
   type Overrides,
   type TextEntry,
 } from './state/files';
-import { deviceGroups, type DeviceGroup } from './state/groups';
+import { deviceGroups, fileDate, type DeviceGroup } from './state/groups';
 import {
   correlationInputs,
   deviceViewId,
@@ -80,6 +80,7 @@ import {
 import { EMPTY_EDITS, structuralEdits } from './state/mapEdits';
 import { PathVersionsContext, type PathVersions } from './map/pathVersions';
 import { AnalyzerClient } from './worker/client';
+import { ReportDialog } from './report/ReportDialog';
 import { OpenOnPhone } from './survey/OpenOnPhone';
 import { showInAddress, surveyInAddress } from './survey/link';
 import type { PolicyLinks, WorkerMessage } from './worker/protocol';
@@ -98,7 +99,7 @@ const SurveyView = lazy(() => import('./survey/SurveyView'));
 const SiteView = lazy(() => import('./site/SiteView'));
 
 export function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [state, dispatch] = useReducer(filesReducer, initialFilesState);
   // The files of the Check Point policies and the gateways they go with (#49).
   const [policy, setPolicy] = useState<PolicyLinks>({ links: [], errors: [] });
@@ -150,7 +151,7 @@ export function App() {
   // The others on the same client (#106): what they change, who they are, what they did.
   const shared = { map: mapEdits, rack: racks, migration: migrations, device: devices };
   const live = useLive(archive.state.current?.id ?? null, shared);
-  const [reading, setReading] = useState<'history' | 'backup' | 'devices' | null>(null);
+  const [reading, setReading] = useState<'history' | 'backup' | 'devices' | 'report' | null>(null);
   const [dialog, setDialog] = useState<ClientDialog>(null);
   const [confirmDelete, setConfirmDelete] = useState<TextEntry | null>(null);
 
@@ -582,6 +583,16 @@ export function App() {
     },
     [infra, links, managedInputs],
   );
+  // For the report of the client (#135): how old what it says of a device is.
+  const dateOf = useCallback(
+    (key: string) => {
+      const file = infra.devices.find((d) => d.key === key)?.file;
+      const entry = state.files.find((f) => f.id === file);
+      const date = entry?.type === 'text' ? fileDate(entry)?.date : undefined;
+      return date ? new Date(date).toLocaleDateString(i18n.language) : undefined;
+    },
+    [infra, state.files, i18n.language],
+  );
   // For the check of a switch that changed (#100): every file of shows, and the state of a device
   // without those of the switch that took its place.
   // A Meraki has no shows: its state is in the reading of its network (#124).
@@ -981,6 +992,17 @@ export function App() {
       <HistoryDialog
         client={reading === 'history' ? archive.state.current : null}
         onClose={() => setReading(null)}
+      />
+      <ReportDialog
+        opened={reading === 'report'}
+        onClose={() => setReading(null)}
+        client={archive.state.current?.name ?? ''}
+        infra={infra}
+        edits={mapEdits.edits}
+        racks={racks.racks}
+        modelOf={modelOf}
+        stateOf={stateOf}
+        dateOf={dateOf}
       />
       <BackupDialog
         opened={reading === 'backup'}

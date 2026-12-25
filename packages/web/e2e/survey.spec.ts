@@ -54,7 +54,13 @@ test('surveys the sockets one at a time on a phone, the same of the racks', asyn
   await expect(page.getByTestId('survey-progress')).toHaveAttribute('data-done', '6');
   await page.getByTestId('survey-last').click();
   await expect(card(page)).toHaveAttribute('data-status', 'free');
-  saved = racksSaved(page);
+  // The answer to this change, not to the one before, that can still be on its way.
+  saved = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'PUT' &&
+      r.url().endsWith('/racks') &&
+      !!r.request().postData()?.includes('SALA-1'),
+  );
   await page.getByTestId('survey-label').fill('SALA-1');
   await saved;
 
