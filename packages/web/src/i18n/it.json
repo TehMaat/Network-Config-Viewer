@@ -303,6 +303,13 @@
     "plain": "Nessuna struttura riconosciuta: il testo è mostrato così com'è.",
     "diagnosticsTitle": "Punti del file da controllare"
   },
+  "secrets": {
+    "show_one": "Mostra segreto ({{count}})",
+    "show_other": "Mostra segreti ({{count}})",
+    "help": "Password, chiavi e community sono coperte solo a schermo: un clic ne scopre una. Copia e scarica danno sempre il file originale.",
+    "uncover": "Segreto coperto: clic per vederlo",
+    "cover": "Clic per coprirlo di nuovo"
+  },
   "diagnostics": {
     "unterminated-string": "valore tra virgolette mai chiuso",
     "unterminated-banner": "banner senza il delimitatore di chiusura",

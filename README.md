@@ -36,7 +36,7 @@ It shows a customer's network infrastructure from the configuration backups of i
 - **Patch list and check after the change**: the list of the cables to move, rack by rack, as a PDF, in Excel and as a page for the phone with its ticks; then the `show` output of the new switch says, cable by cable, whether it is on the planned port.
 - **For a team**, if you need it: the same app on a server in the company network, over HTTPS, with users, a code from the phone, roles and reserved customers; two people work on the same customer without overwriting each other, with the history of who changed what.
 - **Reading from devices**: Cisco, Fortinet, HPE Aruba, Juniper, Check Point, pfSense, OPNsense, Ubiquiti and TP-Link devices can also be read over SSH, FortiGate and FortiManager, UniFi and TP-Link Omada (from the controller or the cloud), Cisco Meraki and Aruba Central with their API, from the PC or from the server, one or all together: config and show outputs arrive in the customer as a new version. It only reads, from a fixed list.
-- **Never changes the configs**: they are copied or downloaded exactly as the file; a conversion is a new file.
+- **Never changes the configs**: they are copied or downloaded exactly as the file; a conversion is a new file. Passwords and keys are covered on the screen until you ask to see them.
 - Interface in English and Italian, light or dark theme.
 
 Every feature, view by view, is in [Usage](docs/en/usage.md).

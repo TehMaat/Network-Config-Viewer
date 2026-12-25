@@ -4,6 +4,12 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-25
+
+### New
+
+- **Secrets covered on the screen** (#134): passwords, keys and SNMP communities, also when encrypted, are dots in the configuration and in the comparison of the text, for every supported vendor. A click uncovers one, a switch uncovers them all until the page is reloaded. The file is never changed: copy and download still give the original.
+
 ## [0.50.0] - 2026-12-25
 
 ### New

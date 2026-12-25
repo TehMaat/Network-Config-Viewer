@@ -303,6 +303,13 @@
     "plain": "No structure recognised: the text is shown as it is.",
     "diagnosticsTitle": "Places in the file to check"
   },
+  "secrets": {
+    "show_one": "Show secret ({{count}})",
+    "show_other": "Show secrets ({{count}})",
+    "help": "Passwords, keys and communities are covered only on the screen: a click uncovers one. Copy and download always give the original file.",
+    "uncover": "Covered secret: click to see it",
+    "cover": "Click to cover it again"
+  },
   "diagnostics": {
     "unterminated-string": "quoted value never closed",
     "unterminated-banner": "banner without its closing delimiter",

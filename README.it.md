@@ -36,7 +36,7 @@ Mostra l'infrastruttura di rete di un cliente partendo dai backup di configurazi
 - **Patch list e verifica dopo il cambio**: la lista dei cavi da spostare, rack per rack, in PDF, in Excel e in una pagina per il telefono con le spunte; poi gli `show` del nuovo switch dicono, cavo per cavo, se è arrivato sulla porta prevista.
 - **Per il team**, se serve: la stessa app su un server della rete aziendale, in HTTPS, con utenti, codice dal telefono, ruoli e clienti riservati; due persone lavorano sullo stesso cliente senza sovrascriversi, con la cronologia di chi ha cambiato cosa.
 - **Lettura dagli apparati**: Cisco, Fortinet, HPE Aruba, Juniper, Check Point, pfSense, OPNsense, Ubiquiti e TP-Link si leggono anche via SSH, FortiGate e FortiManager, UniFi e TP-Link Omada (dal controller o dal cloud), Cisco Meraki e Aruba Central con la loro API, dal PC o dal server, uno o tutti insieme: config e show arrivano nel cliente come nuova versione. Solo letture, da un elenco fisso.
-- **Non modifica mai le config**: si copiano o si scaricano identiche al file; una conversione è un file nuovo.
+- **Non modifica mai le config**: si copiano o si scaricano identiche al file; una conversione è un file nuovo. Password e chiavi sono coperte a schermo finché non chiedi di vederle.
 - Interfaccia in italiano e in inglese, tema chiaro o scuro.
 
 Tutte le funzioni, vista per vista, sono in [Uso](docs/it/usage.md).

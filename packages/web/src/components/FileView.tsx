@@ -66,7 +66,9 @@ import { RoutingView } from '../views/RoutingView';
 import { DeviceViewContext, sourceRange, type DeviceViewApi } from '../views/source';
 import { SummaryView } from '../views/SummaryView';
 import { VlansView } from '../views/VlansView';
+import { useSecretsShown } from '../state/secrets';
 import { ConfigEditor, type EditorHandle } from './ConfigEditor';
+import { SecretsSwitch } from './Secrets';
 import { DetectionPanel } from './DetectionPanel';
 import { OutlinePanel } from './OutlinePanel';
 import { PolicyPanel } from './PolicyPanel';
@@ -753,6 +755,7 @@ function ConfigPane({ entry, content, editor, onGoToLine }: ConfigPaneProps) {
   const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
   const [highlightUnknown, setHighlightUnknown] = useState(true);
   const [backDepth, setBackDepth] = useState(0);
+  const secretsShown = useSecretsShown();
   const model = content.model;
 
   useEffect(() => {
@@ -850,6 +853,7 @@ function ConfigPane({ entry, content, editor, onGoToLine }: ConfigPaneProps) {
             data-testid="switch-unknown"
           />
         )}
+        <SecretsSwitch count={content.secrets.length} />
         <Box flex={1} />
         {copied && (
           <Text size="xs" c={copied === 'ok' ? 'teal' : 'red'} data-testid="copy-feedback">
@@ -894,6 +898,7 @@ function ConfigPane({ entry, content, editor, onGoToLine }: ConfigPaneProps) {
             eol={entry.eol}
             family={entry.family}
             folds={content.folds}
+            {...(secretsShown ? {} : { secrets: content.secrets })}
             {...(model
               ? {
                   unknownLines: model.coverage.unknownLines,

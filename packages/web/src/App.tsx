@@ -179,6 +179,7 @@ export function App() {
         case 'text': {
           contentStore.set(message.id, {
             text: message.text,
+            secrets: message.secrets,
             bytes: new Uint8Array(message.bytes),
             folds: message.structure.folds,
             outline: message.structure.outline,
