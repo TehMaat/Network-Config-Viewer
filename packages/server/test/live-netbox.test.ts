@@ -2,6 +2,7 @@
 // and where what it says does not go.
 
 import { randomBytes } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
@@ -35,8 +36,8 @@ const LIVE: LiveOptions = {
   allowLoopback: true,
   times: { connect: 3000, silence: 1000, total: 20_000, settle: 40 },
 };
-async function server(options: NetboxOptions = {}, certificate = selfSigned()) {
-  const fake = await fakeApi(netbox(options), { certificate });
+async function server(options: NetboxOptions = {}, certificate = selfSigned(), host = '127.0.0.1') {
+  const fake = await fakeApi(netbox(options), { certificate, host });
   open.push(fake);
   return fake;
 }
@@ -170,14 +171,16 @@ describe('the way into NetBox', () => {
     // Signed by someone who is known, for the name that was written: nothing to confirm, and a new
     // one every few months is no surprise.
     const certificate = selfSigned('localhost');
-    const signed = await server({}, certificate);
+    // Where the name leads on this machine: on some of them it is the IPv6 one.
+    const { address } = await lookup('localhost');
+    const signed = await server({}, certificate, address);
     const known = { ...LIVE, cloud: { address: '', port: 0, ca: certificate.cert } };
     const named = (more: Partial<Device>) =>
       reading(entry(signed, { host: 'localhost', ...more }), TOKEN_V2, known);
     expect((await named({ hostKey: undefined })).refused).toEqual([]);
     expect((await named({ hostKey: selfSigned().fingerprint })).refused).toEqual([]);
     // Not for another name.
-    const wrong = reading(entry(signed, { hostKey: undefined }), TOKEN_V2, known);
+    const wrong = reading(entry(signed, { host: address, hostKey: undefined }), TOKEN_V2, known);
     expect((await refusal(wrong)).code).toBe('host-key-new');
   });
 
