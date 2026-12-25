@@ -2740,6 +2740,9 @@
     },
     "import": {
       "button": "Importa prese",
+      "menu": "Importa",
+      "fromFile": "Prese da un file…",
+      "fromNetbox": "Rack e prese da NetBox…",
       "title": "Importa le prese da un file",
       "help": "Riempie le prese dei patch panel che sono già nei rack. Prima di confermare vedi cosa cambia e quali righe non tornano; il file non esce dal computer.",
       "helpSheet": "Excel o CSV: scarica il modello, che ha già tutte le prese dei rack, oppure usa il foglio dell'installatore, con le colonne patch panel, presa, nome, apparato, porta, libera e nota.",
@@ -2823,6 +2826,59 @@
       "more_other": "e altre {{count}}",
       "confirm_one": "Importa {{count}} presa",
       "confirm_other": "Importa {{count}} prese"
+    },
+    "netbox": {
+      "title": "Importa rack e prese da NetBox",
+      "help": "Legge da NetBox i rack, ciò che contengono e le prese dei patch panel, con la porta all'altro capo del cavo. Prima di confermare vedi cosa cambia; in NetBox non scrive niente, e ciò che è solo nell'app resta.",
+      "address": "Indirizzo di NetBox",
+      "addressHint": "Senza https:// e senza la porta",
+      "tokenHint": "Basta la sola lettura. Resta in questa pagina, finché non scegli di salvarlo cifrato.",
+      "tokenSaved": "È già salvato: scrivilo solo per cambiarlo.",
+      "tokenNeeded": "Serve il token.",
+      "tenant": "Tenant",
+      "tenantHint": "Vuoto per tutti. Se NetBox ha altri clienti, scrivi quello di questo",
+      "siteHint": "Vuoto per leggerli tutti",
+      "save": "Salva il token, cifrato, per le prossime letture",
+      "read": "Leggi",
+      "readAgain": "Leggi di nuovo",
+      "refused": "Il token non può vedere tutto. Mancano: {{calls}}.",
+      "sites": "Dove vanno i siti",
+      "sitesHelp": "L'app li riconosce dal nome o dagli apparati che contengono.",
+      "siteOf": "Sito dell'app per {{name}}",
+      "skipSite": "Non importare",
+      "newSite": "{{name}} (nuovo)",
+      "racks_one": "{{count}} rack",
+      "racks_other": "{{count}} rack",
+      "items_one": "{{count}} posto nei rack",
+      "items_other": "{{count}} posti nei rack",
+      "sockets_one": "{{count}} presa",
+      "sockets_other": "{{count}} prese",
+      "units_one": "{{count}} unità",
+      "units_other": "{{count}} unità",
+      "others": "Anche ciò che non è nel cliente",
+      "overwrite": "Cambia anche ciò che c'è già",
+      "problems": "Cosa non entra nei rack",
+      "problem": {
+        "no-unit": "In NetBox non è in un'unità del rack",
+        "outside": "È fuori dal rack, che nell'app ha {{detail}} unità",
+        "taken": "Al suo posto c'è già {{detail}}",
+        "twice": "In NetBox è scritto due volte",
+        "many-sockets": "Ha {{detail}} prese: si importano le prime 48",
+        "not-client": "Non è nel cliente"
+      },
+      "changes": "Cosa cambia nei rack",
+      "newRack": "Rack nuovo",
+      "rackHeight": "Altezza del rack",
+      "confirm_one": "Importa {{count}} modifica",
+      "confirm_other": "Importa {{count}} modifiche",
+      "fills": {
+        "name": "Prende il nome da NetBox",
+        "sockets": "Diventa di 48 prese"
+      },
+      "ofSockets": "Prese:",
+      "socketChanges": "Cosa cambia nelle prese",
+      "socketProblems": "Prese che non tornano",
+      "nothing": "Nei rack non cambia niente."
     }
   },
   "survey": {
@@ -3924,7 +3980,8 @@
       "omada-api": "TP-Link Omada (API del controller)",
       "omada-cloud": "TP-Link Omada (dal cloud)",
       "meraki": "Cisco Meraki (Dashboard API)",
-      "aruba-central": "Aruba Central (HPE GreenLake)"
+      "aruba-central": "Aruba Central (HPE GreenLake)",
+      "netbox": "NetBox"
     },
     "error": {
       "generic": "La lettura non è riuscita. Riprova.",
@@ -3969,7 +4026,9 @@
       "no-open-api": "Questo controller non ha la Open API: serve la versione 5.12 o successiva. Un gateway che fa da controller da solo non ce l'ha.",
       "application-refused": "Client ID o Client secret rifiutati. Controlla che l'applicazione sia del posto giusto: per Omada di questo controller e in modalità Client, per Aruba Central un client creato in HPE GreenLake e non scaduto.",
       "no-ports": "Non dà lo stato delle porte: l'utente non può leggerlo, o questo modello non ce l'ha.",
-      "replaced": "Lo stai seguendo da un'altra pagina."
+      "replaced": "Lo stai seguendo da un'altra pagina.",
+      "tenant-not-found": "Questo tenant non ha rack in NetBox.",
+      "no-racks": "NetBox non ha rack da leggere."
     }
   }
 }

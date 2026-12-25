@@ -169,10 +169,11 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - the **survey can also be done in front of the rack**, on a phone, with *Survey on site* in the Racks view or *Socket survey* in the sidebar, below the racks. The page shows one patch panel and one socket at a time, with large buttons: confirm the proposed port, choose another one or mark the socket free, and it moves by itself to the next one to survey. The sockets are the same as in the Racks view:
     - **on the [server for a team](server.md)** *Survey on site* shows a QR code: scan it with the phone and log in with your user. **On a PC** the app answers only the PC itself, so the page opens there: fine with a laptop in front of the rack;
     - whoever can change the customer can also **find the ports by unplugging cables**: choose the switches to follow, unplug a cable and the port that goes down appears on the page after a few seconds. How it works and with which devices is in [Reading from devices](devices.md#finding-the-ports-by-unplugging-cables);
-  - the **sockets already documented are imported** from a file, with *Import sockets*. The file fills the patch panels that are in the racks, it does not create them, and it does not leave the PC:
+  - the **sockets already documented are imported** from a file, with *Import › Sockets from a file* (*Import sockets*, without an open customer). The file fills the patch panels that are in the racks, it does not create them, and it does not leave the PC:
     - **Excel or CSV**: the Excel template to download has a row for every socket of the racks, with what is already known. The sheet of an installer works too: the columns site, rack, patch panel, socket, name, device, port, free and note are found by their name, in English or in Italian, in any order and also under a title. Only patch panel and socket are needed. The short names of the ports are fine (`Gi1/0/5`), and an empty cell clears nothing;
     - **NetBox**: the CSV of *Export → All Data* of the front ports, the rear ports and the cables, one file or all of them together, with the headers in English or in Italian. The patch panel is the device with the same name as its label in the rack, and the socket is the number in the name of the port. The port of the switch is at the other end of the cable of the front port, the name of the socket is the label of the front port or of its rear port. A socket without a cable is not marked free. The formats come from the code of NetBox (3.4, 3.7, 4.2 and the current one) and are to be checked against a real export;
     - **before confirming** you see the new sockets, those that change, with what they had, and the rows that do not add up, with the line and the reason: a rack, a patch panel, a socket, a device or a port that is not there, the same socket or the same port twice, a port Excel turned into a date. When only the port does not add up, the name and the note are imported all the same. With a switch the sockets already filled in stay as they are;
+  - **racks and sockets are read from NetBox** with its API, with *Import › Racks and sockets from NetBox*: the app creates the racks and the patch panels that are missing, puts everything in its unit and links the sockets. Before confirming you see what changes, and what is only in the app stays. How to do it is in [Reading from NetBox](netbox.md);
   - every rack exports as a PNG or SVG image;
   - without an open customer the racks stay in the tab, and go into the customer with the files.
 - **Exports to Excel**, with the file created in the browser:
@@ -487,6 +488,13 @@ The calls have been checked by applying them to an empty network and reading it 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/sockets-import-dark.png">
     <img src="../img/screenshot/en/sockets-import-light.png" width="720" alt="The import of the sockets of branch 1 from the sheet of the installer: the rows that do not add up, with the reason, and the sockets that change, with the port they had">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/netbox-dark.png">
+    <img src="../img/screenshot/en/netbox-light.png" width="720" alt="The import from NetBox: the site of the app for every site of NetBox, what does not fit in the racks, the new racks and devices with their units, and the sockets with the port at the other end of the cable">
   </picture>
 </p>
 

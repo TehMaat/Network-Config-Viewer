@@ -864,6 +864,7 @@ export function App() {
                 exportName={archive.state.current?.name ?? t('rack.exportName')}
                 onOpenDevice={openDevice}
                 onPlanSwitch={planSwitch}
+                {...(clientOpenId && canEdit ? { netbox: { client: clientOpenId, devices } } : {})}
                 {...(clientOpen && hasPanels
                   ? { onSurvey: () => (team ? setOnPhone(true) : select(SURVEY_ID)) }
                   : {})}

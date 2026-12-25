@@ -26,7 +26,14 @@ import {
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react';
-import { deviceFile, hasOwnLogin, isApplicationKind, livePort, type LiveDevice } from '@ncv/core';
+import {
+  deviceFile,
+  hasOwnLogin,
+  isApplicationKind,
+  isDeviceKind,
+  livePort,
+  type LiveDevice,
+} from '@ncv/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DeviceCredentials, FileRecord } from '../archive/api';
@@ -67,9 +74,9 @@ export function ReadDevices({ client, document, groups, files, opened, onClose, 
   const { update, flush, doc, state } = document;
   const devices = useMemo(
     () =>
-      [...(doc.devices ?? [])].sort((a, b) =>
-        a.name.localeCompare(b.name, undefined, { numeric: true }),
-      ),
+      (doc.devices ?? [])
+        .filter((d) => isDeviceKind(d.kind))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
     [doc],
   );
   const suggestions = useMemo(

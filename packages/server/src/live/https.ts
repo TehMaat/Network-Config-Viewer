@@ -22,6 +22,8 @@ export interface ApiTarget {
   port: number;
   /** The fingerprint of the certificate the user has confirmed. */
   hostKey?: string;
+  /** It can have a certificate that a browser accepts: then there is nothing to confirm (#129). */
+  signed?: true;
   /** A service on the Internet (#114): its certificate is checked as a browser does. */
   cloud?: true;
   oldAlgorithms?: true;
@@ -151,7 +153,7 @@ export class Api {
   }
 
   private async connect(): Promise<TLSSocket> {
-    const { host, port, cloud, oldAlgorithms } = this.target;
+    const { host, port, cloud, signed, oldAlgorithms } = this.target;
     this.options.signal?.throwIfAborted();
     const socket = connect({
       host: this.address,
@@ -159,7 +161,7 @@ export class Api {
       ...(isIP(host) ? {} : { servername: host }),
       // Checked below, by its fingerprint.
       rejectUnauthorized: cloud === true,
-      ...(cloud && this.options.cloud ? { ca: this.options.cloud.ca } : {}),
+      ...((cloud || signed) && this.options.cloud ? { ca: this.options.cloud.ca } : {}),
       ...(oldAlgorithms
         ? { minVersion: 'TLSv1' as const, ciphers: 'DEFAULT@SECLEVEL=0' }
         : { minVersion: 'TLSv1.2' as const }),
@@ -182,7 +184,7 @@ export class Api {
         },
         'unreachable',
       );
-      if (cloud) return socket;
+      if (cloud || (signed && socket.authorized)) return socket;
       const shown = certificateKey(socket);
       if (!this.target.hostKey) throw new LiveError('host-key-new', shown);
       if (this.target.hostKey !== shown.fingerprint) {

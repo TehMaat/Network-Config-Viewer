@@ -28,6 +28,8 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function useReadings(
   client: string,
   onRead: (client: string, record: FileRecord) => Promise<void>,
+  /** Something that was read and is not a file of the client (#129). */
+  onData?: (client: string, reading: string) => Promise<void>,
 ) {
   const [progress, setProgress] = useState<Record<string, Progress>>({});
   const [saved, setSaved] = useState<Record<string, string>>({});
@@ -91,10 +93,15 @@ export function useReadings(
       }
       for (const file of now.files ?? []) await onRead(client, file);
       if (now.state === 'failed') return fail(now.error ?? 'error', now);
+      try {
+        if (now.data) await onData?.(client, now.id);
+      } catch (error) {
+        return fail(code(error));
+      }
       show(device, { state: 'done', refused: now.refused ?? [] });
       return null;
     },
-    [client, onRead, show],
+    [client, onRead, onData, show],
   );
 
   /** Reads some devices: with their own token or application, with what is saved for them, or with what was typed. */

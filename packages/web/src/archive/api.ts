@@ -2,7 +2,7 @@
 // The server answers only to its own names, and refuses changes without the header below, which
 // pages of other sites cannot send. On a server for a team (#104) every call needs an access.
 
-import type { DeviceFile, MapEdits, MigrationFile, RackFile } from '@ncv/core';
+import type { DeviceFile, MapEdits, MigrationFile, NetboxAnswers, RackFile } from '@ncv/core';
 import { loginAgain, type Role, type SessionInfo, type UserSummary } from '../session/session';
 
 export interface ClientSummary {
@@ -47,6 +47,8 @@ export interface ReadingState {
   files?: FileRecord[];
   /** The commands this device does not have, or does not allow. */
   refused?: string[];
+  /** What was read is not in the client: it is asked for apart (#129). */
+  data?: true;
 }
 
 /** The ports of a device, followed while the sockets are surveyed (#127). */
@@ -275,6 +277,10 @@ export const archiveApi = {
     ),
 
   reading: (id: string, reading: string) => call<ReadingState>(`clients/${id}/readings/${reading}`),
+
+  /** What NetBox has, that is not in the client (#129). */
+  readingData: (id: string, reading: string) =>
+    call<NetboxAnswers>(`clients/${id}/readings/${reading}/data`),
 
   stopReading: (id: string, reading: string) =>
     call<void>(`clients/${id}/readings/${reading}`, { method: 'DELETE', headers: CHANGE }),

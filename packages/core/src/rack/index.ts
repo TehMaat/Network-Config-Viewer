@@ -499,5 +499,31 @@ export function moveItem(file: RackFile, rackId: string, itemId: string, unit: n
 
 export * from './devicetypes';
 export * from './sockets';
-export * from './import';
+export {
+  SOCKET_COLUMNS,
+  applySocketImport,
+  findPort,
+  importedRows,
+  panelRef,
+  parseCsv,
+  planSocketImport,
+  readSocketTables,
+  socketTemplate,
+  type ImportContext,
+  type ImportPlan,
+  type ImportProblem,
+  type ImportProblemKind,
+  type ImportRow,
+  type ImportSource,
+  type ImportSourceKind,
+  type ImportStatus,
+  type ImportTable,
+  type OtherRow,
+  type SocketColumn,
+  type SocketEntry,
+  type SocketTables,
+  type TableRow,
+  type TemplateRow,
+} from './import';
+export * from './netbox';
 export * from './watch';

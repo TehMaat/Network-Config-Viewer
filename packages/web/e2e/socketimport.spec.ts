@@ -12,6 +12,7 @@ async function openImport(page: Page) {
   await expect(page.locator('[data-testid="file-item"][data-saved="yes"]')).toHaveCount(83);
   await page.getByTestId('nav-rack').click();
   await expect(page.getByTestId('rack-view')).toBeVisible();
+  await page.getByTestId('btn-rack-import').click();
   await page.getByTestId('btn-sockets-import').click();
   await expect(page.getByTestId('btn-sockets-confirm')).toBeDisabled();
 }
@@ -65,6 +66,7 @@ test('the sheet of an installer: what changes, what does not add up, then the ra
       `[data-testid="rack-item"][data-name="PP-F1"] [data-testid="rack-socket"][data-n="${n}"]`,
     );
   await expect(socket(5)).toHaveAttribute('data-state', 'proposed');
+  await page.getByTestId('btn-rack-import').click();
   await page.getByTestId('btn-sockets-import').click();
   await choose(page, [samplePath('prese/prese-filiale-1.csv')]);
   await expect(page.getByTestId('btn-sockets-confirm')).toHaveText('Importa 15 prese');

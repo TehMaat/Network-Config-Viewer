@@ -110,7 +110,7 @@ export const SOCKET_COLUMNS = [
 export type SocketColumn = (typeof SOCKET_COLUMNS)[number];
 
 /** Letters and digits only, without accents and without regard to case. */
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -222,7 +222,7 @@ const oneLine = (text: string | undefined) => text?.replace(/\s+/g, ' ').trim() 
 const YES = new Set(['si', 's', 'x', 'yes', 'y', '1', 'true', 'vero', 'libera', 'libero', 'free']);
 
 /** "PP-01 (A0012)" → "PP-01": the label or the asset tag NetBox adds between brackets. */
-const bare = (text: string) => text.replace(/\s*\([^()]*\)\s*$/, '').trim();
+export const bare = (text: string) => text.replace(/\s*\([^()]*\)\s*$/, '').trim();
 
 /**
  * The ends NetBox writes in "Link Peers": "SW-01 > Gi1/0/1, SW-02 > Gi1/0/1"; up to 3.4 the
@@ -276,7 +276,7 @@ const isPanel = (place: PanelPlace, name: string) =>
   });
 
 /** Finds a device of the client by its name, with or without what NetBox adds to it. */
-function deviceFinder(devices: ImportContext['devices']) {
+export function deviceFinder(devices: ImportContext['devices']) {
   const byKey = new Map(devices.map((d) => [hostKey(d.hostname), d]));
   return (name: string) =>
     byKey.get(hostKey(name)) ??
@@ -309,15 +309,18 @@ export function findPort(ports: readonly string[], name: string): string | undef
 }
 
 /** The number of a NetBox port: "1", "Port 01", "F12", "1/3" is the third of a module. */
-const numberOf = (name: string) => /(\d+)\D*$/.exec(bare(name))?.[1]?.replace(/^0+(?=\d)/, '');
+export const numberOf = (name: string) =>
+  /(\d+)\D*$/.exec(bare(name))?.[1]?.replace(/^0+(?=\d)/, '');
 
-interface End {
+export interface End {
   device: string;
   port: string;
+  /** The number of the device in NetBox, when its API says it (#129). */
+  id?: number;
 }
 
 /** A front or a rear port of NetBox. */
-interface NetboxPort {
+export interface NetboxPort {
   source: number;
   line: number;
   device: string;
@@ -474,6 +477,75 @@ function collect(tables: readonly ImportTable[]): Collected {
   return out;
 }
 
+const deviceKey = (name: string) => plain(bare(name));
+const portId = (e: End) => `${deviceKey(e.device)}|${plain(bare(e.port))}`;
+
+/** The socket of a port of NetBox, with what is at the other end of its cable. */
+function portEntry(
+  row: { source: number; line: number },
+  end: End,
+  links: readonly End[],
+  label = '',
+  note = '',
+): SocketEntry {
+  const distinct = [...new Map(links.map((l) => [portId(l), l])).values()];
+  const link = distinct.length === 1 ? distinct[0]! : undefined;
+  return {
+    source: row.source,
+    line: row.line,
+    panel: end.device,
+    socket: numberOf(end.port) ?? end.port,
+    ...(label ? { label } : {}),
+    ...(link ? { device: link.device, port: link.port } : {}),
+    ...(distinct.length > 1 ? { ends: distinct.map((l) => `${l.device} ${l.port}`) } : {}),
+    ...(note ? { note } : {}),
+  };
+}
+
+/** The sockets of the front ports of NetBox, each with its rear port, or of the rear ports alone. */
+export function portEntries(
+  front: readonly NetboxPort[],
+  rear: readonly NetboxPort[],
+  deviceOf: (name: string) => unknown,
+  /** What the file of the cables says, by port. */
+  cabled: ReadonlyMap<string, End[]> = new Map(),
+): { entries: SocketEntry[]; seen: Set<string> } {
+  const entries: SocketEntry[] = [];
+  const known = (ends: readonly End[]) => ends.filter((e) => deviceOf(e.device));
+  // A rear port is the one of a single socket only when one front port is mapped to it: the rear
+  // port of a trunk cable has many, and its label is not theirs.
+  const endOf = (p: NetboxPort): End => ({ device: p.device, port: p.name });
+  const rearOf = (p: NetboxPort): End => ({ device: p.device, port: p.rear || p.name });
+  const mapped = new Map<string, number>();
+  for (const p of front) {
+    const id = portId(rearOf(p));
+    mapped.set(id, (mapped.get(id) ?? 0) + 1);
+  }
+  const rears = new Map(rear.map((p) => [portId(endOf(p)), p]));
+  const withFront = new Set(front.map((p) => deviceKey(p.device)));
+  const seen = new Set<string>();
+  for (const p of front) {
+    const id = portId(endOf(p));
+    seen.add(id);
+    const rearId = portId(rearOf(p));
+    const behind = mapped.get(rearId) === 1 ? rears.get(rearId) : undefined;
+    const links = [known(p.peers), cabled.get(id) ?? [], known(behind?.peers ?? []), p.peers].find(
+      (l) => l.length > 0,
+    );
+    const label = p.label || behind?.label;
+    const note = p.description || behind?.description;
+    entries.push(portEntry(p, endOf(p), links ?? [], label, note));
+  }
+  for (const p of rear) {
+    if (withFront.has(deviceKey(p.device))) continue;
+    const id = portId(endOf(p));
+    seen.add(id);
+    const links = [known(p.peers), cabled.get(id) ?? []].find((l) => l.length > 0);
+    entries.push(portEntry(p, endOf(p), links ?? [], p.label, p.description));
+  }
+  return { entries, seen };
+}
+
 /**
  * The sockets in the files of one import. Every table is told by its header: the columns of the
  * template, or those of NetBox, whose front ports, rear ports and cables are put together. The
@@ -490,8 +562,6 @@ export function readSocketTables(
   const panels = panelsOf(context.racks);
   const deviceOf = deviceFinder(context.devices);
   const inRacks = (e: End) => panels.some((p) => isPanel(p, e.device));
-  const deviceKey = (name: string) => plain(bare(name));
-  const portId = (e: End) => `${deviceKey(e.device)}|${plain(bare(e.port))}`;
 
   // The ports of the client at the other end of the cables, by port of a panel.
   const cabled = new Map<string, End[]>();
@@ -517,65 +587,10 @@ export function readSocketTables(
     others.push({ source: cable.source, line: cable.line, text });
   }
 
-  const known = (ends: readonly End[]) => ends.filter((e) => deviceOf(e.device));
-  const add = (
-    row: { source: number; line: number },
-    end: End,
-    links: readonly End[],
-    label: string,
-    note: string,
-  ) => {
-    const distinct = [...new Map(links.map((l) => [portId(l), l])).values()];
-    const link = distinct.length === 1 ? distinct[0]! : undefined;
-    entries.push({
-      source: row.source,
-      line: row.line,
-      panel: end.device,
-      socket: numberOf(end.port) ?? end.port,
-      ...(label ? { label } : {}),
-      ...(link ? { device: link.device, port: link.port } : {}),
-      ...(distinct.length > 1 ? { ends: distinct.map((l) => `${l.device} ${l.port}`) } : {}),
-      ...(note ? { note } : {}),
-    });
-  };
-
-  // A rear port is the one of a single socket only when one front port is mapped to it: the rear
-  // port of a trunk cable has many, and its label is not theirs.
-  const endOf = (p: NetboxPort): End => ({ device: p.device, port: p.name });
-  const rearOf = (p: NetboxPort): End => ({ device: p.device, port: p.rear || p.name });
-  const mapped = new Map<string, number>();
-  for (const p of front) {
-    const id = portId(rearOf(p));
-    mapped.set(id, (mapped.get(id) ?? 0) + 1);
-  }
-  const rears = new Map(rear.map((p) => [portId(endOf(p)), p]));
-  const withFront = new Set(front.map((p) => deviceKey(p.device)));
-  const seen = new Set<string>();
-  for (const p of front) {
-    const id = portId(endOf(p));
-    seen.add(id);
-    const rearId = portId(rearOf(p));
-    const behind = mapped.get(rearId) === 1 ? rears.get(rearId) : undefined;
-    const links = [known(p.peers), cabled.get(id) ?? [], known(behind?.peers ?? []), p.peers].find(
-      (l) => l.length > 0,
-    );
-    add(
-      p,
-      endOf(p),
-      links ?? [],
-      p.label || behind?.label || '',
-      p.description || behind?.description || '',
-    );
-  }
-  for (const p of rear) {
-    if (withFront.has(deviceKey(p.device))) continue;
-    const id = portId(endOf(p));
-    seen.add(id);
-    const links = [known(p.peers), cabled.get(id) ?? []].find((l) => l.length > 0);
-    add(p, endOf(p), links ?? [], p.label, p.description);
-  }
+  const ports = portEntries(front, rear, deviceOf, cabled);
+  entries.push(...ports.entries);
   for (const [id, { cable, end }] of fromCables) {
-    if (!seen.has(id)) add(cable, end, cabled.get(id)!, '', '');
+    if (!ports.seen.has(id)) entries.push(portEntry(cable, end, cabled.get(id)!));
   }
   return { sources, entries, others };
 }
@@ -661,7 +676,15 @@ export function planSocketImport(
   context: ImportContext,
   overwrite = true,
 ): ImportPlan {
-  const { sources, entries, others } = readSocketTables(tables, context);
+  return planSockets(readSocketTables(tables, context), context, overwrite);
+}
+
+/** The same, for sockets already read, whatever they come from. */
+export function planSockets(
+  { sources, entries, others }: SocketTables,
+  context: ImportContext,
+  overwrite = true,
+): ImportPlan {
   const panels = panelsOf(context.racks);
   const deviceOf = deviceFinder(context.devices);
 

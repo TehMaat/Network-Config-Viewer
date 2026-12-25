@@ -21,6 +21,8 @@ const NOT_WATCHED = new Set<LiveKind>([
   // Their clouds say that a port has changed too late to know which cable it was.
   'meraki',
   'aruba-central',
+  // It has no ports of its own.
+  'netbox',
 ]);
 export const canWatchPorts = (kind: LiveKind): boolean => !NOT_WATCHED.has(kind);
 

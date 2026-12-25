@@ -2,8 +2,10 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { codeAt, stepAt } from '../../server/src/totp';
+import { fakeApi } from '../../server/test/fake-api';
+import { netbox, TOKEN_V2 } from '../../server/test/fake-netbox';
 import { gotoApp, loadFiles, samplePath } from './helpers';
-import { addDevice, switchBr1 } from './live';
+import { addDevice, address, switchBr1 } from './live';
 
 // The server for a team (#104): HTTPS, first access, roles and a session that ends while someone
 // works. It needs a server of its own, just started and with only the administrator "anna":
@@ -181,6 +183,9 @@ test('a viewer sees everything and changes nothing', async ({ page }) => {
   page.on('request', (r) => {
     if (r.method() !== 'GET') changes.push(`${r.method()} ${r.url()}`);
   });
+  await page.getByTestId('nav-rack').click();
+  await expect(page.getByTestId('btn-rack-new')).toBeVisible();
+  await expect(page.getByTestId('btn-rack-import')).toHaveCount(0);
   await page.getByTestId('nav-map').click();
   await expect(
     page.locator('[data-testid="map-external"]').filter({ hasText: 'NAS del team' }),
@@ -313,6 +318,38 @@ test('an editor reads a device, and its password is saved for the others', async
   await device.close();
 });
 
+test('the token of NetBox is saved, for the tenant it was used with', async ({ page }) => {
+  test.slow();
+  const fake = await fakeApi(netbox(), { host: '0.0.0.0' });
+  await login(page, 'elio');
+  await openClient(page);
+  await page.getByTestId('nav-rack').click();
+  await page.getByTestId('btn-rack-import').click();
+  await page.getByTestId('btn-netbox-import').click();
+  await page.getByTestId('input-netbox-host').fill(address());
+  await page.getByTestId('input-netbox-port').fill(String(fake.port));
+  await page.getByTestId('input-netbox-token').fill(TOKEN_V2);
+  await page.getByTestId('input-netbox-tenant').fill('Altra Azienda');
+  await page.getByTestId('check-netbox-save').check();
+  await page.getByTestId('btn-netbox-read').click();
+  await page.getByTestId('btn-netbox-trust').click();
+  await expect(page.getByTestId('netbox-site')).toHaveCount(1);
+  await page.getByTestId('btn-netbox-cancel').click();
+
+  // The next time the token is not needed, as long as what is read is the same.
+  await page.getByTestId('btn-rack-import').click();
+  await page.getByTestId('btn-netbox-import').click();
+  await expect(page.getByTestId('netbox-saved')).toBeVisible();
+  await page.getByTestId('btn-netbox-read').click();
+  await expect(page.getByTestId('netbox-site')).toHaveCount(1);
+  await page.getByTestId('input-netbox-tenant').fill('Esempio Rete');
+  await expect(page.getByTestId('netbox-saved')).toHaveCount(0);
+  await page.getByTestId('input-netbox-tenant').fill('Altra Azienda');
+  await page.getByTestId('btn-netbox-forget').click();
+  await expect(page.getByTestId('netbox-saved')).toHaveCount(0);
+  await fake.close();
+});
+
 test('the survey of the sockets opens on the phone from its code', async ({ page, browser }) => {
   test.slow();
   await login(page, 'elio');
@@ -327,14 +364,14 @@ test('the survey of the sockets opens on the phone from its code', async ({ page
   await expect(page.getByTestId('rack-save-state')).toHaveAttribute('data-state', 'saved');
   await page.getByTestId('btn-rack-survey').click();
   await expect(page.getByTestId('survey-qr')).toBeVisible();
-  const address = await page.getByTestId('survey-qr-dialog').getByRole('link').innerText();
-  expect(address).toMatch(/^https:.*\/#survey=[\w-]+$/);
+  const link = await page.getByTestId('survey-qr-dialog').getByRole('link').innerText();
+  expect(link).toMatch(/^https:.*\/#survey=[\w-]+$/);
 
   // On the phone: first the login, then the survey of that client. A viewer follows no device.
   const { context, page: phone } = await other(browser);
   await phone.setViewportSize({ width: 390, height: 780 });
   const vera = people.get('vera')!;
-  await phone.goto(address, { waitUntil: 'commit' });
+  await phone.goto(link, { waitUntil: 'commit' });
   await typeLogin(phone, 'vera', vera.password);
   await phone.getByTestId('input-login-code').fill(await nextCode(vera));
   await phone.getByTestId('btn-login').click();

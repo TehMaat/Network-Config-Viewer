@@ -160,7 +160,8 @@ export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
         },
         async () => {
           await save();
-          await deps.record(request, id, 'file-read', [device.name]);
+          // Nothing of NetBox is in the client yet.
+          if (device.kind !== 'netbox') await deps.record(request, id, 'file-read', [device.name]);
         },
       );
       return reply.code(202).send(reading);
@@ -171,6 +172,15 @@ export function liveRoutes(app: FastifyInstance, deps: LiveDeps) {
     '/api/clients/:id/readings/:readingId',
     editor,
     async (request) => readings.get(request.params.id, request.params.readingId),
+  );
+
+  app.get<{ Params: ReadingParams }>(
+    '/api/clients/:id/readings/:readingId/data',
+    editor,
+    async (request, reply) =>
+      reply
+        .type('application/json; charset=utf-8')
+        .send(readings.data(request.params.id, request.params.readingId)),
   );
 
   app.delete<{ Params: ReadingParams }>(
