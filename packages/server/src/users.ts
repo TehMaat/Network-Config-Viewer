@@ -6,13 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ArchiveError } from './archive.js';
-import {
-  hashPassword,
-  MAX_PASSWORD,
-  MIN_PASSWORD,
-  temporaryPassword,
-  type PasswordHash,
-} from './password.js';
+import { hashPassword, temporaryPassword, type PasswordHash } from './password.js';
 
 /** From the one that can do less to the one that can do everything. */
 export const ROLES = ['viewer', 'editor', 'admin'] as const;
@@ -77,15 +71,6 @@ export function cleanUserName(value: unknown): string {
 export function cleanRole(value: unknown): Role {
   if (!(ROLES as readonly unknown[]).includes(value)) throw new ArchiveError(400, 'invalid-role');
   return value as Role;
-}
-
-export function cleanNewPassword(value: unknown, name: string): string {
-  if (typeof value !== 'string' || value.length < MIN_PASSWORD || value.length > MAX_PASSWORD) {
-    throw new ArchiveError(400, 'weak-password');
-  }
-  const lower = value.toLowerCase();
-  if (lower.includes(name) || new Set(lower).size < 5) throw new ArchiveError(400, 'weak-password');
-  return value;
 }
 
 export class Users {

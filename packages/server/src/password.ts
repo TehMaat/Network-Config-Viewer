@@ -2,6 +2,7 @@
 // hash so that they can grow without touching the users.
 
 import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
+import { ArchiveError } from './errors.js';
 
 export interface PasswordHash {
   salt: string;
@@ -12,15 +13,27 @@ export interface PasswordHash {
 }
 
 // One of the settings recommended by OWASP: 64 MB for every check.
-const COST = { n: 2 ** 16, r: 8, p: 2 };
+export const COST = { n: 2 ** 16, r: 8, p: 2 };
 const LENGTH = 32;
 export const MIN_PASSWORD = 12;
 export const MAX_PASSWORD = 200;
 
+/** A password chosen by someone: long enough, and not their name. */
+export function cleanNewPassword(value: unknown, name?: string): string {
+  if (typeof value !== 'string' || value.length < MIN_PASSWORD || value.length > MAX_PASSWORD) {
+    throw new ArchiveError(400, 'weak-password');
+  }
+  const lower = value.toLowerCase();
+  if ((name && lower.includes(name)) || new Set(lower).size < 5) {
+    throw new ArchiveError(400, 'weak-password');
+  }
+  return value;
+}
+
 /** One at a time: many checks together would use all the memory of the server. */
 let queue: Promise<unknown> = Promise.resolve();
 
-function derive(password: string, salt: Buffer, cost: typeof COST): Promise<Buffer> {
+export function derive(password: string, salt: Buffer, cost: typeof COST): Promise<Buffer> {
   const run = () =>
     new Promise<Buffer>((resolve, reject) => {
       scrypt(
@@ -61,10 +74,13 @@ export async function checkPassword(
 }
 
 // Without the letters and digits that look alike.
-const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
+export const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+/** Groups of five letters and digits at random, to be copied by hand: about 25 bits each. */
+export function randomGroups(groups: number): string {
+  const group = () => Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
+  return Array.from({ length: groups }, group).join('-');
+}
 
 /** A password to give to a user, who changes it at the first access: "k3vm-…", 99 bits. */
-export function temporaryPassword(): string {
-  const group = () => Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
-  return Array.from({ length: 4 }, group).join('-');
-}
+export const temporaryPassword = () => randomGroups(4);

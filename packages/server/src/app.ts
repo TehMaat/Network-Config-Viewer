@@ -22,7 +22,9 @@ import {
   type FileRecord,
 } from './archive.js';
 import { localSession, requireAccess, serverAuth } from './auth.js';
-import { backup, removeLeftovers, restore } from './backup.js';
+import { backup, removeLeftovers, restore, type RestoreResult } from './backup.js';
+import { Encryption } from './encryption.js';
+import { encryptionRoutes, requireOpen, tries } from './encryption-routes.js';
 import { changedParts, History, MAX_ENTRIES, type HistoryAction } from './history.js';
 import { Vault } from './live/credentials.js';
 import { MAX_DEVICES_BYTES } from './live/devices.js';
@@ -48,6 +50,8 @@ export interface AppOptions {
   server?: ServerSettings;
   /** Encrypts the passwords of the devices that someone saves (#108). */
   credentialsKey?: Buffer;
+  /** Opens the encrypted archive at the start (#139), for who does not want to type it. */
+  archivePassword?: string;
   /** The readings over SSH: shorter times, and devices on this computer (tests). */
   live?: LiveSettings;
   /** How long a device is followed without anyone asking (tests). */
@@ -59,6 +63,8 @@ export interface AppOptions {
 /** Header names carrying the metadata of an uploaded file, whose body is the bytes. */
 export const PATH_HEADER = 'x-ncv-path';
 export const MODIFIED_HEADER = 'x-ncv-modified';
+/** The password, or the recovery key, of an encrypted backup to restore. */
+export const SECRET_HEADER = 'x-ncv-secret';
 
 type IdParams = { id: string };
 type FileParams = { id: string; fileId: string };
@@ -75,6 +81,15 @@ function header(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+/** Written like the names of the files, for the letters that a header does not carry. */
+function decodeSecret(value: string | undefined): string {
+  try {
+    return decodeURIComponent(value ?? '').slice(0, 1000);
+  } catch {
+    return '';
+  }
+}
+
 /** Who sees a client on a server for a team: the administrators always. */
 const sees = (user: User | undefined, index: ClientIndex) =>
   user !== undefined && (user.role === 'admin' || !index.access || index.access.includes(user.id));
@@ -84,6 +99,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const archive = new Archive(options.dataDir, limits);
   await archive.init();
   await removeLeftovers(options.dataDir);
+  const encryption = new Encryption(archive, (error) => app.log.error(error));
 
   const { server } = options;
   const app = Fastify({
@@ -143,13 +159,17 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       users: new Users(options.dataDir),
       ...(options.now ? { now: options.now } : {}),
     });
+    requireOpen(app, archive);
     // A client reserved to some users does not exist for the others.
     app.addHook('onRequest', async (request) => {
       if (!request.routeOptions.url?.startsWith('/api/clients/:id')) return;
       const index = await archive.get((request.params as IdParams).id);
       if (!sees(request.user, index)) throw new ArchiveError(404, 'not-found');
     });
-  } else localSession(app);
+  } else {
+    localSession(app);
+    requireOpen(app, archive);
+  }
 
   // Who may call each route on a server for a team; on this computer there are no users.
   const viewer = { config: { access: 'viewer' as const } };
@@ -161,7 +181,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   }));
 
   // Who changed what (#106), only where there are users to tell apart.
-  const history = new History(options.now);
+  const history = new History(archive.disk, options.now);
   const record = async (
     request: FastifyRequest,
     id: string | null,
@@ -356,7 +376,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const places = new Places();
   const live = liveRoutes(app, {
     archive,
-    vault: new Vault(options.credentialsKey ?? null),
+    vault: new Vault(options.credentialsKey ?? null, archive.disk),
     readings: new Readings(options.live, places),
     watches: new Watches(options.live, places, options.watchLease),
     now: options.now ?? Date.now,
@@ -385,19 +405,56 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     },
   );
 
+  // The encryption of the archive (#139), and the wrong passwords of the backups with it.
+  const passwords = tries(options.now);
+  encryptionRoutes(app, {
+    encryption,
+    tries: passwords,
+    record: (request, action) => record(request, null, action),
+  });
+  if (options.archivePassword !== undefined && archive.disk.closed) {
+    await encryption.open(options.archivePassword, true).catch((error: unknown) => {
+      if (!(error instanceof ArchiveError)) throw error;
+      // The app starts anyway: the right one can be typed.
+      app.log.error('NCV_ARCHIVE_PASSWORD_FILE: it does not open the archive.');
+    });
+  }
+
   // The whole archive (#106): a copy to keep elsewhere, and what is missing brought back.
   app.get('/api/backup', admin, async (request, reply) => {
-    await record(request, null, 'backup');
+    const release = encryption.hold();
+    let copy: Readable;
+    try {
+      await record(request, null, 'backup');
+      copy = backup(archive, { users: false });
+    } catch (error) {
+      release();
+      throw error;
+    }
+    copy.once('close', release);
     const day = new Date(options.now?.() ?? Date.now()).toISOString().slice(0, 10);
     return reply
       .type('application/gzip')
       .header('content-disposition', disposition(`ncv-backup-${day}.tar.gz`))
-      .send(backup(archive, { users: false }));
+      .send(copy);
   });
 
-  app.post<{ Body: Readable }>('/api/restore', admin, async (request) => {
-    if (typeof request.body?.pipe !== 'function') throw new ArchiveError(415, 'bytes-expected');
-    const result = await restore(archive, request.body, { users: false });
+  app.post<{ Body: Readable }>('/api/restore', admin, async (request, reply) => {
+    const { body } = request;
+    if (typeof body?.pipe !== 'function') throw new ArchiveError(415, 'bytes-expected');
+    const release = encryption.hold();
+    let result: RestoreResult;
+    try {
+      const given = decodeSecret(header(request.headers[SECRET_HEADER]));
+      const run = () =>
+        restore(archive, body, {
+          users: false,
+          ...(given ? { secret: async () => given } : {}),
+        });
+      result = given ? await passwords.guard(request, reply, run) : await run();
+    } finally {
+      release();
+    }
     if (result.restored.length > 0) await record(request, null, 'restored', result.restored);
     return result;
   });

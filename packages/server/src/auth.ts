@@ -5,12 +5,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ArchiveError } from './archive.js';
 import { Limiter, type Limit } from './limiter.js';
-import { checkPassword, hashPassword } from './password.js';
+import { checkPassword, cleanNewPassword, hashPassword } from './password.js';
 import { cookieToken, NO_COOKIE, sessionCookie, Sessions, type Session } from './sessions.js';
 import type { ServerSettings } from './settings.js';
 import { checkCode, newSecret, totpUri } from './totp.js';
 import type { Users } from './users.js';
-import { allows, cleanNewPassword, userSummary, type Role, type User } from './users.js';
+import { allows, userSummary, type Role, type User } from './users.js';
 
 /**
  * Who may call a route: anyone, a user also in the middle of the first access, or a user with at
@@ -23,6 +23,8 @@ declare module 'fastify' {
     access?: Access;
     /** Called by the page on its own (#106): it does not count as using the app. */
     onItsOwn?: true;
+    /** It works also while the encrypted archive is closed (#139). */
+    closed?: true;
   }
   interface FastifyRequest {
     /** The user of the call; undefined on this computer, where there are none. */
@@ -233,7 +235,7 @@ export function serverAuth(app: FastifyInstance, { settings, users, now = Date.n
   );
 
   // The users, for the administrators.
-  const admin = { config: { access: 'admin' as const } };
+  const admin = { config: { access: 'admin' as const, closed: true as const } };
 
   app.get('/api/users', admin, async () => ({ users: (await users.list()).map(userSummary) }));
 

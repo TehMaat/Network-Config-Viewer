@@ -43,6 +43,21 @@ export function credentialsKey(env: NodeJS.ProcessEnv): Buffer | null {
   return key;
 }
 
+/**
+ * The password that opens the encrypted archive at the start (#139), in a file outside the data:
+ * only for who prefers it to typing it after every start.
+ */
+export function archivePassword(env: NodeJS.ProcessEnv): string | null {
+  const path = env.NCV_ARCHIVE_PASSWORD_FILE?.trim();
+  if (!path) return null;
+  // Without the end of the line that the editors add.
+  const password = read(path, 'NCV_ARCHIVE_PASSWORD_FILE')
+    .toString('utf8')
+    .replace(/\r?\n$/, '');
+  if (!password) throw new SettingsError(`NCV_ARCHIVE_PASSWORD_FILE: ${path} is empty.`);
+  return password;
+}
+
 /** The settings of the server for a team, or null for the use on this computer. */
 export function serverSettings(env: NodeJS.ProcessEnv): ServerSettings | null {
   const value = (key: string) => env[key]?.trim() || undefined;

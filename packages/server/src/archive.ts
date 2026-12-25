@@ -10,13 +10,17 @@
 //   <data>/clients/<client id>/credentials.json their passwords, encrypted, for who saves them
 //   <data>/clients/<client id>/history.jsonl   who changed what, on a server for a team
 //
+// With the encryption (#139) the same files, encrypted: see disk.ts.
+//
 // File names on disk are chosen here, never by who uploads: the names and paths given by the
 // user are kept only in the index, so no file can end up outside the archive.
 
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
+import { Disk } from './disk.js';
+import { ArchiveError } from './errors.js';
 import { cleanMap, EMPTY_MAP, type MapFile } from './map.js';
 import { HISTORY_FILE } from './history.js';
 import { cleanDevices, DEVICES_FORMAT, type DeviceFile } from './live/devices.js';
@@ -124,14 +128,7 @@ export const DEFAULT_ARCHIVE_LIMITS: ArchiveLimits = {
 /** Format of the zip file of an exported client. */
 export const EXPORT_FORMAT = 'ncv-client-export';
 
-export class ArchiveError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-  ) {
-    super(code);
-  }
-}
+export { ArchiveError };
 
 const OVERRIDE_KEYS = ['kind', 'os', 'version', 'model', 'hostname'] as const;
 export const CLIENT_ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
@@ -239,11 +236,14 @@ function entryName(n: number, path: string[]): string {
 
 export class Archive {
   private readonly queues = new Map<string, Promise<unknown>>();
+  readonly disk: Disk;
 
   constructor(
     readonly root: string,
     readonly limits: ArchiveLimits = DEFAULT_ARCHIVE_LIMITS,
-  ) {}
+  ) {
+    this.disk = new Disk(root);
+  }
 
   private get clientsDir() {
     return join(this.root, 'clients');
@@ -256,17 +256,24 @@ export class Archive {
 
   async init(): Promise<void> {
     await mkdir(this.clientsDir, { recursive: true });
+    await this.disk.load();
+  }
+
+  /** The folders of the clients, also of those that cannot be read. */
+  async folders(): Promise<string[]> {
+    const entries = await readdir(this.clientsDir, { withFileTypes: true });
+    return entries.filter((e) => e.isDirectory() && ID.test(e.name)).map((e) => e.name);
   }
 
   /** All the clients that can be seen, by name. A folder without a valid index is not a client. */
   async list(visible: (index: ClientIndex) => boolean = () => true): Promise<ClientSummary[]> {
     const out: ClientSummary[] = [];
-    for (const entry of await readdir(this.clientsDir, { withFileTypes: true })) {
-      if (!entry.isDirectory() || !ID.test(entry.name)) continue;
+    for (const id of await this.folders()) {
       try {
-        const index = await this.readIndex(entry.name);
+        const index = await this.readIndex(id);
         if (visible(index)) out.push(summary(index));
-      } catch {
+      } catch (error) {
+        if (error instanceof ArchiveError && error.status === 423) throw error;
         // Half-written or damaged: left alone, not shown.
       }
     }
@@ -349,7 +356,7 @@ export class Archive {
         overrides: {},
         ...(device ? { device } : {}),
       };
-      await this.writeFileAtomic(join(this.clientDir(id), 'files', record.id), bytes);
+      await this.disk.write(join(this.clientDir(id), 'files', record.id), bytes);
       index.files.push(record);
       index.updatedAt = now();
       await this.writeIndex(index);
@@ -361,8 +368,13 @@ export class Archive {
   async readFileBytes(id: string, fileId: string): Promise<Uint8Array> {
     assertId(fileId);
     const index = await this.readIndex(id);
-    if (!index.files.some((f) => f.id === fileId)) throw new ArchiveError(404, 'not-found');
-    return new Uint8Array(await readFile(join(this.clientDir(id), 'files', fileId)));
+    const record = index.files.find((f) => f.id === fileId);
+    if (!record) throw new ArchiveError(404, 'not-found');
+    return new Uint8Array(await this.readContent(id, record));
+  }
+
+  private readContent(id: string, record: FileRecord): Promise<Buffer> {
+    return this.disk.read(join(this.clientDir(id), 'files', record.id), record.size);
   }
 
   /** Corrections of a file: recognition, and the choice of the current configuration. */
@@ -396,13 +408,16 @@ export class Archive {
 
   async removeFile(id: string, fileId: string): Promise<FileRecord> {
     assertId(fileId);
-    const removed = await this.change(id, (index) => {
+    return this.withLock(id, async () => {
+      const index = await this.readIndex(id);
       const at = index.files.findIndex((f) => f.id === fileId);
       if (at < 0) throw new ArchiveError(404, 'not-found');
-      return index.files.splice(at, 1)[0]!;
+      const [removed] = index.files.splice(at, 1);
+      index.updatedAt = now();
+      await this.writeIndex(index);
+      await rm(join(this.clientDir(id), 'files', fileId), { force: true });
+      return removed!;
     });
-    await rm(join(this.clientDir(id), 'files', fileId), { force: true });
-    return removed;
   }
 
   /**
@@ -431,7 +446,7 @@ export class Archive {
       if (expected !== undefined && expected !== tagOf(old)) throw new ArchiveError(409, 'changed');
       const doc = { format, version, updatedAt: now(), ...rest } as DocumentOf<K>;
       const bytes = strToU8(`${JSON.stringify(doc, null, 2)}\n`);
-      await this.writeFileAtomic(this.documentPath(id, kind), bytes);
+      await this.disk.write(this.documentPath(id, kind), bytes);
       index.updatedAt = now();
       await this.writeIndex(index);
       return { doc, tag: tagOf(bytes), before: parseDocument(kind, old) };
@@ -452,11 +467,9 @@ export class Archive {
       const index = await this.readIndex(id);
       const others: [string, Uint8Array][] = [];
       for (const name of [...DOCUMENT_FILES, HISTORY_FILE]) {
-        try {
-          others.push([name, new Uint8Array(await readFile(join(this.clientDir(id), name)))]);
-        } catch {
-          // The client does not have it.
-        }
+        const bytes = await this.disk.readIf(join(this.clientDir(id), name));
+        // The client does not have it.
+        if (bytes) others.push([name, new Uint8Array(bytes)]);
       }
       return { index, others };
     });
@@ -473,7 +486,9 @@ export class Archive {
   ): Promise<boolean> {
     assertId(id);
     try {
-      const index = JSON.parse(await readFile(join(dir, 'client.json'), 'utf8')) as ClientIndex;
+      const read = async (file: string): Promise<unknown> =>
+        JSON.parse((await this.disk.read(join(dir, file))).toString('utf8'));
+      const index = (await read('client.json')) as ClientIndex;
       if (index.format !== 'ncv-client' || index.version !== 1 || index.id !== id) return false;
       if (!Array.isArray(index.files) || index.files.length > this.limits.maxFiles) return false;
       cleanName(index.name);
@@ -492,7 +507,7 @@ export class Archive {
       }
       for (const kind of DOCUMENT_KINDS) {
         const { file, clean } = DOCUMENTS[kind];
-        if (files.has(file)) clean(JSON.parse(await readFile(join(dir, file), 'utf8')));
+        if (files.has(file)) clean(await read(file));
       }
     } catch {
       return false;
@@ -509,11 +524,8 @@ export class Archive {
   /** The bytes of a document, or null when the client has none; the client must exist. */
   private async documentBytes(id: string, kind: DocumentKind): Promise<Uint8Array | null> {
     await this.readIndex(id);
-    try {
-      return new Uint8Array(await readFile(this.documentPath(id, kind)));
-    } catch {
-      return null;
-    }
+    const bytes = await this.disk.readIf(this.documentPath(id, kind));
+    return bytes && new Uint8Array(bytes);
   }
 
   /** The client in a single zip file: the original files and an index with the corrections. */
@@ -524,7 +536,7 @@ export class Archive {
     let n = 0;
     for (const record of index.files) {
       const entry = entryName(++n, record.path);
-      const bytes = new Uint8Array(await readFile(join(this.clientDir(id), 'files', record.id)));
+      const bytes = new Uint8Array(await this.readContent(id, record));
       const mtime = new Date(record.modifiedAt ?? record.addedAt);
       entries[entry] = [bytes, { mtime }];
       // File ids belong to this archive: a new one is given on import.
@@ -671,10 +683,10 @@ export class Archive {
     try {
       await mkdir(join(dir, 'files'), { recursive: true });
       for (const { record, bytes } of files) {
-        await this.writeFileAtomic(join(dir, 'files', record.id), bytes);
+        await this.disk.write(join(dir, 'files', record.id), bytes);
       }
       for (const { kind, doc } of documents) {
-        await this.writeFileAtomic(
+        await this.disk.write(
           join(dir, DOCUMENTS[kind].file),
           strToU8(`${JSON.stringify(doc, null, 2)}\n`),
         );
@@ -689,29 +701,18 @@ export class Archive {
   }
 
   private async readIndex(id: string): Promise<ClientIndex> {
-    let text: string;
-    try {
-      text = await readFile(join(this.clientDir(id), 'client.json'), 'utf8');
-    } catch {
-      throw new ArchiveError(404, 'not-found');
-    }
-    const index = JSON.parse(text) as ClientIndex;
+    const bytes = await this.disk.readIf(join(this.clientDir(id), 'client.json'));
+    if (!bytes) throw new ArchiveError(404, 'not-found');
+    const index = JSON.parse(bytes.toString('utf8')) as ClientIndex;
     if (index.format !== 'ncv-client' || index.id !== id) throw new ArchiveError(500, 'damaged');
     return index;
   }
 
   private async writeIndex(index: ClientIndex): Promise<void> {
-    await this.writeFileAtomic(
+    await this.disk.write(
       join(this.clientDir(index.id), 'client.json'),
       strToU8(`${JSON.stringify(index, null, 2)}\n`),
     );
-  }
-
-  /** Written next to its place and then renamed: a file is never seen half-written. */
-  private async writeFileAtomic(path: string, bytes: Uint8Array): Promise<void> {
-    const temp = `${path}.${randomUUID()}.tmp`;
-    await writeFile(temp, bytes);
-    await rename(temp, path);
   }
 
   /** Reads the index, changes it and writes it back, one change at a time per client. */
@@ -725,7 +726,8 @@ export class Archive {
     });
   }
 
-  private async withLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
+  /** One at a time on the same client. */
+  async withLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
     assertId(id);
     const previous = this.queues.get(id) ?? Promise.resolve();
     const run = previous.then(fn, fn);
