@@ -1,6 +1,9 @@
 // In which order the devices are read (#108): the wrong password must not lock the account on
 // every device of the client.
 
+/** A name or an address: the same rule of the server, which checks it again. */
+export const HOST = /^(?=.{1,253}$)[a-z0-9]([a-z0-9.:-]*[a-z0-9])?$/i;
+
 /** Errors after which nobody else should try the same credentials. */
 const REFUSED = new Set(['login-refused', 'enable-refused']);
 const TOGETHER = 4;

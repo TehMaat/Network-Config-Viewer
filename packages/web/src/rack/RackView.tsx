@@ -59,6 +59,7 @@ import {
   type DeviceState,
   type InfraDevice,
   type Infrastructure,
+  type NetboxContext,
   type Rack,
   type RackFile,
   type RackItem,
@@ -75,11 +76,14 @@ import {
 } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import type { DevicesDocument } from '../archive/useDevices';
 import type { SaveState as SaveStateValue } from '../archive/useSavedDocument';
 import { safeFileName, saveBlob } from '../export/download';
 import { elementPicture } from '../export/picture';
 import { DeviceFront, PatchPanelFront, type SocketLook } from './Front';
+import { ImportNetbox } from './ImportNetbox';
 import { ImportSockets } from './ImportSockets';
+import { position } from './position';
 import {
   NO_SITE,
   panelName,
@@ -118,6 +122,8 @@ export interface RackViewProps {
   onPlanSwitch(key: string): void;
   /** The survey of the sockets in front of the rack (#127), in a client. */
   onSurvey?(): void;
+  /** The client whose NetBox can be read (#129), with its list of the devices. */
+  netbox?: { client: string; devices: DevicesDocument };
   /** Only the racks of this site, by name: the page of the site (#56). */
   site?: string;
   /** Inside another page, which has the title and scrolls. */
@@ -148,13 +154,6 @@ export function RackSaveState({ state }: { state: SaveStateValue }) {
 const membersOf = (model: DeviceModel | null) =>
   Math.max(model?.stack.filter((s) => !s.kind).length ?? 0, 1);
 
-/** "U18 · 1U", "U16–17 · 2U". */
-function position(t: TFunction, item: RackItem) {
-  return item.height === 1
-    ? t('rack.position', { unit: item.unit, height: item.height })
-    : t('rack.positionRange', { from: item.unit, to: itemTop(item), height: item.height });
-}
-
 export default function RackView({
   infra,
   modelOf,
@@ -166,6 +165,7 @@ export default function RackView({
   onOpenDevice,
   onPlanSwitch,
   onSurvey,
+  netbox,
   site: onlySite,
   embedded = false,
 }: RackViewProps) {
@@ -204,7 +204,7 @@ export default function RackView({
   const [slot, setSlot] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   /** The sockets from a file (#94). */
-  const [importing, setImporting] = useState(false);
+  const [importing, setImporting] = useState<'file' | 'netbox' | null>(null);
   const [exportFailed, setExportFailed] = useState(false);
   const drawing = useRef<HTMLDivElement>(null);
 
@@ -221,6 +221,28 @@ export default function RackView({
     select(null);
     setSlot(null);
   };
+
+  /** What NetBox is compared with (#129). */
+  const context = useMemo<NetboxContext>(
+    () => ({
+      racks,
+      devices: infra.devices.map((d) => {
+        const model = modelOf(d.key);
+        return {
+          hostname: d.hostname,
+          stacked: membersOf(model) > 1,
+          ports: (model?.interfaces ?? [])
+            .filter((i) => i.kind === 'physical' || i.kind === 'management')
+            .map((i) => i.name),
+        };
+      }),
+      siteOf: (hostname) => {
+        const at = byKey.get(hostKey(hostname))?.site;
+        return infra.sites.find((s) => s.id === at)?.name;
+      },
+    }),
+    [racks, infra, modelOf, byKey],
+  );
 
   const hostnames = useMemo(() => infra.devices.map((d) => d.hostname), [infra]);
   const problems = rack
@@ -331,16 +353,46 @@ export default function RackView({
               >
                 {t('rack.new.button')}
               </Button>
-              {rack && (
-                <Button
-                  size="xs"
-                  variant="light"
-                  leftSection={<IconFileImport size={14} />}
-                  onClick={() => setImporting(true)}
-                  data-testid="btn-sockets-import"
-                >
-                  {t('rack.import.button')}
-                </Button>
+              {netbox ? (
+                <Menu position="bottom-end" withinPortal>
+                  <Menu.Target>
+                    <Button
+                      size="xs"
+                      variant="light"
+                      leftSection={<IconFileImport size={14} />}
+                      data-testid="btn-rack-import"
+                    >
+                      {t('rack.import.menu')}
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Item
+                      disabled={!rack}
+                      onClick={() => setImporting('file')}
+                      data-testid="btn-sockets-import"
+                    >
+                      {t('rack.import.fromFile')}
+                    </Menu.Item>
+                    <Menu.Item
+                      onClick={() => setImporting('netbox')}
+                      data-testid="btn-netbox-import"
+                    >
+                      {t('rack.import.fromNetbox')}
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+              ) : (
+                rack && (
+                  <Button
+                    size="xs"
+                    variant="light"
+                    leftSection={<IconFileImport size={14} />}
+                    onClick={() => setImporting('file')}
+                    data-testid="btn-sockets-import"
+                  >
+                    {t('rack.import.button')}
+                  </Button>
+                )
               )}
               {onSurvey && (
                 <Button
@@ -520,7 +572,7 @@ export default function RackView({
           {body}
         </ScrollArea>
       )}
-      {importing && (
+      {importing === 'file' && (
         <ImportSockets
           racks={racks}
           templateRacks={shownRacks}
@@ -529,7 +581,25 @@ export default function RackView({
           exportName={exportName}
           siteLabel={siteLabel}
           onImport={onChange}
-          onClose={() => setImporting(false)}
+          onClose={() => setImporting(null)}
+        />
+      )}
+      {importing === 'netbox' && netbox && (
+        <ImportNetbox
+          client={netbox.client}
+          document={netbox.devices}
+          context={context}
+          sites={sites}
+          siteLabel={siteLabel}
+          onImport={(change, plan) => {
+            onChange(change);
+            // Where something has changed: the racks of the site open can be the same as before.
+            const at = [...plan.racks, ...plan.items].find(
+              (r) => r.status === 'new' || r.status === 'changed',
+            );
+            if (at && at.site !== currentSite) chooseSite(at.site);
+          }}
+          onClose={() => setImporting(null)}
         />
       )}
       <NewRackDialog

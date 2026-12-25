@@ -32,8 +32,12 @@ export const LIVE_KINDS = [
   'omada-cloud',
   'meraki',
   'aruba-central',
+  // Not a device: what is in the racks (#129).
+  'netbox',
 ] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
+/** NetBox is read from the racks, and is not among the devices. */
+export const isDeviceKind = (kind: LiveKind): boolean => kind !== 'netbox';
 
 export interface LiveDevice {
   id: string;
@@ -55,12 +59,13 @@ export interface LiveDevice {
   withoutDevices?: true;
   /**
    * The cloud of UniFi (#114): the console to read, by its name or its ID; the one of Omada (#116):
-   * the ID of the controller; Meraki (#118): the organization, by its name or its ID.
+   * the ID of the controller; Meraki (#118): the organization, by its name or its ID; NetBox
+   * (#129): the tenant, by its name.
    */
   console?: string;
   /**
-   * UniFi, Omada and Aruba Central: the site to read; Meraki: the network. All of them when it is not
-   * written.
+   * UniFi, Omada, Aruba Central and NetBox: the site to read; Meraki: the network. All of them
+   * when it is not written.
    */
   site?: string;
 }
@@ -86,13 +91,14 @@ const API_KINDS = [
   'omada-cloud',
   'meraki',
   'aruba-central',
+  'netbox',
 ] as const;
 /** Read with their API over HTTPS (#112), with a token. */
 export const isApiKind = (kind: LiveKind): kind is (typeof API_KINDS)[number] =>
   (API_KINDS as readonly LiveKind[]).includes(kind);
 /** Only a token or a key gets in, never a user with a password. */
 export const isTokenOnly = (kind: LiveKind): boolean =>
-  kind === 'fortigate-api' || kind === 'unifi-cloud' || kind === 'meraki';
+  kind === 'fortigate-api' || kind === 'unifi-cloud' || kind === 'meraki' || kind === 'netbox';
 /** Omada (#116): an application of the controller, with an ID and a secret of its own. */
 export const isOmadaKind = (kind: LiveKind): boolean =>
   kind === 'omada-api' || kind === 'omada-cloud';

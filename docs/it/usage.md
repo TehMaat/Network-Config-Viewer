@@ -169,10 +169,11 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - il **rilievo si fa anche davanti al rack**, dal telefono, con *Rilievo sul posto* nella vista Rack o *Rilievo delle prese* nella barra a sinistra, sotto i rack. La pagina mostra un patch panel e una presa alla volta, con i pulsanti grandi: si conferma la porta proposta, se ne sceglie un'altra o si segna la presa libera, e si passa da sola alla prossima da rilevare. Le prese sono le stesse della vista Rack:
     - **sul [server per il team](server.md)** *Rilievo sul posto* mostra un codice QR: inquadralo con il telefono ed entra con il tuo utente. **Sul PC** l'app risponde solo al PC stesso, quindi la pagina si apre lì: va bene con un portatile davanti al rack;
     - chi può modificare il cliente può anche **riconoscere le porte staccando i cavi**: scegli gli switch da seguire, stacca un cavo e la porta che si spegne compare sulla pagina dopo qualche secondo. Come funziona e con quali apparati è in [Leggere dagli apparati](devices.md#riconoscere-le-porte-staccando-i-cavi);
-  - le **prese già documentate si importano** da un file, con *Importa prese*. Il file riempie i patch panel che sono nei rack, non li crea, e non esce dal PC:
+  - le **prese già documentate si importano** da un file, con *Importa › Prese da un file* (*Importa prese*, senza un cliente aperto). Il file riempie i patch panel che sono nei rack, non li crea, e non esce dal PC:
     - **Excel o CSV**: il modello Excel da scaricare ha una riga per ogni presa dei rack, con quello che si sa già. Va bene anche il foglio di un installatore: le colonne sito, rack, patch panel, presa, nome, apparato, porta, libera e nota si trovano dal nome, in italiano o in inglese, in qualsiasi ordine e anche sotto un titolo. Servono solo patch panel e presa. Vanno bene i nomi corti delle porte (`Gi1/0/5`), e una cella vuota non cancella niente;
     - **NetBox**: il CSV di *Export → All Data* di front port, rear port e cavi, un file solo o tutti insieme, con le intestazioni in inglese o in italiano. Il patch panel è il dispositivo con lo stesso nome della sua etichetta nel rack, e la presa è il numero nel nome della porta. La porta dello switch è all'altro capo del cavo della front port, il nome della presa è l'etichetta della front port o della sua rear port. Una presa senza cavo non si segna libera. I formati vengono dal codice di NetBox (3.4, 3.7, 4.2 e quello attuale) e sono da verificare con un'esportazione reale;
     - **prima di confermare** si vedono le prese nuove, quelle che cambiano, con quello che avevano, e le righe che non tornano, con la riga e il motivo: un rack, un patch panel, una presa, un apparato o una porta che non c'è, la stessa presa o la stessa porta due volte, una porta che Excel ha trasformato in una data. Se non torna solo la porta, il nome e la nota si importano lo stesso. Con un interruttore le prese già compilate restano come sono;
+  - **rack e prese si leggono da NetBox** con la sua API, con *Importa › Rack e prese da NetBox*: l'app crea i rack e i patch panel che mancano, mette ogni cosa nella sua unità e collega le prese. Prima di confermare vedi cosa cambia, e ciò che è solo nell'app resta. Come si fa è in [Leggere da NetBox](netbox.md);
   - ogni rack si esporta come immagine PNG o SVG;
   - senza un cliente aperto i rack restano nella scheda, e vanno nel cliente con i file.
 - **Esporta in Excel**, con il file creato nel browser:
@@ -487,6 +488,13 @@ Le chiamate sono state controllate applicandole a una rete vuota e rileggendola 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/sockets-import-dark.png">
     <img src="../img/screenshot/it/sockets-import-light.png" width="720" alt="L'importazione delle prese della filiale 1 dal foglio dell'installatore: le righe che non tornano, con il motivo, e le prese che cambiano, con la porta che avevano">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/netbox-dark.png">
+    <img src="../img/screenshot/it/netbox-light.png" width="720" alt="L'importazione da NetBox: il sito dell'app per ogni sito di NetBox, ciò che non entra nei rack, i rack e gli apparati nuovi con le loro unità, e le prese con la porta all'altro capo del cavo">
   </picture>
 </p>
 

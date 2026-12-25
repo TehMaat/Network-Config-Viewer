@@ -27,6 +27,8 @@ export interface ReadingState {
   /** The files saved in the client, also of a reading that then failed. */
   files?: FileRecord[];
   refused?: string[];
+  /** What was read is not in the client: it is asked for apart (#129). */
+  data?: true;
 }
 
 /** The devices someone is in: one session at a time on each, whoever asks and whatever for. */
@@ -60,6 +62,7 @@ export type LiveSettings = Pick<LiveOptions, 'times' | 'allowLoopback' | 'cloud'
 interface Reading {
   client: string;
   view: ReadingState;
+  data?: Buffer;
   abort: AbortController;
   finished: Promise<void>;
 }
@@ -90,8 +93,18 @@ export class Readings {
       total: 0,
     };
     const abort = new AbortController();
-    const ended = this.run(view, device, credentials, keep, finished, abort.signal).finally(leave);
-    this.all.set(view.id, { client, view, abort, finished: ended });
+    const reading: Reading = { client, view, abort, finished: Promise.resolve() };
+    const kept = async (file: LiveFile) => {
+      // What is in NetBox is of NetBox: only the page needs it, to show what would change.
+      if (device.kind === 'netbox') {
+        reading.data = file.data;
+        view.data = true;
+      } else view.files = [...(view.files ?? []), await keep(file)];
+    };
+    reading.finished = this.run(view, device, credentials, kept, finished, abort.signal).finally(
+      leave,
+    );
+    this.all.set(view.id, reading);
     return { ...view };
   }
 
@@ -99,7 +112,7 @@ export class Readings {
     view: ReadingState,
     device: Device,
     credentials: Credentials,
-    keep: (file: LiveFile) => Promise<FileRecord>,
+    keep: (file: LiveFile) => Promise<void>,
     finished: () => Promise<void>,
     signal: AbortSignal,
   ): Promise<void> {
@@ -112,9 +125,7 @@ export class Readings {
           signal,
           progress: (command, done, total) => Object.assign(view, { command, done, total }),
         },
-        async (file) => {
-          view.files = [...(view.files ?? []), await keep(file)];
-        },
+        keep,
       );
       await finished();
       if (refused.length > 0) view.refused = refused;
@@ -129,6 +140,13 @@ export class Readings {
 
   get(client: string, id: string): ReadingState {
     return { ...this.find(client, id).view };
+  }
+
+  /** What was read and is not in the client. */
+  data(client: string, id: string): Buffer {
+    const { data } = this.find(client, id);
+    if (!data) throw new ArchiveError(404, 'not-found');
+    return data;
   }
 
   async stop(client: string, id: string): Promise<void> {

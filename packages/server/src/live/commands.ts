@@ -362,6 +362,8 @@ export const API_KINDS = [
   'omada-cloud',
   'meraki',
   'aruba-central',
+  // Not a device: what is in the racks (#129).
+  'netbox',
 ] as const;
 export type ApiKind = (typeof API_KINDS)[number];
 
@@ -371,7 +373,7 @@ export const isApi = (kind: DeviceKind): kind is ApiKind =>
   (API_KINDS as readonly string[]).includes(kind);
 /** Only a token or a key gets in: a password would be sent as one. */
 export const tokenOnly = (kind: DeviceKind): boolean =>
-  kind === 'fortigate-api' || kind === 'unifi-cloud' || kind === 'meraki';
+  kind === 'fortigate-api' || kind === 'unifi-cloud' || kind === 'meraki' || kind === 'netbox';
 
 /** Read with their API, and quick to say which port has changed: the other clouds take minutes. */
 const WATCHED_APIS = ['fortigate-api', 'unifi-api', 'unifi-cloud', 'omada-api', 'omada-cloud'];

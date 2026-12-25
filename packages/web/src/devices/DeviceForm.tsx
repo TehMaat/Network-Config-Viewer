@@ -14,6 +14,7 @@ import {
   isApiKind,
   isApplicationKind,
   isCloudKind,
+  isDeviceKind,
   isOmadaKind,
   isTokenOnly,
   LIVE_KINDS,
@@ -28,6 +29,7 @@ import {
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DeviceCredentials } from '../archive/api';
+import { HOST } from './plan';
 
 /** The same rule of the server, which checks it again. */
 const DEFAULT_ADOM = 'root';
@@ -39,7 +41,6 @@ const HINTS: Partial<Record<LiveKind, string>> = {
   'unifi-cloud': 'live.keyCloudHint',
   meraki: 'live.keyMerakiHint',
 };
-const HOST = /^(?=.{1,253}$)[a-z0-9]([a-z0-9.:-]*[a-z0-9])?$/i;
 
 /** The regions of the cloud of Omada (#116): the first piece of each host. */
 const regionOf = (host: string) => host.slice(0, host.indexOf('-'));
@@ -187,7 +188,10 @@ export function DeviceForm({
         )}
         <Select
           label={t('live.system')}
-          data={LIVE_KINDS.map((k) => ({ value: k, label: t(`live.kind.${k}`) }))}
+          data={LIVE_KINDS.filter(isDeviceKind).map((k) => ({
+            value: k,
+            label: t(`live.kind.${k}`),
+          }))}
           value={kind}
           allowDeselect={false}
           searchable

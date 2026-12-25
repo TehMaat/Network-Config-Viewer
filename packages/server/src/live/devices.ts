@@ -31,11 +31,12 @@ export interface Device {
   /**
    * The cloud of UniFi (#114): the console to read, by its name or its ID. The cloud of Omada
    * (#116): the ID of the controller. Meraki (#118): the organization, by its name or its ID.
+   * NetBox (#129): the tenant, by its name.
    */
   console?: string;
   /**
-   * UniFi, Omada and Aruba Central: the site to read; Meraki: the network. All of them when it is not
-   * written.
+   * UniFi, Omada, Aruba Central and NetBox: the site to read; Meraki: the network. All of them
+   * when it is not written.
    */
   site?: string;
 }
@@ -118,6 +119,7 @@ const WITH_SITES: readonly DeviceKind[] = [
   'omada-cloud',
   'meraki',
   'aruba-central',
+  'netbox',
 ];
 
 const { fail, object, text, optional, id, integer, list, unique } = checker('invalid-devices');
@@ -153,7 +155,8 @@ function device(value: unknown): Device {
   if (d.withoutDevices && kind !== 'fortimanager') fail();
   const cloud = CLOUDS[kind];
   const console = optional(d.console, (v) => text(v, 200));
-  if (console !== undefined && (!cloud || kind === 'aruba-central')) fail();
+  const consoles = kind === 'netbox' || (cloud !== undefined && kind !== 'aruba-central');
+  if (console !== undefined && !consoles) fail();
   if (kind === 'omada-cloud' && !OMADA_ID.test(console ?? '')) fail();
   const site = optional(d.site, (v) => text(v, 200));
   if (site !== undefined && !WITH_SITES.includes(kind)) fail();

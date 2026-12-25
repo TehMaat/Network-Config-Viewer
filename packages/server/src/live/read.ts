@@ -6,6 +6,7 @@ import { canWatch, isApi, type DeviceKind } from './commands.js';
 import type { Device } from './devices.js';
 import { readFortigate, readFortimanager, watchFortigate } from './fortinet.js';
 import { readMeraki } from './meraki.js';
+import { readNetbox } from './netbox.js';
 import { readOmada, watchOmada } from './omada.js';
 import { readUnifi, watchUnifi } from './unifi.js';
 import {
@@ -21,7 +22,7 @@ import {
 export interface LiveFile {
   /** The name of the device, for the name of the file. */
   name: string;
-  extension: 'txt' | 'conf';
+  extension: 'txt' | 'conf' | 'json';
   data: Buffer;
 }
 
@@ -45,6 +46,7 @@ export async function read(
       'omada-cloud': readOmada,
       meraki: readMeraki,
       'aruba-central': readCentral,
+      netbox: readNetbox,
     }[kind];
     return how(device, credentials, options, keep);
   }

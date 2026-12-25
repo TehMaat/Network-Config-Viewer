@@ -4,6 +4,13 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-25
+
+### New
+
+- **Racks and sockets from NetBox** (#129): the app reads the racks of a tenant or of a site with the API of NetBox, from 3.7 on, and shows what would change before anything does. It creates the racks and the patch panels that are missing, puts every device in its unit, also when NetBox numbers them from the top, and links the sockets to the port at the other end of the cable. It only reads, never removes anything from the racks, and the token can be saved encrypted.
+- **One Import button in the Racks view** (#129): with an open client it offers the sockets from a file and the racks from NetBox.
+
 ## [0.48.0] - 2026-12-25
 
 ### New

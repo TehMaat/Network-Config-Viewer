@@ -2,7 +2,9 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadFiles, openApp, samplePath, selectFile } from './helpers';
-import { addDevice, setPort, switchBr1 } from './live';
+import { addDevice, address, setPort, switchBr1 } from './live';
+import { fakeApi } from '../../server/test/fake-api';
+import { netbox, TOKEN_V2 } from '../../server/test/fake-netbox';
 
 // Screenshots for the documentation, made only from the synthetic samples: the example client
 // of samples/, imported in an empty archive. They empty the archive of the server, so they run
@@ -633,6 +635,7 @@ for (const [lang, locale, colorScheme] of [
       await page.getByTestId('nav-rack').click();
       // The sheet of the installer of branch 1: what does not add up, then what changes.
       await page.locator('[data-testid="rack-site"][data-site="Filiale 1"]').click();
+      await page.getByTestId('btn-rack-import').click();
       await page.getByTestId('btn-sockets-import').click();
       const [chooser] = await Promise.all([
         page.waitForEvent('filechooser'),
@@ -644,6 +647,29 @@ for (const [lang, locale, colorScheme] of [
         path: `${DOCS_IMG}screenshot/${lang}/sockets-import-${theme}.png`,
         style,
       });
+    });
+
+    test('racks and sockets from NetBox', async ({ page, request }) => {
+      await page.setViewportSize({ width: 1280, height: 1420 });
+      const fake = await fakeApi(netbox(), { host: '0.0.0.0' });
+      await exampleClient(page, request);
+      await page.getByTestId('nav-rack').click();
+      await page.getByTestId('btn-rack-import').click();
+      await page.getByTestId('btn-netbox-import').click();
+      const field = (name: string) => page.getByTestId(`input-netbox-${name}`);
+      await field('host').fill(address());
+      await field('port').fill(String(fake.port));
+      await field('token').fill(TOKEN_V2);
+      await field('tenant').fill('Esempio Rete');
+      await page.getByTestId('btn-netbox-read').click();
+      await page.getByTestId('btn-netbox-trust').click();
+      await expect(page.getByTestId('netbox-site')).toHaveCount(2);
+      // The address of a real NetBox, not the one of this machine.
+      await field('host').fill('netbox.example.org');
+      await field('port').fill('443');
+      await field('port').blur();
+      await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/netbox-${theme}.png`, style });
+      await fake.close();
     });
 
     test('FortiManager', async ({ page, request }) => {

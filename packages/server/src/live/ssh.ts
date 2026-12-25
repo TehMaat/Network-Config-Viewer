@@ -51,6 +51,9 @@ export const LIVE_ERRORS = [
   'organization-needed',
   'organization-not-found',
   'network-not-found',
+  // Of NetBox (#129).
+  'tenant-not-found',
+  'no-racks',
   'stopped',
   'internal',
 ] as const;

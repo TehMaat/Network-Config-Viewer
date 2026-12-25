@@ -2740,6 +2740,9 @@
     },
     "import": {
       "button": "Import sockets",
+      "menu": "Import",
+      "fromFile": "Sockets from a file…",
+      "fromNetbox": "Racks and sockets from NetBox…",
       "title": "Import the sockets from a file",
       "help": "Fills the sockets of the patch panels that are already in the racks. Before you confirm you see what changes and which rows do not add up; the file does not leave the computer.",
       "helpSheet": "Excel or CSV: download the template, which already has every socket of the racks, or use the sheet of the installer, with the columns patch panel, socket, name, device, port, free and note.",
@@ -2823,6 +2826,59 @@
       "more_other": "and {{count}} more",
       "confirm_one": "Import {{count}} socket",
       "confirm_other": "Import {{count}} sockets"
+    },
+    "netbox": {
+      "title": "Import racks and sockets from NetBox",
+      "help": "Reads the racks from NetBox, what is in them and the sockets of the patch panels, with the port at the other end of the cable. You see what changes before you confirm; nothing is written to NetBox, and what is only in the app stays.",
+      "address": "NetBox address",
+      "addressHint": "Without https:// and without the port",
+      "tokenHint": "Read-only is enough. It stays on this page, unless you choose to save it encrypted.",
+      "tokenSaved": "Already saved: type it only to change it.",
+      "tokenNeeded": "The token is needed.",
+      "tenant": "Tenant",
+      "tenantHint": "Empty for all. If NetBox has other clients, type the one of this client",
+      "siteHint": "Empty to read them all",
+      "save": "Save the token, encrypted, for the next readings",
+      "read": "Read",
+      "readAgain": "Read again",
+      "refused": "The token cannot see everything. Missing: {{calls}}.",
+      "sites": "Where the sites go",
+      "sitesHelp": "The app recognises them by name or by the devices in them.",
+      "siteOf": "Site of the app for {{name}}",
+      "skipSite": "Do not import",
+      "newSite": "{{name}} (new)",
+      "racks_one": "{{count}} rack",
+      "racks_other": "{{count}} racks",
+      "items_one": "{{count}} place in the racks",
+      "items_other": "{{count}} places in the racks",
+      "sockets_one": "{{count}} socket",
+      "sockets_other": "{{count}} sockets",
+      "units_one": "{{count}} unit",
+      "units_other": "{{count}} units",
+      "others": "Also what is not in the client",
+      "overwrite": "Also change what is already there",
+      "problems": "What does not fit in the racks",
+      "problem": {
+        "no-unit": "In NetBox it is not in a unit of the rack",
+        "outside": "It is outside the rack, which has {{detail}} units in the app",
+        "taken": "{{detail}} is already in its place",
+        "twice": "It is in NetBox twice",
+        "many-sockets": "It has {{detail}} sockets: the first 48 are imported",
+        "not-client": "Not in the client"
+      },
+      "changes": "What changes in the racks",
+      "newRack": "New rack",
+      "rackHeight": "Rack height",
+      "confirm_one": "Import {{count}} change",
+      "confirm_other": "Import {{count}} changes",
+      "fills": {
+        "name": "Takes its name from NetBox",
+        "sockets": "Becomes one of 48 sockets"
+      },
+      "ofSockets": "Sockets:",
+      "socketChanges": "What changes in the sockets",
+      "socketProblems": "Sockets that do not add up",
+      "nothing": "Nothing changes in the racks."
     }
   },
   "survey": {
@@ -3924,7 +3980,8 @@
       "omada-api": "TP-Link Omada (controller API)",
       "omada-cloud": "TP-Link Omada (from the cloud)",
       "meraki": "Cisco Meraki (Dashboard API)",
-      "aruba-central": "Aruba Central (HPE GreenLake)"
+      "aruba-central": "Aruba Central (HPE GreenLake)",
+      "netbox": "NetBox"
     },
     "error": {
       "generic": "The reading failed. Try again.",
@@ -3969,7 +4026,9 @@
       "no-open-api": "This controller has no Open API: version 5.12 or later is needed. A gateway that is its own controller does not have it.",
       "application-refused": "Client ID or Client secret refused. Check that the application is of the right place: for Omada, of this controller and in Client mode; for Aruba Central, a client created in HPE GreenLake that has not expired.",
       "no-ports": "It does not give the state of the ports: the user is not allowed to read it, or this model does not have it.",
-      "replaced": "You are following it from another page."
+      "replaced": "You are following it from another page.",
+      "tenant-not-found": "This tenant has no racks in NetBox.",
+      "no-racks": "NetBox has no racks to read."
     }
   }
 }
