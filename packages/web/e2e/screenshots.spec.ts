@@ -804,6 +804,27 @@ for (const [lang, locale, colorScheme] of [
       await page.screenshot({ path: `${DOCS_IMG}screenshot/${lang}/devices-${theme}.png`, style });
     });
 
+    test('Encryption of the archive', async ({ page, request }) => {
+      await exampleClient(page, request);
+      await page.getByTestId('client-menu').click();
+      await page.getByTestId('btn-encryption').click();
+      await expect(page.getByTestId('btn-encrypt')).toBeVisible();
+      await page.waitForTimeout(400);
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/encryption-${theme}.png`,
+        style,
+      });
+      // As after a start of the server, without closing the archive of the other screenshots.
+      await page.setViewportSize({ width: 1200, height: 620 });
+      await page.route('**/api/encryption', (r) => r.fulfill({ json: { state: 'closed' } }));
+      await page.reload();
+      await expect(page.getByTestId('archive-closed')).toBeVisible();
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/encryption-closed-${theme}.png`,
+        style,
+      });
+    });
+
     test('start page', async ({ page, request }) => {
       await page.setViewportSize({ width: 1200, height: 760 });
       await exampleClient(page, request);

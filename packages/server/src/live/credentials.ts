@@ -6,12 +6,14 @@
 // they are in no answer, no log, no exported client and no backup.
 
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Disk } from '../disk.js';
+import { ArchiveError } from '../errors.js';
 import type { Device } from './devices.js';
 import type { Credentials } from './ssh.js';
 
-const FILE = 'credentials.json';
+export const CREDENTIALS_FILE = 'credentials.json';
 
 interface Sealed {
   user: string;
@@ -26,10 +28,11 @@ interface CredentialsFile {
 }
 
 export class Vault {
-  private queue: Promise<unknown> = Promise.resolve();
-
   /** Without a key nothing can be saved. */
-  constructor(private readonly key: Buffer | null) {}
+  constructor(
+    private readonly key: Buffer | null,
+    private readonly disk: Disk,
+  ) {}
 
   get available(): boolean {
     return this.key !== null;
@@ -37,25 +40,25 @@ export class Vault {
 
   private async load(dir: string): Promise<CredentialsFile> {
     try {
-      const file = JSON.parse(await readFile(join(dir, FILE), 'utf8')) as CredentialsFile;
-      if (file.format === 'ncv-credentials' && file.version === 1) return file;
-    } catch {
+      const bytes = await this.disk.readIf(join(dir, CREDENTIALS_FILE));
+      const file = JSON.parse(bytes?.toString('utf8') ?? 'null') as CredentialsFile | null;
+      if (file?.format === 'ncv-credentials' && file.version === 1) return file;
+    } catch (error) {
+      if (error instanceof ArchiveError && error.status === 423) throw error;
       // Not there, or damaged: the passwords are typed again.
     }
     return { format: 'ncv-credentials', version: 1, devices: {} };
   }
 
   private change(dir: string, change: (file: CredentialsFile) => boolean): Promise<void> {
-    const run = this.queue.then(async () => {
+    const path = join(dir, CREDENTIALS_FILE);
+    return this.disk.exclusive(path, async () => {
       const file = await this.load(dir);
       if (!change(file)) return;
-      const path = join(dir, FILE);
       if (Object.keys(file.devices).length === 0) return rm(path, { force: true });
-      await writeFile(`${path}.tmp`, `${JSON.stringify(file, null, 2)}\n`, { mode: 0o600 });
-      await rename(`${path}.tmp`, path);
+      const bytes = Buffer.from(`${JSON.stringify(file, null, 2)}\n`);
+      await this.disk.write(path, bytes, { secret: true });
     });
-    this.queue = run.catch(() => undefined);
-    return run;
   }
 
   /** What a password is good for. */

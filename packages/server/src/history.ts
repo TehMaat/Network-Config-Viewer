@@ -2,8 +2,8 @@
 // every change, in history.jsonl next to client.json. It holds names, so it stays in this
 // archive: it is not in the exported client.
 
-import { appendFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Disk } from './disk.js';
 
 export const HISTORY_FILE = 'history.jsonl';
 export const HISTORY_ACTIONS = [
@@ -23,6 +23,10 @@ export const HISTORY_ACTIONS = [
   // In the history of the whole archive.
   'deleted',
   'backup',
+  'encrypted',
+  'decrypted',
+  'archive-password',
+  'recovery-key',
 ] as const;
 export type HistoryAction = (typeof HISTORY_ACTIONS)[number];
 
@@ -42,9 +46,8 @@ const MAX_WHAT = 20;
 /** Entries given to the app, from the most recent. */
 export const MAX_ENTRIES = 500;
 
-export function parseHistory(text: string): HistoryEntry[] {
-  return text.split('\n').flatMap((line) => {
-    if (!line) return [];
+export function parseHistory(lines: string[]): HistoryEntry[] {
+  return lines.flatMap((line) => {
     try {
       const e = JSON.parse(line) as HistoryEntry;
       const valid =
@@ -65,7 +68,10 @@ export class History {
   /** The entries of each folder, read once: this server is the only one that writes them. */
   private readonly entries = new Map<string, HistoryEntry[]>();
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(
+    private readonly disk: Disk,
+    private readonly now: () => number = Date.now,
+  ) {}
 
   async add(dir: string, by: string, action: HistoryAction, what: string[] = []): Promise<void> {
     const entries = await this.read(dir);
@@ -85,21 +91,17 @@ export class History {
       ...(names.length > 0 ? { what: names } : {}),
     };
     entries.push(entry);
-    await appendFile(join(dir, HISTORY_FILE), `${JSON.stringify(entry)}\n`);
+    const path = join(dir, HISTORY_FILE);
+    await this.disk.exclusive(path, () => this.disk.appendLine(path, JSON.stringify(entry)));
   }
 
   /** From the oldest to the most recent. */
   async read(dir: string): Promise<HistoryEntry[]> {
     const known = this.entries.get(dir);
     if (known) return known;
-    let text = '';
-    try {
-      text = await readFile(join(dir, HISTORY_FILE), 'utf8');
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
+    const lines = await this.disk.readLines(join(dir, HISTORY_FILE));
     // Read by two calls together: the first one stays.
-    const entries = this.entries.get(dir) ?? parseHistory(text);
+    const entries = this.entries.get(dir) ?? parseHistory(lines);
     this.entries.set(dir, entries);
     return entries;
   }

@@ -58,6 +58,7 @@ Other settings of the `.env` file:
 | `NCV_LISTEN` | Port, or address and port, the server listens on. By default `443`, on every address |
 | `NCV_CERTS` | Folder of the certificate. By default `./certs` |
 | `NCV_CREDENTIALS_KEY` | File with the key to save the passwords of the devices encrypted: see [Reading from devices](devices.md#saving-them-encrypted). By default there is none, and no password is saved |
+| `NCV_ARCHIVE_PASSWORD_FILE` | File with the password of the encrypted archive, to open it by itself at the start: see [Encryption of the archive](encryption.md#opening-by-itself-on-the-server). By default there is none, and the password is typed in the app |
 
 ### Behind a reverse proxy
 
@@ -107,7 +108,7 @@ Administrators manage the users from the menu with their name, at the top right.
 |---|---|---|---|
 | See the customers, search, try flows, export | yes | yes | yes |
 | Create customers, load and delete files, [read the devices](devices.md), change map, racks and migrations, survey the sockets on a phone | no | yes | yes |
-| Delete customers, choose who sees them, manage the users, copy and restore the archive | no | no | yes |
+| Delete customers, choose who sees them, manage the users, copy, restore and [encrypt](encryption.md) the archive | no | no | yes |
 
 - **Viewer**: a viewer can still move devices on the map or try a conversion, but the changes stay in their page and are not saved. The app says so.
 - **New access**: if someone forgets the password or loses the phone, an administrator gives them a new temporary password, and the phone is connected again.
@@ -153,7 +154,7 @@ From the customer menu, *History…*: who did what and when, for files, map, rac
 
 ## Copy and restore of the archive
 
-The copy is a single `.tar.gz` file with every customer: original files, maps, racks, conversions and history. **It holds the customer configs**: keep it encrypted, on another machine.
+The copy is a single `.tar.gz` file with every customer: original files, maps, racks, conversions and history. **It holds the customer configs**: keep it encrypted, on another machine. With the [encryption of the archive](encryption.md) turned on, the copy is encrypted already.
 
 | | From the app (administrators) | From the command line |
 |---|---|---|

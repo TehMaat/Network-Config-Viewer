@@ -57,6 +57,7 @@ Aggiornamento, porta e archivio dei clienti sono in [Installazione](docs/it/inst
 |---|---|
 | Docker, avvio, aggiornamento, archivio dei clienti | [Installazione](docs/it/installation.md) |
 | L'app su un server aziendale, con utenti e ruoli | [Server per il team](docs/it/server.md) |
+| Una password sull'archivio dei clienti e sulle sue copie | [Cifratura dell'archivio](docs/it/encryption.md) |
 | Leggere gli apparati via SSH o con l'API | [Leggere dagli apparati](docs/it/devices.md) |
 | Prendere rack e prese da NetBox | [Leggere da NetBox](docs/it/netbox.md) |
 | Tutte le funzioni, con le schermate | [Uso](docs/it/usage.md) |

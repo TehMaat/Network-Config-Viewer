@@ -49,6 +49,7 @@ import { normalizeDroppedPath } from './format';
 import { contentStore } from './state/content';
 import { deviceState, linkShows } from './state/devices';
 import { AccessDialog } from './session/AccessDialog';
+import { EncryptionDialog } from './encryption/EncryptionDialog';
 import { BackupDialog } from './shared/BackupDialog';
 import { ConflictDialog } from './shared/ConflictDialog';
 import { HistoryDialog } from './shared/HistoryDialog';
@@ -151,7 +152,9 @@ export function App() {
   // The others on the same client (#106): what they change, who they are, what they did.
   const shared = { map: mapEdits, rack: racks, migration: migrations, device: devices };
   const live = useLive(archive.state.current?.id ?? null, shared);
-  const [reading, setReading] = useState<'history' | 'backup' | 'devices' | 'report' | null>(null);
+  const [reading, setReading] = useState<
+    'history' | 'backup' | 'encryption' | 'devices' | 'report' | null
+  >(null);
   const [dialog, setDialog] = useState<ClientDialog>(null);
   const [confirmDelete, setConfirmDelete] = useState<TextEntry | null>(null);
 
@@ -959,6 +962,7 @@ export function App() {
                 onDialog={setDialog}
                 onImport={openImport}
                 onBackup={() => setReading('backup')}
+                onEncryption={() => setReading('encryption')}
                 onDevices={() => setReading('devices')}
               />
             )
@@ -1009,6 +1013,7 @@ export function App() {
         onClose={() => setReading(null)}
         onRestored={() => void archive.refresh()}
       />
+      <EncryptionDialog opened={reading === 'encryption'} onClose={() => setReading(null)} />
       <AccessDialog
         client={reserving}
         onClose={() => setReserving(null)}

@@ -3,6 +3,7 @@
 // pages of other sites cannot send. On a server for a team (#104) every call needs an access.
 
 import type { DeviceFile, MapEdits, MigrationFile, NetboxAnswers, RackFile } from '@ncv/core';
+import { openAgain, type EncryptionInfo } from '../encryption/encryption';
 import { loginAgain, type Role, type SessionInfo, type UserSummary } from '../session/session';
 
 export interface ClientSummary {
@@ -150,6 +151,8 @@ async function request(path: string, init: RequestInit = {}, ask = true): Promis
   }
   // The session has ended: the call is made again after a new access.
   if (ask && code === 'login-needed' && (await loginAgain())) return request(path, init);
+  // The server has started again, and its archive is encrypted (#139).
+  if (ask && code === 'archive-closed' && (await openAgain())) return request(path, init);
   throw new ArchiveRequestError(response.status, code, by);
 }
 
@@ -312,10 +315,15 @@ export const archiveApi = {
 
   backupUrl: () => url('backup'),
 
-  restore: (backup: Blob) =>
+  /** An encrypted backup of another archive needs its password, or its recovery key (#139). */
+  restore: (backup: Blob, secret?: string) =>
     call<RestoreResult>('restore', {
       method: 'POST',
-      headers: { ...CHANGE, 'content-type': 'application/gzip' },
+      headers: {
+        ...CHANGE,
+        'content-type': 'application/gzip',
+        ...(secret ? { 'x-ncv-secret': encodeURIComponent(secret) } : {}),
+      },
       body: backup,
     }),
 
@@ -331,6 +339,28 @@ export const archiveApi = {
       headers: { ...CHANGE, 'content-type': 'application/zip' },
       body: zip,
     }),
+};
+
+/** The encryption of the archive (#139). */
+export const encryptionApi = {
+  /** It is asked while waiting: it never asks for a new access. */
+  info: async () => (await (await request('encryption', {}, false)).json()) as EncryptionInfo,
+
+  open: (secret: string) => call<EncryptionInfo>('encryption/open', json('POST', { secret })),
+
+  /** The recovery key is given only here. */
+  turnOn: (password: string) =>
+    call<EncryptionInfo & { recovery: string }>('encryption', json('POST', { password })),
+
+  changePassword: (secret: string, password: string) =>
+    call<EncryptionInfo>('encryption/password', json('PUT', { secret, password })),
+
+  newRecovery: (secret: string) =>
+    call<{ recovery: string }>('encryption/recovery', json('POST', { secret })),
+
+  turnOff: (secret: string) => call<EncryptionInfo>('encryption/off', json('POST', { secret })),
+
+  resume: () => call<EncryptionInfo>('encryption/resume', json('POST', {})),
 };
 
 /** The access of the user and, for the administrators, the users (#104). */

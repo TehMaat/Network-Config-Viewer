@@ -57,6 +57,7 @@ Updating, the port and the customer archive are in [Installation](docs/en/instal
 |---|---|
 | Docker, start, update, customer archive | [Installation](docs/en/installation.md) |
 | The app on a company server, with users and roles | [Server for a team](docs/en/server.md) |
+| A password on the customer archive and its copies | [Encryption of the archive](docs/en/encryption.md) |
 | Reading the devices over SSH or with the API | [Reading from devices](docs/en/devices.md) |
 | Taking racks and sockets from NetBox | [Reading from NetBox](docs/en/netbox.md) |
 | Every feature, with screenshots | [Usage](docs/en/usage.md) |

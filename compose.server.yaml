@@ -16,6 +16,9 @@
 #   5. Only to save the passwords of the devices read over SSH, encrypted: a key in
 #      certs/credentials.key (openssl rand -base64 32), and in .env
 #        NCV_CREDENTIALS_KEY=/certs/credentials.key
+#   6. Only with the encrypted archive, to open it at the start without typing the password (less
+#      protected: read docs/en/encryption.md): the password in certs/archive.password, and in .env
+#        NCV_ARCHIVE_PASSWORD_FILE=/certs/archive.password
 #
 # Keep it in the network of the company or behind its VPN, never open to the Internet.
 # Never "down -v": -v deletes the volume with the archive of the clients and the users.
@@ -29,6 +32,7 @@ services:
       NCV_TLS_KEY: ${NCV_TLS_KEY-/certs/key.pem}
       NCV_PROXY: ${NCV_PROXY:-0}
       NCV_CREDENTIALS_KEY: ${NCV_CREDENTIALS_KEY:-}
+      NCV_ARCHIVE_PASSWORD_FILE: ${NCV_ARCHIVE_PASSWORD_FILE:-}
     ports:
       - '${NCV_LISTEN:-443}:8080'
     volumes:
