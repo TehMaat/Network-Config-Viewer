@@ -125,6 +125,38 @@ for (const [lang, locale, colorScheme] of [
       });
     });
 
+    test('Commands for the FortiGate of a managed switch', async ({ page }) => {
+      await openApp(page);
+      await loadFiles(
+        page,
+        [
+          samplePath('aruba-cx/sw-st-core1-8360-aoscx-10.13.txt'),
+          samplePath('fortigate/fgt-campus-200f-fortios-7.6.conf'),
+        ],
+        2,
+      );
+      await selectFile(page, 'sw-st-core1-8360-aoscx-10.13.txt');
+      await page.getByTestId('tab-migration').click();
+      await page.getByTestId('switch-os').click();
+      await page.getByRole('option', { name: /^FortiSwitch .*FortiGate$/ }).click();
+      await page.getByTestId('switch-gateways').click();
+      const model = page.getByTestId('switch-model');
+      await model.click();
+      await model.fill('FS-448E-FPOE');
+      await page.getByRole('option', { name: '(FS-448E-FPOE)' }).click();
+      await page
+        .getByTestId('migration-section')
+        .getByText(lang === 'it' ? 'Comandi' : 'Commands')
+        .click();
+      await expect(page.getByTestId('migration-config')).toBeVisible();
+      // The mark of the chosen section slides to its place.
+      await page.waitForTimeout(500);
+      await page.screenshot({
+        path: `${DOCS_IMG}screenshot/${lang}/switch-fortilink-${theme}.png`,
+        style,
+      });
+    });
+
     test('Cabling of the new switches in the rack', async ({ page, request }) => {
       await page.setViewportSize({ width: 1440, height: 1280 });
       await exampleClient(page, request);

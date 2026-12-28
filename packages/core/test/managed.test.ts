@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  analyzeText,
+  buildModel,
   correlate,
   hasMacTable,
   managedSwitchModel,
   managedSwitchState,
+  modelHints,
   portsWithoutMac,
   readShowFile,
   splitLines,
@@ -142,6 +145,132 @@ describe('managed FortiSwitches', () => {
     expect(portsWithoutMac(model, state)).not.toContain('port1');
     expect(portsWithoutMac(campus, shows)).toEqual([]);
     expect(managedSwitchState(null, sw)).toBeNull();
+  });
+});
+
+describe('a managed switch with a name of its own (FortiOS 7.4 and later, #137)', () => {
+  const text = `#config-version=FGT60F-7.6.4-FW-build3596-250820:opmode=0:vdom=0:user=admin
+config system global
+    set hostname "FGT-A"
+end
+config system interface
+    edit "fortilink"
+        set vdom "root"
+        set fortilink enable
+        set type aggregate
+    next
+    edit "UFFICI"
+        set vdom "root"
+        set ip 198.51.100.1 255.255.255.0
+        set dhcp-relay-service enable
+        set dhcp-relay-ip "203.0.113.5" "203.0.113.6"
+        set interface "fortilink"
+        set vlanid 10
+    next
+    edit "VOCE"
+        set vdom "root"
+        set interface "fortilink"
+        set vlanid 20
+    next
+end
+config switch-controller lldp-profile
+    edit "telefoni"
+        set med-tlvs inventory-management network-policy
+        config med-network-policy
+            edit "voice"
+                set status enable
+                set vlan-intf "VOCE"
+            next
+        end
+    next
+end
+config switch-controller security-policy 802-1X
+    edit "accesso"
+        set security-mode 802.1X-mac-based
+        set user-group "RADIUS"
+        set mac-auth-bypass enable
+    next
+    edit "stampanti"
+        set security-mode 802.1X-mac-based
+        set user-group "RADIUS"
+        set mac-auth-bypass enable
+        set auth-order mab
+    next
+end
+config switch-controller managed-switch
+    edit "SW-PIANO-1"
+        set sn "S124FFTF00000001"
+        set fsw-wan1-peer "fortilink"
+        set fsw-wan1-admin enable
+        config ports
+            edit "port1"
+                set vlan "UFFICI"
+                set allowed-vlans "VOCE"
+                set edge-port enable
+                set stp-bpdu-guard enabled
+                set lldp-profile "telefoni"
+                set port-security-policy "accesso"
+            next
+            edit "port2"
+                set vlan "UFFICI"
+                set port-security-policy "stampanti"
+                set lldp-status tx-only
+            next
+            edit "port3"
+                set vlan "UFFICI"
+                set speed 100full
+                set learning-limit 2
+                set sticky-mac enable
+            next
+            edit "port4"
+                set discard-mode all-untagged
+                set allowed-vlans "UFFICI" "VOCE"
+            next
+        end
+        config static-mac
+            edit 1
+                set type sticky
+                set vlan "UFFICI"
+                set mac 00:00:5e:00:53:01
+                set interface "port3"
+            next
+        end
+    next
+end
+`;
+  const model = buildModel(
+    splitLines(text),
+    analyzeText(text).tree,
+    modelHints(analyzeText(text).detection),
+  )!;
+  const sw = model.managedSwitches![0]!;
+  const port = (name: string) => sw.ports.find((p) => p.name === name)!;
+
+  it('takes the model from the serial number, not from the name', () => {
+    expect(sw).toMatchObject({ name: 'SW-PIANO-1', serial: 'S124FFTF00000001' });
+    expect(sw.model).toContain('124F');
+  });
+
+  it('reads the voice VLAN, 802.1X, port security and the rest of a port', () => {
+    expect(port('port1')).toMatchObject({
+      stp: { portfast: true, bpduguard: true },
+      switchport: { voiceVlan: 20 },
+      dot1x: { mab: true },
+    });
+    expect(port('port2').discovery).toMatchObject({ lldpTransmit: true, lldpReceive: false });
+    expect(port('port3')).toMatchObject({
+      portSecurity: { maximum: 2, sticky: true, macs: [{ mac: '00:00:5e:00:53:01', vlan: 10 }] },
+    });
+    // Nothing without a tag goes in: no native VLAN.
+    expect(port('port4').switchport).toMatchObject({ mode: 'trunk' });
+    expect(port('port4').switchport?.nativeVlan).toBeUndefined();
+  });
+
+  it('reads the relay and the FortiLink interface', () => {
+    const own = (name: string) => model.interfaces.find((i) => i.name === name)!;
+    expect(own('UFFICI').helperAddresses).toEqual(['203.0.113.5', '203.0.113.6']);
+    expect(own('fortilink').fortilink).toBe(true);
+    expect(own('UFFICI').fortilink).toBeUndefined();
   });
 });
 

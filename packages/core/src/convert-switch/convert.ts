@@ -1,6 +1,7 @@
 // Conversion of the switches to a Catalyst, to an Aruba CX (#96), to a Meraki (#124) or to a
-// FortiSwitch (#136): every element of the old configurations is carried to the new one, or is in the list with the reason why it is not.
-// The result is first a switch without a vendor (NewSwitchConfig), then the text of its system.
+// FortiSwitch, on its own (#136) or managed by a FortiGate (#137): every element of the old
+// configurations is carried to the new one, or is in the list with the reason why it is not. The
+// result is first a switch without a vendor (NewSwitchConfig), then the text of its system.
 
 import type {
   DeviceModel,
@@ -12,7 +13,7 @@ import type {
 } from '../model/types';
 import { formatPrefix, ipToInt, networkOf, prefixContains } from '../model/ip';
 import { speedClass } from '../model/names';
-import { vlanSetHas } from '../model/vlans';
+import { formatVlanSet, vlanSetFrom, vlanSetHas } from '../model/vlans';
 import { convertAcl, groupEntries } from './acl';
 import { writeAoscx } from './aoscx';
 import {
@@ -23,6 +24,14 @@ import {
   planCabling,
   type SwitchCabling,
 } from './cabling';
+import {
+  aclPolicies,
+  FORTILINK_VLANS,
+  KnownFortigate,
+  PolicyObjects,
+  unlisted,
+  writeFortilink,
+} from './fortilink';
 import { writeFortiswitch } from './fortiswitch';
 import { writeIosxe } from './iosxe';
 import { fixedSpeed, isAccess, layer2, switchportOf } from './layer2';
@@ -38,6 +47,7 @@ import {
 import {
   portId,
   SWITCH_REASONS,
+  type NewFortilinkVlan,
   type NewGateway,
   type NewInterface,
   type NewLag,
@@ -96,6 +106,7 @@ const MANAGEMENT_VRF: Record<SwitchTargetOs, string> = {
   meraki: 'management',
   // Not a VRF: the port is in the table of the others (see routes).
   fortiswitchos: 'mgmt',
+  fortilink: 'mgmt',
 };
 /** The rows of the access list of a Meraki network, and the ports of an aggregate of it. */
 const MERAKI_RULES = 128;
@@ -106,18 +117,21 @@ const WORST: SwitchItemStatus[] = ['skipped', 'unsupported', 'review', 'translat
 const RESERVED_VLANS: Partial<Record<SwitchTargetOs, { from: number; to: number }>> = {
   'ios-xe': { from: 1002, to: 1005 },
   fortiswitchos: { from: 4094, to: 4094 },
+  fortilink: FORTILINK_VLANS,
 };
 const DESCRIPTION_LIMIT: Record<SwitchTargetOs, number> = {
   'ios-xe': 200,
   'aos-cx': 64,
   meraki: 200,
   fortiswitchos: 63,
+  fortilink: 63,
 };
 const LAG_NAME: Record<SwitchTargetOs, string> = {
   'ios-xe': 'Port-channel',
   'aos-cx': 'lag',
   meraki: 'LAG ',
   fortiswitchos: 'LAG',
+  fortilink: 'LAG',
 };
 
 type ReasonInput = SwitchReasonCode | SwitchReason;
@@ -167,7 +181,12 @@ const vlansOf = (l2: NewLayer2 | undefined) =>
 class Converter {
   private readonly os: SwitchTargetOs;
   private readonly meraki: boolean;
+  /** A FortiSwitch, on its own or managed. */
   private readonly fortiswitch: boolean;
+  /** The FortiGate that manages the new switch (#137): the commands are for it. */
+  private readonly fortigate?: KnownFortigate;
+  /** The gateways go on the FortiGate too. */
+  private readonly moves: boolean;
   /** No VRF on the new switch: what was in one does not go with the rest. */
   private readonly noVrf: boolean;
   private readonly sources: readonly SwitchSource[];
@@ -192,10 +211,20 @@ class Converter {
     const first = input.sources[0]!;
     this.os = input.plan.target.os;
     this.meraki = this.os === 'meraki';
-    this.fortiswitch = this.os === 'fortiswitchos';
+    const managed = this.os === 'fortilink';
+    this.fortiswitch = this.os === 'fortiswitchos' || managed;
+    if (managed) this.fortigate = new KnownFortigate(input.fortigate?.model);
+    this.moves = managed && !!input.plan.target.gateways;
     const series = fortiswitchSeries(input.plan.target.members[0]?.model ?? '');
-    this.noVrf = this.meraki || (this.fortiswitch && !series.vrf);
-    const { info, issues } = switchTargetInfo(input.plan.target, first.model, first.key);
+    this.noVrf = this.meraki || managed || (this.fortiswitch && !series.vrf);
+    const { target } = input.plan;
+    // The commands are for the release the FortiGate has, unless told otherwise.
+    const release = this.fortigate?.model?.version?.split('.').slice(0, 2).join('.');
+    const { info, issues } = switchTargetInfo(
+      release && !target.version ? { ...target, version: release } : target,
+      first.model,
+      first.key,
+    );
     this.issues = issues;
     if (input.missing?.length)
       issues.unshift({ code: 'source-missing', names: [...input.missing] });
@@ -306,15 +335,17 @@ class Converter {
     this.objects();
     this.aggregates();
     this.physical();
-    this.layer3();
+    if (this.fortigate) this.managedLayer3();
+    else this.layer3();
     this.vlans();
     this.pair();
-    if (this.meraki) this.merakiRoutes();
+    if (this.fortigate) this.fortilink(this.fortigate);
+    else if (this.meraki) this.merakiRoutes();
     else this.routes();
     if (this.meraki) this.networkRules();
     this.leftovers();
     this.next.vrfs = [...this.vrfs];
-    if (this.fortiswitch) this.fortiswitchLimits();
+    if (this.fortiswitch && !this.fortigate) this.fortiswitchLimits();
     const calls = this.meraki ? merakiCalls(this.next) : undefined;
     return {
       sources: this.sources.map((s) => ({
@@ -332,9 +363,11 @@ class Converter {
         ? writeMeraki(this.next, calls)
         : this.os === 'ios-xe'
           ? writeIosxe(this.next)
-          : this.fortiswitch
-            ? writeFortiswitch(this.next)
-            : writeAoscx(this.next),
+          : this.fortigate
+            ? writeFortilink(this.next)
+            : this.fortiswitch
+              ? writeFortiswitch(this.next)
+              : writeAoscx(this.next),
       ...(calls ? { calls } : {}),
       items: this.items,
       next: this.next,
@@ -374,6 +407,12 @@ class Converter {
       if (!reasons.includes('mtu-network')) reasons.push('mtu-network');
       return {};
     }
+    // Not among the settings of a managed port: it takes a custom command.
+    if (this.fortigate) {
+      if (!reasons.some((r) => typeof r !== 'string' && r.code === 'mtu-managed'))
+        reasons.push({ code: 'mtu-managed', names: [String(value)] });
+      return {};
+    }
     // Written once for the switch, on the series that have one size for every port.
     if (this.fortiswitch && fortiswitchSeries(this.next.target.members[0]!.model).oneFrameSize)
       reasons.push('mtu-switch');
@@ -397,7 +436,8 @@ class Converter {
   }
 
   private objects() {
-    if (this.meraki) return;
+    // Those of a FortiGate become policies, once its VLANs have a name.
+    if (this.meraki || this.fortigate) return;
     if (this.fortiswitch) {
       this.portRules();
       return;
@@ -533,11 +573,11 @@ class Converter {
   ): { aclIn?: string; aclOut?: string } {
     const out: { aclIn?: string; aclOut?: string } = {};
     const lost: string[] = [];
-    if (this.meraki) {
+    if (this.meraki || this.fortigate) {
       // The lists of the VLANs are in the list of the network; a port has none.
       const at = names.flatMap((n) => Object.values(this.bound.get(portId(device, n)) ?? {}));
       if (at.length > 0 && !names.some((n) => this.vlanOf(device, n)))
-        reasons.push({ code: 'acl-port', names: [...new Set(at)] });
+        reasons.push({ code: this.meraki ? 'acl-port' : 'acl-ports', names: [...new Set(at)] });
       return out;
     }
     for (const name of names) {
@@ -609,6 +649,15 @@ class Converter {
         this.add('lag', s.key, i.name, undefined, [inside ? 'internal' : 'no-members'], i.src);
         continue;
       }
+      // The link to the FortiGate: it makes this trunk by itself.
+      if (
+        this.fortigate &&
+        (i.trunkRole === 'fortilink' || members.every((m) => this.uplink(s.key, m.name)))
+      ) {
+        for (const m of members) this.cabled.add(portId(s.key, m.name));
+        this.add('lag', s.key, i.name, 'FortiLink', ['fortilink-cable'], i.src);
+        continue;
+      }
       const reasons: ReasonInput[] = [];
       if (placed.length < members.length)
         reasons.push({
@@ -673,6 +722,13 @@ class Converter {
       this.add('lag', s.key, i.name, lag.name, reasons, i.src);
     }
     this.next.lags.sort((a, b) => a.id - b.id);
+  }
+
+  /** The ports whose cable goes to the FortiGate: no command is for them (#137). */
+  private readonly cabled = new Set<string>();
+
+  private uplink(device: string, port: string): boolean {
+    return !!this.fortigate && !!this.input.uplinks?.includes(portId(device, port));
   }
 
   /** The ports in an aggregate: a Meraki takes eight of them, and the others stay alone. */
@@ -762,6 +818,12 @@ class Converter {
       }
       const hardware = targets.get(target)!;
       const reasons: ReasonInput[] = [];
+      if (this.uplink(p.device, p.port) || this.cabled.has(portId(p.device, p.port))) {
+        if (p.medium && p.medium !== hardware.medium)
+          reasons.push({ code: 'medium', names: [p.medium, hardware.medium] });
+        this.add('port', p.device, p.port, target, ['fortilink-cable', ...reasons], i.src);
+        continue;
+      }
       const ownLag = i.lag && this.lagIds.get(portId(p.device, i.lag.group));
       const lagId = this.next.lags.some((l) => l.id === ownLag && l.members.includes(target))
         ? ownLag
@@ -853,8 +915,8 @@ class Converter {
     const virtual = i.virtualIps ?? [];
     let addresses: NewLayer3['addresses'] = i.ipv4.map((a) => ({ ...a }));
     let gateways: NewGateway[] = [];
-    if (virtual.length > 0 && this.peers.has(s.key)) {
-      // One switch where there were two: the address of the gateway is its own.
+    if (virtual.length > 0 && (this.peers.has(s.key) || this.fortigate)) {
+      // One switch where there were two, or the FortiGate: the address of the gateway is its own.
       const prefix = i.ipv4[0]?.prefix ?? 24;
       const ips = [...virtual].sort((a, b) => Number(!!a.secondary) - Number(!!b.secondary));
       addresses = ips.map((v, n) => ({ ip: v.ip, prefix, ...(n > 0 ? { secondary: true } : {}) }));
@@ -1112,6 +1174,428 @@ class Converter {
     this.next.svis.sort((a, b) => a.vlan - b.vlan);
   }
 
+  // ---- a FortiSwitch managed by a FortiGate (#137) ------------------------------------------
+
+  /** A switch that is the gateway of its VLANs; the address of any other is only to manage it. */
+  private isGateway(s: SwitchSource): boolean {
+    const svis = s.model.interfaces.filter(
+      (i) => i.kind === 'svi' && !i.shutdown && (i.ipv4.length > 0 || i.dhcpClient),
+    );
+    const routing = this.context(s)?.routing;
+    return (
+      svis.length > 1 ||
+      svis.some((i) => i.helperAddresses?.length || i.virtualIps?.length) ||
+      !!routing?.bgp ||
+      !!routing?.ospf.length ||
+      !!routing?.statics.some(
+        (r) => r.enabled && r.dst.prefix > 0 && !MANAGEMENT_VRFS.test(r.vrf ?? ''),
+      )
+    );
+  }
+
+  /** The addresses of the VLANs: on the FortiGate if the user wants them there, or left. */
+  private managedLayer3() {
+    const fgt = this.fortigate!;
+    const svis = new Map<number, { device: string; virtual: string[] }>();
+    const left: number[] = [];
+    for (const s of this.sources) {
+      const gateway = this.isGateway(s);
+      for (const i of s.model.interfaces) {
+        const reasons: ReasonInput[] = [];
+        const say = (kind: SwitchItemKind, reason: ReasonInput) =>
+          this.add(kind, s.key, i.name, undefined, [...reasons, reason], i.src);
+        if (i.kind === 'management') {
+          say('management', i.ipv4.length > 0 || i.dhcpClient ? 'managed-address' : 'empty');
+        } else if (i.kind === 'loopback') {
+          say(
+            'loopback',
+            i.ipv4.length === 0 ? 'empty' : this.moves ? 'fortigate-routing' : 'gateway-stays',
+          );
+        } else if (i.kind === 'tunnel' || i.kind === 'subinterface') {
+          say('routing', this.moves ? i.kind : 'gateway-stays');
+        } else if (i.kind === 'svi' && i.vlanId !== undefined) {
+          const vlan = i.vlanId;
+          const vrf = this.lostVrf(i.vrf);
+          const there = svis.get(vlan);
+          if (i.ipv4.length === 0 && !i.dhcpClient) say('svi', 'empty');
+          else if (!gateway) say('svi', 'managed-address');
+          else if (!this.moves) {
+            say('svi', 'gateway-stays');
+            if (!i.shutdown) left.push(vlan);
+          } else if (i.shutdown) say('svi', 'svi-off');
+          else if (vrf) say('svi', { code: 'no-vrf', names: [i.vrf!] });
+          else if (i.ipv4.length === 0) say('svi', 'svi-dhcp');
+          else if (there) {
+            const virtual = (i.virtualIps ?? []).map((v) => v.ip);
+            const same = virtual.length > 0 && virtual.every((ip) => there.virtual.includes(ip));
+            say(
+              'svi',
+              same && this.peers.get(s.key) === there.device
+                ? 'pair-merged'
+                : { code: 'address-merged', names: i.ipv4.map(formatPrefix) },
+            );
+          } else {
+            const l3 = this.address(s, i, reasons);
+            const own = fgt.vlan(vlan);
+            const taken = own?.ipv4[0];
+            const other = l3.addresses
+              .map((a) => ({ a, at: fgt.connected(networkOf(a), vlan) }))
+              .find((x) => x.at);
+            if (taken) {
+              if (l3.addresses.some((a) => a.ip === taken.ip)) say('svi', 'gateway-existing');
+              else say('svi', { code: 'gateway-taken', names: [own.name, formatPrefix(taken)] });
+              continue;
+            }
+            if (other) {
+              say('svi', {
+                code: 'subnet-fortigate',
+                names: [formatPrefix(other.a), other.at!.name],
+              });
+              continue;
+            }
+            svis.set(vlan, { device: s.key, virtual: (i.virtualIps ?? []).map((v) => v.ip) });
+            const name = this.sviName(vlan);
+            this.names.set(portId(s.key, i.name), name);
+            this.next.svis.push({
+              vlan,
+              name,
+              ...this.description(i.description, reasons),
+              shutdown: false,
+              l3,
+            });
+            reasons.push({ code: 'gateway-moved', names: l3.addresses.map((a) => a.ip) });
+            if (i.policyRouteMap) reasons.push({ code: 'acl-binding', names: [i.policyRouteMap] });
+            this.add('svi', s.key, i.name, name, reasons, i.src);
+          }
+        } else if (i.kind !== 'physical' && i.kind !== 'lag' && i.kind !== 'svi') {
+          if (i.src.length > 0 && !/^null\s*0$/i.test(i.name)) say('other', 'interface-other');
+        }
+      }
+    }
+    this.next.svis.sort((a, b) => a.vlan - b.vlan);
+    if (left.length > 0)
+      this.issues.push({
+        code: 'gateways-left',
+        names: [...new Set(left)].sort((a, b) => a - b).map(String),
+      });
+  }
+
+  /** The names on the FortiGate, then what refers to them: ports, routes and policies. */
+  private fortilink(fgt: KnownFortigate) {
+    const { next } = this;
+    const { target } = this.input.plan;
+    const vlans = fgt.vlanNames(next.vlans);
+    // Those it has already can pass on the ports too.
+    const more = fgt.ids
+      .filter((id) => !vlans.some((v) => v.id === id))
+      .map((id): NewFortilinkVlan => ({ id, name: fgt.vlan(id)!.name, existing: true }));
+    const all = [...vlans, ...more].sort((a, b) => a.id - b.id);
+    const nameOf = new Map(all.map((v) => [v.id, v]));
+    for (const item of this.items) {
+      if (item.kind === 'vlan' && item.target) {
+        const own = nameOf.get(Number(item.target))!;
+        item.target = own.name;
+        if (own.existing) this.more(item, { code: 'vlan-existing', names: [own.name] });
+        else if (own.alias) this.more(item, { code: 'renamed', names: [own.name] });
+      }
+    }
+    for (const i of next.svis) {
+      const own = nameOf.get(i.vlan)!.name;
+      for (const item of this.items)
+        if (item.kind === 'svi' && item.target === i.name) item.target = own;
+      i.name = own;
+    }
+    for (const p of [...next.ports, ...next.lags]) {
+      const ids = p.l2 && !('lag' in p && p.lag) ? unlisted(p.l2, all) : [];
+      if (ids.length > 0)
+        for (const item of this.items)
+          if ((item.kind === 'port' || item.kind === 'lag') && item.target === p.name)
+            this.more(item, {
+              code: 'vlan-unlisted',
+              names: [formatVlanSet(vlanSetFrom(ids.map((id) => ({ from: id, to: id }))))],
+            });
+    }
+    const serial = target.serial?.trim().toUpperCase();
+    const objects = new PolicyObjects(fgt.context);
+    next.fortilink = {
+      name: fgt.name,
+      vdom: fgt.vdom,
+      ...((fgt.model?.contexts.length ?? 0) > 1 ? { multiVdom: true } : {}),
+      ...(fgt.model?.hostname ? { hostname: fgt.model.hostname } : {}),
+      ...(serial ? { serial } : {}),
+      vlans: all,
+      addresses: objects.addresses,
+      addressGroups: objects.addressGroups,
+      services: objects.services,
+      policies: [],
+    };
+    this.managedSwitch(fgt, serial);
+    const elsewhere = vlans.flatMap((v) => (v.id === 1 ? [] : (fgt.elsewhere(v.id) ?? [])));
+    if (elsewhere.length > 0)
+      this.issues.push({
+        code: 'vlan-elsewhere',
+        names: elsewhere.map((i) => `${i.name}${i.parent ? ` (${i.parent})` : ''}`),
+      });
+    this.managedRoutes(fgt);
+    this.managedRules(fgt, objects);
+  }
+
+  /** The name and the serial number, and what the FortiGate says about them. */
+  private managedSwitch(fgt: KnownFortigate, serial: string | undefined) {
+    const { target } = this.next;
+    const say = (code: SwitchConversion['issues'][number]['code'], ...names: string[]) =>
+      this.issues.push({ code, names });
+    const release = fgt.model?.version ?? '';
+    const [major = 0, minor = 0, patch = 0] = release.split('.').map(Number);
+    const at = major * 10_000 + minor * 100 + patch;
+    // 35 characters from 7.6.4, 16 before.
+    const limit = at >= 70_604 ? 35 : 16;
+    const name =
+      target.hostname
+        .trim()
+        .replace(/[^A-Za-z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, limit) || 'FortiSwitch';
+    if (name !== target.hostname) say('name-cut', name);
+    target.hostname = name;
+    if (!fgt.model) {
+      if (this.input.plan.target.fortigate)
+        say('fortigate-missing', this.input.plan.target.fortigate);
+      else say('no-fortigate');
+    } else {
+      const host = fgt.model.hostname ?? this.input.fortigate!.key;
+      if (at > 0 && at < 70_400) say('fortigate-old', host, release);
+      if (!fgt.ready) say('no-fortilink', host);
+    }
+    const switches = fgt.model?.managedSwitches ?? [];
+    if (switches.some((s) => s.name.toLowerCase() === name.toLowerCase())) say('name-used', name);
+    if (!serial) {
+      say('no-serial');
+      return;
+    }
+    if (!/^[A-Z0-9]{16}$/.test(serial)) say('serial-format', serial);
+    const model = target.members[0]?.model ?? '';
+    const own = /^S(\d{3}[A-Z])/.exec(serial)?.[1];
+    const wanted = /^FS-(\d{3}[A-Z])/.exec(model)?.[1];
+    if (own && wanted && own !== wanted) say('serial-model', serial, model);
+    const there = switches.find((s) => s.serial.toUpperCase() === serial);
+    if (there) say('serial-used', serial, there.name);
+  }
+
+  private managedRoutes(fgt: KnownFortigate) {
+    const own = new Set(
+      this.sources.flatMap((s) =>
+        s.model.interfaces.flatMap((i) => [
+          ...i.ipv4.map((a) => a.ip),
+          ...(i.virtualIps ?? []).map((v) => v.ip),
+        ]),
+      ),
+    );
+    const known = fgt.context?.routing.statics ?? [];
+    const behind = (ip: string) => {
+      const n = ipToInt(ip) ?? -1;
+      return (
+        this.next.svis.find((i) => i.l3!.addresses.some((a) => prefixContains(a, n)))?.name ??
+        fgt.model?.interfaces.find((i) => i.ipv4.some((a) => prefixContains(a, n)))?.name
+      );
+    };
+    for (const s of this.sources) {
+      const gateway = this.isGateway(s);
+      const routing = this.context(s)?.routing;
+      for (const r of routing?.statics ?? []) {
+        if (!r.enabled) continue;
+        const label = formatPrefix(r.dst);
+        const say = (reasons: ReasonInput[], target?: string) =>
+          this.add('route', s.key, label, target, reasons, r.src);
+        if (!gateway || MANAGEMENT_VRFS.test(r.vrf ?? '')) say(['managed-address']);
+        else if (!this.moves) say(['gateway-stays']);
+        else if (this.lostVrf(r.vrf)) say([{ code: 'no-vrf', names: [r.vrf!] }]);
+        else if (r.dst.prefix === 0) say(['route-default']);
+        else if (r.gateway && fgt.has(r.gateway)) say(['route-fortigate']);
+        else if (r.gateway && own.has(r.gateway)) say([{ code: 'route-peer', names: [r.gateway] }]);
+        else if (!r.gateway && !r.blackhole)
+          say([{ code: 'route-device', names: r.device ? [r.device] : [] }]);
+        else {
+          const device = r.gateway && behind(r.gateway);
+          const same = (x: { gateway?: string; blackhole?: boolean }) =>
+            x.gateway === r.gateway && !!x.blackhole === !!r.blackhole;
+          const there = this.next.routes.filter(
+            (x) => x.ip === r.dst.ip && x.prefix === r.dst.prefix,
+          );
+          if (r.gateway && !device) say([{ code: 'route-gateway', names: [r.gateway] }]);
+          else if (there.some(same) || known.some((x) => formatPrefix(x.dst) === label && same(x)))
+            say(['merged'], label);
+          else {
+            this.next.routes.push({
+              ip: r.dst.ip,
+              prefix: r.dst.prefix,
+              ...(r.gateway ? { gateway: r.gateway } : {}),
+              ...(device ? { device } : {}),
+              ...(r.blackhole ? { blackhole: true } : {}),
+              ...(r.distance !== undefined && r.distance !== 1 ? { distance: r.distance } : {}),
+              ...(r.name ? { name: cleanName(r.name, 50) } : {}),
+            });
+            say([], label);
+          }
+        }
+      }
+      for (const o of routing?.ospf ?? [])
+        this.add(
+          'routing',
+          s.key,
+          `OSPF ${o.process ?? ''}`.trim(),
+          undefined,
+          [this.moves ? 'fortigate-routing' : 'gateway-stays'],
+          o.src,
+        );
+    }
+    // Without a word a route has a distance of 10 here, and it was 1: next to another one for the
+    // same network it is written, or the backup one could win.
+    for (const r of this.next.routes)
+      if (
+        r.distance === undefined &&
+        [...this.next.routes, ...known.map((x) => ({ ...x.dst, gateway: x.gateway }))].some(
+          (x) => x.ip === r.ip && x.prefix === r.prefix && x.gateway !== r.gateway,
+        )
+      )
+        r.distance = 1;
+    // What it sent to the old switch is now on its own interfaces.
+    const back = known.filter((r) => r.enabled && r.gateway && own.has(r.gateway));
+    if (this.moves && back.length > 0)
+      this.issues.push({
+        code: 'fortigate-routes',
+        names: [...new Set(back.map((r) => formatPrefix(r.dst)))],
+      });
+  }
+
+  /** The access lists of the VLANs that moved, as policies of the FortiGate: all off. */
+  private managedRules(fgt: KnownFortigate, objects: PolicyObjects) {
+    const { next } = this;
+    const zones = fgt.context?.zones ?? [];
+    // The FortiGate wants the zone of an interface that is in one.
+    const zoned = (name: string) => zones.find((z) => z.interfaces.includes(name))?.name ?? name;
+    const known = [
+      ...next.svis.map((i) => ({ name: i.name, nets: i.l3!.addresses })),
+      ...(fgt.model?.interfaces ?? []).map((i) => ({ name: i.name, nets: i.ipv4 })),
+      ...next.routes.flatMap((r) => (r.device ? [{ name: r.device, nets: [r] }] : [])),
+    ].flatMap(({ name, nets }) =>
+      nets.map((n) => ({ name, net: networkOf({ ip: n.ip, prefix: n.prefix }) })),
+    );
+    known.sort((a, b) => b.net.prefix - a.net.prefix);
+    const behind = (list: readonly { ip: string; prefix: number }[]) => {
+      const names = new Set(
+        list.map(
+          (p) =>
+            known.find(
+              ({ net }) => net.prefix <= p.prefix && prefixContains(net, ipToInt(p.ip) ?? -1),
+            )?.name,
+        ),
+      );
+      const [only] = names;
+      return names.size === 1 && only ? zoned(only) : 'any';
+    };
+    const listed = new Set<number>();
+    const lostRules: NonNullable<NewSwitchConfig['lostRules']> = [];
+    for (const s of this.sources) {
+      const ctx = this.context(s);
+      for (const acl of ctx?.acls ?? []) {
+        const reasons: ReasonInput[] = [];
+        const say = (code: SwitchReasonCode, names: Iterable<string>) => {
+          const list = [...new Set(names)];
+          if (list.length > 0) reasons.push({ code, names: list });
+        };
+        const ports: string[] = [];
+        const other: string[] = [];
+        const lost: string[] = [];
+        let made = 0;
+        let stateful = 0;
+        let local = 0;
+        let bound = false;
+        const typed = acl.type === 'standard' || acl.type === 'extended';
+        for (const b of acl.bindings) {
+          if (b.kind !== 'interface') {
+            // Who manages the switch goes through the FortiGate.
+            if (!/^(line|snmp|management)$/.test(b.kind)) other.push(b.kind);
+            continue;
+          }
+          bound = true;
+          const vlan = this.vlanOf(s.key, b.interface);
+          if (vlan === undefined) {
+            ports.push(b.interface);
+            continue;
+          }
+          const svi = next.svis.find((i) => i.vlan === vlan);
+          if (!svi || !typed) continue;
+          if (b.direction === 'in') listed.add(vlan);
+          const out = aclPolicies(
+            acl,
+            ctx!.objectGroups,
+            {
+              interface: zoned(svi.name),
+              networks: svi.l3!.addresses.map((a) => networkOf(a)),
+              direction: b.direction,
+            },
+            behind,
+            objects,
+            { key: s.key, hostname: s.model.hostname ?? s.key },
+          );
+          next.fortilink!.policies.push(...out.policies);
+          made += out.policies.length;
+          stateful += out.stateful;
+          local += out.local;
+          for (const text of out.lost) {
+            lost.push(text);
+            lostRules.push({ vlan, text });
+          }
+        }
+        if (made > 0) say('acl-policies', [String(made)]);
+        if (stateful > 0) say('acl-stateful', [String(stateful)]);
+        if (local > 0) say('acl-local', [String(local)]);
+        if (made > 0 && acl.implicit === 'permit') reasons.push('acl-permit');
+        say('acl-entry', lost);
+        say('acl-ports', ports);
+        if (this.moves) say('acl-binding', other);
+        if (reasons.length === 0)
+          reasons.push(
+            bound && !this.moves
+              ? 'gateway-stays'
+              : bound && !typed
+                ? { code: 'acl-type', names: [acl.type] }
+                : bound
+                  ? 'acl-gateway'
+                  : acl.bindings.length === 0
+                    ? 'acl-unbound'
+                    : 'managed-address',
+          );
+        this.add(
+          'acl',
+          s.key,
+          acl.name,
+          made > 0 ? `${acl.name} (${made})` : undefined,
+          reasons,
+          acl.src,
+        );
+      }
+      for (const g of ctx?.objectGroups ?? []) {
+        const name = objects.group(s.key, g.name);
+        const reason: ReasonInput[] = !this.moves
+          ? ['gateway-stays']
+          : !name
+            ? ['group-inline']
+            : name !== g.name
+              ? [{ code: 'acl-name', names: [name] }]
+              : [];
+        this.add('object-group', s.key, g.name, name, reason, g.src);
+      }
+    }
+    if (lostRules.length > 0) next.lostRules = lostRules;
+    if (next.fortilink!.policies.length > 0)
+      this.issues.push({ code: 'policies-off', names: [String(next.fortilink!.policies.length)] });
+    // On the old switch everything passed from these: here nothing, until a policy says so.
+    const open = next.svis.filter((i) => !listed.has(i.vlan)).map((i) => i.name);
+    if (open.length > 0) this.issues.push({ code: 'open-vlans', names: open });
+  }
+
   /** The VRF of an interface, when the new switch cannot keep it apart from the others. */
   private lostVrf(name: string | undefined): string | undefined {
     if (!name || name === 'default' || name === 'global') return undefined;
@@ -1144,7 +1628,8 @@ class Converter {
         const there = this.next.vlans.find((x) => x.id === v.id);
         if (v.implicit && v.id !== 1) reasons.push('vlan-implicit');
         if (this.meraki && wanted) reasons.push('vlan-list');
-        else if (wanted && wanted !== v.name) reasons.push({ code: 'renamed', names: [wanted] });
+        else if (wanted && wanted !== v.name && !this.fortigate)
+          reasons.push({ code: 'renamed', names: [wanted] });
         if (there) {
           reasons.push('merged');
           if (
@@ -1727,18 +2212,36 @@ class Converter {
   // ---- what stays out -----------------------------------------------------------------------
 
   private leftovers() {
+    // On the switch that stays, or to do again on the FortiGate.
+    const stays = !!this.fortigate && !this.moves;
+    const say = (code: SwitchReasonCode): SwitchReasonCode => (stays ? 'gateway-stays' : code);
     for (const s of this.sources) {
       const access = s.model.interfaces.filter((i) => i.dot1x?.dot1x || i.dot1x?.mab);
       if (access.length > 0)
-        this.add('other', s.key, '802.1X', '802.1X', ['dot1x-radius'], access[0]!.src);
+        this.add(
+          'other',
+          s.key,
+          '802.1X',
+          '802.1X',
+          [this.fortigate ? 'dot1x-group' : 'dot1x-radius'],
+          access[0]!.src,
+        );
       const r = this.context(s)?.routing;
-      if (r?.bgp) this.add('routing', s.key, `BGP ${r.bgp.asn}`, undefined, ['bgp'], r.bgp.src);
+      if (r?.bgp)
+        this.add('routing', s.key, `BGP ${r.bgp.asn}`, undefined, [say('bgp')], r.bgp.src);
       for (const m of r?.routeMaps ?? [])
-        this.add('routing', s.key, m.name, undefined, ['route-map'], m.src);
+        this.add('routing', s.key, m.name, undefined, [say('route-map')], m.src);
       for (const p of r?.prefixLists ?? [])
-        this.add('routing', s.key, p.name, undefined, ['route-map'], p.src);
+        this.add('routing', s.key, p.name, undefined, [say('route-map')], p.src);
       for (const p of r?.policyRoutes ?? [])
-        this.add('routing', s.key, p.routeMap ?? p.interface ?? 'PBR', undefined, ['pbr'], p.src);
+        this.add(
+          'routing',
+          s.key,
+          p.routeMap ?? p.interface ?? 'PBR',
+          undefined,
+          [say('pbr')],
+          p.src,
+        );
       for (const c of s.model.coverage.sections)
         this.add(
           'other',

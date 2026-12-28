@@ -34,7 +34,8 @@ export function ConfigPreview({
 }: {
   text: string;
   fileName: string;
-  onPropose?(name: string, text: string): Promise<boolean>;
+  /** Absent: without a client; null: it is not a version of a file, as commands for another one. */
+  onPropose?: ((name: string, text: string) => Promise<boolean>) | null;
   /**
    * The program that makes it, for what is not a configuration (#124): there is no version of a file
    * to propose then.
@@ -83,7 +84,7 @@ export function ConfigPreview({
           >
             {t('switchMigration.calls.script')}
           </Button>
-        ) : (
+        ) : onPropose === null ? null : (
           <Tooltip
             multiline
             w={320}

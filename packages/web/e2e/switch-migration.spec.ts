@@ -363,7 +363,7 @@ test('converts a Catalyst to a FortiSwitch, and saves it as a proposal', async (
   await loadFiles(page, [samplePath('cisco-ios/sw-hq-acc2-c9200-iosxe-17.9.txt')], 1);
   await openMigration(page);
   await page.getByTestId('switch-os').click();
-  await page.getByRole('option', { name: 'FortiSwitch' }).click();
+  await page.getByRole('option', { name: 'FortiSwitch', exact: true }).click();
   await expect(page.getByTestId('switch-version')).toHaveValue('7.6');
   await chooseModel(page, 0, 'FS-148F-FPOE');
   await expect(from(page, 'sw-hq-acc2|GigabitEthernet1/0/5')).toHaveAttribute(
@@ -375,6 +375,74 @@ test('converts a Catalyst to a FortiSwitch, and saves it as a proposal', async (
   await expect(page.getByTestId('migration-script')).toHaveCount(0);
   await page.getByTestId('migration-section').getByText('Verifica', { exact: true }).click();
   await expect(page.getByTestId('switch-verify-summary')).toContainText(', 0 diverse.');
+});
+
+test('makes the commands for the FortiGate that manages the new switch (#137)', async ({
+  page,
+}) => {
+  await openApp(page);
+  await loadFiles(
+    page,
+    [
+      samplePath('aruba-cx/sw-st-core1-8360-aoscx-10.13.txt'),
+      samplePath('fortigate/fgt-campus-200f-fortios-7.6.conf'),
+    ],
+    2,
+  );
+  await selectFile(page, 'sw-st-core1-8360-aoscx-10.13.txt');
+  await openMigration(page);
+  await page.getByTestId('switch-os').click();
+  await page.getByRole('option', { name: 'FortiSwitch gestito da FortiGate' }).click();
+  // The only FortiGate of the client, with its release.
+  await expect(page.getByTestId('switch-fortigate')).toHaveValue('FGT-CAMPUS');
+  await expect(page.getByTestId('switch-version')).toHaveValue('7.6');
+  await chooseModel(page, 0, 'FS-448E-FPOE');
+  await expect(page.getByTestId('switch-add-member')).toHaveCount(0);
+  const issue = (code: string) => page.locator(`[data-testid="switch-issue"][data-code="${code}"]`);
+  await expect(issue('no-serial')).toContainText('CHANGE-ME-SERIAL');
+  await expect(issue('gateways-left')).toContainText('10, 20, 30, 40');
+
+  // The serial number as it is read on the label.
+  const serial = page.getByTestId('switch-serial');
+  await serial.fill('s448eftf-0000 0001');
+  await serial.blur();
+  await expect(serial).toHaveValue('S448EFTF00000001');
+  await expect(issue('no-serial')).toHaveCount(0);
+
+  const config = page.getByTestId('migration-config');
+  await page.getByTestId('migration-section').getByText('Comandi').click();
+  await expect(page.getByTestId('switch-commands-help')).toContainText('vanno sul FortiGate');
+  await expect(config).toContainText('set sn "S448EFTF00000001"');
+  await expect(config).toContainText('set allowed-vlans "VL10-DATA" "VL20-VOICE"');
+  await expect(config).not.toContainText('config firewall policy');
+  // They are not a version of the file of the switch.
+  await expect(page.getByTestId('migration-propose')).toHaveCount(0);
+
+  // The gateways too: the policies come from the access lists, and are all off.
+  await page.getByTestId('switch-gateways').click();
+  await expect(issue('gateways-left')).toHaveCount(0);
+  await expect(issue('policies-off')).toContainText('3, tutte spente');
+  await expect(config).toContainText('set ip 10.50.30.1 255.255.255.0');
+  const text = await config.innerText();
+  const policies = text.slice(
+    text.indexOf('config firewall policy'),
+    text.indexOf('config router'),
+  );
+  expect(policies.match(/edit 0/g)).toHaveLength(3);
+  expect(policies.match(/set status disable/g)).toHaveLength(3);
+
+  await page.getByTestId('migration-section').getByText('Elementi').click();
+  await expect(
+    page.getByTestId('row-switch-items').filter({ hasText: 'vlan10' }).first(),
+  ).toContainText('VL10-DATA, 10.30.10.1/24');
+  await page.getByTestId('migration-section').getByText('Verifica', { exact: true }).click();
+  await expect(page.getByTestId('switch-reread')).toContainText('righe capite');
+  await expect(page.getByTestId('switch-verify-summary')).toContainText(', 0 diversi.');
+
+  // Another system has none of these choices.
+  await page.getByTestId('switch-os').click();
+  await page.getByRole('option', { name: 'FortiSwitch', exact: true }).click();
+  await expect(page.getByTestId('switch-serial')).toHaveCount(0);
 });
 
 test('converts a Catalyst to a Meraki: the calls, their script and the check', async ({ page }) => {

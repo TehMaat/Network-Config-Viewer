@@ -87,8 +87,8 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - the **verification** reads the generated config again as a FortiOS backup (every line understood, no name missing) and tries the same flows, taken from every rule, on the source firewall and on the FortiGate: same decision, destination and source NAT, or different for a reason already in the list; the flows of the VPNs are followed inside the tunnels;
   - the config can be copied, downloaded or saved in the client as a **proposed version** of the device, which never becomes the current one by itself; the choices are saved in the client (`migration.json`, in the export too); the report goes to Excel and to an HTML page;
   - for **FortiManager** the same config comes out as two CLI scripts: one for "Policy Package or ADOM Database" (objects, services, VIPs, pools, policies, central NAT) and one for "Device Database" (interfaces, zones, SD-WAN, VPN, routes, routing, local-in).
-- **Converts a switch to a Catalyst 9200/9300 (IOS-XE), to an Aruba CX (AOS-CX), to a Meraki MS or to a FortiSwitch**, in the Migration tab of every switch, whatever its vendor, FortiSwitches included, and UniFi, Omada and Meraki switches, which are in the file of their gateway:
-  - you choose the system, its version (IOS-XE 17.9 to 17.15, AOS-CX 10.10 to 10.16, FortiSwitchOS 7.6), the name and the **members of the stack**, each with its model from the NetBox devicetype-library and, for a Catalyst or an MS390, its network module;
+- **Converts a switch to a Catalyst 9200/9300 (IOS-XE), to an Aruba CX (AOS-CX), to a Meraki MS or to a FortiSwitch, on its own or managed by a FortiGate**, in the Migration tab of every switch, whatever its vendor, FortiSwitches included, and UniFi, Omada and Meraki switches, which are in the file of their gateway:
+  - you choose the system, its version (IOS-XE 17.9 to 17.15, AOS-CX 10.10 to 10.16, FortiSwitchOS 7.6, FortiOS 7.4 and 7.6 for the FortiGate that manages it), the name and the **members of the stack**, each with its model from the NetBox devicetype-library and, for a Catalyst or an MS390, its network module;
   - **several switches go on the same new one**: you add them from the client, and their ports go after those of the first. The cables between them, known from the map, are not carried, because they are not needed any more. VLANs, access lists and routes that are the same are merged; a second address on the same VLAN is reported and not carried;
   - the app **proposes where every port goes**: the same number, uplinks on uplinks, the unused ones last. A port is moved by **dragging it on the fronts**, by clicking it and then its new place, or from the table; if the new place is taken, the two ports are swapped. A port can also be left out;
   - in the **Cabling** section, also from the *Plan the replacement* button of a switch in its rack, the new switch **takes the place of the old one in the rack** and the cables of the sockets surveyed on the patch panels are drawn, today and after the migration. The ports can keep their number, follow the **column of the socket** so that the cables are straight, or be grouped **by VLAN**; the configuration follows the socket in every case. You see the crossings before and after and how many cables of each length are needed. The rack and the unit of every new switch can be changed, and a socket is moved by dragging it onto another port or from its panel, which shows the configuration of the new port. The lengths are **estimates** from the units and the columns, without the way through the cable managers; a cable to another rack has none. The one "after" is a preview: the racks of the client change only when you say so, when the work is done;
@@ -101,7 +101,8 @@ Phase 2 is done too: a customer's devices are seen together in the **infrastruct
   - the **verification** reads the generated config again as a backup and compares every port with the original one, field by field; what differs for a reason already in the list is marked as explained;
   - the config can be copied, downloaded or saved in the client as a **proposed version**, the choices stay in the client, and the report goes to Excel and to an HTML page, as for the firewalls. The config has been checked only by reading it again with the app, not on real switches: try it on the new one before the change;
   - to a **Meraki** there is no config, but the **calls of the Dashboard API**, in order, and a Python script that runs them: see [To a Meraki](#to-a-meraki);
-  - to a **FortiSwitch** the config is that of a switch **on its own**, not managed by a FortiGate. It is never in a stack. Access lists, OSPF and ports with an address are to redo by hand. The models of the 100 series route with their processor only and have no VRRP; VRFs and VRRP need the Advanced Features licence: the app says so. HTTPS and SSH are open only on the interface the switch was managed from.
+  - to a **FortiSwitch** the config is that of a switch **on its own**. It is never in a stack. Access lists, OSPF and ports with an address are to redo by hand. The models of the 100 series route with their processor only and have no VRRP; VRFs and VRRP need the Advanced Features licence: the app says so. HTTPS and SSH are open only on the interface the switch was managed from;
+  - to a **FortiSwitch managed by a FortiGate** there are the **commands for the FortiGate**: ports and VLANs and, if you want, the gateways too, with proposed policies that are off. See [To a FortiSwitch managed by a FortiGate](#to-a-fortiswitch-managed-by-a-fortigate).
 - **Reads the CLI templates of FortiManager**: an exported template is recognised by its `$(name)` variables, read as a partial FortiOS config, and the lines with variables are marked in the summary.
 - **Reads a FortiManager** ([with the API](devices.md#fortigate-and-fortimanager-with-the-api)), one ADOM at a time:
   - the *FortiManager* tab shows the managed devices, with their connection and whether their configuration is in sync, the policy packages and where they are installed, the CLI templates with their commands, the system and SD-WAN ones, the normalized interfaces and the values that change per device;
@@ -217,6 +218,35 @@ python3 SW-EXAMPLE.py --apply --network L_1234 --serial Q2XX-XXXX-XXXX
 | `--yes` | Does not ask before writing |
 
 Before it writes, the script checks that models and ports are the right ones, and saves how things were in a `before-….json` file. It stops at the first error and says how to go on.
+
+## To a FortiSwitch managed by a FortiGate
+
+A FortiSwitch connected with FortiLink takes everything from the FortiGate. When you choose *FortiSwitch managed by FortiGate* as the new system, the *Commands* section shows **the commands to paste on the FortiGate**, not on the switch. **The app does not run them** and does not connect to the FortiGate.
+
+There are three choices:
+
+| Choice | What it changes |
+|---|---|
+| **FortiGate that manages it** | A FortiGate of the customer, with its config loaded. The app uses its FortiLink interface, and the VLANs, the objects and the names it already has, and warns when something clashes. Without one, the usual names are used |
+| **Serial number** | Optional. Without it the commands have `CHANGE-ME-SERIAL`, to replace before you paste |
+| **Move the gateways to the FortiGate** | Off by default: only **ports and VLANs** are carried, and the gateway stays on the old switch. When it is on, the addresses of the VLANs, the DHCP relay and the static routes move to the FortiGate too |
+
+With the gateways on the FortiGate, the traffic between the VLANs passes only if a policy allows it. The app **proposes the policies from the access lists** of the switch, one for every line and in the same order, **all off**: nothing opens by itself. The lines that were only for the replies do not become policies, because the FortiGate lets those through by itself. For the VLANs without an inbound access list the app proposes nothing and says so: on the old switch they went everywhere.
+
+1. Make a **backup of the FortiGate**.
+2. Read the warnings and the *Elements* list, then fill in the `CHANGE-ME` placeholders: the serial number and, with 802.1X, the user group with the RADIUS servers.
+3. Paste the commands in the CLI, or upload them as a script. With several VDOMs, first enter the one written at the top.
+4. If the switch has been used before, reset it to its factory defaults. Then connect it to the FortiLink port.
+5. If you move the gateways, turn them off on the old switch at the same time: two devices with the same address do not work.
+6. Check the policies and turn them on yourself. The FortiGate puts them at the end of its list: make sure there is no wider one before them.
+
+Good to know:
+
+- the port of the cable to the FortiGate, known from the map, is not written: FortiLink sets it up by itself;
+- the default route is not carried, because the FortiGate has its own. OSPF, BGP and policy routing are to redo by hand, and an address the FortiGate already has is not changed;
+- access lists on the ports, the MTU and the 802.1X roles have no simple equal: they are in the list, to redo;
+- where a port has a list of tagged VLANs, the list replaces the default one, which has the `quarantine` VLAN: add it if you use the quarantine;
+- the **verification** reads the commands again as part of the config of a FortiGate and compares ports, VLANs, addresses, routes and policies. The commands have not been tried on real devices: try them first on a test FortiGate, or out of hours.
 
 What a Meraki does not have is in the *Elements* section with the reason: names of the VLANs, VRFs, loopbacks, ports with an address, distances of the routes, routes that discard, outgoing ACLs and ACLs on a port, fixed speeds. Some things work in another way:
 
@@ -389,6 +419,13 @@ The calls have been checked by applying them to an empty network and reading it 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/switch-meraki-dark.png">
     <img src="../img/screenshot/en/switch-meraki-light.png" width="720" alt="The conversion of a Catalyst to a Meraki MS: what the script does and the calls of the Dashboard API, port by port">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/en/switch-fortilink-dark.png">
+    <img src="../img/screenshot/en/switch-fortilink-light.png" width="720" alt="The conversion of an Aruba CX to a FortiSwitch managed by the campus FortiGate: the choice of the FortiGate, the serial number, the gateways to move, the warnings and the commands to paste">
   </picture>
 </p>
 

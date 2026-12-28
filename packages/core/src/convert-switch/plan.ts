@@ -40,6 +40,11 @@ export function switchPlanOf(file: MigrationFile, key: string): SwitchPlan {
 /** The plan as it is written: only what was chosen, without empty values. */
 export function cleanSwitchPlan(plan: SwitchPlan): SwitchPlan {
   const { target } = plan;
+  // As on the label, whatever was between its characters.
+  const serial = target.serial
+    ?.toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 20);
   const clean: SwitchTarget = {
     os: target.os,
     ...(target.version ? { version: target.version } : {}),
@@ -49,6 +54,9 @@ export function cleanSwitchPlan(plan: SwitchPlan): SwitchPlan {
       ...(m.rack && m.unit ? { rack: m.rack, unit: m.unit } : {}),
     })),
     ...(target.hostname?.trim() ? { hostname: target.hostname.trim() } : {}),
+    ...(target.fortigate ? { fortigate: target.fortigate } : {}),
+    ...(serial ? { serial } : {}),
+    ...(target.gateways ? { gateways: true } : {}),
   };
   const ports: SwitchPlan['ports'] = {};
   for (const [device, choices] of Object.entries(plan.ports)) {
@@ -105,7 +113,21 @@ export function withSwitchPlan(file: MigrationFile, key: string, plan: SwitchPla
 }
 
 /** The ports with a cable between two of the sources, from the links of the client. */
-export function internalPorts(links: readonly Link[], sources: readonly SwitchSource[]): string[] {
+export const internalPorts = (links: readonly Link[], sources: readonly SwitchSource[]): string[] =>
+  cabledPorts(links, sources, new Set(sources.map((s) => s.key)));
+
+/** The ports with a cable between a source and the FortiGate of the new switch (#137). */
+export const uplinkPorts = (
+  links: readonly Link[],
+  sources: readonly SwitchSource[],
+  fortigate: string,
+): string[] => cabledPorts(links, sources, new Set([fortigate]));
+
+function cabledPorts(
+  links: readonly Link[],
+  sources: readonly SwitchSource[],
+  to: ReadonlySet<string>,
+): string[] {
   const models = new Map(sources.map((s) => [s.key, s.model]));
   const out = new Set<string>();
   const add = (key: string, name: string | undefined) => {
@@ -116,12 +138,14 @@ export function internalPorts(links: readonly Link[], sources: readonly SwitchSo
   };
   for (const l of links) {
     if (l.kind !== 'cable' && l.kind !== 'lag') continue;
-    if (l.a.node === l.b.node || !models.has(l.a.node) || !models.has(l.b.node)) continue;
-    add(l.a.node, l.a.interface);
-    add(l.b.node, l.b.interface);
-    for (const c of l.cables ?? []) {
-      add(l.a.node, c.a);
-      add(l.b.node, c.b);
+    if (l.a.node === l.b.node) continue;
+    if (to.has(l.b.node)) {
+      add(l.a.node, l.a.interface);
+      for (const c of l.cables ?? []) add(l.a.node, c.a);
+    }
+    if (to.has(l.a.node)) {
+      add(l.b.node, l.b.interface);
+      for (const c of l.cables ?? []) add(l.b.node, c.b);
     }
   }
   return [...out];

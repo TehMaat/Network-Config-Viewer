@@ -26,6 +26,8 @@ export const SWITCH_VERSIONS = {
   // The Dashboard chooses the release (#124).
   meraki: [],
   fortiswitchos: ['7.6'],
+  // A FortiSwitch managed by a FortiGate: the release of the FortiGate (#137).
+  fortilink: ['7.4', '7.6'],
 } as const satisfies Record<string, readonly string[]>;
 
 /** The ports proposed from the sockets of the patch panels (#98). */
@@ -62,6 +64,10 @@ export interface SwitchMigration {
     version?: string;
     members: { model: string; module?: string; rack?: string; unit?: number }[];
     hostname?: string;
+    /** A FortiSwitch managed by a FortiGate (#137): its key, the serial number, the gateways. */
+    fortigate?: string;
+    serial?: string;
+    gateways?: true;
   };
   with?: string[];
   /** How the ports are proposed (#98); absent: the same number. */
@@ -166,9 +172,23 @@ function switchPort(value: unknown): SwitchPort {
 
 function switchMigration(value: unknown): SwitchMigration {
   const m = object(value, ['target', 'with', 'cabling', 'done', 'ports']);
-  const t = object(m.target, ['os', 'version', 'members', 'hostname']);
+  const t = object(m.target, [
+    'os',
+    'version',
+    'members',
+    'hostname',
+    'fortigate',
+    'serial',
+    'gateways',
+  ]);
   const os = t.os;
-  if (os !== 'ios-xe' && os !== 'aos-cx' && os !== 'meraki' && os !== 'fortiswitchos')
+  if (
+    os !== 'ios-xe' &&
+    os !== 'aos-cx' &&
+    os !== 'meraki' &&
+    os !== 'fortiswitchos' &&
+    os !== 'fortilink'
+  )
     return fail();
   const target: SwitchMigration['target'] = {
     os,
@@ -198,6 +218,20 @@ function switchMigration(value: unknown): SwitchMigration {
   }
   const hostname = optional(t.hostname, (v) => text(v, 35));
   if (hostname) target.hostname = hostname;
+  // Only where a FortiGate manages the new switch.
+  if (os !== 'fortilink' && [t.fortigate, t.serial, t.gateways].some((v) => v !== undefined))
+    fail();
+  const fortigate = optional(t.fortigate, (v) => text(v, 300));
+  if (fortigate) target.fortigate = fortigate;
+  const serial = optional(t.serial, (v) => text(v, 20));
+  if (serial) {
+    if (!/^[A-Z0-9]+$/.test(serial)) fail();
+    target.serial = serial;
+  }
+  if (t.gateways !== undefined) {
+    if (t.gateways !== true) fail();
+    target.gateways = true;
+  }
   const others = optional(m.with, (v) => list(v, LIMITS.others, (k) => text(k, 300)));
   if (others && new Set(others).size !== others.length) fail();
   const cabling = CABLING.find((c) => c === m.cabling);
