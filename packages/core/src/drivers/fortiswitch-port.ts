@@ -17,7 +17,7 @@ export interface FortiswitchPortVlans {
 /** The number a FortiGate gives to its quarantine VLAN. */
 export const QUARANTINE_VLAN = 4093;
 
-/** "quarantine", "quarantine.39" with more FortiLink interfaces, "qtn.fortilink" before 6.4. */
+/** "quarantine", "quarantine.39" with more FortiLink interfaces, "qtn.fortilink" in older versions. */
 export const isQuarantineName = (name: string): boolean =>
   /^(?:quarantine(?:\..+)?|qtn\..+)$/.test(name);
 
