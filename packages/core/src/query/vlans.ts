@@ -28,6 +28,17 @@ export function portVlanRole(iface: Interface, vlan: number): VlanRole | null {
   }
 }
 
+/**
+ * The VLANs a trunk shows with a stripe, besides the native one: those with a tag, and on a
+ * FortiSwitch also the others without it (#143).
+ */
+export function isStripe(iface: Interface, vlan: number): boolean {
+  const sp = iface.switchport;
+  const role = portVlanRole(iface, vlan);
+  if (vlan === sp?.nativeVlan) return false;
+  return role === 'tagged' || (role === 'untagged' && sp?.mode === 'trunk');
+}
+
 export interface VlanUsage {
   vlan: Vlan;
   /** Ports that carry the VLAN, by role. Members of a port-channel are counted in the port-channel. */

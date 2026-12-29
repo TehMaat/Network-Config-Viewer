@@ -8,7 +8,7 @@
 import {
   deviceFront,
   fortigatePortUse,
-  portVlanRole,
+  isStripe,
   type DeviceModel,
   type FrontPort,
   type Interface,
@@ -76,7 +76,7 @@ function switchLook(port: Interface, colors: Map<number, string>): Look {
     }
     for (const [id, color] of colors) {
       if (stripes.length >= 4) break;
-      if (id !== sp.nativeVlan && portVlanRole(port, id)) stripes.push(color);
+      if (isStripe(port, id)) stripes.push(color);
     }
     if (stripes.length < 2) stripes.push('var(--ncv-port-stripe)');
     return { ...base, fill: '', stripes };

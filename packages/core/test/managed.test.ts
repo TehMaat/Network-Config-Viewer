@@ -5,6 +5,7 @@ import {
   correlate,
   formatVlanSet,
   hasMacTable,
+  isStripe,
   managedSwitchModel,
   managedSwitchState,
   modelHints,
@@ -374,6 +375,8 @@ end
       'tagged',
       'untagged',
     ]);
+    // Every VLAN besides the native one has a stripe on the panel.
+    expect([10, 20, 30, 4093].filter((v) => isStripe(port, v))).toEqual([20, 30]);
   });
 });
 
