@@ -80,8 +80,10 @@ export interface Switchport {
   nativeVlan?: number;
   /** VLANs carried tagged (trunk, general). */
   allowed?: VlanSet;
-  /** VLANs carried untagged (general mode of Cisco Small Business). */
+  /** VLANs carried untagged (general mode of Cisco Small Business), besides the native one of a FortiSwitch. */
   untagged?: VlanSet;
+  /** The VLAN where a FortiGate isolates a device on this port of its FortiSwitch (#143): unused until then. */
+  quarantine?: number;
   nonegotiate?: boolean;
 }
 

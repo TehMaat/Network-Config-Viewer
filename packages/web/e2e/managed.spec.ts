@@ -116,6 +116,8 @@ test('opens a FortiSwitch as a device: ports, MACs of the shows, VLANs of the Fo
   const port5 = view.locator('[data-testid="port"][data-name="port5"]');
   await expect(port5.locator('rect').first()).toHaveAttribute('fill', voice);
   await port5.click();
+  // The quarantine VLAN of the FortiGate is on every port: a detail, not a trunk (#143).
+  await expect(page.getByTestId('port-detail')).toContainText('VLAN 4093, solo per i dispositivi');
   // An access port: its MACs are listed at once.
   await expect(page.getByTestId('port-macs')).toContainText('1 MAC');
   await expect(page.getByTestId('port-macs')).toContainText('00:00:5e:00:53:33');

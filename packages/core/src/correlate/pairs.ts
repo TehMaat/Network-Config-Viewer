@@ -132,7 +132,8 @@ function carried(d: DeviceInfo, sp: Switchport | undefined): Set<number> {
     if (sp.accessVlan !== undefined) out.add(sp.accessVlan);
     return out;
   }
-  for (const v of d.model.vlans) if (vlanSetHas(sp.allowed, v.id)) out.add(v.id);
+  for (const v of d.model.vlans)
+    if (vlanSetHas(sp.allowed, v.id) || vlanSetHas(sp.untagged, v.id)) out.add(v.id);
   return out;
 }
 

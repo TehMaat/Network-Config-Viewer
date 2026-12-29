@@ -124,6 +124,46 @@ describe('FortiSwitchOS driver (#41)', () => {
   });
 });
 
+describe('the quarantine VLAN a FortiGate puts on the ports (#143)', () => {
+  const port = (lines: string[], vlans: string[] = []) =>
+    read(
+      [
+        'config system global',
+        '    set hostname "FSW-TEST"',
+        'end',
+        ...vlans,
+        'config switch physical-port',
+        '    edit "port1"',
+        '    next',
+        'end',
+        'config switch interface',
+        '    edit "port1"',
+        ...lines.map((l) => `        ${l}`),
+        '    next',
+        'end',
+        '',
+      ].join('\n'),
+    ).interfaces[0]!.switchport!;
+  const quarantine = ['set native-vlan 10', 'set allowed-vlans 4093', 'set untagged-vlans 4093'];
+
+  it('leaves an access port an access port', () => {
+    expect(port(quarantine)).toEqual({ mode: 'access', accessVlan: 10, quarantine: 4093 });
+  });
+
+  it('is a VLAN like the others when it has another name', () => {
+    const vlans = [
+      'config switch vlan',
+      '    edit 4093',
+      '        set description "OSPITI"',
+      '    next',
+      'end',
+    ];
+    const sp = port(quarantine, vlans);
+    expect(sp.quarantine).toBeUndefined();
+    expect(formatVlanSet(sp.untagged!)).toBe('4093');
+  });
+});
+
 describe('commands of a FortiSwitch and of the FortiGate for its FortiSwitches (#41)', () => {
   const show = (rel: string) => {
     const text = readSampleText(rel);
@@ -227,6 +267,7 @@ describe('the same FortiSwitch from its FortiGate and from itself (#41)', () => 
     expect(sw.model.interfaces.find((i) => i.name === 'port5')?.switchport).toEqual({
       mode: 'access',
       accessVlan: 20,
+      quarantine: 4093,
     });
     // The switch adds what only it says, without lines: they are in another file.
     expect(sw.model.version).toBe('7.6.2');

@@ -4,6 +4,13 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.55.1] - 2026-12-29
+
+### Fixed
+
+- **Access ports of the FortiSwitches managed by a FortiGate no longer look like trunks** (#143): the `quarantine` VLAN, which the FortiGate puts on every port, does not count among the VLANs of the port any more. It is in the details of the port, and the map, the checks and the conversion of the switch leave it out. The same goes for the configuration taken on the switch itself.
+- The VLANs in `untagged-vlans` of a FortiSwitch port are shown as untagged, and no longer among the tagged ones too (#143).
+
 ## [0.55.0] - 2026-12-28
 
 ### New

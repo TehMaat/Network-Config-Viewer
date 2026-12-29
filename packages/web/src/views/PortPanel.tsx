@@ -1,5 +1,12 @@
 import { Paper, Text } from '@mantine/core';
-import { portLive, portVlanRole, type Interface, type PortLive, type StackMember } from '@ncv/core';
+import {
+  isStripe,
+  portLive,
+  portVlanRole,
+  type Interface,
+  type PortLive,
+  type StackMember,
+} from '@ncv/core';
 import { useTranslation } from 'react-i18next';
 import { NEUTRAL } from './colors';
 import { useDeviceView } from './source';
@@ -53,7 +60,7 @@ function stripeColors(port: Interface, colors: Map<number, string>): string[] {
     out.push(colors.get(sp.nativeVlan)!);
   for (const [id, color] of colors) {
     if (out.length >= 4) break;
-    if (id !== sp.nativeVlan && portVlanRole(port, id) === 'tagged') out.push(color);
+    if (isStripe(port, id)) out.push(color);
   }
   if (out.length < 2) out.push('var(--ncv-port-stripe)');
   return out;

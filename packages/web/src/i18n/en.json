@@ -556,6 +556,8 @@
       "nativeVlan": "Native VLAN",
       "allowed": "Allowed VLANs",
       "untagged": "Untagged VLANs",
+      "quarantine": "Quarantine",
+      "quarantineText": "VLAN {{vlan}}, only for the devices the FortiGate isolates",
       "none": "none",
       "dtp": "DTP",
       "nonegotiate": "negotiation disabled",

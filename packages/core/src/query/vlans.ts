@@ -15,7 +15,7 @@ export function portVlanRole(iface: Interface, vlan: number): VlanRole | null {
     case 'dynamic-desirable':
       return sp.accessVlan === vlan ? 'access' : null;
     case 'trunk':
-      if (sp.nativeVlan === vlan) return 'untagged';
+      if (sp.nativeVlan === vlan || vlanSetHas(sp.untagged, vlan)) return 'untagged';
       return vlanSetHas(sp.allowed, vlan) ? 'tagged' : null;
     case 'general':
       if (
@@ -26,6 +26,17 @@ export function portVlanRole(iface: Interface, vlan: number): VlanRole | null {
       }
       return vlanSetHas(sp.allowed, vlan) ? 'tagged' : null;
   }
+}
+
+/**
+ * The VLANs a trunk shows with a stripe, besides the native one: those with a tag, and on a
+ * FortiSwitch also the others without it (#143).
+ */
+export function isStripe(iface: Interface, vlan: number): boolean {
+  const sp = iface.switchport;
+  const role = portVlanRole(iface, vlan);
+  if (vlan === sp?.nativeVlan) return false;
+  return role === 'tagged' || (role === 'untagged' && sp?.mode === 'trunk');
 }
 
 export interface VlanUsage {
