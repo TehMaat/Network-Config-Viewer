@@ -18,6 +18,7 @@ import {
   migrationFile,
   modelHints,
   portId,
+  SERIAL_PLACEHOLDER,
   splitLines,
   SWITCH_TARGETS,
   switchPlanOf,
@@ -32,6 +33,7 @@ import {
   type SwitchConversionInput,
   type SwitchPlan,
   type SwitchSource,
+  type SwitchTarget,
   type SwitchTargetOs,
 } from '../src';
 import { aclLines, convertAcl, rangeToPrefixes } from '../src/convert-switch/acl';
@@ -39,8 +41,9 @@ import { switchTargetTypes } from '../src/rack/devicetypes';
 import { readSampleText, sampleClient, SAMPLES_DIR, sampleModel } from './helpers';
 
 // The conversion of every switch of the samples to a Catalyst, to an Aruba CX (#96), to a Meraki
-// (#124) and to a FortiSwitch (#136), in a compact form that can be read and checked by hand. After
-// a deliberate change, rewrite it with
+// (#124) and to a FortiSwitch, on its own (#136) or managed by a FortiGate with the gateways on it
+// (#137), in a compact form that can be read and checked by hand. After a deliberate change,
+// rewrite it with
 // NCV_UPDATE_EXPECTED=1 npx vitest run test/convert-switch.test.ts and review the diff.
 const EXPECTED = join(SAMPLES_DIR, 'expected-switch-conversion.json');
 const update = process.env.NCV_UPDATE_EXPECTED === '1';
@@ -84,10 +87,19 @@ const convert = (
   sources: SwitchSource[],
   os: SwitchTargetOs,
   members: NewMember[],
-  more: Partial<SwitchConversionInput> & { ports?: SwitchPlan['ports'] } = {},
+  more: Partial<SwitchConversionInput> &
+    Pick<SwitchTarget, 'gateways' | 'serial' | 'hostname'> & { ports?: SwitchPlan['ports'] } = {},
 ) => {
-  const { ports, ...rest } = more;
-  return convertSwitch({ sources, plan: plan(os, members, ports ? { ports } : {}), ...rest });
+  const { ports, gateways, serial, hostname, ...rest } = more;
+  const own = plan(os, members, ports ? { ports } : {});
+  const target: SwitchTarget = {
+    ...own.target,
+    ...(hostname ? { hostname } : {}),
+    ...(gateways ? { gateways } : {}),
+    ...(serial ? { serial } : {}),
+    ...(rest.fortigate ? { fortigate: rest.fortigate.key } : {}),
+  };
+  return convertSwitch({ sources, plan: { ...own, target }, ...rest });
 };
 
 const C9300: NewMember = { model: 'C9300-48P', module: 'C9300-NM-8X' };
@@ -155,13 +167,12 @@ describe('conversion of the switches of the samples', () => {
           'aos-cx': s.model.pair ? CX8360 : CX6300,
           meraki: MS250,
           fortiswitchos: FS448,
+          fortilink: FS448,
         }[os];
-        const r = convert(
-          [s],
-          os,
-          // A FortiSwitch is never in a stack.
-          Array.from({ length: os === 'fortiswitchos' ? 1 : members }, () => model),
-        );
+        // A FortiSwitch is never in a stack.
+        const alone = os === 'fortiswitchos' || os === 'fortilink';
+        const target = Array.from({ length: alone ? 1 : members }, () => model);
+        const r = convert([s], os, target, os === 'fortilink' ? { gateways: true } : {});
         const v = verifySwitch(r, [s]);
         expect(v.recognized).toBe(true);
         expect(v.unknownLines).toEqual([]);
@@ -192,6 +203,7 @@ describe('conversion of the switches of the samples', () => {
         convert([sample(path)], 'ios-xe', [C9300]),
         convert([sample(path)], 'meraki', [MS250]),
         convert([sample(path)], 'fortiswitchos', [FS448]),
+        convert([sample(path)], 'fortilink', [FS448], { gateways: true }),
       ])
         for (const x of secrets)
           expect(r.config + (r.calls ? merakiScript(r) : '')).not.toContain(x);
@@ -469,6 +481,7 @@ describe('what a port does', () => {
           ['aos-cx', CX6300],
           ['meraki', MS250],
           ['fortiswitchos', FS448],
+          ['fortilink', FS448],
         ] as const) {
           const v = verifySwitch(convert([s], os, [member]), [s]);
           expect(v.unknownLines).toEqual([]);
@@ -1147,6 +1160,333 @@ describe('a FortiSwitch on its own', () => {
     const s = ios('interface GigabitEthernet1/0/1\n switchport access vlan 10\n');
     const r = convert([s], 'fortiswitchos', [FS448, FS448]);
     expect(r.issues.map((x) => x.code)).toContain('no-stack');
+  });
+});
+
+describe('a FortiSwitch managed by a FortiGate', () => {
+  const ios = (text: string) => read(`version 17.9\nhostname SW-A\n${text}end\n`);
+  const campus = () => sample('fortigate/fgt-campus-200f-fortios-7.6.conf');
+  const SERIAL = 'S448EFTF00000001';
+  /** The lines of an entry of a table, up to its end. */
+  const edit = (config: string, table: string, name: string) => {
+    const lines = config.split('\n');
+    const top = lines.findIndex((l) => l.trim() === `config ${table}`);
+    expect(top, table).toBeGreaterThanOrEqual(0);
+    const at = `${' '.repeat(lines[top]!.search(/\S/) + 4)}`;
+    const from = lines.indexOf(`${at}edit ${name}`, top);
+    expect(from, name).toBeGreaterThan(top);
+    return lines.slice(from + 1, lines.indexOf(`${at}next`, from)).map((l) => l.trim());
+  };
+  const issues = (r: SwitchConversion) => r.issues.map((i) => i.code);
+  const clean = (r: SwitchConversion, sources: SwitchSource[]) => {
+    const v = verifySwitch(r, sources);
+    expect(v.recognized).toBe(true);
+    expect(v.unknownLines).toEqual([]);
+    expect(v.ports.filter((p) => p.outcome === 'different')).toEqual([]);
+    expect(v.checks.filter((c) => !c.same)).toEqual([]);
+    return v;
+  };
+
+  const access =
+    'vlan 10\n name UFFICI\nvlan 20\n name VOCE\nvlan 30\n name Magazzino e spedizioni\n' +
+    'interface GigabitEthernet1/0/1\n switchport mode access\n switchport access vlan 10\n' +
+    ' switchport voice vlan 20\n spanning-tree portfast\n spanning-tree bpduguard enable\n' +
+    'interface GigabitEthernet1/0/2\n description Verso il CED\n switchport mode trunk\n' +
+    ' switchport trunk native vlan 999\n switchport trunk allowed vlan 10,30,77\n mtu 9000\n' +
+    'interface GigabitEthernet1/0/3\n switchport mode access\n switchport access vlan 30\n' +
+    ' power inline never\n shutdown\n' +
+    'interface Vlan10\n ip address 198.51.100.2 255.255.255.0\n' +
+    'ip route 0.0.0.0 0.0.0.0 198.51.100.254\n';
+
+  it('ports and VLANs, without the address the old switch was managed from', () => {
+    const s = ios(access);
+    const r = convert([s], 'fortilink', [FS448], { serial: SERIAL });
+    expect(edit(r.config, 'system interface', '"UFFICI"')).toEqual([
+      'set vdom "root"',
+      'set role lan',
+      'set interface "fortilink"',
+      'set vlanid 10',
+    ]);
+    // A name has 15 characters: the whole one is the alias.
+    expect(edit(r.config, 'system interface', '"Magazzino-e-spe"')).toContain(
+      'set alias "Magazzino-e-spedizioni"',
+    );
+    const own = edit(r.config, 'switch-controller managed-switch', '"SW-A"');
+    expect(own).toContain(`set sn "${SERIAL}"`);
+    expect(own).toContain('set fsw-wan1-peer "fortilink"');
+    expect(edit(r.config, 'ports', '"port1"')).toEqual([
+      'set vlan "UFFICI"',
+      'set allowed-vlans "VOCE"',
+      'set edge-port enable',
+      'set stp-bpdu-guard enabled',
+      'set lldp-profile "ncv-voice-20"',
+    ]);
+    expect(edit(r.config, 'med-network-policy', '"voice"')).toContain('set vlan-intf "VOCE"');
+    // The native VLAN does not pass, and 77 is on no list of the switch.
+    expect(edit(r.config, 'ports', '"port2"')).toEqual([
+      'set description "Verso il CED"',
+      'set discard-mode all-untagged',
+      'set allowed-vlans "UFFICI" "Magazzino-e-spe"',
+      'set edge-port disable',
+    ]);
+    expect(item(r, 'port', 'GigabitEthernet1/0/2').reasons).toEqual(
+      expect.arrayContaining([
+        { code: 'vlan-unlisted', names: ['77'] },
+        { code: 'mtu-managed', names: ['9000'] },
+      ]),
+    );
+    expect(edit(r.config, 'ports', '"port3"').slice(0, 2)).toEqual([
+      'set status down',
+      'set poe-status disable',
+    ]);
+    // One address only: it is to manage the switch, and the FortiGate does it now.
+    expect(codes(r, 'svi', 'Vlan10')).toEqual(['managed-address']);
+    expect(codes(r, 'route', '0.0.0.0/0')).toEqual(['managed-address']);
+    expect(r.config).not.toMatch(/set ip |config firewall|config router/);
+    expect(issues(r)).toEqual(['no-fortigate']);
+    clean(r, [s]);
+  });
+
+  const core =
+    'vlan 10\n name UFFICI\nvlan 20\n name SERVER\nvlan 30\n name OSPITI\n' +
+    'interface GigabitEthernet1/0/1\n switchport mode access\n switchport access vlan 10\n' +
+    ' ip access-group PORTA in\n' +
+    'interface Vlan10\n ip address 198.51.100.2 255.255.255.128\n ip helper-address 203.0.113.5\n' +
+    ' standby 10 ip 198.51.100.1\n ip access-group UFFICI-IN in\n' +
+    'interface Vlan20\n ip address 203.0.113.1 255.255.255.128\n' +
+    'interface Vlan30\n ip address 192.0.2.129 255.255.255.128\n shutdown\n' +
+    'router ospf 1\n network 198.51.100.0 0.0.0.255 area 0\n' +
+    'ip access-list extended UFFICI-IN\n permit tcp any any established\n' +
+    ' permit udp any any eq bootps\n permit tcp any host 203.0.113.5 eq 443\n' +
+    ' deny ip any 203.0.113.0 0.0.0.127\n permit tcp any any eq 25 fragments\n permit ip any any\n' +
+    'ip access-list extended PORTA\n permit ip any any\n' +
+    'ip route 0.0.0.0 0.0.0.0 198.51.100.126\n' +
+    'ip route 192.0.2.0 255.255.255.128 203.0.113.9 200\n' +
+    'ip route 192.0.2.64 255.255.255.192 10.0.0.1\n' +
+    'ip route 192.0.2.0 255.255.255.128 203.0.113.8\n';
+
+  it('leaves the gateways where they are unless the user says otherwise', () => {
+    const s = ios(core);
+    const r = convert([s], 'fortilink', [FS448], { serial: SERIAL });
+    for (const name of ['Vlan10', 'Vlan20', 'Vlan30'])
+      expect(codes(r, 'svi', name)).toEqual(['gateway-stays']);
+    expect(codes(r, 'route', '0.0.0.0/0')).toEqual(['gateway-stays']);
+    expect(codes(r, 'routing', 'OSPF 1')).toEqual(['gateway-stays']);
+    expect(codes(r, 'acl', 'UFFICI-IN')).toEqual(['gateway-stays']);
+    // The one of a port has no place on a managed switch, wherever the gateways are.
+    expect(codes(r, 'acl', 'PORTA')).toEqual(['acl-ports']);
+    expect(r.issues).toContainEqual({ code: 'gateways-left', names: ['10', '20'] });
+    expect(r.config).not.toMatch(/set ip |config firewall|config router/);
+    clean(r, [s]);
+  });
+
+  it('moves the gateways with the relay and the routes, and proposes policies that are off', () => {
+    const s = ios(core);
+    const r = convert([s], 'fortilink', [FS448], { serial: SERIAL, gateways: true });
+    expect(edit(r.config, 'system interface', '"UFFICI"')).toEqual([
+      'set vdom "root"',
+      // The address the clients have as their gateway.
+      'set ip 198.51.100.1 255.255.255.128',
+      'set allowaccess ping',
+      'set role lan',
+      'set dhcp-relay-service enable',
+      'set dhcp-relay-ip "203.0.113.5"',
+      'set interface "fortilink"',
+      'set vlanid 10',
+    ]);
+    expect(codes(r, 'svi', 'Vlan10')).toEqual(
+      expect.arrayContaining(['gateway-single', 'gateway-moved']),
+    );
+    expect(codes(r, 'svi', 'Vlan30')).toEqual(['svi-off']);
+    expect(codes(r, 'routing', 'OSPF 1')).toEqual(['fortigate-routing']);
+    expect(codes(r, 'route', '0.0.0.0/0')).toEqual(['route-default']);
+    expect(codes(r, 'route', '192.0.2.64/26')).toEqual(['route-gateway']);
+    expect(edit(r.config, 'router static', '0')).toEqual([
+      'set dst 192.0.2.0 255.255.255.128',
+      'set gateway 203.0.113.9',
+      'set distance 200',
+      'set device "SERVER"',
+    ]);
+    // Without a word a route has a distance of 10 there: next to a backup one it is written.
+    expect(r.next.routes.map((x) => [x.gateway, x.distance])).toEqual([
+      ['203.0.113.9', 200],
+      ['203.0.113.8', 1],
+    ]);
+    const { policies } = r.next.fortilink!;
+    expect(policies.map((p) => [p.action, p.srcintf, p.dstintf, p.service])).toEqual([
+      ['accept', ['UFFICI'], ['SERVER'], ['HTTPS']],
+      ['deny', ['UFFICI'], ['SERVER'], ['ALL']],
+      ['accept', ['UFFICI'], ['any'], ['ALL']],
+    ]);
+    // Nothing opens by itself.
+    expect(policies.every((p) => p.disabled)).toBe(true);
+    const text = r.config.slice(r.config.indexOf('config firewall policy'));
+    expect(text.match(/edit 0/g)).toHaveLength(5);
+    expect(text.match(/set status disable/g)).toHaveLength(3);
+    expect(item(r, 'acl', 'UFFICI-IN').reasons).toEqual([
+      { code: 'acl-policies', names: ['3'] },
+      { code: 'acl-stateful', names: ['1'] },
+      { code: 'acl-local', names: ['1'] },
+      { code: 'acl-entry', names: ['permit tcp any any eq 25 fragments'] },
+    ]);
+    expect(r.config).toContain('# Not converted, VLAN 10: permit tcp any any eq 25 fragments');
+    expect(r.issues).toEqual([
+      { code: 'no-fortigate', names: [] },
+      { code: 'policies-off', names: ['3'] },
+      { code: 'open-vlans', names: ['SERVER'] },
+    ]);
+    const v = clean(r, [s]);
+    expect(v.checks.filter((c) => c.kind === 'policy')).toHaveLength(3);
+    // A policy that is on is seen.
+    const on = verifySwitch({ ...r, config: r.config.replace('set status disable', '') }, [s]);
+    expect(on.checks.filter((c) => !c.same).map((c) => c.kind)).toEqual(['policy']);
+  });
+
+  it('takes the names, the VLANs and the networks of the FortiGate of the client', () => {
+    const fortigate = campus();
+    const s = ios(
+      'vlan 10\n name UFFICI\nvlan 30\n name PRODUZIONE\n' +
+        'interface GigabitEthernet1/0/1\n switchport mode access\n switchport access vlan 10\n' +
+        'interface GigabitEthernet1/0/2\n switchport mode access\n switchport access vlan 30\n' +
+        'interface GigabitEthernet1/0/3\n switchport mode trunk\n' +
+        'interface Vlan10\n ip address 10.30.10.9 255.255.255.0\n' +
+        'interface Vlan30\n ip address 198.51.100.1 255.255.255.0\n' +
+        'interface Vlan99\n ip address 10.30.99.1 255.255.255.0\n',
+    );
+    const r = convert([s], 'fortilink', [FS448], {
+      serial: SERIAL,
+      gateways: true,
+      fortigate,
+      uplinks: [portId(s.key, 'GigabitEthernet1/0/3')],
+    });
+    expect(item(r, 'vlan', '10')).toMatchObject({
+      target: 'VL10-DATA',
+      reasons: [{ code: 'vlan-existing', names: ['VL10-DATA'] }],
+    });
+    expect(r.config).not.toContain('edit "VL10-DATA"');
+    expect(edit(r.config, 'ports', '"port1"')[0]).toBe('set vlan "VL10-DATA"');
+    expect(item(r, 'svi', 'Vlan10').reasons).toEqual([
+      { code: 'gateway-taken', names: ['VL10-DATA', '10.30.10.1/24'] },
+    ]);
+    expect(codes(r, 'svi', 'Vlan99')).toEqual(['gateway-existing']);
+    expect(codes(r, 'svi', 'Vlan30')).toEqual(['gateway-moved']);
+    // The cable to the FortiGate: FortiLink makes its own trunk.
+    expect(item(r, 'port', 'GigabitEthernet1/0/3')).toMatchObject({
+      target: 'port3',
+      reasons: [{ code: 'fortilink-cable' }],
+    });
+    expect(r.config).not.toContain('edit "port3"');
+    expect(issues(r)).toEqual(['open-vlans']);
+    clean(r, [s]);
+  });
+
+  it('a network the FortiGate has elsewhere, and the routes it had to the old switch', () => {
+    const fortigate = read(
+      '#config-version=FGT60F-7.4.3-FW-build2573-240201:opmode=0:vdom=0:user=admin\n' +
+        'config system global\n    set hostname "FGT-A"\nend\n' +
+        'config system interface\n' +
+        '    edit "fortilink"\n        set vdom "root"\n        set fortilink enable\n        set type aggregate\n    next\n' +
+        '    edit "transito"\n        set vdom "root"\n        set ip 198.51.100.126 255.255.255.128\n        set interface "internal"\n        set vlanid 10\n    next\n' +
+        'end\nconfig router static\n    edit 1\n        set dst 203.0.113.0 255.255.255.128\n        set gateway 198.51.100.1\n        set device "transito"\n    next\nend\n',
+    );
+    const s = ios(core);
+    const r = convert([s], 'fortilink', [FS448], { serial: SERIAL, gateways: true, fortigate });
+    // The commands are for the release of the FortiGate.
+    expect(r.target.version).toBe('7.4');
+    expect(item(r, 'svi', 'Vlan10').reasons.at(-1)).toEqual({
+      code: 'subnet-fortigate',
+      names: ['198.51.100.1/25', 'transito'],
+    });
+    expect(codes(r, 'route', '0.0.0.0/0')).toEqual(['route-default']);
+    expect(r.issues).toContainEqual({ code: 'vlan-elsewhere', names: ['transito (internal)'] });
+    expect(r.issues).toContainEqual({ code: 'fortigate-routes', names: ['203.0.113.0/25'] });
+    // The list of a VLAN that stays out has no policies.
+    expect(codes(r, 'acl', 'UFFICI-IN')).toEqual(['acl-gateway']);
+    clean(r, [s]);
+  });
+
+  it('says what is missing of the switch and of the FortiGate', () => {
+    const s = ios('interface GigabitEthernet1/0/1\n switchport access vlan 10\n');
+    const run = (more: Parameters<typeof convert>[3]) => {
+      const r = convert([s], 'fortilink', [FS448], more);
+      clean(r, [s]);
+      return r;
+    };
+    const none = run({});
+    expect(issues(none)).toEqual(['no-fortigate', 'no-serial']);
+    expect(none.config).toContain(`set sn "${SERIAL_PLACEHOLDER}"`);
+    expect(none.config).toContain(`#   ${SERIAL_PLACEHOLDER}: the serial number of the switch`);
+    const old = sample('fortigate/fgt-br1-60f-fortios-7.0.conf');
+    expect(issues(run({ fortigate: old, serial: SERIAL }))).toEqual([
+      'fortigate-old',
+      'no-fortilink',
+    ]);
+    expect(issues(run({ fortigate: campus(), serial: 'S448' }))).toEqual(['serial-format']);
+    // Of an FS-124F: not the model that was chosen.
+    expect(issues(run({ fortigate: campus(), serial: 'S124FFTF00000001' }))).toEqual([
+      'serial-model',
+    ]);
+    const there = campus().model.managedSwitches![0]!;
+    const twice = run({ fortigate: campus(), serial: there.serial, hostname: there.name });
+    expect(issues(twice)).toEqual(expect.arrayContaining(['name-used', 'serial-used']));
+    const long = run({ hostname: 'SW-PIANO TERRA-CORRIDOIO', serial: SERIAL });
+    expect(long.target.hostname).toBe('SW-PIANO-TERRA-C');
+    expect(issues(long)).toEqual(['name-cut', 'no-fortigate']);
+    // Chosen, and not among the devices of the client any more.
+    const gone = convertSwitch({
+      sources: [s],
+      plan: {
+        ...plan('fortilink', [FS448]),
+        target: { os: 'fortilink', members: [FS448], fortigate: 'fgt-x', serial: SERIAL },
+      },
+    });
+    expect(gone.issues).toEqual([{ code: 'fortigate-missing', names: ['fgt-x'] }]);
+  });
+
+  it('802.1X with a group to choose, and the addresses of port security', () => {
+    const s = ios(
+      'interface GigabitEthernet1/0/1\n switchport mode access\n switchport access vlan 10\n' +
+        ' authentication port-control auto\n mab\n dot1x pae authenticator\n' +
+        'interface GigabitEthernet1/0/2\n switchport mode access\n switchport access vlan 10\n' +
+        ' switchport port-security maximum 2\n switchport port-security mac-address sticky\n' +
+        ' switchport port-security mac-address sticky 0000.5e00.5301\n switchport port-security\n',
+    );
+    const r = convert([s], 'fortilink', [FS448], { serial: SERIAL });
+    expect(edit(r.config, 'ports', '"port1"')).toContain(
+      'set port-security-policy "ncv-dot1x-mab"',
+    );
+    expect(edit(r.config, 'switch-controller security-policy 802-1X', '"ncv-dot1x-mab"')).toContain(
+      'set user-group "CHANGE-ME"',
+    );
+    expect(codes(r, 'other', '802.1X')).toEqual(['dot1x-group']);
+    expect(edit(r.config, 'ports', '"port2"')).toEqual(
+      expect.arrayContaining(['set learning-limit 2', 'set sticky-mac enable']),
+    );
+    expect(edit(r.config, 'static-mac', '1')).toEqual([
+      'set type sticky',
+      'set vlan "VLAN10"',
+      'set mac 00:00:5e:00:53:01',
+      'set interface "port2"',
+    ]);
+    clean(r, [s]);
+  });
+
+  it('keeps the choices, with the serial number as on the label', () => {
+    const file = withSwitchPlan(EMPTY_MIGRATIONS, 'sw-a', {
+      ...plan('fortilink', [FS448]),
+      target: {
+        os: 'fortilink',
+        members: [FS448],
+        fortigate: 'fgt-campus',
+        serial: ' s448eftf-00000001',
+        gateways: true,
+      },
+    });
+    expect(switchPlanOf(file, 'sw-a').target).toMatchObject({
+      fortigate: 'fgt-campus',
+      serial: SERIAL,
+      gateways: true,
+    });
   });
 });
 

@@ -188,6 +188,59 @@
         "different": 0,
         "checks": 7
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "port": {
+          "translated": 49,
+          "skipped": 3,
+          "review": 3,
+          "unsupported": 45
+        },
+        "management": {
+          "skipped": 1
+        },
+        "svi": {
+          "skipped": 2
+        },
+        "vlan": {
+          "translated": 4
+        },
+        "route": {
+          "skipped": 1
+        },
+        "acl": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 22
+        }
+      },
+      "reasons": {
+        "voice-tagged": 42,
+        "unused": 3,
+        "medium": 3,
+        "poe-lost": 3,
+        "no-port": 45,
+        "empty": 2,
+        "managed-address": 3,
+        "vlan-implicit": 4,
+        "not-carried": 22
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 49,
+        "expected": 3,
+        "different": 0,
+        "checks": 4
+      }
     }
   },
   "SW-HQ-ACC1": {
@@ -400,6 +453,65 @@
         "different": 0,
         "checks": 11
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "review": 1
+        },
+        "port": {
+          "translated": 47,
+          "review": 5,
+          "skipped": 6,
+          "unsupported": 46
+        },
+        "management": {
+          "skipped": 1
+        },
+        "svi": {
+          "skipped": 2
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "route": {
+          "skipped": 1
+        },
+        "acl": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 28
+        }
+      },
+      "reasons": {
+        "lag-partial": 1,
+        "voice-tagged": 48,
+        "mac-limit": 2,
+        "unused": 6,
+        "medium": 3,
+        "poe-lost": 3,
+        "no-port": 46,
+        "empty": 2,
+        "managed-address": 3,
+        "not-carried": 28
+      },
+      "lags": [
+        "LAG1: port49"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 49,
+        "expected": 3,
+        "different": 0,
+        "checks": 8
+      }
     }
   },
   "SW-HQ-ACC2": {
@@ -608,6 +720,58 @@
         "expected": 0,
         "different": 0,
         "checks": 10
+      }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 28
+        },
+        "management": {
+          "skipped": 1
+        },
+        "svi": {
+          "skipped": 2
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "skipped": 1
+        },
+        "acl": {
+          "skipped": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 31
+        }
+      },
+      "reasons": {
+        "voice-tagged": 19,
+        "empty": 2,
+        "managed-address": 3,
+        "dot1x-group": 1,
+        "not-carried": 31
+      },
+      "lags": [
+        "LAG1: port49, port50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 7
       }
     }
   },
@@ -912,6 +1076,92 @@
         "expected": 6,
         "different": 0,
         "checks": 19
+      }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial",
+        "policies-off",
+        "open-vlans"
+      ],
+      "items": {
+        "lag": {
+          "review": 2,
+          "skipped": 2
+        },
+        "port": {
+          "unsupported": 100,
+          "translated": 46,
+          "skipped": 20,
+          "review": 2
+        },
+        "management": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 34
+        },
+        "loopback": {
+          "unsupported": 1
+        },
+        "svi": {
+          "skipped": 1,
+          "review": 4
+        },
+        "vlan": {
+          "translated": 9
+        },
+        "route": {
+          "skipped": 1,
+          "translated": 1
+        },
+        "routing": {
+          "unsupported": 5
+        },
+        "acl": {
+          "review": 2,
+          "unsupported": 1,
+          "skipped": 2
+        },
+        "object-group": {
+          "translated": 4
+        }
+      },
+      "reasons": {
+        "lag-partial": 2,
+        "no-members": 2,
+        "acl-ports": 5,
+        "unused": 20,
+        "medium": 2,
+        "poe-lost": 2,
+        "no-port": 96,
+        "empty": 2,
+        "interface-other": 3,
+        "fortigate-routing": 2,
+        "gateway-moved": 4,
+        "acl-binding": 2,
+        "route-default": 1,
+        "acl-policies": 1,
+        "acl-unbound": 1,
+        "managed-address": 1,
+        "group-inline": 3,
+        "route-map": 3,
+        "pbr": 1,
+        "not-carried": 31
+      },
+      "lags": [
+        "LAG1: port49",
+        "LAG10: port50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 46,
+        "expected": 6,
+        "different": 0,
+        "checks": 23
       }
     }
   },
@@ -1224,6 +1474,91 @@
         "different": 0,
         "checks": 20
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial",
+        "open-vlans"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1,
+          "review": 4
+        },
+        "port": {
+          "translated": 52,
+          "skipped": 2
+        },
+        "svi": {
+          "skipped": 1,
+          "review": 4,
+          "unsupported": 1
+        },
+        "management": {
+          "skipped": 1
+        },
+        "loopback": {
+          "unsupported": 1
+        },
+        "vlan": {
+          "translated": 8
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "skipped": 2,
+          "unsupported": 1
+        },
+        "routing": {
+          "unsupported": 3
+        },
+        "acl": {
+          "unsupported": 1,
+          "skipped": 1
+        },
+        "object-group": {
+          "translated": 2
+        },
+        "other": {
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "mclag-lost": 4,
+        "mtu-managed": 2,
+        "unused": 2,
+        "empty": 1,
+        "gateway-single": 3,
+        "gateway-moved": 4,
+        "no-vrf": 2,
+        "managed-address": 3,
+        "fortigate-routing": 2,
+        "vlan-existing": 1,
+        "pair-lost": 1,
+        "route-default": 1,
+        "acl-gateway": 1,
+        "group-inline": 2,
+        "route-map": 2,
+        "not-carried": 12
+      },
+      "lags": [
+        "LAG1: port49, port50",
+        "LAG10: port1",
+        "LAG11: port2",
+        "LAG20: port48",
+        "LAG30: port3"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 50,
+        "expected": 2,
+        "different": 0,
+        "checks": 16
+      }
     }
   },
   "SW-DC-NX2": {
@@ -1532,6 +1867,90 @@
         "different": 0,
         "checks": 19
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial",
+        "open-vlans"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1,
+          "review": 3
+        },
+        "port": {
+          "translated": 52,
+          "skipped": 2
+        },
+        "svi": {
+          "skipped": 1,
+          "review": 4,
+          "unsupported": 1
+        },
+        "management": {
+          "skipped": 1
+        },
+        "loopback": {
+          "unsupported": 1
+        },
+        "vlan": {
+          "translated": 8
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "skipped": 2,
+          "unsupported": 1
+        },
+        "routing": {
+          "unsupported": 3
+        },
+        "acl": {
+          "unsupported": 1,
+          "skipped": 1
+        },
+        "object-group": {
+          "translated": 2
+        },
+        "other": {
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "mclag-lost": 3,
+        "mtu-managed": 2,
+        "unused": 2,
+        "empty": 1,
+        "gateway-single": 3,
+        "gateway-moved": 4,
+        "no-vrf": 2,
+        "managed-address": 3,
+        "fortigate-routing": 2,
+        "vlan-existing": 1,
+        "pair-lost": 1,
+        "route-default": 1,
+        "acl-gateway": 1,
+        "group-inline": 2,
+        "route-map": 2,
+        "not-carried": 12
+      },
+      "lags": [
+        "LAG1: port49, port50",
+        "LAG10: port1",
+        "LAG11: port2",
+        "LAG20: port48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 50,
+        "expected": 2,
+        "different": 0,
+        "checks": 15
+      }
     }
   },
   "SW-BR2-ACC": {
@@ -1698,6 +2117,49 @@
         "expected": 0,
         "different": 0,
         "checks": 7
+      }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "port": {
+          "translated": 28
+        },
+        "svi": {
+          "skipped": 6
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "skipped": 1
+        },
+        "acl": {
+          "skipped": 1,
+          "unsupported": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "empty": 5,
+        "managed-address": 3,
+        "acl-gateway": 1,
+        "not-carried": 14
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 5
       }
     }
   },
@@ -1897,6 +2359,60 @@
         "different": 0,
         "checks": 8
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "review": 1
+        },
+        "port": {
+          "translated": 52,
+          "skipped": 8,
+          "unsupported": 44
+        },
+        "svi": {
+          "skipped": 6
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "skipped": 1
+        },
+        "acl": {
+          "skipped": 1,
+          "unsupported": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "lag-partial": 1,
+        "pagp": 1,
+        "unused": 8,
+        "no-port": 44,
+        "empty": 5,
+        "managed-address": 3,
+        "acl-gateway": 1,
+        "not-carried": 14
+      },
+      "lags": [
+        "LAG1: port48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 52,
+        "expected": 0,
+        "different": 0,
+        "checks": 6
+      }
     }
   },
   "SW-HQ-ACC3": {
@@ -2092,6 +2608,59 @@
         "different": 0,
         "checks": 8
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "review": 1
+        },
+        "port": {
+          "translated": 52,
+          "skipped": 8,
+          "unsupported": 44
+        },
+        "svi": {
+          "skipped": 6
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "skipped": 1
+        },
+        "acl": {
+          "skipped": 1,
+          "unsupported": 1
+        },
+        "other": {
+          "unsupported": 14
+        }
+      },
+      "reasons": {
+        "lag-partial": 1,
+        "unused": 8,
+        "no-port": 44,
+        "empty": 5,
+        "managed-address": 3,
+        "acl-gateway": 1,
+        "not-carried": 14
+      },
+      "lags": [
+        "LAG1: port48"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 52,
+        "expected": 0,
+        "different": 0,
+        "checks": 6
+      }
     }
   },
   "SW-ST-ACC1": {
@@ -2281,6 +2850,57 @@
         "expected": 0,
         "different": 0,
         "checks": 8
+      }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 12,
+          "translated": 40
+        },
+        "management": {
+          "skipped": 1
+        },
+        "svi": {
+          "skipped": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "skipped": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 12
+        }
+      },
+      "reasons": {
+        "dot1x-roles": 8,
+        "mac-limit": 4,
+        "managed-address": 3,
+        "vlan-existing": 1,
+        "dot1x-group": 1,
+        "not-carried": 12
+      },
+      "lags": [
+        "LAG1: port49, port50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 52,
+        "expected": 0,
+        "different": 0,
+        "checks": 5
       }
     }
   },
@@ -2575,6 +3195,88 @@
         "different": 0,
         "checks": 20
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial",
+        "policies-off",
+        "open-vlans"
+      ],
+      "items": {
+        "lag": {
+          "review": 3
+        },
+        "port": {
+          "translated": 5,
+          "unsupported": 2
+        },
+        "management": {
+          "skipped": 1
+        },
+        "loopback": {
+          "unsupported": 1
+        },
+        "svi": {
+          "review": 6
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "skipped": 2,
+          "translated": 1
+        },
+        "routing": {
+          "unsupported": 3
+        },
+        "acl": {
+          "review": 1,
+          "skipped": 1
+        },
+        "object-group": {
+          "translated": 3
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "mclag-lost": 2,
+        "mtu-managed": 1,
+        "renumbered": 1,
+        "native-tagged": 1,
+        "routed-port": 2,
+        "managed-address": 3,
+        "fortigate-routing": 2,
+        "gateway-single": 5,
+        "gateway-moved": 6,
+        "vlan-existing": 1,
+        "pair-lost": 1,
+        "route-default": 1,
+        "acl-policies": 1,
+        "acl-local": 1,
+        "group-inline": 1,
+        "route-map": 2,
+        "not-carried": 9
+      },
+      "lags": [
+        "LAG1: port49, port50",
+        "LAG10: port1",
+        "LAG11: port2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 7,
+        "same": 4,
+        "expected": 3,
+        "different": 0,
+        "checks": 23
+      }
     }
   },
   "SW-ST-CORE2": {
@@ -2858,6 +3560,86 @@
         "different": 0,
         "checks": 19
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial",
+        "policies-off",
+        "open-vlans"
+      ],
+      "items": {
+        "lag": {
+          "review": 3
+        },
+        "port": {
+          "translated": 5,
+          "unsupported": 1
+        },
+        "management": {
+          "skipped": 1
+        },
+        "loopback": {
+          "unsupported": 1
+        },
+        "svi": {
+          "review": 6
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "pair": {
+          "unsupported": 1
+        },
+        "route": {
+          "skipped": 1,
+          "translated": 1
+        },
+        "routing": {
+          "unsupported": 1
+        },
+        "acl": {
+          "review": 1,
+          "skipped": 1
+        },
+        "object-group": {
+          "translated": 3
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "mclag-lost": 2,
+        "renumbered": 1,
+        "native-tagged": 1,
+        "port-empty": 1,
+        "routed-port": 1,
+        "managed-address": 3,
+        "fortigate-routing": 2,
+        "gateway-single": 5,
+        "gateway-moved": 6,
+        "vlan-existing": 1,
+        "pair-lost": 1,
+        "acl-policies": 1,
+        "acl-local": 1,
+        "group-inline": 1,
+        "not-carried": 9
+      },
+      "lags": [
+        "LAG1: port49, port50",
+        "LAG10: port1",
+        "LAG11: port2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 6,
+        "same": 5,
+        "expected": 1,
+        "different": 0,
+        "checks": 23
+      }
     }
   },
   "SW-BR4-ACC": {
@@ -3070,6 +3852,70 @@
         "different": 0,
         "checks": 11
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial",
+        "policies-off",
+        "open-vlans"
+      ],
+      "items": {
+        "lag": {
+          "review": 1
+        },
+        "port": {
+          "review": 12,
+          "translated": 40,
+          "skipped": 42,
+          "unsupported": 10
+        },
+        "svi": {
+          "review": 3
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "skipped": 1,
+          "translated": 1
+        },
+        "acl": {
+          "review": 2
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 16
+        }
+      },
+      "reasons": {
+        "lag-partial": 1,
+        "voice-tagged": 44,
+        "dot1x-roles": 12,
+        "unused": 38,
+        "internal": 4,
+        "medium": 3,
+        "no-port": 10,
+        "gateway-moved": 3,
+        "vlan-existing": 1,
+        "route-default": 1,
+        "acl-policies": 2,
+        "acl-local": 1,
+        "dot1x-group": 1,
+        "not-carried": 16
+      },
+      "lags": [
+        "LAG1: port51"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 52,
+        "expected": 0,
+        "different": 0,
+        "checks": 18
+      }
     }
   },
   "SW-BR4-MAG": {
@@ -3233,6 +4079,52 @@
         "expected": 0,
         "different": 0,
         "checks": 7
+      }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 27,
+          "review": 1
+        },
+        "svi": {
+          "skipped": 1
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "voice-tagged": 4,
+        "mac-limit": 1,
+        "managed-address": 2,
+        "vlan-existing": 1,
+        "not-carried": 11
+      },
+      "lags": [
+        "LAG1: port51, port52"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 5
       }
     }
   },
@@ -3455,6 +4347,71 @@
         "different": 0,
         "checks": 13
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial",
+        "policies-off",
+        "open-vlans"
+      ],
+      "items": {
+        "lag": {
+          "translated": 2
+        },
+        "port": {
+          "translated": 26,
+          "review": 25,
+          "skipped": 53
+        },
+        "svi": {
+          "review": 3
+        },
+        "vlan": {
+          "translated": 7
+        },
+        "route": {
+          "skipped": 1,
+          "translated": 1
+        },
+        "acl": {
+          "skipped": 1,
+          "review": 1
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 15
+        }
+      },
+      "reasons": {
+        "voice-tagged": 1,
+        "dot1x-roles": 23,
+        "unused": 49,
+        "internal": 4,
+        "speed": 2,
+        "gateway-moved": 3,
+        "vlan-existing": 1,
+        "route-default": 1,
+        "managed-address": 1,
+        "acl-policies": 1,
+        "acl-local": 1,
+        "acl-permit": 1,
+        "dot1x-group": 1,
+        "not-carried": 15
+      },
+      "lags": [
+        "LAG1: port47, port35",
+        "LAG2: port51, port49"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 51,
+        "same": 51,
+        "expected": 0,
+        "different": 0,
+        "checks": 17
+      }
     }
   },
   "SW-BR5-MAG": {
@@ -3650,6 +4607,59 @@
         "different": 0,
         "checks": 9
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 27,
+          "review": 1
+        },
+        "svi": {
+          "skipped": 1
+        },
+        "management": {
+          "skipped": 1
+        },
+        "vlan": {
+          "translated": 6
+        },
+        "route": {
+          "skipped": 1
+        },
+        "acl": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "voice-tagged": 4,
+        "mac-limit": 1,
+        "managed-address": 3,
+        "empty": 1,
+        "vlan-existing": 1,
+        "not-carried": 11
+      },
+      "lags": [
+        "LAG1: port25, port26"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 28,
+        "expected": 0,
+        "different": 0,
+        "checks": 6
+      }
     }
   },
   "SW-BR7-ACC": {
@@ -3837,6 +4847,58 @@
         "different": 0,
         "checks": 8
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial",
+        "open-vlans"
+      ],
+      "items": {
+        "port": {
+          "review": 9,
+          "translated": 42,
+          "unsupported": 1
+        },
+        "svi": {
+          "review": 2
+        },
+        "vlan": {
+          "translated": 5
+        },
+        "route": {
+          "skipped": 1
+        },
+        "acl": {
+          "unsupported": 2
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 16
+        }
+      },
+      "reasons": {
+        "voice-tagged": 8,
+        "dot1x-roles": 8,
+        "acl-ports": 2,
+        "mac-limit": 1,
+        "multi-untagged": 1,
+        "gateway-moved": 2,
+        "route-default": 1,
+        "acl-gateway": 1,
+        "dot1x-group": 1,
+        "not-carried": 16
+      },
+      "lags": [],
+      "unknown": 0,
+      "verification": {
+        "ports": 52,
+        "same": 51,
+        "expected": 1,
+        "different": 0,
+        "checks": 7
+      }
     }
   },
   "SW-BR7-DMZ": {
@@ -4013,6 +5075,53 @@
         "expected": 2,
         "different": 0,
         "checks": 6
+      }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 26,
+          "unsupported": 2
+        },
+        "svi": {
+          "skipped": 1
+        },
+        "vlan": {
+          "translated": 3
+        },
+        "route": {
+          "skipped": 1
+        },
+        "acl": {
+          "unsupported": 1
+        },
+        "other": {
+          "unsupported": 9
+        }
+      },
+      "reasons": {
+        "acl-ports": 3,
+        "managed-address": 2,
+        "not-carried": 9
+      },
+      "lags": [
+        "LAG1: port1, port2"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 26,
+        "expected": 2,
+        "different": 0,
+        "checks": 4
       }
     }
   },
@@ -4222,6 +5331,61 @@
         "different": 0,
         "checks": 7
       }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "review": 7,
+          "translated": 18,
+          "unsupported": 1
+        },
+        "svi": {
+          "skipped": 1
+        },
+        "vlan": {
+          "translated": 4
+        },
+        "route": {
+          "skipped": 1
+        },
+        "acl": {
+          "unsupported": 2
+        },
+        "other": {
+          "review": 1,
+          "unsupported": 11
+        }
+      },
+      "reasons": {
+        "voice-tagged": 6,
+        "dot1x-roles": 6,
+        "acl-ports": 2,
+        "mac-limit": 1,
+        "multi-untagged": 1,
+        "managed-address": 2,
+        "acl-gateway": 1,
+        "dot1x-group": 1,
+        "not-carried": 11
+      },
+      "lags": [
+        "LAG1: port49, port50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 26,
+        "same": 25,
+        "expected": 1,
+        "different": 0,
+        "checks": 5
+      }
     }
   },
   "SW-BR10-DMZ": {
@@ -4379,6 +5543,48 @@
         "expected": 0,
         "different": 0,
         "checks": 5
+      }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 10
+        },
+        "svi": {
+          "skipped": 1
+        },
+        "vlan": {
+          "translated": 2
+        },
+        "route": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 4
+        }
+      },
+      "reasons": {
+        "managed-address": 2,
+        "not-carried": 4
+      },
+      "lags": [
+        "LAG1: port49, port50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 10,
+        "same": 10,
+        "expected": 0,
+        "different": 0,
+        "checks": 3
       }
     }
   },
@@ -4560,6 +5766,57 @@
         "expected": 0,
         "different": 0,
         "checks": 11
+      }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1,
+          "review": 2
+        },
+        "port": {
+          "translated": 51,
+          "review": 1
+        },
+        "management": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 2
+        },
+        "vlan": {
+          "translated": 6,
+          "unsupported": 1
+        },
+        "pair": {
+          "unsupported": 1
+        }
+      },
+      "reasons": {
+        "fortilink-cable": 2,
+        "mclag-lost": 1,
+        "managed-address": 1,
+        "interface-other": 1,
+        "vlan-reserved": 1,
+        "pair-lost": 1,
+        "not-carried": 1
+      },
+      "lags": [
+        "LAG1: port47, port48",
+        "LAG2: port45"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 51,
+        "same": 51,
+        "expected": 0,
+        "different": 0,
+        "checks": 8
       }
     }
   },
@@ -4743,6 +6000,55 @@
         "expected": 0,
         "different": 0,
         "checks": 7
+      }
+    },
+    "fortilink": {
+      "target": "FS-448E-FPOE",
+      "issues": [
+        "no-fortigate",
+        "no-serial"
+      ],
+      "items": {
+        "lag": {
+          "translated": 1
+        },
+        "port": {
+          "translated": 25,
+          "review": 3
+        },
+        "management": {
+          "skipped": 1
+        },
+        "other": {
+          "unsupported": 2
+        },
+        "svi": {
+          "skipped": 1
+        },
+        "vlan": {
+          "translated": 3
+        },
+        "route": {
+          "skipped": 1
+        }
+      },
+      "reasons": {
+        "vlan-unlisted": 1,
+        "speed": 3,
+        "managed-address": 3,
+        "interface-other": 1,
+        "not-carried": 1
+      },
+      "lags": [
+        "LAG1: port49, port50"
+      ],
+      "unknown": 0,
+      "verification": {
+        "ports": 28,
+        "same": 26,
+        "expected": 2,
+        "different": 0,
+        "checks": 4
       }
     }
   }

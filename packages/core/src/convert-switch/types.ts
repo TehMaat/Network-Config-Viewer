@@ -1,18 +1,20 @@
 // Conversion of a switch, or of more of them on a new stack, to a Catalyst 9200/9300 (IOS-XE), to
-// an Aruba CX (AOS-CX) (#76, part 9: #96), to a Meraki MS (#124) or to a FortiSwitch (#136). The
-// choices of the user are a plan: the models of the new switch and where each port goes. The result is the new configuration, with the state of
-// every element of the old one and why.
+// an Aruba CX (AOS-CX) (#76, part 9: #96), to a Meraki MS (#124) or to a FortiSwitch, on its own
+// (#136) or managed by a FortiGate (#137). The choices of the user are a plan: the models of the
+// new switch and where each port goes. The result is the new configuration, with the state of every
+// element of the old one and why.
 
+import type { FgtAddress, FgtAddressGroup, FgtPolicy, FgtService } from '../generate/fortios';
 import type { DeviceModel, Src, VlanSet } from '../model/types';
 import type { RackFile } from '../rack';
 import type { SwitchCabling } from './cabling';
 
-export const SWITCH_TARGETS = ['ios-xe', 'aos-cx', 'meraki', 'fortiswitchos'] as const;
+export const SWITCH_TARGETS = ['ios-xe', 'aos-cx', 'meraki', 'fortiswitchos', 'fortilink'] as const;
 export type SwitchTargetOs = (typeof SWITCH_TARGETS)[number];
 
 /**
  * The releases a configuration can be written for: the first line of the file says it. A Meraki
- * takes its release from the Dashboard.
+ * takes its release from the Dashboard; for a managed FortiSwitch it is that of the FortiGate.
  */
 export const SWITCH_VERSIONS: Record<SwitchTargetOs, readonly string[]> = {
   'ios-xe': ['17.9', '17.12', '17.15'],
@@ -20,12 +22,15 @@ export const SWITCH_VERSIONS: Record<SwitchTargetOs, readonly string[]> = {
   meraki: [],
   // The one its reader is written for.
   fortiswitchos: ['7.6'],
+  // From 7.4 the switches are known by name, and the serial number is a setting of theirs.
+  fortilink: ['7.4', '7.6'],
 };
 export const DEFAULT_SWITCH_VERSION: Record<SwitchTargetOs, string> = {
   'ios-xe': '17.12',
   'aos-cx': '10.13',
   meraki: '',
   fortiswitchos: '7.6',
+  fortilink: '7.6',
 };
 
 /** A member of the new stack, or the new switch alone. */
@@ -55,6 +60,13 @@ export interface SwitchTarget {
   members: NewMember[];
   /** Absent: the hostname of the first source. */
   hostname?: string;
+  // A FortiSwitch managed by a FortiGate (#137).
+  /** The key of the FortiGate, among the devices of the client. */
+  fortigate?: string;
+  /** Absent: a placeholder in the commands. */
+  serial?: string;
+  /** The addresses of the VLANs move to the FortiGate, with the relay and the routes. */
+  gateways?: boolean;
 }
 
 /** Where a port of an old switch goes. */
@@ -98,6 +110,10 @@ export interface SwitchConversionInput {
   peer?: SwitchSource;
   /** The racks of the client, with the sockets of its patch panels (#98). */
   racks?: RackFile;
+  /** The FortiGate of the plan, when it is among the devices of the client (#137). */
+  fortigate?: SwitchSource;
+  /** Ports with a cable to that FortiGate (see portId): FortiLink sets them up by itself. */
+  uplinks?: readonly string[];
 }
 
 /** A port of an old switch across the sources. */
@@ -130,7 +146,23 @@ export type SwitchIssueCode =
   | 'acl-vlan'
   // FortiSwitch (#136)
   | 'software-routing'
-  | 'advanced-license';
+  | 'advanced-license'
+  // A FortiSwitch managed by a FortiGate (#137)
+  | 'no-fortigate'
+  | 'fortigate-missing'
+  | 'fortigate-old'
+  | 'no-fortilink'
+  | 'no-serial'
+  | 'serial-format'
+  | 'serial-model'
+  | 'serial-used'
+  | 'name-cut'
+  | 'name-used'
+  | 'vlan-elsewhere'
+  | 'gateways-left'
+  | 'policies-off'
+  | 'open-vlans'
+  | 'fortigate-routes';
 
 /** Something to know about the new switch itself, before its configuration. */
 export interface SwitchIssue {
@@ -210,6 +242,11 @@ export const SWITCH_REASONS = {
   'mtu-switch': 'translated',
   'lag-off': 'translated',
   'management-access': 'translated',
+  'vlan-existing': 'translated',
+  'gateway-existing': 'translated',
+  'vlan-unlisted': 'translated',
+  'acl-stateful': 'translated',
+  'acl-local': 'translated',
   // to review
   'dynamic-mode': 'review',
   'multi-untagged': 'review',
@@ -259,6 +296,11 @@ export const SWITCH_REASONS = {
   'management-route': 'review',
   'gateway-group': 'review',
   'no-vrrp': 'review',
+  'fortilink-cable': 'review',
+  'mtu-managed': 'review',
+  'dot1x-group': 'review',
+  'gateway-moved': 'review',
+  'acl-policies': 'review',
   // not in the new configuration
   'vlan-reserved': 'unsupported',
   'no-port': 'unsupported',
@@ -288,7 +330,11 @@ export const SWITCH_REASONS = {
   'route-distance': 'unsupported',
   'route-blackhole': 'unsupported',
   'acl-ports': 'unsupported',
+  'acl-gateway': 'unsupported',
   'ospf-license': 'unsupported',
+  'gateway-taken': 'unsupported',
+  'subnet-fortigate': 'unsupported',
+  'fortigate-routing': 'unsupported',
   // left out
   user: 'skipped',
   unused: 'skipped',
@@ -299,6 +345,10 @@ export const SWITCH_REASONS = {
   'route-peer': 'skipped',
   'svi-off': 'skipped',
   'acl-unbound': 'skipped',
+  'gateway-stays': 'skipped',
+  'managed-address': 'skipped',
+  'route-default': 'skipped',
+  'route-fortigate': 'skipped',
 } as const satisfies Record<string, SwitchItemStatus>;
 
 export type SwitchReasonCode = keyof typeof SWITCH_REASONS;
@@ -504,6 +554,34 @@ export interface MerakiCall {
   optional?: boolean;
 }
 
+/** A VLAN of the managed switches: an interface of the FortiGate (#137). */
+export interface NewFortilinkVlan {
+  id: number;
+  /** At most 15 characters. */
+  name: string;
+  /** The FortiGate has it already. */
+  existing: boolean;
+  /** Its whole name, when the interface has a shorter one. */
+  alias?: string;
+}
+
+/** What goes on the FortiGate that manages the new switch, beside its ports (#137). */
+export interface NewFortilink {
+  /** The FortiLink interface. */
+  name: string;
+  vdom: string;
+  /** The FortiGate has more than one VDOM. */
+  multiVdom?: boolean;
+  /** The hostname of the FortiGate, when it is known. */
+  hostname?: string;
+  serial?: string;
+  vlans: NewFortilinkVlan[];
+  addresses: FgtAddress[];
+  addressGroups: FgtAddressGroup[];
+  services: FgtService[];
+  policies: FgtPolicy[];
+}
+
 /** The new switch, before it is written in the words of its system. */
 export interface NewSwitchConfig {
   target: SwitchTargetInfo;
@@ -530,6 +608,7 @@ export interface NewSwitchConfig {
   rules?: NewNetworkRule[];
   /** The entries of the access lists that could not be said, as written, by VLAN. */
   lostRules?: { vlan: number; text: string }[];
+  fortilink?: NewFortilink;
 }
 
 export interface SwitchConversion {

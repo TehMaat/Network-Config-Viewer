@@ -822,6 +822,36 @@ describe('the conversions of a client', () => {
     );
   });
 
+  it('accepts a FortiSwitch managed by a FortiGate, with its own choices only (#137)', () => {
+    const plan = (target: object) => ({
+      format: 'ncv-migration',
+      version: 1,
+      switches: { 'sw-a': { target, ports: {} } },
+    });
+    const target = {
+      os: 'fortilink',
+      version: '7.4',
+      members: [{ model: 'FS-448E-FPOE' }],
+      fortigate: 'fgt-a',
+      serial: 'S448EFTF00000001',
+      gateways: true,
+    };
+    expect(cleanMigration(plan(target))).toEqual(plan(target));
+    const wrong = [
+      { serial: 'S448\nend' },
+      { serial: 's448eftf00000001' },
+      { serial: 'S448EFTF0000000100000' },
+      { gateways: false },
+      { fortigate: 7 },
+      { version: '7.2' },
+      { os: 'fortiswitchos', version: '7.6' },
+    ];
+    for (const more of wrong)
+      expect(() => cleanMigration(plan({ ...target, ...more })), JSON.stringify(more)).toThrow(
+        'invalid-migration',
+      );
+  });
+
   it('accepts the choices of the example client as they are', () => {
     const { updatedAt: _updatedAt, ...rest } = EXAMPLE;
     expect(cleanMigration(EXAMPLE)).toEqual(rest);

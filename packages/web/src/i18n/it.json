@@ -3286,13 +3286,14 @@
     }
   },
   "switchMigration": {
-    "intro": "La configurazione di questo switch riscritta per un Catalyst 9200/9300, un Aruba CX, un Meraki MS o un FortiSwitch, da solo o in stack: porte, VLAN, aggregati, indirizzi, rotte e ACL. Anche più switch insieme sullo stesso stack. Ogni elemento dice se è tradotto, da rivedere o non supportato e perché. La configurazione caricata non cambia: il risultato è un file nuovo.",
+    "intro": "La configurazione di questo switch riscritta per un Catalyst 9200/9300, un Aruba CX, un Meraki MS o un FortiSwitch, da solo o in stack: porte, VLAN, aggregati, indirizzi, rotte e ACL. Per un FortiSwitch gestito da un FortiGate, i comandi da incollare sul FortiGate. Anche più switch insieme sullo stesso stack. Ogni elemento dice se è tradotto, da rivedere o non supportato e perché. La configurazione caricata non cambia: il risultato è un file nuovo.",
     "os": "Sistema",
     "osName": {
       "ios-xe": "Cisco IOS-XE",
       "aos-cx": "Aruba AOS-CX",
       "meraki": "Meraki MS",
-      "fortiswitchos": "FortiSwitch"
+      "fortiswitchos": "FortiSwitch",
+      "fortilink": "FortiSwitch gestito da FortiGate"
     },
     "version": "Versione",
     "hostname": "Nome",
@@ -3324,7 +3325,22 @@
       "acl-limit": "Una rete Meraki ha al massimo {{names}} righe di ACL.",
       "acl-vlan": "Questo modello non guarda la VLAN delle righe delle ACL: {{names}}. Non caricarle così.",
       "software-routing": "Questo modello instrada solo con il processore, quindi piano: {{names}}. Va bene per la gestione, non per il traffico tra le VLAN.",
-      "advanced-license": "Serve la licenza Advanced Features per: {{names}}."
+      "advanced-license": "Serve la licenza Advanced Features per: {{names}}.",
+      "no-fortigate": "Nessun FortiGate scelto: i nomi delle VLAN e l'interfaccia FortiLink sono quelli di base. Controllali prima di incollare.",
+      "fortigate-missing": "Configurazione del FortiGate non caricata: {{names}}. I nomi delle VLAN e l'interfaccia FortiLink sono quelli di base.",
+      "fortigate-old": "I comandi sono per FortiOS 7.4 o successivo, e questo FortiGate ha una versione più vecchia: {{names}}. Aggiornalo prima.",
+      "no-fortilink": "Sul FortiGate {{names}} non c'è un'interfaccia FortiLink: creala prima. Nei comandi si chiama fortilink.",
+      "no-serial": "Manca il numero di serie: nei comandi c'è CHANGE-ME-SERIAL. Scrivilo qui sopra o al suo posto.",
+      "serial-format": "Un numero di serie ha 16 lettere e cifre: controlla {{names}}.",
+      "serial-model": "Il numero di serie non sembra di questo modello: {{names}}.",
+      "serial-used": "Il FortiGate gestisce già uno switch con questo numero di serie: {{names}}.",
+      "name-cut": "Il FortiGate accetta nomi corti e senza spazi: il nuovo switch si chiama {{names}}.",
+      "name-used": "Il FortiGate gestisce già uno switch con questo nome: {{names}}. Scegline un altro, o togli prima il vecchio.",
+      "vlan-elsewhere": "Il FortiGate ha già queste VLAN su altre porte: {{names}}. Quelle sul FortiLink sono interfacce diverse, e le policy vanno rifatte.",
+      "gateways-left": "I gateway delle VLAN {{names}} restano dove sono: il vecchio switch deve restare acceso e collegato, oppure porta anche i gateway.",
+      "policies-off": "Policy proposte dalle ACL: {{names}}, tutte spente. Il FortiGate le aggiunge in fondo all'elenco: controlla l'ordine e accendile tu.",
+      "open-vlans": "Senza una ACL in ingresso, sul vecchio switch queste VLAN passavano ovunque: {{names}}. Sul FortiGate non passa niente finché non scrivi una policy.",
+      "fortigate-routes": "Il FortiGate ha rotte che passano dal vecchio switch: {{names}}. Toglile quando i gateway si spostano."
     },
     "section": {
       "ports": "Porte",
@@ -3333,7 +3349,8 @@
       "items": "Elementi",
       "config": "Configurazione",
       "verify": "Verifica",
-      "arrival": "Dopo il cambio"
+      "arrival": "Dopo il cambio",
+      "commands": "Comandi"
     },
     "fronts": {
       "from": "Switch di origine",
@@ -3374,7 +3391,8 @@
       "routing": "Routing",
       "acl": "ACL",
       "object-group": "Gruppo di oggetti",
-      "other": "Altro"
+      "other": "Altro",
+      "policy": "Policy"
     },
     "reason": {
       "renamed": "Rinominato in {{names}}",
@@ -3464,12 +3482,12 @@
       "no-vrf": "Il nuovo switch non ha VRF: {{names}} non è portata",
       "no-ospf": "Questo modello non fa OSPF",
       "cloud-management": "Su Meraki la gestione passa dalle porte normali: l'indirizzo si dà sul pannello",
-      "svi-dhcp": "Su Meraki un'interfaccia che instrada non prende l'indirizzo con DHCP",
+      "svi-dhcp": "Prendeva l'indirizzo con DHCP: il nuovo gateway ne vuole uno fisso",
       "acl-cloud": "Proteggeva l'indirizzo di gestione: su Meraki non c'è un equivalente",
       "route-gateway": "Il gateway non è in una rete delle interfacce portate",
       "route-distance": "C'è già una rotta per questa rete, e su Meraki non c'è quella di riserva",
       "route-blackhole": "Su Meraki non ci sono rotte che scartano",
-      "svi-off": "Spenta: su Meraki un'interfaccia non si spegne, quindi non c'è",
+      "svi-off": "Era spenta: non portata",
       "acl-unbound": "Non era applicata a niente che sia stato portato",
       "mtu-switch": "Una dimensione sola per tutto lo switch: vale la più grande",
       "lag-off": "Un trunk non si spegne: sono spente le sue porte",
@@ -3479,7 +3497,25 @@
       "gateway-group": "Un gruppo VRRP ha un solo indirizzo: questi non sono portati",
       "no-vrrp": "Questa serie non fa VRRP: gateway virtuale non portato",
       "acl-ports": "Le ACL di un FortiSwitch sono fatte in un altro modo e valgono sulle porte: da rifare a mano",
-      "ospf-license": "OSPF chiede una licenza e interfacce scelte a mano: da rifare"
+      "ospf-license": "OSPF chiede una licenza e interfacce scelte a mano: da rifare",
+      "vlan-existing": "Il FortiGate ha già questa VLAN",
+      "gateway-existing": "Il FortiGate ha già questo indirizzo",
+      "vlan-unlisted": "VLAN ammesse sulla porta ma che non esistono sullo switch: non portate",
+      "acl-stateful": "Righe per le risposte: il FortiGate le lascia passare da solo",
+      "acl-local": "Righe per il traffico dentro la VLAN o per il DHCP: non servono",
+      "fortilink-cable": "Porta il cavo del FortiGate: FortiLink la configura da solo",
+      "mtu-managed": "L'MTU non è tra le opzioni di una porta gestita: serve un comando personalizzato",
+      "dot1x-group": "Serve un gruppo di utenti con i server RADIUS, da creare sul FortiGate",
+      "gateway-moved": "Il gateway passa sul FortiGate: spegnilo sul vecchio switch nello stesso momento",
+      "acl-policies": "Policy proposte, spente",
+      "acl-gateway": "Il gateway della sua VLAN non è stato portato",
+      "gateway-taken": "Sul FortiGate l'interfaccia di questa VLAN ha già un altro indirizzo ({{names}}): non cambiata",
+      "subnet-fortigate": "Il FortiGate ha già questa rete su un'altra interfaccia ({{names}}): non portata",
+      "fortigate-routing": "Da rifare a mano sul FortiGate",
+      "gateway-stays": "Resta sul vecchio switch, con il gateway",
+      "managed-address": "Serviva a gestire il vecchio switch: ora lo gestisce il FortiGate",
+      "route-default": "Il FortiGate ha la sua rotta predefinita",
+      "route-fortigate": "Passava dal FortiGate, che ora è il gateway"
     },
     "verify": {
       "help": "La configurazione generata è riletta come un backup e ogni porta è confrontata con quella di origine; VLAN, indirizzi, rotte e ACL con ciò che dovevano essere.",
@@ -3509,7 +3545,8 @@
         "acl": "ACL"
       },
       "callsHelp": "Le chiamate sono applicate a una rete vuota, che è riletta come una rete Meraki. Ogni porta è confrontata con quella di origine; indirizzi, rotte e ACL con ciò che dovevano essere.",
-      "callsOk": "Rilette come {{os}}: tutte le {{calls}} chiamate capite."
+      "callsOk": "Rilette come {{os}}: tutte le {{calls}} chiamate capite.",
+      "commandsHelp": "I comandi sono riletti come parte della configurazione di un FortiGate. Ogni porta dello switch gestito è confrontata con quella di origine; VLAN, indirizzi, rotte e policy con ciò che dovevano essere."
     },
     "report": {
       "sources": "Switch di origine",
@@ -3632,7 +3669,7 @@
       "racksText": "Nella vista Rack il nuovo switch {{name}} prende il posto di {{old}}, e le prese passano sulle porte nuove.",
       "racksWarning": "Da quel momento porte e posti di questo piano sono fissi, e da qui non si torna indietro: fallo a lavoro finito.",
       "racksConfirm": "Aggiorna i rack",
-      "done": "I rack del cliente hanno il nuovo switch dal {{date}}. Porte e posti del piano sono fissi; le prese si cambiano nella vista Rack. Carica anche la configurazione del nuovo switch, così il rack ne mostra le porte.",
+      "done": "I rack del cliente hanno il nuovo switch dal {{date}}. Porte e posti del piano sono fissi; le prese si cambiano nella vista Rack. Carica anche la configurazione del nuovo switch, o quella aggiornata del FortiGate che lo gestisce, così il rack ne mostra le porte.",
       "fileName": "verifica-cablaggio",
       "lockedHelp": "I rack hanno già il nuovo switch: clicca una presa per vederla"
     },
@@ -3640,6 +3677,18 @@
       "help": "Un Meraki non ha un file di configurazione: queste sono le chiamate della sua Dashboard API, in ordine. L'app non le esegue. Le esegue lo script, con Python 3 e senza installare altro.",
       "steps": "Senza opzioni lo script mostra soltanto le chiamate. Con --apply controlla la rete, salva com'era, chiede conferma e si ferma al primo errore. La chiave API non è nello script: la chiede lui.",
       "script": "Scarica lo script"
+    },
+    "managed": {
+      "fortigate": "FortiGate che lo gestisce",
+      "fortigateNone": "Nessuno",
+      "fortigateHelp": "Tra gli apparati del cliente: da lui l'app prende le VLAN e i nomi che ci sono già",
+      "serial": "Numero di serie",
+      "serialPlaceholder": "Facoltativo",
+      "serialHelp": "16 caratteri, dall'etichetta dello switch. Se manca, nei comandi c'è un segnaposto",
+      "gateways": "Porta i gateway sul FortiGate",
+      "gatewaysHelp": "Indirizzi delle VLAN, relay DHCP e rotte statiche passano sul FortiGate. Le ACL diventano policy spente",
+      "help": "Questi comandi vanno sul FortiGate, non sullo switch. L'app non li esegue: leggili, scrivi i segnaposto CHANGE-ME, poi incollali nella CLI o caricali come script.",
+      "steps": "Prima fai un backup del FortiGate. Le policy sono tutte spente: controllale e accendile tu, nell'ordine giusto."
     }
   },
   "hits": {

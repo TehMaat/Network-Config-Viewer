@@ -27,6 +27,12 @@ export interface FgtInterface {
   members?: string[];
   down?: boolean;
   mtu?: number;
+  /** Absent: "root". */
+  vdom?: string;
+  /** Already on the FortiGate: only what is written here changes (#137). */
+  existing?: boolean;
+  /** The DHCP servers its requests are sent to. */
+  relay?: string[];
 }
 
 export interface FgtZone {
@@ -351,11 +357,40 @@ export function writeFortios(config: FortigateConfig): string {
     w.set('alias', quote(config.hostname));
     w.set('hostname', quote(config.hostname));
   });
+  writeSections(w, config);
+  return `${w.lines.join('\n')}\n`;
+}
+
+/** The sections alone, as commands for a FortiGate that has its configuration already (#137). */
+export function fortiosCommands(
+  sections: Partial<Omit<FortigateConfig, 'modelCode' | 'version' | 'hostname'>>,
+): string[] {
+  const w = new Writer();
+  writeSections(w, {
+    interfaces: [],
+    zones: [],
+    addresses: [],
+    addressGroups: [],
+    services: [],
+    serviceGroups: [],
+    vips: [],
+    ippools: [],
+    policies: [],
+    routes: [],
+    ...sections,
+  });
+  return w.lines;
+}
+
+function writeSections(
+  w: Writer,
+  config: Omit<FortigateConfig, 'modelCode' | 'version' | 'hostname'>,
+) {
   if (config.interfaces.length > 0) {
     w.block('system interface', () => {
       for (const i of config.interfaces) {
         w.edit(i.name, () => {
-          w.set('vdom', quote('root'));
+          if (!i.existing) w.set('vdom', quote(i.vdom ?? 'root'));
           if (i.mode) w.set('mode', i.mode);
           if (i.ip) w.set('ip', ipMask(i.ip));
           if (i.allowaccess?.length) w.set('allowaccess', i.allowaccess.join(' '));
@@ -372,6 +407,10 @@ export function writeFortios(config: FortigateConfig): string {
           if (i.mtu) {
             w.set('mtu-override', 'enable');
             w.set('mtu', i.mtu);
+          }
+          if (i.relay?.length) {
+            w.set('dhcp-relay-service', 'enable');
+            w.set('dhcp-relay-ip', quoted(i.relay));
           }
           if (i.parent) w.set('interface', quote(i.parent));
           if (i.vlanId !== undefined) w.set('vlanid', i.vlanId);
@@ -608,7 +647,6 @@ export function writeFortios(config: FortigateConfig): string {
   }
   if (config.ospf) writeOspf(w, config.ospf);
   if (config.bgp) writeBgp(w, config.bgp);
-  return `${w.lines.join('\n')}\n`;
 }
 
 function writeTunnels(w: Writer, tunnels: readonly FgtTunnel[]) {

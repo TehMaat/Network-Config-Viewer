@@ -201,6 +201,8 @@ export interface Interface extends Element {
   allowAccess?: string[];
   addressingMode?: string;
   remoteIp?: Ipv4Address;
+  /** The interface the FortiSwitches are managed from (#137). */
+  fortilink?: true;
   /**
    * Logical name of the interface on firewalls that name them apart from the port (Cisco ASA
    * "nameif"): rules, routes and NAT use it. The interface is also a zone of that name.

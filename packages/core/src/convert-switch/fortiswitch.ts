@@ -23,9 +23,9 @@ const network = (r: NewRoute) =>
   `${intToIp(((ipToInt(r.ip) ?? 0) & (ipToInt(prefixToMask(r.prefix)) ?? 0)) >>> 0)} ${prefixToMask(r.prefix)}`;
 
 /** "config <path>" with its lines, or nothing when there are none. */
-const table = (path: string, lines: string[]): string[] =>
+export const table = (path: string, lines: string[]): string[] =>
   lines.length > 0 ? [`config ${path}`, ...lines.map((l) => `    ${l}`), 'end'] : [];
-const entry = (name: string | number, lines: string[]): string[] => [
+export const entry = (name: string | number, lines: string[]): string[] => [
   `edit ${typeof name === 'number' ? name : quote(name)}`,
   ...lines.map((l) => `    ${l}`),
   'next',

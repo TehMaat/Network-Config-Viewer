@@ -4,6 +4,17 @@ Every notable change of Network Config Viewer, newest first. Versions follow [se
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-28
+
+### New
+
+- **Conversion of a switch to a FortiSwitch managed by a FortiGate** (#137): instead of a configuration of the switch, the commands to paste on the FortiGate, for FortiOS 7.4 and 7.6. By default they carry ports and VLANs; if you choose so, the gateways move too, with the DHCP relay and the static routes, and the access lists become proposed policies, all off. The app takes from the FortiGate of the client the FortiLink interface, the VLANs and the names that are already there, and warns about what clashes. The serial number is optional: without it the commands have a placeholder. The app does not run the commands: see [To a FortiSwitch managed by a FortiGate](docs/en/usage.md#to-a-fortiswitch-managed-by-a-fortigate).
+- **More from the managed FortiSwitches of a FortiGate** (#137): STP edge ports and BPDU guard, 802.1X, port security, the voice VLAN and fixed speeds of their ports, and the DHCP relay of the interfaces, are now read.
+
+### Fixed
+
+- A managed FortiSwitch with a name of its own (FortiOS 7.4 and later) now shows its real serial number and its model, instead of the name in their place (#137).
+
 ## [0.54.0] - 2026-12-25
 
 ### New

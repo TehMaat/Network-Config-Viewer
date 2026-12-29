@@ -1972,9 +1972,9 @@
     "references": 238,
     "coverage": {
       "total": 982,
-      "understood": 855,
+      "understood": 856,
       "ignored": 65,
-      "unknown": 62
+      "unknown": 61
     }
   },
   "fortigate/fgt-dc-120g-fortios-8.0-vdom.conf": {

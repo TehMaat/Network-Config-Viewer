@@ -72,6 +72,21 @@ const ISSUES = Object.keys({
   'acl-vlan': 1,
   'software-routing': 1,
   'advanced-license': 1,
+  'no-fortigate': 1,
+  'fortigate-missing': 1,
+  'fortigate-old': 1,
+  'no-fortilink': 1,
+  'no-serial': 1,
+  'serial-format': 1,
+  'serial-model': 1,
+  'serial-used': 1,
+  'name-cut': 1,
+  'name-used': 1,
+  'vlan-elsewhere': 1,
+  'gateways-left': 1,
+  'policies-off': 1,
+  'open-vlans': 1,
+  'fortigate-routes': 1,
 } satisfies Record<SwitchIssueCode, 1>);
 
 describe('report of the conversion of a switch (#96)', () => {

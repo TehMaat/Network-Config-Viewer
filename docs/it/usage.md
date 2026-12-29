@@ -87,8 +87,8 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - la **verifica** rilegge la config generata come un backup FortiOS (ogni riga capita, nessun nome mancante) e prova gli stessi flussi, presi da ogni regola, sul firewall di origine e sul FortiGate: decisione, NAT di destinazione e di origine uguali, o diversi per un motivo già nella lista; i flussi delle VPN si seguono dentro i tunnel;
   - la config si copia, si scarica o si salva nel cliente come **versione proposta** dell'apparato, che non diventa mai attuale da sola; le scelte si salvano nel cliente (`migration.json`, anche nell'esportazione); il report va in Excel e in una pagina HTML;
   - per **FortiManager** la stessa config esce in due script CLI: uno per «Policy Package o ADOM Database» (oggetti, servizi, VIP, pool, policy, central NAT) e uno per «Device Database» (interfacce, zone, SD-WAN, VPN, rotte, routing, local-in).
-- **Converte uno switch verso un Catalyst 9200/9300 (IOS-XE), un Aruba CX (AOS-CX), un Meraki MS o un FortiSwitch**, nella scheda Migrazione di ogni switch, di qualsiasi marca, compresi i FortiSwitch e gli switch UniFi, Omada e Meraki, che stanno nel file del loro gateway:
-  - si scelgono il sistema, la versione (IOS-XE dalla 17.9 alla 17.15, AOS-CX dalla 10.10 alla 10.16, FortiSwitchOS 7.6), il nome e i **membri dello stack**, ognuno con il suo modello della NetBox devicetype-library e, per un Catalyst o un MS390, il modulo di rete;
+- **Converte uno switch verso un Catalyst 9200/9300 (IOS-XE), un Aruba CX (AOS-CX), un Meraki MS o un FortiSwitch, da solo o gestito da un FortiGate**, nella scheda Migrazione di ogni switch, di qualsiasi marca, compresi i FortiSwitch e gli switch UniFi, Omada e Meraki, che stanno nel file del loro gateway:
+  - si scelgono il sistema, la versione (IOS-XE dalla 17.9 alla 17.15, AOS-CX dalla 10.10 alla 10.16, FortiSwitchOS 7.6, FortiOS 7.4 e 7.6 per il FortiGate che lo gestisce), il nome e i **membri dello stack**, ognuno con il suo modello della NetBox devicetype-library e, per un Catalyst o un MS390, il modulo di rete;
   - **più switch vanno sullo stesso nuovo**: si aggiungono dal cliente, e le loro porte vanno dopo quelle del primo. I cavi tra loro, noti dalla mappa, non si portano, perché non servono più. VLAN, ACL e rotte uguali si uniscono; un secondo indirizzo sulla stessa VLAN si segnala e non si porta;
   - l'app **propone dove va ogni porta**: lo stesso numero, gli uplink sugli uplink, quelle non usate per ultime. Una porta si sposta **trascinandola sui frontali**, cliccando prima lei e poi il suo nuovo posto, o dalla tabella; se il nuovo posto è occupato, le due porte si scambiano. Una porta si può anche non portare;
   - nella sezione **Cablaggio**, anche dal pulsante *Pianifica la sostituzione* di uno switch nel suo rack, il nuovo switch **prende il posto del vecchio nel rack** e si vedono i cavi delle prese rilevate sui patch panel, oggi e dopo la migrazione. Le porte possono tenere il loro numero, seguire la **colonna della presa**, così i cavi sono dritti, o essere raggruppate **per VLAN**; la configurazione segue sempre la presa. Si vedono gli incroci prima e dopo e quanti cavi servono per ogni lunghezza. Il rack e l'unità di ogni nuovo switch si possono cambiare, e una presa si sposta trascinandola su un'altra porta o dal suo pannello, che mostra la configurazione della porta nuova. Le lunghezze sono **stimate** dalle unità e dalle colonne, senza il giro nei passacavi; un cavo verso un altro rack non ne ha. Quello "dopo" è un'anteprima: i rack del cliente cambiano solo quando lo dici tu, a lavoro finito;
@@ -101,7 +101,8 @@ Anche la fase 2 è realizzata: gli apparati di un cliente si vedono insieme nell
   - la **verifica** rilegge la config generata come un backup e confronta ogni porta con quella di origine, campo per campo; ciò che cambia per un motivo già nella lista è segnato come spiegato;
   - la config si copia, si scarica o si salva nel cliente come **versione proposta**, le scelte restano nel cliente e il report va in Excel e in una pagina HTML, come per i firewall. La config è stata controllata solo rileggendola con l'app, non su switch veri: provala su quello nuovo prima del cambio;
   - verso un **Meraki** non c'è una config ma le **chiamate della Dashboard API**, in ordine, e uno script Python che le esegue: vedi [Verso un Meraki](#verso-un-meraki);
-  - verso un **FortiSwitch** la config è di uno switch **da solo**, non gestito da un FortiGate. Non si mette in stack. ACL, OSPF e porte con un indirizzo sono da rifare a mano. I modelli della serie 100 instradano solo con il processore e non fanno VRRP; VRF e VRRP chiedono la licenza Advanced Features: l'app avvisa. HTTPS e SSH sono aperti solo sull'interfaccia da cui lo switch si gestiva.
+  - verso un **FortiSwitch** la config è di uno switch **da solo**. Non si mette in stack. ACL, OSPF e porte con un indirizzo sono da rifare a mano. I modelli della serie 100 instradano solo con il processore e non fanno VRRP; VRF e VRRP chiedono la licenza Advanced Features: l'app avvisa. HTTPS e SSH sono aperti solo sull'interfaccia da cui lo switch si gestiva;
+  - verso un **FortiSwitch gestito da un FortiGate** ci sono i **comandi per il FortiGate**: porte e VLAN, e se vuoi anche i gateway, con le policy proposte e spente. Vedi [Verso un FortiSwitch gestito da un FortiGate](#verso-un-fortiswitch-gestito-da-un-fortigate).
 - **Legge i template CLI di FortiManager**: un template esportato si riconosce dalle variabili `$(nome)`, si legge come una config FortiOS parziale e le righe con le variabili sono segnate nel riepilogo.
 - **Legge un FortiManager** ([con l'API](devices.md#fortigate-e-fortimanager-con-lapi)), un ADOM alla volta:
   - la scheda *FortiManager* mostra gli apparati gestiti, con il collegamento e se la configurazione è sincronizzata, i pacchetti di policy e dove sono installati, i template CLI con i comandi, quelli di sistema e SD-WAN, le interfacce normalizzate e i valori diversi per apparato;
@@ -217,6 +218,35 @@ python3 SW-ESEMPIO.py --apply --network L_1234 --serial Q2XX-XXXX-XXXX
 | `--yes` | Non chiede conferma prima di scrivere |
 
 Prima di scrivere lo script controlla che modelli e porte siano quelli giusti, e salva com'era in un file `before-….json`. Si ferma al primo errore e dice come riprendere.
+
+## Verso un FortiSwitch gestito da un FortiGate
+
+Un FortiSwitch collegato in FortiLink prende tutto dal FortiGate. Se come nuovo sistema scegli *FortiSwitch gestito da FortiGate*, la sezione *Comandi* mostra **i comandi da incollare sul FortiGate**, non sullo switch. **L'app non li esegue** e non si collega al FortiGate.
+
+Le scelte sono tre:
+
+| Scelta | Che cosa cambia |
+|---|---|
+| **FortiGate che lo gestisce** | Un FortiGate del cliente, con la sua config caricata. L'app usa la sua interfaccia FortiLink, le VLAN, gli oggetti e i nomi che ha già, e avvisa se qualcosa si scontra. Senza, valgono i nomi di base |
+| **Numero di serie** | Facoltativo. Senza, nei comandi c'è `CHANGE-ME-SERIAL`, da sostituire prima di incollare |
+| **Porta i gateway sul FortiGate** | Spenta di base: si portano solo **porte e VLAN**, e il gateway resta sul vecchio switch. Accesa, passano sul FortiGate anche gli indirizzi delle VLAN, il relay DHCP e le rotte statiche |
+
+Con i gateway sul FortiGate, il traffico tra le VLAN passa solo se una policy lo permette. L'app **propone le policy dalle ACL** dello switch, una per riga e nello stesso ordine, **tutte spente**: niente si apre da solo. Le righe che servivano solo alle risposte non diventano policy, perché il FortiGate le lascia passare da sé. Per le VLAN senza ACL in ingresso l'app non propone niente e lo dice: sul vecchio switch passavano ovunque.
+
+1. Fai un **backup del FortiGate**.
+2. Leggi gli avvisi e l'elenco *Elementi*, poi scrivi i segnaposto `CHANGE-ME`: il numero di serie e, con 802.1X, il gruppo di utenti con i server RADIUS.
+3. Incolla i comandi nella CLI, o caricali come script. Con più VDOM entra prima in quella scritta in cima.
+4. Se lo switch è già stato usato, riportalo ai valori di fabbrica. Poi collegalo alla porta FortiLink.
+5. Se sposti i gateway, spegnili sul vecchio switch nello stesso momento: due apparati con lo stesso indirizzo non funzionano.
+6. Controlla le policy e accendile tu. Il FortiGate le mette in fondo al suo elenco: guarda che prima non ce ne sia una più larga.
+
+Da sapere:
+
+- la porta del cavo verso il FortiGate, nota dalla mappa, non si scrive: FortiLink la configura da solo;
+- la rotta predefinita non si porta, perché il FortiGate ha la sua. OSPF, BGP e policy routing sono da rifare a mano, e un indirizzo che il FortiGate ha già non si cambia;
+- le ACL sulle porte, l'MTU e i ruoli di 802.1X non hanno un equivalente semplice: sono nell'elenco, da rifare;
+- dove una porta ha un elenco di VLAN con il tag, l'elenco sostituisce quello di base, che contiene la VLAN `quarantine`: se usi la quarantena, aggiungila;
+- la **verifica** rilegge i comandi come parte della config di un FortiGate e confronta porte, VLAN, indirizzi, rotte e policy. I comandi non sono stati provati su apparati veri: provali prima su un FortiGate di prova, o fuori orario.
 
 Ciò che un Meraki non ha è nella sezione *Elementi* con il motivo: nomi delle VLAN, VRF, loopback, porte con un indirizzo, distanza delle rotte, rotte che scartano, ACL in uscita e sulle porte, velocità fissa. Alcune cose funzionano in un altro modo:
 
@@ -389,6 +419,13 @@ Le chiamate sono state controllate applicandole a una rete vuota e rileggendola 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/switch-meraki-dark.png">
     <img src="../img/screenshot/it/switch-meraki-light.png" width="720" alt="La conversione di un Catalyst verso un Meraki MS: che cosa fa lo script e le chiamate della Dashboard API, porta per porta">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../img/screenshot/it/switch-fortilink-dark.png">
+    <img src="../img/screenshot/it/switch-fortilink-light.png" width="720" alt="La conversione di un Aruba CX verso un FortiSwitch gestito dal FortiGate del campus: la scelta del FortiGate, il numero di serie, i gateway da portare, gli avvisi e i comandi da incollare">
   </picture>
 </p>
 

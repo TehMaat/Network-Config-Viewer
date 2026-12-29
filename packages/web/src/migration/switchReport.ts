@@ -16,7 +16,14 @@ import { cableText, cableTotalsText, socketName } from './cabling';
 import { escapeHtml, htmlPage, htmlTable, type ReportMeta } from './report';
 
 /** Codes whose text puts the names in itself; the others are followed by them. */
-const NAMES_IN_TEXT = new Set(['renamed', 'renumbered', 'mclag-number', 'acl-name']);
+const NAMES_IN_TEXT = new Set([
+  'renamed',
+  'renumbered',
+  'mclag-number',
+  'acl-name',
+  'gateway-taken',
+  'subnet-fortigate',
+]);
 
 export function switchReasonText(r: SwitchReason, t: TFunction): string {
   let names = r.names?.filter(Boolean) ?? [];

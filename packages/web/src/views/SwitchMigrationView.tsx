@@ -1,5 +1,5 @@
-// The conversion of a switch, or of more of them on one stack, to a Catalyst, to an Aruba CX (#96)
-// or to a Meraki (#124): the new switch and its members, where every port goes (in a table and on the fronts),
+// The conversion of a switch, or of more of them on one stack, to a Catalyst, to an Aruba CX (#96),
+// to a Meraki (#124) or to a FortiSwitch (#136), also managed by a FortiGate (#137): the new switch and its members, where every port goes (in a table and on the fronts),
 // every element with its state and why, the configuration, and what comes out when it is read
 // again, port by port; then the patch list, and the check once the cables are moved (#100).
 
@@ -45,9 +45,11 @@ import {
   SWITCH_VERSIONS,
   switchTargets,
   uplinkModules,
+  uplinkPorts,
   verifySwitch,
   type DeviceModel,
   type DeviceState,
+  type InfraDevice,
   type NewMember,
   type PortCheck,
   type PortChoice,
@@ -60,6 +62,7 @@ import {
   type SwitchItemStatus,
   type SwitchPlan,
   type SwitchSource,
+  type SwitchTarget,
   type SwitchTargetOs,
   type SwitchVerification,
 } from '@ncv/core';
@@ -170,6 +173,22 @@ export function SwitchMigrationView({
   const peerKey = pair && (pair.a === deviceKey ? pair.b : pair.a);
   const peerName = infra.devices.find((d) => d.key === peerKey)?.hostname;
 
+  // The FortiGates that can manage the new switch, and the one it is most likely to be (#137).
+  const fortigates = useMemo(
+    () => infra.devices.filter((d) => d.os === 'fortios' && modelOf(d.key)),
+    [infra, modelOf],
+  );
+  const likelyFortigate = () => {
+    const own = infra.devices.find((d) => d.key === deviceKey);
+    const near = infra.links
+      .filter((l) => l.kind === 'cable' || l.kind === 'lag')
+      .flatMap((l) =>
+        l.a.node === deviceKey ? [l.b.node] : l.b.node === deviceKey ? [l.a.node] : [],
+      );
+    const known = [own?.managedBy, ...near].find((k) => fortigates.some((d) => d.key === k));
+    return known ?? (fortigates.length === 1 ? fortigates[0]!.key : undefined);
+  };
+
   const planKey = JSON.stringify(plan);
   const work = useMemo(() => {
     if (plan.target.members.length === 0) return null;
@@ -182,10 +201,18 @@ export function SwitchMigrationView({
       else missing.push(k);
     }
     const peer = peerKey ? modelOf(peerKey) : null;
+    const manager = plan.target.os === 'fortilink' ? plan.target.fortigate : undefined;
+    const fortigate = manager ? modelOf(manager) : null;
     const result = convertSwitch({
       sources,
       plan,
       missing,
+      ...(manager && fortigate
+        ? {
+            fortigate: { key: manager, model: fortigate },
+            uplinks: uplinkPorts(infra.links, sources, manager),
+          }
+        : {}),
       internal: internalPorts(infra.links, sources),
       ...(racks ? { racks } : {}),
       ...(peerKey && peer && !plan.with?.includes(peerKey)
@@ -234,7 +261,7 @@ export function SwitchMigrationView({
         <Group align="flex-end" gap="sm" wrap="wrap">
           <Select
             size="xs"
-            w={160}
+            w={230}
             label={t('switchMigration.os')}
             data={SWITCH_TARGETS.map((os) => ({
               value: os,
@@ -244,11 +271,13 @@ export function SwitchMigrationView({
             allowDeselect={false}
             onChange={(v) => {
               if (!v || v === target.os) return;
+              const fortigate = v === 'fortilink' ? likelyFortigate() : undefined;
               change({
                 target: {
                   os: v as SwitchTargetOs,
                   members: [],
                   ...(target.hostname ? { hostname: target.hostname } : {}),
+                  ...(fortigate ? { fortigate } : {}),
                 },
                 ports: onlySkips(plan.ports),
               });
@@ -261,7 +290,9 @@ export function SwitchMigrationView({
               w={100}
               label={t('switchMigration.version')}
               data={[...SWITCH_VERSIONS[target.os]]}
-              value={target.version ?? DEFAULT_SWITCH_VERSION[target.os]}
+              value={
+                target.version ?? work?.result.target.version ?? DEFAULT_SWITCH_VERSION[target.os]
+              }
               allowDeselect={false}
               onChange={(v) => v && change({ target: { ...target, version: v } })}
               data-testid="switch-version"
@@ -313,6 +344,13 @@ export function SwitchMigrationView({
           )}
           <SaveBadge state={saveState} />
         </Group>
+        {target.os === 'fortilink' && (
+          <Managed
+            target={target}
+            fortigates={fortigates}
+            onChange={(next) => change({ target: next })}
+          />
+        )}
         <Members os={target.os} members={target.members} onChange={setMembers} />
       </Stack>
     </fieldset>
@@ -406,7 +444,12 @@ export function SwitchMigrationView({
             w="fit-content"
             value={section}
             onChange={(v) => setSection(v as SwitchMigrationSection)}
-            data={SECTIONS.map((s) => ({ value: s, label: t(`switchMigration.section.${s}`) }))}
+            data={SECTIONS.map((s) => ({
+              value: s,
+              label: t(
+                `switchMigration.section.${s === 'config' && work.result.next.fortilink ? 'commands' : s}`,
+              ),
+            }))}
             data-testid="migration-section"
           />
           {section === 'ports' && (
@@ -453,7 +496,20 @@ export function SwitchMigrationView({
               />
             </>
           )}
-          {section === 'config' && !work.result.calls && (
+          {section === 'config' && work.result.next.fortilink && (
+            <>
+              <Alert color="blue" variant="light" p="xs" data-testid="switch-commands-help">
+                <Text size="sm">{t('switchMigration.managed.help')}</Text>
+                <Text size="sm">{t('switchMigration.managed.steps')}</Text>
+              </Alert>
+              <ConfigPreview
+                text={work.result.config}
+                fileName={`${work.result.target.hostname}.txt`}
+                onPropose={null}
+              />
+            </>
+          )}
+          {section === 'config' && !work.result.calls && !work.result.next.fortilink && (
             <ConfigPreview
               text={work.result.config}
               fileName={`${work.result.target.hostname}.txt`}
@@ -485,6 +541,74 @@ export function SwitchMigrationView({
         </>
       )}
     </Stack>
+  );
+}
+
+/** A FortiSwitch managed by a FortiGate (#137): which one, the serial number, the gateways. */
+function Managed({
+  target,
+  fortigates,
+  onChange,
+}: {
+  target: SwitchTarget;
+  fortigates: InfraDevice[];
+  onChange(target: SwitchTarget): void;
+}) {
+  const { t } = useTranslation();
+  const chosen = target.fortigate;
+  return (
+    <Group align="flex-end" gap="sm" wrap="wrap">
+      <Select
+        size="xs"
+        w={230}
+        label={t('switchMigration.managed.fortigate')}
+        title={t('switchMigration.managed.fortigateHelp')}
+        placeholder={t('switchMigration.managed.fortigateNone')}
+        clearable
+        data={[
+          ...fortigates.map((d) => ({ value: d.key, label: d.hostname })),
+          // Chosen before, and not in the client any more.
+          ...(chosen && !fortigates.some((d) => d.key === chosen)
+            ? [{ value: chosen, label: chosen }]
+            : []),
+        ]}
+        value={chosen ?? null}
+        onChange={(v) => {
+          const { fortigate: _fortigate, ...rest } = target;
+          onChange(v ? { ...rest, fortigate: v } : rest);
+        }}
+        data-testid="switch-fortigate"
+      />
+      <TextInput
+        size="xs"
+        w={180}
+        label={t('switchMigration.managed.serial')}
+        title={t('switchMigration.managed.serialHelp')}
+        placeholder={t('switchMigration.managed.serialPlaceholder')}
+        // Another value than the one typed: spaces and hyphens are not part of it.
+        key={target.serial ?? ''}
+        defaultValue={target.serial ?? ''}
+        maxLength={30}
+        onBlur={(e) => {
+          const v = e.currentTarget.value;
+          const { serial, ...rest } = target;
+          if (v !== (serial ?? '')) onChange(v.trim() ? { ...rest, serial: v } : rest);
+        }}
+        data-testid="switch-serial"
+      />
+      <Switch
+        size="xs"
+        mb={6}
+        label={t('switchMigration.managed.gateways')}
+        title={t('switchMigration.managed.gatewaysHelp')}
+        checked={Boolean(target.gateways)}
+        onChange={(e) => {
+          const { gateways: _gateways, ...rest } = target;
+          onChange(e.currentTarget.checked ? { ...rest, gateways: true } : rest);
+        }}
+        data-testid="switch-gateways"
+      />
+    </Group>
   );
 }
 
@@ -564,7 +688,8 @@ function Members({
                 <IconX size={14} />
               </ActionIcon>
             )}
-            {n === members.length - 1 && members.length < MAX_MEMBERS && (
+            {/* The commands are for one switch: a FortiSwitch is never in a stack. */}
+            {n === members.length - 1 && members.length < MAX_MEMBERS && os !== 'fortilink' && (
               <Button
                 size="compact-xs"
                 variant="light"
@@ -1134,7 +1259,9 @@ function VerifySection({
   return (
     <Stack gap="xs" data-testid="switch-verification">
       <Text size="xs" c="dimmed" maw={760}>
-        {t(`switchMigration.verify.${result.calls ? 'callsHelp' : 'help'}`)}
+        {t(
+          `switchMigration.verify.${result.calls ? 'callsHelp' : result.next.fortilink ? 'commandsHelp' : 'help'}`,
+        )}
       </Text>
       <Alert
         color={clean ? 'teal' : 'red'}

@@ -112,7 +112,7 @@ function memberPorts(
   if (!type) return [];
   const out: TargetSwitchPort[] = [];
   const count = { front: 0, uplink: 0 };
-  const fortiswitch = os === 'fortiswitchos';
+  const fortiswitch = os === 'fortiswitchos' || os === 'fortilink';
   // Not a stack: a second one would have the same names again.
   if (fortiswitch && member > 1) return [];
   const top = fortiswitch
@@ -144,6 +144,8 @@ function memberPorts(
       continue;
     }
     if (p.mgmt) {
+      // Who manages it is the FortiGate, through the other ports.
+      if (os === 'fortilink') continue;
       // One address for the whole stack: the management port of the first member.
       if (member === 1) add(p.name, false, look);
       continue;

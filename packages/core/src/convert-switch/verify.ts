@@ -4,16 +4,20 @@
 // what was meant. A difference that the list of items explains is expected.
 //
 // For a Meraki (#124) there is no text to read: its calls make a network, and the switch is the one
-// the reader of the Meraki networks finds in it.
+// the reader of the Meraki networks finds in it. For a FortiSwitch managed by a FortiGate (#137) the
+// commands are read after what the FortiGate has already, and the switch is the one it manages.
 
 import { analyzeText } from '../analyze';
 import { buildModel, modelHints } from '../drivers';
 import type { DeviceModel, Interface } from '../model/types';
+import { formatPrefix, networkOf } from '../model/ip';
+import { managedSwitchModel } from '../model/managed';
 import { formatVlanSet } from '../model/vlans';
 import { splitLines } from '../text';
 import { MERAKI_LAYERS } from '../drivers/meraki';
 import { aclLines, convertAcl, groupEntries } from './acl';
 import { lagMode } from './convert';
+import { fortilinkPrelude } from './fortilink';
 import { readMeraki } from './meraki';
 import { fixedSpeed, isAccess, layer2 } from './layer2';
 import {
@@ -68,6 +72,7 @@ export type SwitchCheckKind =
   | 'acl'
   | 'object-group'
   | 'routing'
+  | 'policy'
   | 'pair';
 
 /** An element of the new configuration, as it was meant and as it is read. */
@@ -96,10 +101,17 @@ export interface SwitchVerification {
 const EXPLAINED: Partial<Record<PortField, readonly SwitchReasonCode[]>> = {
   description: ['description-cut'],
   untagged: ['multi-untagged', 'native-tagged', 'lag-differs', 'routed-port', 'port-empty'],
-  tagged: ['multi-untagged', 'native-tagged', 'lag-differs', 'routed-port', 'port-empty'],
+  tagged: [
+    'multi-untagged',
+    'native-tagged',
+    'lag-differs',
+    'routed-port',
+    'port-empty',
+    'vlan-unlisted',
+  ],
   poe: ['poe-lost'],
-  mtu: ['mtu-capped', 'mtu-network', 'mtu-switch'],
-  acl: ['acl-binding', 'acl-port'],
+  mtu: ['mtu-capped', 'mtu-network', 'mtu-switch', 'mtu-managed'],
+  acl: ['acl-binding', 'acl-port', 'acl-ports'],
   state: ['routed-port', 'port-empty', 'lag-off'],
   lag: ['lag-lacp', 'lag-limit', 'lag-single'],
   edge: ['edge-auto', 'lag-single'],
@@ -166,6 +178,8 @@ function comparePorts(
     const source = sources.find((s) => s.key === p.device)?.model;
     const i = source?.interfaces.find((x) => x.name === p.port);
     if (!item?.target || !source || !i) continue;
+    // The FortiGate sets up the port of its cable: nothing is written for it.
+    if (item.reasons.some((r) => r.code === 'fortilink-cable')) continue;
     const check: PortCheck = {
       device: p.device,
       port: p.port,
@@ -325,6 +339,89 @@ const serviceText = (r: NewNetworkRule) =>
     ? 'any'
     : `${r.protocol}/${r.dstPort === 'any' ? '*' : r.dstPort}${r.srcPort === 'any' ? '' : ` (${r.srcPort})`}`;
 
+/** The VLANs, the addresses, the routes and the policies of the FortiGate (#137). */
+function compareFortilink(
+  result: SwitchConversion,
+  fortigate: DeviceModel,
+  check: (kind: SwitchCheckKind, name: string, meant: string, read: string) => void,
+) {
+  const c = result.next;
+  const f = c.fortilink!;
+  const ctx = fortigate.contexts[0]!;
+  const parts = (...list: (string | number | undefined)[]) =>
+    list.filter((x) => x !== undefined && x !== '').join(' ');
+  for (const v of f.vlans) {
+    if (v.existing) continue;
+    const found = fortigate.interfaces.find((i) => i.name === v.name);
+    check(
+      'vlan',
+      v.name,
+      parts(v.id, f.name, v.alias),
+      parts(found?.vlanId, found?.parent, found?.alias),
+    );
+  }
+  for (const i of c.svis) check('svi', i.name, meantText(i), readText(fortigate, i.name));
+  const route = (r: {
+    gateway?: string;
+    device?: string;
+    blackhole?: boolean;
+    distance?: number;
+    // Without a word it is 10.
+  }) => parts(r.blackhole ? 'blackhole' : r.gateway, r.device, r.distance ?? 10);
+  for (const r of c.routes) {
+    const dst = formatPrefix(networkOf(r));
+    const read = ctx.routing.statics.filter((x) => formatPrefix(x.dst) === dst).map(route);
+    check('route', dst, route(r), read.find((x) => x === route(r)) ?? read[0] ?? '');
+  }
+  f.policies.forEach((p, n) => {
+    const read = ctx.policies[n];
+    const text = (x: {
+      srcintf: string[];
+      dstintf: string[];
+      srcaddr: string[];
+      dstaddr: string[];
+      service: string[];
+      action: string;
+      off: boolean;
+    }) =>
+      [
+        x.off ? 'off' : 'on',
+        x.action,
+        x.srcintf.join(' '),
+        x.srcaddr.join(' '),
+        '->',
+        x.dstintf.join(' '),
+        x.dstaddr.join(' '),
+        x.service.join(' '),
+      ].join(', ');
+    check(
+      'policy',
+      p.name ?? '',
+      text({ ...p, off: !!p.disabled }),
+      read ? text({ ...read, off: !read.enabled }) : '',
+    );
+  });
+  const names = (list: readonly { name: string }[]) => list.map((x) => x.name).join(', ');
+  const same = <T extends { name: string }>(own: readonly T[], read: readonly { name: string }[]) =>
+    names(own.filter((x) => read.some((y) => y.name === x.name)));
+  if (f.addresses.length > 0)
+    check('object-group', 'firewall address', names(f.addresses), same(f.addresses, ctx.addresses));
+  for (const g of f.addressGroups)
+    check(
+      'object-group',
+      g.name,
+      g.members.join(', '),
+      ctx.addressGroups.find((x) => x.name === g.name)?.members.join(', ') ?? '',
+    );
+  if (f.services.length > 0)
+    check(
+      'object-group',
+      'firewall service custom',
+      names(f.services),
+      same(f.services, ctx.services),
+    );
+}
+
 function compareRest(
   result: SwitchConversion,
   model: DeviceModel,
@@ -335,7 +432,7 @@ function compareRest(
   const ctx = model.contexts[0]!;
   const check = (kind: SwitchCheckKind, name: string, meant: string, read: string) =>
     out.push({ kind, name, meant, read, same: meant === read });
-  if (network) compareMeraki(result, network, check);
+  if (network && !c.fortilink) compareMeraki(result, network, check);
   for (const v of c.vlans) {
     if (v.id === 1 || network) continue;
     const found = model.vlans.find((x) => x.id === v.id && !x.implicit);
@@ -354,6 +451,10 @@ function compareRest(
       `${[...l.members].sort().join(', ')}${l.multiChassis ? ' multi-chassis' : ''}`,
       `${[...(found?.members ?? [])].sort().join(', ')}${found?.mclag ? ' multi-chassis' : ''}`,
     );
+  }
+  if (network && c.fortilink) {
+    compareFortilink(result, network, check);
+    return out;
   }
   for (const i of c.svis) check('svi', i.name, meantText(i), readText(model, i.name));
   for (const i of c.loopbacks) check('loopback', i.name, meantText(i), readText(model, i.name));
@@ -447,13 +548,32 @@ function readConfig(
   return model && { model };
 }
 
+/** The commands for a FortiGate, read after what it has already (#137). */
+function readFortilink(
+  result: SwitchConversion,
+): { model: DeviceModel; network: DeviceModel; before: number } | null {
+  const prelude = fortilinkPrelude(result.next);
+  const text = [...prelude, result.config].join('\n');
+  const { tree, detection } = analyzeText(text);
+  if (detection.os?.value !== 'fortios') return null;
+  const network = buildModel(splitLines(text), tree, modelHints(detection));
+  const own = network?.managedSwitches?.[0];
+  return network && own
+    ? { network, model: managedSwitchModel(network, own), before: prelude.length }
+    : null;
+}
+
 /** Reads the new configuration again and compares it with the old switches. */
 export function verifySwitch(
   result: SwitchConversion,
   sources: readonly SwitchSource[],
 ): SwitchVerification {
   const lines = splitLines(result.config);
-  const read = result.calls ? readMeraki(result.target, result.calls) : readConfig(lines, result);
+  const read: { model: DeviceModel; network?: DeviceModel; before?: number } | null = result.calls
+    ? readMeraki(result.target, result.calls)
+    : result.next.fortilink
+      ? readFortilink(result)
+      : readConfig(lines, result);
   const recognized = read !== null;
   const model = read?.model ?? null;
   const ports = model ? comparePorts(result, sources, model) : [];
@@ -462,7 +582,10 @@ export function verifySwitch(
   return {
     recognized,
     lines: lines.length,
-    unknownLines: (read?.network ?? model)?.coverage.unknownLines ?? [],
+    // The lines before the commands are not of the user.
+    unknownLines: ((read?.network ?? model)?.coverage.unknownLines ?? []).map(
+      (l) => l - (read?.before ?? 0),
+    ),
     ports,
     checks,
     summary: {
