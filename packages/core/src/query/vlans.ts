@@ -15,7 +15,7 @@ export function portVlanRole(iface: Interface, vlan: number): VlanRole | null {
     case 'dynamic-desirable':
       return sp.accessVlan === vlan ? 'access' : null;
     case 'trunk':
-      if (sp.nativeVlan === vlan) return 'untagged';
+      if (sp.nativeVlan === vlan || vlanSetHas(sp.untagged, vlan)) return 'untagged';
       return vlanSetHas(sp.allowed, vlan) ? 'tagged' : null;
     case 'general':
       if (

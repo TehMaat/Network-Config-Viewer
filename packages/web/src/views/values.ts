@@ -103,9 +103,13 @@ export function vlanText(i: Interface, t: TFunction): string {
   if (!sp || sp.mode === 'routed') return '';
   if (sp.mode === 'trunk') {
     const allowed = formatVlans(sp.allowed) || t('ports.detail.none');
-    return sp.nativeVlan !== undefined
-      ? t('ports.trunkVlans', { vlans: allowed, native: sp.nativeVlan })
-      : allowed;
+    const vlans =
+      sp.nativeVlan !== undefined
+        ? t('ports.trunkVlans', { vlans: allowed, native: sp.nativeVlan })
+        : allowed;
+    // Other VLANs without a tag, on a FortiSwitch (#143).
+    const plain = formatVlans(sp.untagged);
+    return plain ? `${vlans} · ${t('ports.untaggedShort', { vlans: plain })}` : vlans;
   }
   if (sp.mode === 'general') {
     return [

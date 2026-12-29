@@ -1905,11 +1905,11 @@
       "kinds": {
         "lag": 1,
         "physical": 2,
-        "subinterface": 6,
+        "subinterface": 7,
         "tunnel": 1
       },
       "byContext": {
-        "root": 10
+        "root": 11
       },
       "shutdown": 0,
       "lags": [
@@ -1924,6 +1924,7 @@
         "VL70-WIFI-CORP 10.30.70.1/24",
         "VL71-WIFI-GUEST 10.30.71.1/24",
         "VL99-MGMT 10.30.99.1/24",
+        "quarantine 10.255.11.1/24",
         "HUB-WAN1 10.255.1.30/32"
       ],
       "vlans": [
@@ -1932,7 +1933,8 @@
         "VL60-AP 60 on fortilink",
         "VL70-WIFI-CORP 70 on fortilink",
         "VL71-WIFI-GUEST 71 on fortilink",
-        "VL99-MGMT 99 on fortilink"
+        "VL99-MGMT 99 on fortilink",
+        "quarantine 4093 on fortilink"
       ]
     },
     "contexts": [
@@ -1969,12 +1971,12 @@
         "sdwan": null
       }
     ],
-    "references": 238,
+    "references": 423,
     "coverage": {
-      "total": 982,
-      "understood": 856,
-      "ignored": 65,
-      "unknown": 61
+      "total": 1084,
+      "understood": 956,
+      "ignored": 66,
+      "unknown": 62
     }
   },
   "fortigate/fgt-dc-120g-fortios-8.0-vdom.conf": {
@@ -2537,8 +2539,8 @@
     },
     "references": 4,
     "coverage": {
-      "total": 476,
-      "understood": 472,
+      "total": 522,
+      "understood": 518,
       "ignored": 3,
       "unknown": 1
     }

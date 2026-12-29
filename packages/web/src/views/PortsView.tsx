@@ -410,6 +410,8 @@ function PortDetail({ port }: { port: Interface }) {
     }
     if (sp.untagged)
       add(t('ports.detail.untagged'), formatVlans(sp.untagged) || t('ports.detail.none'));
+    if (sp.quarantine !== undefined)
+      add(t('ports.detail.quarantine'), t('ports.detail.quarantineText', { vlan: sp.quarantine }));
     if (sp.nonegotiate) add(t('ports.detail.dtp'), t('ports.detail.nonegotiate'));
   } else {
     add(t('ports.col.mode'), t(`ports.kind.${port.kind}`));

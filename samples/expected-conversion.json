@@ -184,11 +184,12 @@
       "VL70-WIFI-CORP": "VL70-WIFI-CORP",
       "VL71-WIFI-GUEST": "VL71-WIFI-GUEST",
       "VL99-MGMT": "VL99-MGMT",
+      "quarantine": "quarantine",
       "HUB-WAN1": "HUB-WAN1"
     },
     "items": {
       "interface": {
-        "translated": 10
+        "translated": 11
       },
       "address": {
         "translated": 10

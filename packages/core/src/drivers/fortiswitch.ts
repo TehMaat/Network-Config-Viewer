@@ -4,7 +4,6 @@
 // and static routes. The VLANs of the ports are numbers here, not the names of the FortiGate.
 
 import { parsePrefix } from '../model/ip';
-import { vlanSetFrom } from '../model/vlans';
 import {
   emptyContext,
   type DeviceModel,
@@ -21,6 +20,7 @@ import { LineReader } from '../syntax/wrap';
 import type { DriverInput } from './cisco';
 import { DriverContext, nodeSrc } from './context';
 import { Entry, tokenize } from './fortios';
+import { fortiswitchPort, isQuarantineName, QUARANTINE_VLAN } from './fortiswitch-port';
 
 /** Reads a FortiSwitchOS configuration into the neutral model. */
 export function buildFortiswitchModel(input: DriverInput): DeviceModel {
@@ -600,12 +600,21 @@ class FortiswitchReader {
       return iface;
     });
     const switched = [...this.ports.values(), ...trunks];
+    // The VLAN a FortiGate keeps for the devices it isolates: by name, or by its number.
+    const quarantines = new Set(
+      [...this.vlans.values()].filter((v) => v.name && isQuarantineName(v.name)).map((v) => v.id),
+    );
+    if (!this.vlans.get(QUARANTINE_VLAN)?.name) quarantines.add(QUARANTINE_VLAN);
     for (const iface of switched) {
       // The members of a trunk follow the trunk.
       if (iface.lag) continue;
       const v = this.vlanOf.get(iface.name);
       if (v) iface.src.push(...nodeSrc(v.src.node));
-      iface.switchport = switchport(v);
+      // Without settings a port is in VLAN 1.
+      iface.switchport = fortiswitchPort(
+        { allowed: [], untagged: [], all: false, noUntagged: false, ...v, native: v?.native ?? 1 },
+        quarantines,
+      );
       Object.assign(iface, this.access.get(iface.name));
       const macs = this.macs.get(iface.name);
       if (macs && iface.portSecurity) iface.portSecurity.macs = macs;
@@ -636,22 +645,4 @@ class FortiswitchReader {
       all.find((i) => (i.allowAccess ?? []).some((a) => a === 'https' || a === 'ssh')) ?? all[0];
     return pick ? { management: { ip: pick.ipv4[0]!.ip, interface: pick.name } } : {};
   }
-}
-
-/**
- * The VLANs of a port as a switchport: an access port carries its native VLAN alone; a port
- * that carries other VLANs is a trunk. Without settings a port is in VLAN 1.
- */
-function switchport(v: PortVlans | undefined): Interface['switchport'] {
-  const native = v?.native ?? 1;
-  const others = [...(v?.allowed ?? []), ...(v?.untagged ?? [])].some(
-    (r) => r.from !== native || r.to !== native,
-  );
-  if (!v || (!v.all && !others && !v.noUntagged)) return { mode: 'access', accessVlan: native };
-  return {
-    mode: 'trunk',
-    ...(v.noUntagged ? {} : { nativeVlan: native }),
-    allowed: v.all ? { all: true, ranges: [] } : vlanSetFrom(v.allowed),
-    ...(v.untagged.length > 0 ? { untagged: vlanSetFrom(v.untagged) } : {}),
-  };
 }

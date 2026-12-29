@@ -53,7 +53,7 @@ function stripeColors(port: Interface, colors: Map<number, string>): string[] {
     out.push(colors.get(sp.nativeVlan)!);
   for (const [id, color] of colors) {
     if (out.length >= 4) break;
-    if (id !== sp.nativeVlan && portVlanRole(port, id) === 'tagged') out.push(color);
+    if (id !== sp.nativeVlan && portVlanRole(port, id)) out.push(color);
   }
   if (out.length < 2) out.push('var(--ncv-port-stripe)');
   return out;

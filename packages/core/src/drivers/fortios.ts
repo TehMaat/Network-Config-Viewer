@@ -5,7 +5,6 @@
 import { TEMPLATE_VARIABLE } from '../detect/fortios';
 import { PSK_PLACEHOLDER } from '../generate/fortios';
 import { ipToInt, isIpv4, maskToPrefix, parsePrefix, wildcardMatches } from '../model/ip';
-import { vlanSetFrom } from '../model/vlans';
 import {
   emptyContext,
   type AddressGroup,
@@ -47,6 +46,7 @@ import type { DriverInput } from './cisco';
 import { DriverContext, nodeSrc, type SymbolKind } from './context';
 import { FORTIOS_DEFAULTS, fortiosDefaultIkeVersion } from './defaults';
 import { builtinAddresses, builtinServices } from './fortios-builtins';
+import { fortiswitchPort, isQuarantineName, QUARANTINE_VLAN } from './fortiswitch-port';
 
 /** A value of a "set" line, without its quotes, with its columns in the original line. */
 export interface Token {
@@ -807,23 +807,22 @@ class FortiosReader {
     }
     for (const own of this.switchVlans) {
       const { port, vlan, allowed, untagged, all, noUntagged, profile } = own;
-      const native = vlan && !noUntagged ? id(vlan) : undefined;
+      const native = vlan ? id(vlan) : undefined;
       const voice = id(this.voiceProfiles.get(profile ?? '') ?? '');
-      const tagged = allowed.map(id).filter((v): v is number => v !== undefined);
-      const plain = untagged.map(id).filter((v): v is number => v !== undefined);
+      const numbers = (names: string[]) =>
+        names.map(id).filter((v): v is number => v !== undefined);
+      const tagged = numbers(allowed);
       const ranges = (list: number[]) => list.map((v) => ({ from: v, to: v }));
-      // A trunk carries another VLAN than its native one: a port that allows only its native
-      // VLAN carries that VLAN alone, untagged, as an access port.
-      const others = [...tagged, ...plain].some((v) => v !== native);
-      const access = !all && !others && !noUntagged;
-      port.switchport = access
-        ? { mode: 'access', ...(native !== undefined ? { accessVlan: native } : {}) }
-        : {
-            mode: 'trunk',
-            ...(native !== undefined ? { nativeVlan: native } : {}),
-            allowed: all ? { all: true, ranges: [] } : vlanSetFrom(ranges(tagged)),
-            ...(plain.length > 0 ? { untagged: vlanSetFrom(ranges(plain)) } : {}),
-          };
+      port.switchport = fortiswitchPort(
+        {
+          ...(native !== undefined ? { native } : {}),
+          allowed: ranges(tagged),
+          untagged: ranges(numbers(untagged)),
+          all,
+          noUntagged,
+        },
+        new Set(numbers([...allowed, ...untagged].filter(isQuarantineName))),
+      );
       // The phones have a VLAN of the port, and no other.
       if (voice !== undefined && tagged.includes(voice)) port.switchport.voiceVlan = voice;
     }
@@ -2146,7 +2145,7 @@ function slashPrefix(value: string): string {
 /** The VLANs that every managed FortiSwitch has, besides the VLAN interfaces of the FortiGate. */
 const FORTISWITCH_VLANS: Record<string, number> = {
   _default: 1,
-  quarantine: 4093,
+  quarantine: QUARANTINE_VLAN,
   rspan: 4092,
   onboarding: 4094,
 };

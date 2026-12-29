@@ -3,16 +3,19 @@ import {
   analyzeText,
   buildModel,
   correlate,
+  formatVlanSet,
   hasMacTable,
   managedSwitchModel,
   managedSwitchState,
   modelHints,
   portsWithoutMac,
+  portVlanRole,
   readShowFile,
   splitLines,
   vlanGateways,
   vlanSetIds,
 } from '../src';
+import { layer2 } from '../src/convert-switch/layer2';
 import { readSampleText, sampleClient, sampleModel } from './helpers';
 
 // FortiSwitches and FortiAPs managed by a FortiGate (#15, part 4): read from the configuration
@@ -45,6 +48,7 @@ describe('managed FortiSwitches', () => {
     expect(sw.ports.find((p) => p.name === 'port5')?.switchport).toEqual({
       mode: 'access',
       accessVlan: 20,
+      quarantine: 4093,
     });
     expect(sw.ports.find((p) => p.name === 'port52')).toMatchObject({
       shutdown: true,
@@ -127,7 +131,7 @@ describe('managed FortiSwitches', () => {
       model: 'FortiSwitch 248E-POE',
     });
     // The same VLANs, so the same colours, on every switch of the FortiGate.
-    expect(model.vlans.map((v) => v.id)).toEqual([1, 10, 20, 60, 70, 71, 99]);
+    expect(model.vlans.map((v) => v.id)).toEqual([1, 10, 20, 60, 70, 71, 99, 4093]);
     expect(model.vlans).toEqual(managedSwitchModel(campus, campus.managedSwitches![0]!).vlans);
     const state = managedSwitchState(shows, sw)!;
     expect(state.macs.map((m) => `${m.port} ${m.vlan}`)).toEqual([
@@ -271,6 +275,105 @@ end
     expect(own('UFFICI').helperAddresses).toEqual(['203.0.113.5', '203.0.113.6']);
     expect(own('fortilink').fortilink).toBe(true);
     expect(own('UFFICI').fortilink).toBeUndefined();
+  });
+});
+
+describe('the quarantine VLAN on the ports of a managed switch (#143)', () => {
+  const read = (ports: string, name = 'quarantine') => {
+    const text = `#config-version=FGT60F-7.4.4-FW-build2662-240514:opmode=0:vdom=0:user=admin
+config system global
+    set hostname "FGT-TEST"
+end
+config system interface
+    edit "UFFICI"
+        set vdom "root"
+        set interface "fortilink"
+        set vlanid 10
+    next
+    edit "VOCE"
+        set vdom "root"
+        set interface "fortilink"
+        set vlanid 20
+    next
+    edit "OSPITI"
+        set vdom "root"
+        set interface "fortilink"
+        set vlanid 30
+    next
+    edit "${name}"
+        set vdom "root"
+        set interface "fortilink"
+        set vlanid 4093
+    next
+end
+config switch-controller managed-switch
+    edit "S124FFTF00000001"
+        config ports
+            edit "port1"
+${ports
+  .split('\n')
+  .map((line) => `                ${line}`)
+  .join('\n')}
+            next
+        end
+    next
+end
+`;
+    const { tree, detection } = analyzeText(text);
+    const model = buildModel(splitLines(text), tree, modelHints(detection))!;
+    const sw = managedSwitchModel(model, model.managedSwitches![0]!);
+    return { sw, port: sw.interfaces.find((i) => i.name === 'port1')! };
+  };
+  const quarantine = 'set allowed-vlans "quarantine"\nset untagged-vlans "quarantine"';
+
+  it('leaves an access port an access port, and says the quarantine', () => {
+    const { sw, port } = read(`set vlan "UFFICI"\n${quarantine}`);
+    expect(port.switchport).toEqual({ mode: 'access', accessVlan: 10, quarantine: 4093 });
+    expect(portVlanRole(port, 4093)).toBeNull();
+    // The conversion does not carry it.
+    expect(layer2(sw, port)).toMatchObject({ untagged: 10, others: [], tagged: { ranges: [] } });
+  });
+
+  it('knows the names it has with more FortiLink interfaces and in the older versions', () => {
+    for (const name of ['quarantine.39', 'qtn.fortilink']) {
+      const { port } = read(
+        `set vlan "UFFICI"\n${quarantine.replaceAll('quarantine', name)}`,
+        name,
+      );
+      expect(port.switchport, name).toEqual({ mode: 'access', accessVlan: 10, quarantine: 4093 });
+    }
+  });
+
+  it('is not among the VLANs of a trunk, where the others stay', () => {
+    const { port } = read(
+      'set vlan "UFFICI"\nset allowed-vlans "quarantine" "VOCE"\nset untagged-vlans "quarantine"',
+    );
+    expect(port.switchport).toMatchObject({ mode: 'trunk', nativeVlan: 10, quarantine: 4093 });
+    expect(formatVlanSet(port.switchport!.allowed!)).toBe('20');
+    expect(port.switchport!.untagged).toBeUndefined();
+  });
+
+  it('is a VLAN like the others with a tag next to them, or when the port is in it', () => {
+    const trunk = read('set vlan "UFFICI"\nset allowed-vlans "quarantine" "VOCE"').port.switchport!;
+    expect(formatVlanSet(trunk.allowed!)).toBe('20,4093');
+    expect(trunk.quarantine).toBeUndefined();
+    expect(read(`set vlan "quarantine"\n${quarantine}`).port.switchport).toEqual({
+      mode: 'access',
+      accessVlan: 4093,
+    });
+  });
+
+  it('reads the other VLANs that leave without a tag', () => {
+    const { port } = read(
+      'set vlan "UFFICI"\nset allowed-vlans "VOCE" "OSPITI" "quarantine"\nset untagged-vlans "OSPITI" "quarantine"',
+    );
+    expect(formatVlanSet(port.switchport!.allowed!)).toBe('20');
+    expect(formatVlanSet(port.switchport!.untagged!)).toBe('30');
+    expect([10, 20, 30].map((v) => portVlanRole(port, v))).toEqual([
+      'untagged',
+      'tagged',
+      'untagged',
+    ]);
   });
 });
 
