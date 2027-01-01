@@ -28,7 +28,7 @@
     "@tanstack/react-virtual": "^3.14.29",
     "@xyflow/react": "12.12.1",
     "exceljs": "^4.4.0",
-    "html-to-image": "1.11.13",
+    "html-to-image": "2.3.78",
     "i18next": "^27.2.10",
     "i18next-browser-languagedetector": "^8.3.1",
     "react": "^19.3.1",
